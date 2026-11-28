@@ -111,6 +111,15 @@ left is below. `[!]` waits on the maintainer.
       signed-in walk on 2026-11-27, with Wellington 0.3.0: he filled "New or alternative water supply". It breaks the
       rule that an agent fills a fact only when the person gave it. Core's guard on facts never reads the type: his
       answer keeps any type id from the list, and his prompt tells him to match the project to a type.
+      **The maintainer's decision, 28 Nov:**
+  - Visitors do not know the project type, so it is never asked. Core works it out from the plain facts the person
+    gave, the same way as the kinds of project (`PROJECT_KINDS.md`, 26 Nov). The model never picks the type, and the
+    same facts always give the same type. Wellington may explain the type in his own words.
+  - The fix needs a shared page in the handoff folder first, as `PROJECT_KINDS.md` had: which plain facts give which
+    type, with sources.
+  - The guard does not check the stage, what the project does, the place or the name either. That is part of F1.12:
+    each is filled only from what the person said.
+  - F1.12 stays in family 1, marked v1, must fix. It waits for its sprint.
 
 **Left open, marked by the coach for the maintainer** (F1.8's v1 mark is still open):
 
