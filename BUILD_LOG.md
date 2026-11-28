@@ -5,6 +5,8 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-11-28 — **Release** `core-v0.6.1`, `calvin-v0.10.1` and `violet-v0.10.1` on `35c15bf`, one tag each (#76). Phoebe, Wellington and Bridget stay at 0.3.0. **Carry:** packed to the handoff folder.
+- 2026-11-28 — Family 4, from both sites' walk of core 0.6.0: Export in its own tab on a small or built-in screen, readable text, no word broken in the middle, the narrow report with its labels, and taps at every width (#76).
 - 2026-11-27 — **Release** `core-v0.6.0`, `calvin-v0.10.0`, `violet-v0.10.0`, `phoebe-v0.3.0`, `wellington-v0.3.0` and `bridget-v0.3.0` on `a340a85`, one tag each (#72). **Carry:** packed to the handoff folder.
 - 2026-11-27 — Family 4's core part: the console's shared parts in core, and every calculator export printing in full (#72).
 - 2026-11-26 — C-19's class sentence is left out of core's project words (#63).

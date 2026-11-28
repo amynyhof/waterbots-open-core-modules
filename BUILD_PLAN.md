@@ -70,7 +70,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
 
-**Where things stand (2026-11-27):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72). The latest release is core 0.6.0, Calvin 0.10.0, Violet 0.10.0, Phoebe 0.3.0, Wellington 0.3.0 and Bridget 0.3.0, one tag each on commit `a340a85` (#72). The sites' own family 4 work comes next. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
+**Where things stand (2026-11-28):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76). The latest release is core 0.6.1, Calvin 0.10.1 and Violet 0.10.1, one tag each on commit `35c15bf` (#76), with Phoebe, Wellington and Bridget at 0.3.0 (on `a340a85`, #72). The sites' own family 4 work goes on. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
 **Sources still to find:** in the source sweep, M10.4.
 
@@ -284,7 +284,7 @@ the litres check on the cap (N5). A step with no image yet has not started.
 - [ ] **M5.1** *Family: Console and surfaces.* Mockup from the captured image
 - [ ] **M5.2** *Family: Console and surfaces.* Built page; the litres slider's **default** and **cap** kept as two separate things
 - [~] **M5.3** *v1 (coach, for the maintainer, 26 Nov; the whole console is v1, the maintainer, 26 Nov).* *Family:
-      Console and surfaces.* (Released in Calvin 0.10.0 on 2026-11-27, #72, with its test. The maintainer's check on a phone is still to come.) Calvin's question rows are big enough to tap on a phone. Done when a test checks their tap
+      Console and surfaces.* (Released in Calvin 0.10.0 on 2026-11-27, #72, with its test, and at every width in Calvin 0.10.1 on 2026-11-28, #76. The maintainer's check on a phone is still to come.) Calvin's question rows are big enough to tap on a phone. Done when a test checks their tap
       size and the maintainer checks them on a phone.
 - [~] **M5.4** *v1 (coach, for the maintainer, 26 Nov; the whole console is v1, the maintainer, 26 Nov).* *Family:
       Console and surfaces.* (Released in Calvin 0.10.0 on 2026-11-27, #72, from one token. The maintainer's check of the screen is still to come.) Calvin's color is Reef (`#0E8A94`) on his screens. Done when his screens use
