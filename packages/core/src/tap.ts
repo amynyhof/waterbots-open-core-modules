@@ -1,6 +1,6 @@
 /**
- * THE TAP SIZE (shared console page, family 4, rule 8): everything a visitor taps is at least 44 by 44 pixels on a
- * phone. The same number is the `--wb-tap` token in `base.css` and in the report stylesheet, which the screens' own
+ * THE TAP SIZE (shared console page, family 4, rules 8 and 20): everything a visitor taps is at least 44 by 44 pixels,
+ * at every width. The same number is the `--wb-tap` token in `base.css` and in the report stylesheet, which the screens' own
  * stylesheets carry. A screen's rows, buttons, chips, boxes and tabs use it.
  */
 export const TAP_MIN_PX = 44;

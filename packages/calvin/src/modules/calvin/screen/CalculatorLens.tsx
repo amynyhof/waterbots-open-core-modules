@@ -61,7 +61,7 @@ export default function CalculatorLens({
         {dirty && canSave ? (
           <span
             className="t-mono self-start rounded-pill px-2"
-            style={{ fontSize: 8, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--fg-1)", background: "color-mix(in oklab, var(--amber) 20%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--amber) 40%, transparent)" }}
+            style={{ fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--fg-1)", background: "color-mix(in oklab, var(--amber) 20%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--amber) 40%, transparent)" }}
           >
             modified · unsaved
           </span>
@@ -74,7 +74,7 @@ export default function CalculatorLens({
             rather than stopping at the refusal (governing statement 8). */}
         {readOnly ? (
           readOnlyReason ? (
-            <p className="text-fg-3" style={{ fontSize: 11, lineHeight: 1.55 }}>
+            <p className="text-fg-3" style={{ fontSize: 14, lineHeight: 1.55 }}>
               {readOnlyReason}
             </p>
           ) : null
@@ -106,6 +106,7 @@ export default function CalculatorLens({
           <ExportControl
             onExport={exportReport}
             outcome={calc.exportOutcome}
+            {...(calc.exportMode !== undefined ? { mode: calc.exportMode } : {})}
             className="w-full rounded-md border border-line px-3 py-2 text-caption text-fg-1 outline-none transition-colors duration-base calvin-hover-agent calvin-focus-agent"
           />
         ) : null}

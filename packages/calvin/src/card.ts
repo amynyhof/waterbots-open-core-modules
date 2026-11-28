@@ -4,7 +4,7 @@
 // The places: his chat and his screens run at all four doors.
 import type { AgentCard } from "@waterbots/core/commons";
 
-export const VERSION = "0.10.0";
+export const VERSION = "0.10.1";
 
 export const AGENT_CARD: AgentCard = {
   id: "calvin",

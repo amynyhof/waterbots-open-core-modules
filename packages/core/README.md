@@ -50,14 +50,18 @@ What is in `src/`:
     that area prints, so a report prints in full inside any console. When no print window opens, the report opens in
     its own tab, and the outcome says which happened. `printReport` returns a promise of the outcome, because some
     browsers open the print window only after `window.print()` returns. The print area leaves the page however the
-    print ends, also when the window is cancelled, so a second export prints in full.
+    print ends, also when the window is cancelled, so a second export prints in full. On a screen under 600 pixels
+    wide, or where the site says it runs in a browser built into an app (mode `"tab"`), Export opens the report in its
+    own tab instead, with no print window (`exportMode`, shared rule 22).
   - `report.tsx` and `report.css`: the one report frame for every calculator: one header, the sections in one order,
-    one footer, one width, one notes table and one time stamp (`reportStamp`). Calvin's and Violet's stylesheets carry
+    one footer, one width, one notes table and one time stamp (`reportStamp`). On a screen its text is at least 14
+    pixels and a paragraph 16 (shared rule 21); a printed page keeps the print sizes. A word breaks only when it is
+    wider than its whole line, and a report narrower than 560 pixels shows each table row as short lines. Calvin's and Violet's stylesheets carry
     `report.css` at the top, so a site that imports either has it. A site's own report page imports
     `@waterbots/core/report.css`.
   - `agentColours.ts`: the agents' one colour list. Calvin is Reef (`#0E8A94`) and Violet is Orchid (`#A457D4`).
     Wellington, Phoebe and Bridget keep the sites' current colours until the maintainer rules.
-  - `tap.ts`: the tap size, 44 pixels, also the `--wb-tap` token.
+  - `tap.ts`: the tap size, 44 pixels at every width, also the `--wb-tap` token.
   - `consoleWords.ts`: the console's words: the six steps, the hand-off button, the beta note, the export's words,
     "Keep chatting" and the unsaved-work warning.
   - `commons.ts`: the Agent Commons reader. It takes each installed package's card and lists the installed agents,
@@ -66,6 +70,21 @@ What is in `src/`:
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
 - React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `rangedNumber.tsx` and `report.tsx` use it.
+- Version 0.6.1: **from both sites' walk of 0.6.0** (family 4, 28 Nov). **Export on a small or built-in screen** (shared
+  rule 22): `printReport(report, { mode })` and the Export control's `mode` take `"tab"` from a site running in a
+  browser built into an app, and the report opens in its own tab, with no print window. With no mode, a screen under
+  600 pixels gets the tab (`exportMode`, `SMALL_SCREEN_PX`). The words for that case are `EXPORT_WORDS.hintTab`,
+  `openedTab` and `failedTab`, through `exportHint` and `exportOutcomeLine`, so both sites say the same thing.
+  **Readable text** (shared rule 21): the Export control's line and outcome, the note, range and save lines are at least
+  14 pixels, and a note's box 16; on a screen, the report frame's text is at least 14 and a paragraph 16
+  (`LABEL_TEXT_PX`), the kicker is a darker shade of the agent's colour, and the faintest grey reads as the next one,
+  so every text passes the contrast test. A printed page keeps its sizes, so a report prints on the same pages, also
+  from its own tab. **No word broken in the middle:** the frame breaks a word only when it is wider than its whole
+  line, also over a calculator's own inline styles. On a screen a table's columns fit their words, and a report
+  narrower than 560 pixels shows each table row as short lines, one cell to a line (the narrow layout). Nothing is
+  removed. **What a site should
+  change:** pass `mode: "tab"` to Calvin's and Violet's screens (`exportMode`) and to its own `printReport` when it runs
+  in a browser built into an app. A site's own Export control shows `exportHint` and `exportOutcomeLine`.
 - Version 0.6.0: **the console's shared parts** (family 4): the print part, the one report frame, the colour list, the
   tap size, the console's words and the Agent Commons reader. Nothing in 0.5.0 changed its meaning; the note
   buttons are now 44 pixels at the least. **What a site should change:** install core 0.6.0 with the agent packages

@@ -74,8 +74,45 @@ describe("one Export, the same words on both buttons (rule 13)", () => {
   });
   it("prints through core's print part, never with the page's own print", () => {
     const hook = read("./useCalculatorState.ts");
-    expect(hook).toContain("printReport(report).then(setExportOutcome)");
+    expect(hook).toContain("printReport(report, exportModeRef.current !== undefined ? { mode: exportModeRef.current } : {}).then(setExportOutcome)");
     expect(hook).not.toContain("window.print()");
+  });
+  // The sites' walk of core 0.6.0 (27 Nov): a small or built-in screen (shared rule 22).
+  it("a site in an app's browser tells both his Export buttons to open the report in its own tab, and both say so", () => {
+    const tab = { lens: mount(project(), { exportMode: "tab" }).lens, report: mount(project(), { exportMode: "tab" }, "report").html };
+    for (const html of Object.values(tab)) {
+      expect(html).toContain('data-export-mode="tab"');
+      expect(html).toContain(EXPORT_WORDS.hintTab.replace(/"/g, "&quot;"));
+      expect(html).not.toContain("Your browser opens a print window");
+    }
+    expect(mount(project(), { exportMode: "tab" }).calc.exportMode).toBe("tab");
+    expect(mount(project()).calc.exportMode).toBeUndefined();
+    expect(mount(project()).lens).toContain('data-export-mode="print"');
+  });
+});
+
+describe("readable text (shared rule 21)", () => {
+  it("no text on his screens is set under 14 pixels; his printed report keeps its own sizes", () => {
+    for (const file of screenFiles().filter((f) => f !== "ReportView.tsx" && f !== "FallbackDial.tsx")) {
+      for (const m of read(`./${file}`).matchAll(/fontSize: ?(\d+(?:\.\d+)?)/g)) expect(Number(m[1]), file).toBeGreaterThanOrEqual(14);
+    }
+  });
+  it("his stylesheet sets body text at 16, captions and labels at 14, a box at 16, and no faintest grey", () => {
+    const css = read("../styles.css");
+    expect(css).toContain(".calvin-screen { --fg-4: var(--fg-3, #5e6d77); --agent-text: color-mix(in oklab, var(--agent) 75%, #000000); font-size: 16px; }");
+    expect(css).toContain(".calvin-screen :is(.t-caption, .text-caption, .eyebrow) { font-size: 14px; }");
+    expect(css).toContain(".calvin-screen .t-body { font-size: 16px; }");
+    expect(css).toMatch(/\.calvin-screen select, \.calvin-screen textarea \{ font-size: 16px; \}/);
+    expect(css).toContain(".calvin-screen button { font-family: inherit; font-size: inherit; }");
+    expect(css).toContain(".calvin-screen :is(sub, sup) { font-size: 14px; }");
+  });
+  it("a figure in his colour is a darker shade of Reef, which passes the contrast test", () => {
+    const css = read("../styles.css");
+    expect(css).toContain("--agent-text: color-mix(in oklab, var(--agent) 75%, #000000);");
+    for (const file of screenFiles()) expect(read(`./${file}`), file).not.toMatch(/style=\{\{ color: "var\(--agent\)" \}\}/);
+  });
+  it("no word on his screens or in his report is broken to narrow a column (the sites' walk, 27 Nov)", () => {
+    for (const file of screenFiles()) expect(read(`./${file}`), file).not.toContain('"anywhere"');
   });
 });
 
@@ -95,13 +132,16 @@ describe("one colour, Reef, from one token (M5.4)", () => {
   });
 });
 
-describe("big enough to tap on a phone (M5.3)", () => {
-  it("on a phone, his rows, buttons, boxes, tabs and folds are at least 44 pixels", () => {
+describe("big enough to tap at every width (M5.3; shared rule 20)", () => {
+  it("at every width, his rows, buttons, boxes, tabs and folds are at least 44 pixels", () => {
     const css = read("../styles.css");
-    const phone = css.slice(css.indexOf("@media (max-width: 639px), (pointer: coarse) {"));
-    for (const sel of [".calvin-screen button", ".calvin-screen select", ".calvin-screen summary", '.calvin-screen [role="tab"]', ".calvin-screen input:not("]) expect(phone).toContain(sel);
-    expect(phone).toMatch(/\{ min-height: var\(--wb-tap, 44px\); \}/);
-    expect(phone).toMatch(/\.calvin-screen \.calvin-row \{ min-height: var\(--wb-tap, 44px\); align-items: center; \}/);
+    const tap = css.slice(css.indexOf("/* The tap size"), css.indexOf("/* A box's text"));
+    for (const sel of [".calvin-screen button", ".calvin-screen select", ".calvin-screen summary", '.calvin-screen [role="tab"]', ".calvin-screen input:not("]) expect(tap).toContain(sel);
+    expect(tap).toMatch(/\{ min-height: var\(--wb-tap, 44px\); \}/);
+    expect(tap).toMatch(/\.calvin-screen \.calvin-row \{ min-height: var\(--wb-tap, 44px\); align-items: center; \}/);
+    // Not only on a phone: the rules sit in no media query.
+    expect(tap).not.toContain("@media");
+    expect(css).not.toContain("(pointer: coarse)");
   });
   it("his value rows carry the row class the rule reads", () => {
     expect(mount(project()).html).toContain('class="calvin-row');

@@ -5,10 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AGENT_COLOURS, agentColour, agentStyle } from "./agentColours";
 import { COMMONS_WORDS, commonsAgents, type AgentCard } from "./commons";
-import { BETA_NOTE, CONSOLE_STEPS, EXPORT_WORDS, KEEP_CHATTING, UNSAVED_WARNING, handoffLabel } from "./consoleWords";
+import { BETA_NOTE, CONSOLE_STEPS, EXPORT_WORDS, KEEP_CHATTING, UNSAVED_WARNING, exportHint, exportOutcomeLine, handoffLabel } from "./consoleWords";
 import { CREW } from "./crew";
-import { PRINTING_ATTRIBUTE, PRINT_ROOT_CLASS, PRINT_WAIT_MS, printReport } from "./print";
-import { REPORT_FRAME_WORDS, REPORT_SECTIONS, ReportFrame, reportFooterLine, reportStamp } from "./report";
+import { PRINTING_ATTRIBUTE, PRINT_ROOT_CLASS, PRINT_WAIT_MS, SMALL_SCREEN_PX, SMALL_SCREEN_QUERY, exportMode, printReport } from "./print";
+import { ExportControl, LABEL_TEXT_PX, REPORT_FRAME_WORDS, REPORT_SECTIONS, ReportFrame, reportFooterLine, reportStamp } from "./report";
 import { TAP_MIN, TAP_MIN_PX } from "./tap";
 import type { NoteLine } from "./noteFacts";
 
@@ -219,9 +219,11 @@ interface PageOptions {
   opens?: boolean;
   sheets?: Sheet[];
   tokens?: Record<string, string>;
+  /** The screen is narrower than 600 pixels. Left out, the page has no `matchMedia` at all. */
+  small?: boolean;
 }
 /** A page whose `window.print()` does what `print` says. `fire` sends a page event, as the browser would. */
-function page(print: (fire: (type: string) => void) => void, { opens = true, sheets = [], tokens = {} }: PageOptions = {}) {
+function page(print: (fire: (type: string) => void) => void, { opens = true, sheets = [], tokens = {}, small }: PageOptions = {}) {
   const body = el("body");
   const html = el("html");
   html.setAttribute("lang", "en");
@@ -248,6 +250,7 @@ function page(print: (fire: (type: string) => void) => void, { opens = true, she
     open: (url: string) => { opened.push(url); return opens ? {} : null; },
     setTimeout: (f: () => void, ms: number) => setTimeout(f, ms),
     clearTimeout: (t: ReturnType<typeof setTimeout>) => clearTimeout(t),
+    ...(small !== undefined ? { matchMedia: (q: string) => ({ matches: small && q === SMALL_SCREEN_QUERY, addEventListener() {}, removeEventListener() {} }) } : {}),
   };
   // The report sits in a shell that sets the tokens given here; `<html>` sets only --card.
   g.getComputedStyle = (x: FakeElement) => fakeStyle(x === html ? { "--card": "#ffffff" } : { "--card": "#ffffff", ...tokens });
@@ -421,5 +424,138 @@ describe("the print part (rule 13)", () => {
       `${selectors.map((s) => indent + s).join(",\n")} {\n${undo.map((d) => `${indent}  ${d}`).join("\n")}\n${indent}}`;
     expect(css).toContain(block(["html[data-wb-printing] .wb-print-root .wb-report", `html[data-wb-printing] .wb-print-root .wb-report ${inside}`], "  "));
     expect(css).toContain(block(["body.wb-report-tab .wb-report", `body.wb-report-tab .wb-report ${inside}`], ""));
+  });
+});
+
+// ── The sites' walk of core 0.6.0 (27 Nov): a small or built-in screen, readable text, and no word broken ─────────
+
+describe("a small or built-in screen opens the report in its own tab (rule 22)", () => {
+  it("the site's choice wins; with none, under 600 pixels is the tab and anything wider the print window", () => {
+    expect(SMALL_SCREEN_PX).toBe(600);
+    expect(exportMode("tab")).toBe("tab");
+    expect(exportMode("print")).toBe("print");
+    expect(exportMode()).toBe("print"); // no page at all
+    page(() => {});
+    expect(exportMode()).toBe("print"); // a page with no media queries
+    page(() => {}, { small: true });
+    expect(exportMode()).toBe("tab");
+    expect(exportMode("print")).toBe("print");
+    page(() => {}, { small: false });
+    expect(exportMode()).toBe("print");
+    expect(exportMode("tab")).toBe("tab");
+  });
+  it("in tab mode, Export opens the report in its own tab at once, with no print window and no print area", async () => {
+    let printed = 0;
+    const p = page(() => { printed++; });
+    expect(await printReport(report(), { mode: "tab" })).toBe("in-tab");
+    expect(printed).toBe(0);
+    expect(p.opened).toHaveLength(1);
+    expect(areas(p)).toBe(0);
+    expect(p.html.hasAttribute(PRINTING_ATTRIBUTE)).toBe(false);
+    expect(listening(p)).toBe(0);
+  });
+  it("in tab mode, a tab that cannot open says so, and never falls back to the print window", async () => {
+    let printed = 0;
+    page(() => { printed++; }, { opens: false });
+    expect(await printReport(report(), { mode: "tab" })).toBe("failed");
+    expect(printed).toBe(0);
+  });
+  it("with no mode, a screen under 600 pixels gets the tab and a wider one the print window", async () => {
+    let printed = 0;
+    const small = page(() => { printed++; }, { small: true });
+    expect(await printReport(report())).toBe("in-tab");
+    expect(printed).toBe(0);
+    expect(small.opened).toHaveLength(1);
+    const wide = page((fire) => { printed++; fire("beforeprint"); fire("afterprint"); }, { small: false });
+    expect(await printReport(report())).toBe("printed");
+    expect(printed).toBe(1);
+    expect(wide.opened).toHaveLength(0);
+  });
+  it("its words say the report opens in its own tab, and never that a print window opens", () => {
+    expect(exportHint("print")).toBe(EXPORT_WORDS.hint);
+    expect(exportHint("tab")).toBe(EXPORT_WORDS.hintTab);
+    for (const words of [EXPORT_WORDS.hintTab, EXPORT_WORDS.openedTab]) {
+      expect(words).toContain("its own tab");
+      expect(words).toContain('"Save as PDF"');
+      expect(words).not.toMatch(/print window/i);
+    }
+    expect(EXPORT_WORDS.failedTab).not.toMatch(/print window/i);
+    expect(exportOutcomeLine("tab", "in-tab")).toBe(EXPORT_WORDS.openedTab);
+    expect(exportOutcomeLine("tab", "failed")).toBe(EXPORT_WORDS.failedTab);
+    expect(exportOutcomeLine("print", "in-tab")).toBe(EXPORT_WORDS.inTab);
+    expect(exportOutcomeLine("print", "failed")).toBe(EXPORT_WORDS.failed);
+    expect(exportOutcomeLine("tab", "printed")).toBeNull();
+    expect(exportOutcomeLine("print", null)).toBeNull();
+  });
+  it("the Export control says what it will do, in the site's mode, and what happened", () => {
+    const html = (props: Partial<Parameters<typeof ExportControl>[0]>) => renderToStaticMarkup(<ExportControl onExport={() => {}} outcome={null} {...props} />);
+    expect(html({ mode: "tab" })).toContain('data-export-mode="tab"');
+    expect(html({ mode: "tab" })).toContain(EXPORT_WORDS.hintTab.replace(/"/g, "&quot;"));
+    expect(html({})).toContain('data-export-mode="print"');
+    expect(html({})).toContain(EXPORT_WORDS.hint.replace(/"/g, "&quot;"));
+    expect(html({ mode: "tab", outcome: "in-tab" })).toContain(EXPORT_WORDS.openedTab.replace(/"/g, "&quot;").replace(/'/g, "&#x27;"));
+    expect(html({ mode: "print", outcome: "in-tab" })).toContain("No print window opened");
+  });
+});
+
+describe("readable text (rule 21)", () => {
+  it("the Export control's line and outcome are at least 14 pixels", () => {
+    expect(LABEL_TEXT_PX).toBe(14);
+    const html = renderToStaticMarkup(<ExportControl onExport={() => {}} outcome="failed" />);
+    const sizes = [...html.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+    expect(sizes).toHaveLength(2);
+    for (const size of sizes) expect(size).toBeGreaterThanOrEqual(14);
+  });
+  it("core's screen parts have no text under 14 pixels, and a note's box is 16", () => {
+    for (const file of ["./SaveNotice.tsx", "./rangedNumber.tsx", "./report.tsx"]) {
+      for (const m of read(file).matchAll(/fontSize: ?(\d+(?:\.\d+)?)/g)) expect(Number(m[1]), file).toBeGreaterThanOrEqual(14);
+    }
+    const notes = read("./notes.tsx");
+    const editor = notes.slice(0, notes.indexOf("export function NotesOnValues"));
+    for (const m of editor.matchAll(/fontSize: ?(\d+(?:\.\d+)?)/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(14);
+    expect(editor).toMatch(/<textarea[\s\S]*?fontSize: 16/);
+  });
+  it("on a screen, no report text is under 14 pixels and a paragraph is 16; a printed page keeps its sizes", () => {
+    const css = read("./report.css");
+    const screen = css.slice(css.indexOf("@media screen {"), css.indexOf("\n}\n", css.indexOf("@media screen {")) + 3);
+    expect(screen).toContain(".wb-report, .wb-report :not(h1, h1 *, h2, h2 *, h3, h3 *, svg, svg *) { font-size: 14px !important; }");
+    expect(screen).toContain(".wb-report :is(p, li, .wb-report-intro) { font-size: 16px !important; }");
+    expect(screen).toContain(".wb-report { --fg-4: var(--fg-3, #5e6d77); }");
+    // The printed report is unchanged.
+    expect(css).toMatch(/\.wb-report \{[^}]*font-size: 11px;/);
+    expect(css).toContain(".wb-report .wb-report-foot { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--line, #d9e0e3); color: var(--fg-3, #5e6d77); font-size: 9px; }");
+  });
+});
+
+describe("no word is broken in the middle (the sites' walk, 27 Nov)", () => {
+  it("a report breaks a word only when it is wider than its whole line, never to narrow a column", () => {
+    const css = read("./report.css");
+    expect(css).not.toContain("overflow-wrap: anywhere");
+    expect(css).toMatch(/\.wb-report \{[^}]*overflow-wrap: break-word;\n  word-break: normal;/);
+    expect(css).toContain(".wb-report th, .wb-report td { overflow-wrap: break-word !important; word-break: normal !important; }");
+  });
+  it("on a small screen the report's own tab keeps the width for the report", () => {
+    expect(read("./report.css")).toContain("@media screen and (max-width: 599.98px) { body.wb-report-tab { padding: 16px; } }");
+    expect(SMALL_SCREEN_QUERY).toBe("(max-width: 599.98px)");
+  });
+  it("on a screen a table's columns fit their words, and a narrow report shows each row as short lines", () => {
+    const css = read("./report.css");
+    const screen = css.slice(css.indexOf("@media screen {"), css.indexOf("\n}\n", css.indexOf("@media screen {")) + 3);
+    expect(screen).toContain(".wb-report table { table-layout: auto !important; }");
+    expect(screen).toContain(".wb-report col { width: auto !important; }");
+    expect(screen).toContain(".wb-report { container-type: inline-size; }");
+    expect(screen).toContain("@container (max-width: 559.98px) {");
+    expect(screen).toContain(".wb-report table, .wb-report tbody, .wb-report tfoot, .wb-report tr, .wb-report th, .wb-report td { display: block; width: auto !important; }");
+    expect(screen).toContain(".wb-report thead, .wb-report colgroup { display: none; }");
+  });
+  it("on a screen the kicker is a darker shade of the agent's colour, which passes the contrast test", () => {
+    const css = read("./report.css");
+    const screen = css.slice(css.indexOf("@media screen {"), css.indexOf("\n}\n", css.indexOf("@media screen {")) + 3);
+    expect(screen).toContain(".wb-report .wb-report-kicker { color: color-mix(in oklab, var(--agent, var(--tide, #0e7c86)) 75%, #000000); }");
+  });
+  it("printed from its own tab, the report has no padding of its own, as in the print area, so it prints on the same pages", () => {
+    const css = read("./report.css");
+    const print = css.slice(css.indexOf("@media print {"));
+    expect(print).toContain("body.wb-report-tab { max-width: none; padding: 0; }\n  body.wb-report-tab .wb-report { padding: 0; }");
   });
 });

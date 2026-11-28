@@ -86,6 +86,27 @@ A site tells the screens where Calvin is working with `place` (`"free-site"`, `"
 The build bundles the entry into `dist/agent.js`, beside the screen. The two share one copy of the engine and its data, in `dist/chunks/`. `@waterbots/core` stays outside them.
 `scripts/check-screen-entry.mjs` loads it from the packed files and runs his tool there.
 
+## Changes in 0.10.1
+
+From both sites' walk of 0.10.0 (family 4, 28 Nov). It works with any core in the 0.6 series; core 0.6.1 brings the
+tab mode. No sum changed, and his printed report is unchanged.
+
+- **Export on a small or built-in screen** (shared rule 22). A site running in a browser built into an app passes
+  `exportMode: "tab"`, and both of his Export buttons open the report in its own tab, with no print window. With no
+  mode, a screen under 600 pixels does the same. The line beside each button says which it will do, in core's words.
+- **Readable text** (shared rule 21). No text on his screens is under 14 pixels: his labels were 12, his tags 8. Body
+  text is 16, and a box's text is 16, so a phone does not zoom in. The caption, label and body classes are sized under
+  his own root, so a site's design system cannot make them smaller there, and his buttons take his screen's size, not
+  a browser's 13.3 pixels. The faintest grey, which can fail the contrast test, reads as the next one on his screens,
+  and a figure in his colour reads as a darker shade of Reef (`--agent-text`).
+- **No word broken in the middle** (the sites' walk: "Technology" at about 550 pixels). His report's cells no longer
+  break a word to narrow a column, and on a narrow screen his report takes core's narrow layout.
+- **Big enough to tap at every width** (shared rule 20), not only on a phone: his rows, buttons, boxes, tabs and folds
+  are at least 44 pixels.
+
+**What a site should change.** Install core 0.6.1 with it. Pass `exportMode: "tab"` when the site runs in a browser
+built into an app.
+
 ## Changes in 0.10.0
 
 Family 4, Console and surfaces. It needs `@waterbots/core` in the 0.6 series. No sum changed.

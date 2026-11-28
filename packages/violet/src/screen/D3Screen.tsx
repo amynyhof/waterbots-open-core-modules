@@ -21,7 +21,7 @@ import { withNote, type ProjectRecord, type ValueNotes } from "@waterbots/core/r
 import { RangeMessage, useRangedNumber } from "@waterbots/core/rangedNumber";
 import { exportNoteLines, labelledNoteLines, notesAt, personNoteLines, RowNote, ValueNotesProvider, type NoteLine } from "@waterbots/core/notes";
 import { agentStyle } from "@waterbots/core/agentColours";
-import { printReport, type ExportOutcome } from "@waterbots/core/print";
+import { printReport, type ExportMode, type ExportOutcome } from "@waterbots/core/print";
 import { ExportControl, reportStamp } from "@waterbots/core/report";
 import { EXPORT_WORDS } from "@waterbots/core/consoleWords";
 import { refuseD3, type D3NumberKey } from "../ranges.js";
@@ -321,6 +321,11 @@ export interface D3ScreenProps {
   hideExportButton?: boolean;
   /** Replaces the default print when the person exports the report. */
   onExport?: () => void;
+  /**
+   * How Export opens her report (family 4, rule 22), as Calvin's `exportMode`. "tab": in its own tab, with no print
+   * window, for a site running in a browser built into an app. Left out, core decides by the width.
+   */
+  exportMode?: ExportMode;
   /** Lets the smaller figures scroll away with the page, as Calvin's `unpinFigureBlock`. The hero tile stays. */
   unpinFigureBlock?: boolean;
   /**
@@ -343,6 +348,7 @@ export default function D3Screen({
   onNotesChange,
   hideExportButton = false,
   onExport,
+  exportMode,
   unpinFigureBlock = false,
   recordPage = true,
 }: D3ScreenProps) {
@@ -378,7 +384,7 @@ export default function D3Screen({
       return;
     }
     const report = document.getElementById(reportId);
-    if (report) void printReport(report).then(setExportOutcome);
+    if (report) void printReport(report, exportMode !== undefined ? { mode: exportMode } : {}).then(setExportOutcome);
     else setExportOutcome("failed");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [printRun]);
@@ -595,7 +601,7 @@ export default function D3Screen({
 
       <div data-foot="">
         <p>This is an estimate, not a checked result. Only an independent auditor checks a claim.</p>
-        {hideExportButton ? null : <ExportControl compact onExport={exportReport} outcome={exportOutcome} />}
+        {hideExportButton ? null : <ExportControl compact onExport={exportReport} outcome={exportOutcome} {...(exportMode !== undefined ? { mode: exportMode } : {})} />}
       </div>
 
       <D3Report

@@ -41,7 +41,7 @@ const NOTICE_TEXT: Record<"pending" | "ok" | "fail", string> = {
 export function SaveHint({ notice }: { notice: Notice | null }) {
   if (!notice || notice.tone !== "neutral") return null;
   return (
-    <span className="t-caption text-fg-3" style={{ fontSize: 11 }}>
+    <span className="t-caption text-fg-3" style={{ fontSize: 14 }}>
       {notice.text}
     </span>
   );
@@ -71,7 +71,7 @@ export default function SaveNoticeBox({ notice }: { notice: Notice | null }) {
       />
       <span
         className="t-caption"
-        style={{ color: NOTICE_TEXT[notice.tone], fontSize: 11, maxWidth: "68ch" }}
+        style={{ color: NOTICE_TEXT[notice.tone], fontSize: 14, maxWidth: "68ch" }}
       >
         {notice.text}
       </span>

@@ -185,7 +185,7 @@ function EqBlock({ section, sectionIntro, cite, eqNo, eq, value, rows }: {
 function AppxRow({ p, d, u, v, s, wrap }: { p: React.ReactNode; d: string; u: string; v: string; s: string; wrap?: boolean }) {
   return (
     <tr style={{ borderTop: "1px solid var(--line)", verticalAlign: "top" }}>
-      <td style={{ padding: "2px 6px 2px 0", whiteSpace: wrap ? "normal" : "nowrap", wordBreak: wrap ? "break-word" : undefined, overflowWrap: wrap ? "anywhere" : undefined }}>{p}</td>
+      <td style={{ padding: "2px 6px 2px 0", whiteSpace: wrap ? "normal" : "nowrap", wordBreak: wrap ? "break-word" : undefined, overflowWrap: wrap ? "break-word" : undefined }}>{p}</td>
       <td className="text-fg-3" style={{ padding: "2px 6px" }}>{d}</td>
       <td className="t-mono text-fg-4" style={{ padding: "2px 6px", whiteSpace: "nowrap" }}>{u}</td>
       <td className="t-mono text-fg-1" style={{ textAlign: "right", padding: "2px 6px", whiteSpace: "nowrap" }}>{v}</td>

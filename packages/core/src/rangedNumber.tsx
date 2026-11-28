@@ -131,7 +131,7 @@ export function useRangedNumber<Snapshot>(o: RangedNumberOptions<Snapshot>): Ran
 export function RangeMessage({ message }: { message: string | null }) {
   if (message === null) return null;
   return (
-    <span role="alert" data-range-message="" style={{ order: 1, flexBasis: "100%", color: "var(--warn-text, var(--fg-1))", fontSize: 11 }}>
+    <span role="alert" data-range-message="" style={{ order: 1, flexBasis: "100%", color: "var(--warn-text, var(--fg-1))", fontSize: 14 }}>
       {message}
     </span>
   );

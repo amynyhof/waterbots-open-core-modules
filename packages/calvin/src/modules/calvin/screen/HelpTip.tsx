@@ -92,7 +92,7 @@ export default function HelpTip({
             [align]: 0,
             marginTop: 4,
             width: 260,
-            fontSize: 11,
+            fontSize: 14,
             lineHeight: 1.5,
             whiteSpace: "normal",
             textAlign: "left",

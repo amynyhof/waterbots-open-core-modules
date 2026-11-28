@@ -14,10 +14,10 @@
  * The frame computes nothing and holds no method's words. Each calculator gives its own words for each section; the
  * frame's own words are the section names a report shares.
  */
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { agentStyle } from "./agentColours.js";
-import { EXPORT_WORDS } from "./consoleWords.js";
-import type { ExportOutcome } from "./print.js";
+import { EXPORT_WORDS, exportHint, exportOutcomeLine } from "./consoleWords.js";
+import { SMALL_SCREEN_QUERY, exportMode, type ExportMode, type ExportOutcome } from "./print.js";
 import { TAP_MIN } from "./tap.js";
 import { NotesOnValues } from "./notes.js";
 import type { NoteLine } from "./noteFacts.js";
@@ -181,10 +181,33 @@ export function ReportFrame(props: ReportFrameProps) {
 }
 
 /**
- * THE EXPORT CONTROL (rule 13): the one Export button every calculator screen shows, with the line that says to choose
- * "Save as PDF", and what the last export did when no print window opened. The same words on both sites.
+ * The mode Export uses on this screen now (`exportMode`): the site's choice, or the width. It follows the width as the
+ * window is resized, so the line beside the button always says what the button will do. Its first draw is the same
+ * as a server's (the site's choice, or "print"), so a page drawn on the server matches; the width is read once it is
+ * on the page.
  */
-export function ExportControl({ onExport, outcome, className, compact = false }: {
+export function useExportMode(choice?: ExportMode): ExportMode {
+  const [mode, setMode] = useState<ExportMode>(choice ?? "print");
+  useEffect(() => {
+    setMode(exportMode(choice));
+    if (choice !== undefined || typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const small = window.matchMedia(SMALL_SCREEN_QUERY);
+    const follow = () => setMode(exportMode());
+    small.addEventListener?.("change", follow);
+    return () => small.removeEventListener?.("change", follow);
+  }, [choice]);
+  return mode;
+}
+
+/** The smallest label text on a screen, in pixels (shared console page, rule 21). Body text is at least 16. */
+export const LABEL_TEXT_PX = 14;
+
+/**
+ * THE EXPORT CONTROL (rules 13 and 22): the one Export button every calculator screen shows, with the line that says
+ * what it will do and to choose "Save as PDF", and what the last export did when it did not print. The same words on
+ * both sites.
+ */
+export function ExportControl({ onExport, outcome, className, compact = false, mode }: {
   onExport: () => void;
   /** What the last export did (`printReport`), or null. */
   outcome: ExportOutcome | null;
@@ -192,18 +215,22 @@ export function ExportControl({ onExport, outcome, className, compact = false }:
   className?: string;
   /** The hint sits beside the button, not under it. */
   compact?: boolean;
+  /** The site's choice of mode ("tab" inside a browser built into an app). Without it, the width decides. */
+  mode?: ExportMode;
 }) {
+  const now = useExportMode(mode);
+  const said = exportOutcomeLine(now, outcome);
   return (
-    <div data-export-control="" style={{ display: "flex", flexDirection: compact ? "row" : "column", flexWrap: "wrap", alignItems: compact ? "center" : "stretch", gap: compact ? "4px 10px" : 4 }}>
+    <div data-export-control="" data-export-mode={now} style={{ display: "flex", flexDirection: compact ? "row" : "column", flexWrap: "wrap", alignItems: compact ? "center" : "stretch", gap: compact ? "4px 10px" : 4 }}>
       <button type="button" data-export="" onClick={onExport} className={className} style={{ minHeight: TAP_MIN, minWidth: TAP_MIN }}>
         {EXPORT_WORDS.button}
       </button>
-      <span data-export-hint="" style={{ color: "var(--fg-3, #5e6d77)", fontSize: 11 }}>
-        {EXPORT_WORDS.hint}
+      <span data-export-hint="" style={{ color: "var(--fg-2, #3a4a55)", fontSize: LABEL_TEXT_PX, lineHeight: 1.4 }}>
+        {exportHint(now)}
       </span>
-      {outcome === "in-tab" || outcome === "failed" ? (
-        <span role="status" data-export-outcome={outcome} style={{ flexBasis: "100%", color: "var(--warn-text, var(--fg-1, #14212b))", fontSize: 11 }}>
-          {outcome === "in-tab" ? EXPORT_WORDS.inTab : EXPORT_WORDS.failed}
+      {said !== null && outcome !== null ? (
+        <span role="status" data-export-outcome={outcome} style={{ flexBasis: "100%", color: "var(--warn-text, var(--fg-1, #14212b))", fontSize: LABEL_TEXT_PX, lineHeight: 1.4 }}>
+          {said}
         </span>
       ) : null}
     </div>
