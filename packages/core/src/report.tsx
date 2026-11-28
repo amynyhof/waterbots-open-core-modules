@@ -14,10 +14,11 @@
  * The frame computes nothing and holds no method's words. Each calculator gives its own words for each section; the
  * frame's own words are the section names a report shares.
  */
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { agentStyle } from "./agentColours.js";
 import { EXPORT_WORDS, exportHint, exportOutcomeLine } from "./consoleWords.js";
 import { SMALL_SCREEN_QUERY, exportMode, type ExportMode, type ExportOutcome } from "./print.js";
+import { labelReportTables } from "./reportLabels.js";
 import { TAP_MIN } from "./tap.js";
 import { NotesOnValues } from "./notes.js";
 import type { NoteLine } from "./noteFacts.js";
@@ -117,8 +118,14 @@ function Section({ id, title, children }: { id: ReportSectionId; title: ReactNod
 
 export function ReportFrame(props: ReportFrameProps) {
   const { agent, agentName, id, className, hidden = false, data = {}, kind, stage, title, projectName, intro, alerts } = props;
+  // Every draw, each table cell gets its column's name, so the narrow layout can show it (`reportLabels.ts`).
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    labelReportTables(root.current);
+  });
   return (
     <div
+      ref={root}
       {...data}
       id={id}
       className={["wb-report", className].filter(Boolean).join(" ")}
@@ -181,22 +188,28 @@ export function ReportFrame(props: ReportFrameProps) {
 }
 
 /**
- * The mode Export uses on this screen now (`exportMode`): the site's choice, or the width. It follows the width as the
- * window is resized, so the line beside the button always says what the button will do. Its first draw is the same
- * as a server's (the site's choice, or "print"), so a page drawn on the server matches; the width is read once it is
- * on the page.
+ * THE WIDTH, AS REACT READS IT (the attack on #76, point 3). A screen drawn in the browser reads the width on its very
+ * first draw, so on a small screen the line beside the button says "its own tab" from the start. A page drawn on the
+ * server knows no width: it draws "print", and when the browser takes the page over, React draws it once more with the
+ * width it reads there, with no mismatch. It follows the width as the window is resized.
  */
-export function useExportMode(choice?: ExportMode): ExportMode {
-  const [mode, setMode] = useState<ExportMode>(choice ?? "print");
-  useEffect(() => {
-    setMode(exportMode(choice));
-    if (choice !== undefined || typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+export const exportModeStore = {
+  subscribe(onChange: () => void): () => void {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
     const small = window.matchMedia(SMALL_SCREEN_QUERY);
-    const follow = () => setMode(exportMode());
-    small.addEventListener?.("change", follow);
-    return () => small.removeEventListener?.("change", follow);
-  }, [choice]);
-  return mode;
+    small.addEventListener?.("change", onChange);
+    return () => small.removeEventListener?.("change", onChange);
+  },
+  /** In the browser: the mode the width gives now. */
+  getSnapshot: (): ExportMode => exportMode(),
+  /** On the server, and while the browser takes over a page drawn there: no width is known. */
+  getServerSnapshot: (): ExportMode => "print",
+};
+
+/** The mode Export uses on this screen now (`exportMode`): the site's choice, or the width. */
+export function useExportMode(choice?: ExportMode): ExportMode {
+  const byWidth = useSyncExternalStore(exportModeStore.subscribe, exportModeStore.getSnapshot, exportModeStore.getServerSnapshot);
+  return choice ?? byWidth;
 }
 
 /** The smallest label text on a screen, in pixels (shared console page, rule 21). Body text is at least 16. */

@@ -30,6 +30,7 @@
  * away, and the person prints from that tab. Only a site knows it runs inside an app's browser, so a site says so with
  * the export's mode, "tab". With no mode, the width decides, the same on both sites.
  */
+import { labelReportTables } from "./reportLabels.js";
 
 /** The class of the print area under `<body>`. */
 export const PRINT_ROOT_CLASS = "wb-print-root";
@@ -168,6 +169,8 @@ export function reportCopy(report: HTMLElement): HTMLElement {
   const copy = report.cloneNode(true) as HTMLElement;
   for (const [name, value] of tokensFromAround(report)) if (!copy.style?.getPropertyValue(name)) copy.style?.setProperty(name, value);
   keepLiveValues(report, copy);
+  // Its tables carry their column names, also for a report a calculator drew without the frame (`reportLabels.ts`).
+  labelReportTables(copy);
   return copy;
 }
 
@@ -300,10 +303,33 @@ export function openReportInTab(report: HTMLElement): boolean {
     pageStyles(),
     `</head><body class="wb-report-tab">${copy.outerHTML}</body></html>`,
   ].join("\n");
+  // The tab's address lives until the next export or until the person leaves this page, never on a timer: a tab
+  // opened in the background, or one a browser loads late, still finds the report, and the person can reload it.
+  revokeTabAddress();
   const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   const tab = window.open(url, "_blank");
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return tab !== null;
+  if (tab === null) {
+    URL.revokeObjectURL(url);
+    return false;
+  }
+  tabAddress = url;
+  if (pagehideOn !== window) {
+    window.addEventListener("pagehide", revokeTabAddress);
+    pagehideOn = window;
+  }
+  return true;
+}
+
+/** The address of the report's last tab, kept alive for it. */
+let tabAddress: string | null = null;
+/** The window that frees it when the person leaves the page. */
+let pagehideOn: Window | null = null;
+
+/** Frees the last tab's address: at the next export, or when the person leaves the page. */
+function revokeTabAddress(): void {
+  if (tabAddress === null) return;
+  URL.revokeObjectURL(tabAddress);
+  tabAddress = null;
 }
 
 function escapeText(s: string): string {

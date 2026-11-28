@@ -8,7 +8,8 @@ import { COMMONS_WORDS, commonsAgents, type AgentCard } from "./commons";
 import { BETA_NOTE, CONSOLE_STEPS, EXPORT_WORDS, KEEP_CHATTING, UNSAVED_WARNING, exportHint, exportOutcomeLine, handoffLabel } from "./consoleWords";
 import { CREW } from "./crew";
 import { PRINTING_ATTRIBUTE, PRINT_ROOT_CLASS, PRINT_WAIT_MS, SMALL_SCREEN_PX, SMALL_SCREEN_QUERY, exportMode, printReport } from "./print";
-import { ExportControl, LABEL_TEXT_PX, REPORT_FRAME_WORDS, REPORT_SECTIONS, ReportFrame, reportFooterLine, reportStamp } from "./report";
+import { ExportControl, LABEL_TEXT_PX, REPORT_FRAME_WORDS, REPORT_SECTIONS, ReportFrame, exportModeStore, reportFooterLine, reportStamp } from "./report";
+import { CELL_LABEL, labelReportTables, labelTable } from "./reportLabels";
 import { TAP_MIN, TAP_MIN_PX } from "./tap";
 import type { NoteLine } from "./noteFacts";
 
@@ -256,13 +257,16 @@ function page(print: (fire: (type: string) => void) => void, { opens = true, she
   g.getComputedStyle = (x: FakeElement) => fakeStyle(x === html ? { "--card": "#ffffff" } : { "--card": "#ffffff", ...tokens });
   vi.spyOn(URL, "createObjectURL").mockImplementation((b) => {
     void (b as Blob).text().then((t) => blobs.push(t));
-    return `blob:https://site.test/${opened.length}`;
+    return `blob:https://site.test/${++blobCount}`;
   });
-  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-  return { body, html, listeners, opened, blobs, fire };
+  const revoked: string[] = [];
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation((u) => { revoked.push(u); });
+  return { body, html, listeners, opened, blobs, fire, revoked };
 }
+let blobCount = 0;
 const areas = (p: { body: FakeElement }) => p.body.children.filter((c) => c.className === PRINT_ROOT_CLASS).length;
-const listening = (p: { listeners: Map<string, Set<Listener>> }) => [...p.listeners.values()].reduce((n, s) => n + s.size, 0);
+/** The export's own listeners. The one `pagehide` listener that frees the tab's address when the page is left is not one. */
+const listening = (p: { listeners: Map<string, Set<Listener>> }) => [...p.listeners].filter(([type]) => type !== "pagehide").reduce((n, [, s]) => n + s.size, 0);
 const report = (html = "<div class=\"wb-report\"><h1>A title</h1></div>") => el("wb-report", html) as unknown as HTMLElement;
 const saved = { document: globalThis.document, window: globalThis.window, getComputedStyle: globalThis.getComputedStyle };
 beforeEach(() => {
@@ -557,5 +561,100 @@ describe("no word is broken in the middle (the sites' walk, 27 Nov)", () => {
     const css = read("./report.css");
     const print = css.slice(css.indexOf("@media print {"));
     expect(print).toContain("body.wb-report-tab { max-width: none; padding: 0; }\n  body.wb-report-tab .wb-report { padding: 0; }");
+  });
+});
+
+// ── The attack on #76 (28 Nov) ───────────────────────────────────────────────────────────────────────────────────
+
+/** A small stand-in for a table: a header row of names, then body rows of values. */
+function fakeTable(head: Array<string | [string, number]> | null, body: string[][]) {
+  const cell = (text: string, colSpan = 1) => {
+    const attrs = new Map<string, string>();
+    return { colSpan, textContent: text, attrs, setAttribute: (k: string, v: string) => { attrs.set(k, v); }, removeAttribute: (k: string) => { attrs.delete(k); } };
+  };
+  const headRow = head === null ? null : { cells: head.map((h) => (typeof h === "string" ? cell(h) : cell(h[0], h[1]))) };
+  const bodyRows = body.map((r) => ({ cells: r.map((t) => cell(t)) }));
+  return { tHead: headRow === null ? null : { rows: [headRow] }, rows: [...(headRow ? [headRow] : []), ...bodyRows], headRow, bodyRows };
+}
+const labels = (rows: Array<{ cells: Array<{ attrs: Map<string, string> }> }>) => rows.map((r) => r.cells.map((c) => c.attrs.get(CELL_LABEL) ?? null));
+
+describe("a narrow report's tables keep their column names (the attack on #76, point 1)", () => {
+  it("each body cell gets its column's name, from the header row", () => {
+    const t = fakeTable(["Value", "Amount", "Source"], [["People served", "1,200", "entered"], ["Days a year", "347", "assumed"]]);
+    expect(labelTable(t)).toBe(6);
+    expect(labels(t.bodyRows)).toEqual([["Value", "Amount", "Source"], ["Value", "Amount", "Source"]]);
+    expect(labels([t.headRow!])).toEqual([[null, null, null]]);
+  });
+  it("a header cell that spans columns names each of them, and an empty header names none", () => {
+    const t = fakeTable([["Parameter", 2], "", "Unit"], [["SE", "kJ", "3.1", "kJ/L"]]);
+    labelTable(t);
+    expect(labels(t.bodyRows)).toEqual([["Parameter", "Parameter", null, "Unit"]]);
+  });
+  it("a table with no header is left as it is", () => {
+    const t = fakeTable(null, [["Project", "Invented"]]);
+    expect(labelTable(t)).toBe(0);
+    expect(labels(t.bodyRows)).toEqual([[null, null]]);
+  });
+  it("a column that changes its name changes its label on the next draw", () => {
+    const t = fakeTable(["Value", "Note"], [["Days", "A note"]]);
+    labelTable(t);
+    t.headRow!.cells[1]!.textContent = "Amount";
+    labelTable(t);
+    expect(labels(t.bodyRows)).toEqual([["Value", "Amount"]]);
+  });
+  it("the frame writes them on every draw, the copy that prints carries them, and the narrow layout shows them", () => {
+    expect(labelReportTables(null)).toBe(0);
+    expect(labelReportTables({ querySelectorAll: () => [fakeTable(["Value"], [["x"]])] })).toBe(1);
+    const frame = read("./report.tsx");
+    expect(frame).toMatch(/useLayoutEffect\(\(\) => \{\n {4}labelReportTables\(root\.current\);\n {2}\}\);/);
+    expect(frame).toContain("ref={root}");
+    expect(read("./print.ts")).toContain("  labelReportTables(copy);\n  return copy;");
+    const css = read("./report.css");
+    const narrow = css.slice(css.indexOf("@container (max-width: 559.98px) {"));
+    expect(narrow).toContain(".wb-report :is(td, th)[data-label]::before { content: attr(data-label); display: block;");
+  });
+});
+
+describe("the report's own tab keeps its address while it is needed (the attack on #76, point 2)", () => {
+  it("a tab opened in the background and looked at after 90 seconds still finds the report: no timer frees its address", async () => {
+    const p = page(() => {});
+    expect(await printReport(report(), { mode: "tab" })).toBe("in-tab");
+    const url = p.opened[0]!;
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(p.revoked).not.toContain(url);
+  });
+  it("the address is freed at the next export, or when the person leaves the page", async () => {
+    const p = page(() => {});
+    await printReport(report(), { mode: "tab" });
+    const first = p.opened[0]!;
+    await printReport(report(), { mode: "tab" });
+    const second = p.opened[1]!;
+    expect(p.revoked).toContain(first);
+    expect(p.revoked).not.toContain(second);
+    p.fire("pagehide");
+    expect(p.revoked).toContain(second);
+  });
+  it("a tab that could not open frees its address at once", async () => {
+    const p = page(() => {}, { opens: false });
+    expect(await printReport(report(), { mode: "tab" })).toBe("failed");
+    expect(p.revoked).toHaveLength(1);
+  });
+});
+
+describe("the first line beside Export already matches the mode (the attack on #76, point 3)", () => {
+  it("in the browser the very first draw reads the width; a page drawn on the server says print, and React redraws it", () => {
+    expect(exportModeStore.getServerSnapshot()).toBe("print");
+    page(() => {}, { small: true });
+    expect(exportModeStore.getSnapshot()).toBe("tab");
+    page(() => {}, { small: false });
+    expect(exportModeStore.getSnapshot()).toBe("print");
+    expect(read("./report.tsx")).toContain("useSyncExternalStore(exportModeStore.subscribe, exportModeStore.getSnapshot, exportModeStore.getServerSnapshot)");
+  });
+  it("it follows the width as the window is resized", () => {
+    const changes: string[] = [];
+    (globalThis as Record<string, unknown>).window = { matchMedia: () => ({ matches: false, addEventListener: (t: string) => changes.push(`+${t}`), removeEventListener: (t: string) => changes.push(`-${t}`) }) };
+    const stop = exportModeStore.subscribe(() => {});
+    stop();
+    expect(changes).toEqual(["+change", "-change"]);
   });
 });

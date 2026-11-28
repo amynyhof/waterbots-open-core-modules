@@ -83,6 +83,9 @@ body.wb-report-tab .wb-report { display: block; }
     .wb-report tr { padding: 6px 0; border-top: 1px solid var(--line, #d9e0e3); }
     .wb-report th, .wb-report td { padding: 1px 0 !important; border: 0 !important; text-align: left !important; white-space: normal !important; }
     .wb-report td:empty { display: none; }
+    /* Each stacked cell carries its column's name, which the frame writes (`reportLabels.ts`), so the narrow report
+       says the same thing as the wide one. */
+    .wb-report :is(td, th)[data-label]::before { content: attr(data-label); display: block; color: var(--fg-3, #5e6d77); font-weight: 600; }
   }
   /* The agent's colour is light for small text, so the kicker reads as a darker shade of it on a screen. */
   .wb-report .wb-report-kicker { color: color-mix(in oklab, var(--agent, var(--tide, #0e7c86)) 75%, #000000); }

@@ -81,7 +81,10 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
   so every text passes the contrast test. A printed page keeps its sizes, so a report prints on the same pages, also
   from its own tab. **No word broken in the middle:** the frame breaks a word only when it is wider than its whole
   line, also over a calculator's own inline styles. On a screen a table's columns fit their words, and a report
-  narrower than 560 pixels shows each table row as short lines, one cell to a line (the narrow layout). Nothing is
+  narrower than 560 pixels shows each table row as short lines, one cell to a line (the narrow layout), each with its
+  column's name, which the frame writes on every cell (`reportLabels.ts`). The report's own tab keeps its address until
+  the next export or until the person leaves the page, so a tab opened in the background, or loaded late, still finds
+  the report. The line beside Export reads the width on its first draw in the browser (`exportModeStore`). Nothing is
   removed. **What a site should
   change:** pass `mode: "tab"` to Calvin's and Violet's screens (`exportMode`) and to its own `printReport` when it runs
   in a browser built into an app. A site's own Export control shows `exportHint` and `exportOutcomeLine`.
