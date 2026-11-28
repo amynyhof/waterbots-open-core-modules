@@ -107,6 +107,10 @@ left is below. `[!]` waits on the maintainer.
 - [ ] **(V1) F1.1** An agent may tell the visitor it wrote a fact down when the guard refused it. Seen on the open
       site's first walk on 2026-11-26. The visitor sees no line about the refusal; the agent asks again in its own
       words.
+- [ ] **(V1) F1.12** Wellington filled the project type when the visitor never gave it. Seen on the paid site's
+      signed-in walk on 2026-11-27, with Wellington 0.3.0: he filled "New or alternative water supply". It breaks the
+      rule that an agent fills a fact only when the person gave it. Core's guard on facts never reads the type: his
+      answer keeps any type id from the list, and his prompt tells him to match the project to a type.
 
 **Left open, marked by the coach for the maintainer** (F1.8's v1 mark is still open):
 
@@ -423,6 +427,11 @@ Written down and not chased. Each carries its family. `[!]` waits on the maintai
 - [!] *Family: Agent orchestration.* **F1.11 Bridget and the Agent Commons.** The crew list says Bridget works in the
       Commons; her own package says her chat runs on the two sites only. Her card follows her package, so the Commons lists
       her as installed but she does not open there. One of the two is wrong. v1 mark: open.
+- [ ] *Family: Agent orchestration.* **F1.13 Phoebe asked about a stage the record held.** On the paid site's
+      signed-in walk on 2026-11-27, she asked whether the borehole is built when the record already held "already
+      running". v1 mark: open.
+- [ ] *Family: Agent orchestration.* **F1.14 Wellington ran past his reply limit.** On the paid site's signed-in walk
+      on 2026-11-27, a reply of his ran past four sentences, his limit in `config.yaml`. v1 mark: open.
 - [!] *Family: Security and hygiene.* **#72's squash mixed two kinds of work.** It held a plan commit
       (`Grant: neither`) between its code commits (`Grant: open`), so its one commit on `main`, `a340a85`, carries both
       lines. CLAUDE.md says such a commit is split in two. Mending it would mean rewriting `main`, so it stays. From now
