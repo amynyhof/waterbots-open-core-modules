@@ -15,19 +15,32 @@
 .calvin-screen .calvin-focus-agent:focus-visible { outline: 2px solid var(--agent); outline-offset: 1px; }
 .calvin-screen .calvin-hover-agent:hover { border-color: var(--agent); }
 
-/* The tap size (M5.3; family 4, rule 8): on a phone, everything a visitor taps on his screens is at least 44 pixels. */
-@media (max-width: 639px), (pointer: coarse) {
-  .calvin-screen button,
-  .calvin-screen select,
-  .calvin-screen textarea,
-  .calvin-screen summary,
-  .calvin-screen [role="button"],
-  .calvin-screen [role="tab"],
-  .calvin-screen input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: var(--wb-tap, 44px); }
-  .calvin-screen button, .calvin-screen [role="button"], .calvin-screen [role="tab"] { min-width: var(--wb-tap, 44px); }
-  .calvin-screen input[type="checkbox"], .calvin-screen input[type="radio"] { width: 24px; height: 24px; margin: 10px; }
-  .calvin-screen .calvin-row { min-height: var(--wb-tap, 44px); align-items: center; }
-}
+/* The tap size (M5.3; family 4, rules 8 and 20): at every width, everything a visitor taps on his screens is at least
+   44 pixels. */
+.calvin-screen button,
+.calvin-screen select,
+.calvin-screen textarea,
+.calvin-screen summary,
+.calvin-screen [role="button"],
+.calvin-screen [role="tab"],
+.calvin-screen input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: var(--wb-tap, 44px); }
+.calvin-screen button, .calvin-screen [role="button"], .calvin-screen [role="tab"] { min-width: var(--wb-tap, 44px); }
+.calvin-screen input[type="checkbox"], .calvin-screen input[type="radio"] { width: 24px; height: 24px; margin: 10px; }
+.calvin-screen .calvin-row { min-height: var(--wb-tap, 44px); align-items: center; }
+/* A box's text is 16 pixels, so a phone does not zoom in when it is tapped. */
+.calvin-screen input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .calvin-screen select, .calvin-screen textarea { font-size: 16px; }
+
+/* READABLE TEXT (family 4, rule 21): body text at least 16 pixels, label text at least 14, and every text passes the
+   normal contrast test. The caption, label and body classes are the site's own design system's, so his screens set
+   their sizes here, under his root. The faintest grey a site's design system has can fail the contrast test, so on his
+   screens it reads as the next one, which passes. His printed report keeps its own sizes (core's report frame). */
+.calvin-screen { --fg-4: var(--fg-3, #5e6d77); --agent-text: color-mix(in oklab, var(--agent) 75%, #000000); font-size: 16px; }
+/* A browser draws a button's text at 13.3 pixels unless told otherwise; his take his screen's sizes. */
+.calvin-screen button { font-family: inherit; font-size: inherit; }
+.calvin-screen :is(.t-caption, .text-caption, .eyebrow) { font-size: 14px; }
+.calvin-screen .t-body { font-size: 16px; }
+/* A subscript or superscript in his equations is 14 pixels too, not a browser's "smaller". */
+.calvin-screen :is(sub, sup) { font-size: 14px; }
 
 /* The pinned header (0.5.0). The main credit figures stay at the top of the scrolling area while the reader
    scrolls. A site with a fixed bar of its own at the top sets --calvin-pin-top to that bar's height, and can set

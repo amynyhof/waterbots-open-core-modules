@@ -21,7 +21,7 @@ import type { Place } from "@waterbots/core/places";
 import { exportNoteLines, labelledNoteLines, notesAt, type NoteLine, type NotesKind } from "@waterbots/core/notes";
 import { withNote, type ValueNotes } from "@waterbots/core/record";
 import { calvinAgentNoteLines } from "../agent/exportNotes";
-import { printReport, type ExportOutcome } from "@waterbots/core/print";
+import { printReport, type ExportMode, type ExportOutcome } from "@waterbots/core/print";
 import { reportStamp } from "@waterbots/core/report";
 import type { SavedAnalysis } from "./analysis";
 import {
@@ -124,6 +124,12 @@ export interface CalculatorOptions {
    * here. Off by default: the buttons show. The report itself still shows on the report tab.
    */
   hideExportButton?: boolean;
+  /**
+   * HOW EXPORT OPENS HIS REPORT (family 4, rule 22). "tab": in its own tab, with no print window, for a site running in
+   * a browser built into an app. Left out, core decides by the width: its own tab under 600 pixels, else the print
+   * window. Both of his Export buttons follow it, and the line beside each says what it will do.
+   */
+  exportMode?: ExportMode;
   /**
    * WHERE CALVIN IS WORKING (J2; agent rule 21): the Free site, the Paid site, the Agent Commons or MCP. The host
    * names it, and Calvin works with what that place gives him. Left out, a site with a project record, as before.
@@ -255,6 +261,8 @@ export interface CalculatorState {
    * print window opened, or neither. Null before an export, and when the site runs its own (`onExport`).
    */
   exportOutcome: ExportOutcome | null;
+  /** The site's choice of how Export opens his report (`CalculatorOptions.exportMode`), for the Export control. */
+  exportMode?: ExportMode;
 
   /* ── Chat host ──────────────────────────────────────────────────────────── */
   /**
@@ -407,12 +415,14 @@ export function useCalculatorState(project: CalvinProject, options: CalculatorOp
   }
   const exportListener = useRef(onExport);
   exportListener.current = onExport;
+  const exportModeRef = useRef(options.exportMode);
+  exportModeRef.current = options.exportMode;
   useEffect(() => {
     if (printRun === 0) return;
     const id = requestAnimationFrame(() => {
       if (exportListener.current) return exportListener.current();
       const report = document.getElementById(reportId);
-      if (report) void printReport(report).then(setExportOutcome);
+      if (report) void printReport(report, exportModeRef.current !== undefined ? { mode: exportModeRef.current } : {}).then(setExportOutcome);
       else setExportOutcome("failed");
     });
     return () => cancelAnimationFrame(id);
@@ -556,6 +566,7 @@ export function useCalculatorState(project: CalvinProject, options: CalculatorOp
     exportReport,
     reportId,
     exportOutcome,
+    ...(options.exportMode !== undefined ? { exportMode: options.exportMode } : {}),
     fill,
     asks: calvinAsks(state, { tables, transition, notCoveredYet: project.notCoveredYet, answer: project.answer, ...(project.creditedUnderV1 === true ? { answerV1: project.answerV1 } : {}) }),
     kept: calvinKept(state, { sliders: showSliders(exAnteSliders, state), result: paaResult }),

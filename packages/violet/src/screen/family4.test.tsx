@@ -67,10 +67,33 @@ describe("one Export (rule 13)", () => {
   });
   it("prints through core's print part, stamps the time in core's one way, also before a site's own export", () => {
     const screen = read("./D3Screen.tsx");
-    expect(screen).toContain("if (report) void printReport(report).then(setExportOutcome);");
+    expect(screen).toContain("if (report) void printReport(report, exportMode !== undefined ? { mode: exportMode } : {}).then(setExportOutcome);");
     expect(screen).not.toContain("window.print()");
     expect(screen).toMatch(/function exportReport\(\) \{\n    setPrintAt\(reportStamp\(\)\);/);
     expect(screen).not.toContain("toISOString());\n  }");
+  });
+  // The sites' walk of core 0.6.0 (27 Nov): a small or built-in screen (shared rule 22).
+  it("a site in an app's browser tells her Export to open the report in its own tab, and it says so", () => {
+    const tab = render({ record: made(), exportMode: "tab" });
+    expect(tab).toContain('data-export-mode="tab"');
+    expect(tab).toContain(EXPORT_WORDS.hintTab.replace(/"/g, "&quot;"));
+    expect(tab).not.toContain("Your browser opens a print window");
+    expect(render({ record: made() })).toContain('data-export-mode="print"');
+  });
+});
+
+describe("readable text (shared rule 21)", () => {
+  it("her body text is 16 pixels, no text is under 14, a box is 16, and no text uses the faintest grey", () => {
+    const css = read("../styles.css");
+    expect(css).toMatch(/^\.violet-d3 \{[^}]*font-size: 16px;/m);
+    for (const m of css.matchAll(/font-size: (\d+(?:\.\d+)?)px/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(14);
+    expect(css).not.toMatch(/(?<![-\w])color: var\(--fg-4\)/);
+    expect(css).toContain(".violet-d3 { --fg-4: var(--fg-3, #5e6d77); --agent-text: color-mix(in oklab, var(--agent) 75%, #000000); }");
+    expect(css).toMatch(/\.violet-d3 select, \.violet-d3 textarea \{ font-size: 16px; \}/);
+    expect(css).toMatch(/\.violet-d3 \[data-tile\] \[data-status\] \{ padding: 0 5px; font-size: 14px; line-height: normal; \}/);
+    // Her tile's figure is a darker shade of Orchid, which passes the contrast test.
+    expect(css).toContain("--agent-text: color-mix(in oklab, var(--agent) 75%, #000000);");
+    expect(css).toMatch(/\.violet-d3 \[data-tile-total\] \{ min-height: 15px; color: var\(--agent-text\);/);
   });
 });
 
@@ -81,11 +104,15 @@ describe("her colour and her tap size", () => {
     expect(css).not.toMatch(/--orchid/);
     expect(css).toMatch(/\.violet-d3 \[data-pinned-header\] \{[^}]*border-top: 3px solid var\(--agent\);/);
   });
-  it("on a phone, everything she shows to tap is at least 44 pixels", () => {
+  it("at every width, everything she shows to tap is at least 44 pixels (shared rule 20)", () => {
     const css = read("../styles.css");
-    const phone = css.slice(css.indexOf("@media (max-width: 639px), (pointer: coarse) {"));
-    for (const sel of [".violet-d3 button", ".violet-d3 select", ".violet-d3 summary", ".violet-d3 input:not("]) expect(phone).toContain(sel);
-    expect(phone).toMatch(/\{ min-height: var\(--wb-tap, 44px\); \}/);
+    const tap = css.slice(css.indexOf("/* The tap size"), css.indexOf("/* READABLE TEXT"));
+    for (const sel of [".violet-d3 button", ".violet-d3 select", ".violet-d3 summary", ".violet-d3 input:not("]) expect(tap).toContain(sel);
+    expect(tap).toMatch(/\{ min-height: var\(--wb-tap, 44px\); \}/);
+    // Not only on a phone: the rules sit in no media query, and no button is 36 pixels any more.
+    expect(tap).not.toContain("@media");
+    expect(css).not.toContain("(pointer: coarse)");
+    expect(css).not.toContain("min-height: 36px");
   });
   it("her own print rules are gone: core's print part prints her report", () => {
     const css = read("../styles.css");

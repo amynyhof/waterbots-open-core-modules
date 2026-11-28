@@ -63,7 +63,7 @@ export default function SliderRow({ spec, state, result, patch }: {
         <StateBadge state={label} tip={TIP[label]} mark={mark} />
         <EditGlyph title={`Type an exact value, from ${shownValue(spec, spec.floor.value)} to ${shownValue(spec, spec.ceiling.value)}.`} />
         <InRowNum value={value} onChange={change} refuse={refuse} step={spec.step} min={0} width={64} />
-        <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 10, minWidth: 18 }}>{spec.unit}</span>
+        <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 14, minWidth: 18 }}>{spec.unit}</span>
         </span>
       </div>
       <input
@@ -78,26 +78,26 @@ export default function SliderRow({ spec, state, result, patch }: {
         className="mt-1 w-full"
         style={{ accentColor: "var(--agent)" }}
       />
-      <div className="flex justify-between gap-4 t-caption text-fg-4" style={{ fontSize: 9.5 }}>
+      <div className="flex justify-between gap-4 t-caption text-fg-4" style={{ fontSize: 14 }}>
         <span data-end="floor">{shownValue(spec, spec.floor.value)}</span>
         <span data-end="ceiling" className="text-right">{shownValue(spec, spec.ceiling.value)}</span>
       </div>
       {credited ? (
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-          <span className="t-caption text-fg-3" style={{ fontSize: 11 }}>Credited</span>
-          <span className="t-mono text-fg-1" data-credited="" style={{ fontSize: 12, fontWeight: 600 }}>{credited}</span>
+          <span className="t-caption text-fg-3" style={{ fontSize: 14 }}>Credited</span>
+          <span className="t-mono text-fg-1" data-credited="" style={{ fontSize: 14, fontWeight: 600 }}>{credited}</span>
         </div>
       ) : null}
       {label === "assumed" ? (
-        <p className="t-caption mt-1 text-fg-2" data-start="" style={{ fontSize: 11 }}>{assumedLine(spec)}</p>
+        <p className="t-caption mt-1 text-fg-2" data-start="" style={{ fontSize: 14 }}>{assumedLine(spec)}</p>
       ) : (
         <ProveLater entered mark={mark} />
       )}
-      <p className="t-caption text-fg-3" data-direction="" style={{ fontSize: 10 }}>{spec.direction}</p>
-      {spec.claimMore ? <p className="t-caption text-fg-3" data-claim-more="" style={{ fontSize: 10 }}>{spec.claimMore}</p> : null}
-      {cap ? <p className="t-caption" data-cap="" style={{ fontSize: 10, color: "var(--amber)" }}>{cap}</p> : null}
+      <p className="t-caption text-fg-3" data-direction="" style={{ fontSize: 14 }}>{spec.direction}</p>
+      {spec.claimMore ? <p className="t-caption text-fg-3" data-claim-more="" style={{ fontSize: 14 }}>{spec.claimMore}</p> : null}
+      {cap ? <p className="t-caption" data-cap="" style={{ fontSize: 14, color: "var(--amber)" }}>{cap}</p> : null}
       {notes.map((n) => (
-        <p key={n} className="t-caption" data-note="" style={{ fontSize: 10, color: "var(--amber)" }}>{n}</p>
+        <p key={n} className="t-caption" data-note="" style={{ fontSize: 14, color: "var(--amber)" }}>{n}</p>
       ))}
     </div>
   );

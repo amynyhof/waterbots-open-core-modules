@@ -30,6 +30,23 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
+## Changes in 0.10.1
+
+From both sites' walk of 0.10.0 (family 4, 28 Nov). It works with any core in the 0.6 series; core 0.6.1 brings the
+tab mode. No sum changed, and her printed report is unchanged.
+
+- **Export on a small or built-in screen** (shared rule 22). A site running in a browser built into an app passes
+  `exportMode="tab"`, and her Export opens the report in its own tab, with no print window. With no mode, a screen
+  under 600 pixels does the same. The line beside the button says which it will do, in core's words.
+- **Readable text** (shared rule 21). Her body text is 16 pixels, and no text is under 14: her figure tile's tags were
+  8. A box's text is 16, so a phone does not zoom in. No text uses the faintest grey, which can fail the contrast test,
+  and her tile's figure reads as a darker shade of Orchid (`--agent-text`).
+- **Big enough to tap at every width** (shared rule 20), not only on a phone: her buttons, boxes and folds are at least
+  44 pixels.
+
+**What a site should change.** Install core 0.6.1 with it. Pass `exportMode="tab"` when the site runs in a browser
+built into an app.
+
 ## Changes in 0.10.0
 
 Family 4, Console and surfaces. It needs `@waterbots/core` in the 0.6 series. No sum changed.

@@ -35,7 +35,7 @@ const ML = (v: number) => `${fmt(v / 1e6, 2)} ML`;
 function Section({ title }: { title: string }) {
   return (
     <div className="mt-3 flex items-center gap-2 pt-1">
-      <span className="eyebrow" style={{ fontSize: 11 }}>{title}</span>
+      <span className="eyebrow" style={{ fontSize: 14 }}>{title}</span>
     </div>
   );
 }
@@ -44,10 +44,10 @@ function Section({ title }: { title: string }) {
 function SubHeader({ label, note }: { label: string; note: string }) {
   return (
     <div className="mt-2" style={{ paddingLeft: 26 }}>
-      <span className="t-mono text-fg-4" style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase" }}>
+      <span className="t-mono text-fg-4" style={{ fontSize: 14, letterSpacing: "0.14em", textTransform: "uppercase" }}>
         {label}
       </span>
-      <p className="t-caption text-fg-3" style={{ fontStyle: "italic", fontSize: 11, marginTop: 2 }}>{note}</p>
+      <p className="t-caption text-fg-3" style={{ fontStyle: "italic", fontSize: 14, marginTop: 2 }}>{note}</p>
     </div>
   );
 }
@@ -128,7 +128,7 @@ export function TagLegend() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         className="inline-flex items-center gap-1 rounded-sm t-caption text-fg-3 outline-none hover:text-fg-1 calvin-focus-agent"
-        style={{ fontSize: 11 }}
+        style={{ fontSize: 14 }}
       >
         <InfoIcon />
         What the tags mean
@@ -141,7 +141,7 @@ export function TagLegend() {
 /** The key itself: the four tags, then the two marks. */
 export function TagKey() {
   return (
-    <div role="note" className="rounded-md border border-line bg-raised px-3 py-2 t-caption text-fg-2" style={{ fontSize: 11, lineHeight: 1.6 }}>
+    <div role="note" className="rounded-md border border-line bg-raised px-3 py-2 t-caption text-fg-2" style={{ fontSize: 14, lineHeight: 1.6 }}>
       <ul className="flex flex-col gap-1">
         {TAG_KEY.map(({ tag, meaning }) => (
           <li key={tag}>
@@ -200,7 +200,7 @@ export function StateBadge({ state, tip, mark }: { state: EditState; tip?: strin
     <HelpTip text={tip ?? b.tip} label={`What does "${b.text}" mean here?`}>
       <span
         className="t-mono shrink-0 rounded-sm px-1"
-        style={{ fontSize: 8, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--fg-1)", background: `color-mix(in oklab, ${b.color} 12%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${b.color} 40%, transparent)` }}
+        style={{ fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--fg-1)", background: `color-mix(in oklab, ${b.color} 12%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${b.color} 40%, transparent)` }}
       >
         {b.text}
       </span>
@@ -215,7 +215,7 @@ export function StateBadge({ state, tip, mark }: { state: EditState; tip?: strin
     return (
       <span className="inline-flex shrink-0 items-center gap-1" data-prove-later={mark.kind}>
         {badge}
-        <span aria-hidden className="text-fg-4" style={{ fontSize: 8 }}>·</span>
+        <span aria-hidden className="text-fg-4" style={{ fontSize: 14 }}>·</span>
         {chip}
       </span>
     );
@@ -243,7 +243,7 @@ export function proveLaterLine(mark: Mark): string {
 export function ProveLater({ entered, mark }: { entered: boolean; mark?: Mark }) {
   if (!entered || !mark) return null;
   return (
-    <p className="t-caption text-fg-3" data-prove-later-line="" style={{ fontSize: 10 }}>
+    <p className="t-caption text-fg-3" data-prove-later-line="" style={{ fontSize: 14 }}>
       {proveLaterLine(mark)}
     </p>
   );
@@ -324,7 +324,7 @@ function SourceMark({ kind }: { kind: "baseline" | "monitoring" }) {
     <span
       className="t-mono shrink-0 rounded-sm px-1"
       style={{
-        fontSize: 8,
+        fontSize: 14,
         letterSpacing: "0.06em",
         textTransform: "uppercase",
         color: "var(--fg-1)",
@@ -342,7 +342,7 @@ function SourceMark({ kind }: { kind: "baseline" | "monitoring" }) {
  * headers printed a small "Eq.4"; the rows inside printed a full-size "(Eq.5)". Both now use this.
  */
 export function EqNum({ n }: { n: string | number }) {
-  return <span className="t-mono text-fg-4" data-eq="" style={{ display: "inline-block", fontSize: 9, marginLeft: 6, letterSpacing: "0.02em", whiteSpace: "nowrap" }}>Eq.{n}</span>;
+  return <span className="t-mono text-fg-4" data-eq="" style={{ display: "inline-block", fontSize: 14, marginLeft: 6, letterSpacing: "0.02em", whiteSpace: "nowrap" }}>Eq.{n}</span>;
 }
 
 /** A label with any "(Eq.N)" in it printed as `EqNum`. Text only: it changes no number. */
@@ -358,10 +358,10 @@ function VarRow({ label, value, unit, state, tip, baselineSdws, monitor }: { lab
   return (
     <div className="py-1">
       <div className="calvin-row flex items-baseline gap-2">
-        <span className="t-caption min-w-0 flex-1 text-fg-3" style={{ overflowWrap: "anywhere" }}><WithEqNums text={label} /></span>
+        <span className="t-caption min-w-0 flex-1 text-fg-3" style={{ overflowWrap: "break-word" }}><WithEqNums text={label} /></span>
         {/* The value and its tag move together when the row wraps on a narrow screen. */}
         <span className="inline-flex min-w-0 flex-wrap items-baseline gap-2">
-          <span className="t-mono shrink-0 text-fg-1" style={{ fontSize: 11 }}>
+          <span className="t-mono shrink-0 text-fg-1" style={{ fontSize: 14 }}>
             {value}
             {unit ? <span className="text-fg-4"> {unit}</span> : null}
           </span>
@@ -417,10 +417,10 @@ function Param({ label, sdwsRef, value, onChange, refuse, range, step, unit, bas
   return (
     <div className="py-1">
       <div className="calvin-row flex items-baseline gap-2">
-        <span className="t-caption min-w-0 flex-1 text-fg-2" style={{ overflowWrap: "anywhere" }}><WithEqNums text={label} /></span>
+        <span className="t-caption min-w-0 flex-1 text-fg-2" style={{ overflowWrap: "break-word" }}><WithEqNums text={label} /></span>
         {/* The tags, pencil, box and unit move together when the row wraps on a narrow screen. */}
         <span className="inline-flex min-w-0 flex-wrap items-baseline gap-2">
-          <span className="t-mono shrink-0 rounded-sm px-1" style={{ fontSize: 8, letterSpacing: "0.06em", color: "var(--fg-1)", background: "color-mix(in oklab, var(--agent) 12%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--agent) 40%, transparent)" }}>{sdwsRef}</span>
+          <span className="t-mono shrink-0 rounded-sm px-1" style={{ fontSize: 14, letterSpacing: "0.06em", color: "var(--fg-1)", background: "color-mix(in oklab, var(--agent) 12%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--agent) 40%, transparent)" }}>{sdwsRef}</span>
           <StateBadge state={changed ? "entered" : resting} tip={tip} mark={rowMark(baselineSdws, monitor)} />
           {/* The pencil removes itself on a read-only seat — see `EditGlyph` ([#97]). */}
           <EditGlyph title={range} />
@@ -431,10 +431,10 @@ function Param({ label, sdwsRef, value, onChange, refuse, range, step, unit, bas
             step={step}
             width={72}
           />
-          {unit ? <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 10, minWidth: 18 }}>{unit}</span> : null}
+          {unit ? <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 14, minWidth: 18 }}>{unit}</span> : null}
         </span>
       </div>
-      <div className="t-caption text-fg-4" style={{ fontSize: 10 }} data-source-note={note ? "" : undefined}>{note ?? `${resting === "assumed" ? "assumed" : "default"} ${baseline}`}</div>
+      <div className="t-caption text-fg-4" style={{ fontSize: 14 }} data-source-note={note ? "" : undefined}>{note ?? `${resting === "assumed" ? "assumed" : "default"} ${baseline}`}</div>
       <ProveLater entered={changed} mark={rowMark(baselineSdws, monitor)} />
       <RowNote noteKey={`value:${label}`} label={label} />
     </div>
@@ -489,7 +489,7 @@ export function InRowNum({ value, onChange, onClear, optional = false, step = 1,
       // greys its own text. This blocks the edit without dimming the fact.
       readOnly={readOnlySeat}
       className="t-mono shrink-0 rounded-sm border border-line bg-card text-right text-fg-1 outline-none calvin-focus-agent"
-      style={{ fontSize: 11, width, padding: "1px 6px" }}
+      style={{ fontSize: 14, width, padding: "1px 6px" }}
     />
     {showMessage ? <RangeMessage message={box.message} /> : null}
     </>
@@ -498,7 +498,7 @@ export function InRowNum({ value, onChange, onClear, optional = false, step = 1,
 
 function LiveRow({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-2 rounded-sm px-2 py-1 t-mono" style={{ fontSize: 11, background: "color-mix(in oklab, var(--agent) 6%, transparent)", color: "var(--fg-3)" }}>
+    <div className="mt-2 rounded-sm px-2 py-1 t-mono" style={{ fontSize: 14, background: "color-mix(in oklab, var(--agent) 6%, transparent)", color: "var(--fg-3)" }}>
       {children}
     </div>
   );
@@ -531,7 +531,7 @@ function EqRow({ eqNum, symbol, title, formula, value, oneLiner, binding, open, 
       <button type="button" onClick={onToggle} className="flex w-full flex-wrap items-baseline gap-2 rounded-sm py-2 pl-1 pr-1 text-left outline-none transition-colors duration-fast hover:bg-paper calvin-focus-agent">
         <span className="self-center text-fg-4"><Chevron open={open} /></span>
         <span className="t-mono shrink-0 text-fg-1" style={{ minWidth: 54, paddingRight: 4, fontWeight: 700 }}>{symbol}</span>
-        <span className="t-caption flex-1 text-fg-2" style={{ minWidth: "7rem", overflowWrap: "anywhere" }}>
+        <span className="t-caption flex-1 text-fg-2" style={{ minWidth: "7rem", overflowWrap: "break-word" }}>
           {title}
           {/* Eq. number inline with the label — the methodology numbering is non-sequential, so a
               leading Eq. column read as rows being out of order. */}
@@ -539,28 +539,28 @@ function EqRow({ eqNum, symbol, title, formula, value, oneLiner, binding, open, 
         </span>
         {editable ? <span className="self-center"><EditGlyph title="This row has adjustable / overridable values" /></span> : null}
         {flag ? (
-          <span className="t-mono shrink-0 rounded-sm px-1" style={{ fontSize: 8, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--fg-1)", background: "color-mix(in oklab, var(--amber) 12%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--amber) 40%, transparent)" }}>{flag}</span>
+          <span className="t-mono shrink-0 rounded-sm px-1" style={{ fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--fg-1)", background: "color-mix(in oklab, var(--amber) 12%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--amber) 40%, transparent)" }}>{flag}</span>
         ) : null}
         {/* EVERY HEADER VALUE IS AN EQUATION'S OUTPUT, SO EVERY ONE IS TAGGED DERIVED (ruling
             (2), 2026-09-26). A number without a tag was the one place on the page the key did not
             reach. `HelpTip` stops the click, so opening the note never also toggles the row. */}
         <span className="self-center"><StateBadge state="calculated" tip={`Worked out by this equation from the values inside it — change those and ${symbol} follows.`} /></span>
-        <span className="t-mono shrink-0 text-fg-1" style={{ fontSize: 12 }}>{value}</span>
+        <span className="t-mono shrink-0 text-fg-1" style={{ fontSize: 14 }}>{value}</span>
       </button>
       <div style={{ paddingLeft: 40 }}>
         <RowNote noteKey={`eq:${eqNum}:${symbol}`} label={`${symbol}, ${title}`} />
       </div>
       {open ? (
-        <div className="min-w-0 pb-3" style={{ paddingLeft: 40, overflowWrap: "anywhere" }}>
+        <div className="min-w-0 pb-3" style={{ paddingLeft: 40, overflowWrap: "break-word" }}>
           {/* THE PLAIN EXPLANATION FIRST, THEN ITS REFERENCE, SMALL, LIKE A CITATION (item 15). */}
-          <p className="t-caption text-fg-3" style={{ fontStyle: "italic", fontSize: 12 }}>{oneLiner}</p>
-          {cite ? <p className="t-mono text-fg-4" data-cite="" style={{ fontSize: 9, letterSpacing: "0.02em", marginTop: 2 }}>{cite}</p> : null}
-          <div className="t-mono mt-2 text-fg-2" style={{ fontSize: 11 }}>{symbol} = {formula}</div>
-          {binding ? <div className="t-caption mt-1" style={{ color: "var(--iris)", fontSize: 11 }}>{binding}</div> : null}
+          <p className="t-caption text-fg-3" style={{ fontStyle: "italic", fontSize: 14 }}>{oneLiner}</p>
+          {cite ? <p className="t-mono text-fg-4" data-cite="" style={{ fontSize: 14, letterSpacing: "0.02em", marginTop: 2 }}>{cite}</p> : null}
+          <div className="t-mono mt-2 text-fg-2" style={{ fontSize: 14 }}>{symbol} = {formula}</div>
+          {binding ? <div className="t-caption mt-1" style={{ color: "var(--iris)", fontSize: 14 }}>{binding}</div> : null}
           {children ? (
             <>
               {/* Muted "where" label above the variable list (mirrors the export's "Where," — no columns on screen). */}
-              <div className="eyebrow solo mt-3 text-fg-4" style={{ fontSize: 9 }}>where</div>
+              <div className="eyebrow solo mt-3 text-fg-4" style={{ fontSize: 14 }}>where</div>
               <div className="mt-1">{children}</div>
             </>
           ) : null}
@@ -687,11 +687,11 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
     <div data-cb-screening="">
       <VarRow label="C_b — already-safe share" value={`${fmt(state.cBaseline * 100, 0)}%`} state="assumed" baselineSdws="V2.0 SDWS 12"
         tip="The share of people who already had safe water before the project. V2.0 sets no default for it (V2.0 SDWS 12, p.53)." />
-      <p className="t-caption text-fg-3" style={{ fontSize: 10 }}>
+      <p className="t-caption text-fg-3" style={{ fontSize: 14 }}>
         V2.0 sets no default for this share (V2.0 SDWS 12, p.53). 0% is the most generous value, not a cautious one: it
         counts no one as already having safe water.
       </p>
-      <p className="t-caption text-fg-3" style={{ fontSize: 10 }}>Your baseline survey will set this later.</p>
+      <p className="t-caption text-fg-3" style={{ fontSize: 14 }}>Your baseline survey will set this later.</p>
     </div>
   );
   const activityRow = <ActivityRow result={result} state={state} patch={patch} />;
@@ -723,7 +723,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
         <InRowNum value={state.populationCount} onChange={(v) => patch({ populationCount: v })} refuse={refuseIn("population.served", 1, countWords(state))} width={92} />
         </span>
       </div>
-      <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+      <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
         {canonPopulation === undefined
           ? recordPage
             ? "Not on the project record — set it on Project Record."
@@ -743,10 +743,10 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
             {/* The controls move together when the row wraps on a narrow screen. */}
             <span className="inline-flex min-w-0 flex-wrap items-baseline gap-2">
             <StateBadge state="calculated" tip="Worked out from the figure above and the household size below — this is what the equations are computed on." />
-            <span className="t-mono text-fg-1" style={{ fontSize: 11 }}>{counterpart.value}</span>
+            <span className="t-mono text-fg-1" style={{ fontSize: 14 }}>{counterpart.value}</span>
             </span>
           </div>
-          <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>{counterpart.working}</div>
+          <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>{counterpart.working}</div>
         </div>
       ) : null}
       {/* HOUSEHOLD SIZE — the UN default, editable, teal (glossary). It is the number that
@@ -763,7 +763,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
             </span>
           </div>
           <ProveLater entered={state.householdSizeOverride != null} mark={{ kind: "baseline", sdws: "V2.0 SDWS 30" }} />
-          <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+          <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
             {state.householdSizeOverride != null
               ? "Entered — this project's own surveyed household size."
               : (result.provenance.find((p) => p.field === "householdSize")?.label ?? "UN 2022 country average.")}
@@ -813,7 +813,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
     };
     const field = (key: "under5" | "age5_18" | "adult19plus", label: string) => (
       <span className="flex items-baseline gap-1">
-        <span className="t-caption text-fg-4" style={{ fontSize: 10 }}>{label}</span>
+        <span className="t-caption text-fg-4" style={{ fontSize: 14 }}>{label}</span>
         {/* 68px, not 54: a share prints as four characters (two digits, a point, one digit) and the narrower field clipped
             the last glyph on the walk — measured, scrollWidth 55 against a 54px box. */}
         <InRowNum value={pct(shown[key])} onChange={(v) => setShare(key, v)} refuse={refuseIn("eachShare", 100)} step={0.1} width={68} />
@@ -825,7 +825,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
           <span className="t-caption flex-1 text-fg-2">age split — share of people, %</span>
           {/* The controls move together when the row wraps on a narrow screen. */}
           <span className="inline-flex min-w-0 flex-wrap items-baseline gap-2">
-          <span className="t-mono shrink-0 rounded-sm px-1" style={{ fontSize: 8, letterSpacing: "0.06em", color: "var(--fg-1)", background: "color-mix(in oklab, var(--agent) 12%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--agent) 40%, transparent)" }}>V2.0 SDWS 30</span>
+          <span className="t-mono shrink-0 rounded-sm px-1" style={{ fontSize: 14, letterSpacing: "0.06em", color: "var(--fg-1)", background: "color-mix(in oklab, var(--agent) 12%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--agent) 40%, transparent)" }}>V2.0 SDWS 30</span>
           <StateBadge mark={{ kind: "baseline", sdws: "V2.0 SDWS 30" }}
             state={entered ? "entered" : "default"}
             tip={entered
@@ -842,7 +842,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
           {field("adult19plus", "19+")}
         </div>
         {/* C3: the UN shares are called a DEFAULT and an ESTIMATE, in so many words. */}
-        <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+        <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
           {entered
             ? `Override — default: UN WPP 2024 ${fmt(t9.ageShares.under5 * 100, 1)} / ${fmt(t9.ageShares.age5_18 * 100, 1)} / ${fmt(t9.ageShares.adult19plus * 100, 1)} · this analysis: ${fmt(shown.under5 * 100, 1)} / ${fmt(shown.age5_18 * 100, 1)} / ${fmt(shown.adult19plus * 100, 1)} (survey).`
             : t9.ageShares.source === "country"
@@ -851,12 +851,12 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
                 ? `${t9.ageShares.label}. An estimate for the country, not this project's survey.`
                 : "Global default age shares — no national row for this country. An estimate, not this project's survey."}
         </div>
-        <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+        <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
           Weighted volume {fmt(result.qpwEffective, 2)} L/p/d — Table 9 tiers (under-5 0.9 · 5–18 3.0 · adults 4.0) weighted by these shares
           {t9.suppressedDemandApplied ? ", after the 5% suppressed-demand deduction" : ""}.
         </div>
         {!sums ? (
-          <p className="t-caption" style={{ fontSize: 10, color: "var(--amber)" }}>
+          <p className="t-caption" style={{ fontSize: 14, color: "var(--amber)" }}>
             The three shares must add up to 100% — they currently add up to {fmt(sum * 100, 1)}%. The credited volume still uses the
             last split that did, and this one is not passed to the calculation until it adds up.
           </p>
@@ -904,14 +904,14 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
     const charcoalPreselected = state.charcoalConvention === undefined && charcoalChosen !== undefined;
     const box = (value: number, onChange: (v: number) => void, label: string, aside?: string) => (
       <span className="flex items-baseline gap-1">
-        <span className="t-caption text-fg-4" style={{ fontSize: 10 }}>{label}</span>
+        <span className="t-caption text-fg-4" style={{ fontSize: 14 }}>{label}</span>
         <InRowNum value={pct(value)} onChange={onChange} refuse={refuseIn("eachShare", 100)} step={0.1} width={68} />
-        {aside ? <span className="t-mono text-fg-4" style={{ fontSize: 9 }}>{aside}</span> : null}
+        {aside ? <span className="t-mono text-fg-4" style={{ fontSize: 14 }}>{aside}</span> : null}
       </span>
     );
     const clearButton = (what: string, onClear: () => void) =>
       readOnlySeat ? null : (
-        <button type="button" onClick={onClear} className="t-caption text-fg-3 underline outline-none calvin-focus-agent" style={{ fontSize: 10 }}>
+        <button type="button" onClick={onClear} className="t-caption text-fg-3 underline outline-none calvin-focus-agent" style={{ fontSize: 14 }}>
           back to the preset&rsquo;s {what}
         </button>
       );
@@ -946,7 +946,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
           </div>
           {stove.fossil > 0 ? (
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="t-caption flex-1 text-fg-3" style={{ fontSize: 10 }}>
+              <span className="t-caption flex-1 text-fg-3" style={{ fontSize: 14 }}>
                 fossil fuel system η, % — manufacturer specification or a Water Boiling Test; the methodology gives no default ({sdwsRef(basis, "eta")})
               </span>
               <StateBadge state={state.fossilStoveEta != null ? "entered" : "assumed"} tip="No default exists for this class (SDWS 11), so the stove shares are not used until it is entered." />
@@ -954,7 +954,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
             </div>
           ) : null}
           {countryStove && result.baselineMix.stove === "country-default" ? (
-            <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+            <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
               {countryStove.label}. {countryStove.notes.join(" ")}
             </div>
           ) : null}
@@ -985,18 +985,18 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
           {/* THE FACTOR LABELS (rulings 3 and 4, 2026-09-26): a fuel whose factor is not a
               rulebook figure says so, beside the share it applies to — printed only where it is in use. */}
           {FUEL_SHARE_KEYS.filter((k) => fuel[k] > 0 && FUEL_FACTOR_NOTE[k]).map((k) => (
-            <div key={k} className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+            <div key={k} className="t-caption text-fg-4" style={{ fontSize: 14 }}>
               {FUEL_LABEL[k]}: {FUEL_FACTOR_NOTE[k]}.
             </div>
           ))}
           {countryFuel && result.baselineMix.fuel === "country-default" ? (
-            <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+            <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
               {countryFuel.label}. {countryFuel.notes.join(" ")}
             </div>
           ) : null}
           {fuel.charcoal > 0 ? (
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
-              <span className="t-caption flex-1 text-fg-3" style={{ fontSize: 10 }}>
+              <span className="t-caption flex-1 text-fg-3" style={{ fontSize: 14 }}>
                 charcoal factor set (V2.0 SDWS 9, p.51){charcoalPreselected ? " — pre-selected: this country is in Sub-Saharan Africa" : ""}
               </span>
               <select
@@ -1004,7 +1004,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
                 disabled={readOnlySeat}
                 onChange={(e) => patch({ charcoalConvention: (e.target.value || undefined) as CharcoalConvention | undefined })}
                 className="t-mono rounded-sm border border-line bg-card text-fg-1 outline-none calvin-focus-agent"
-                style={{ fontSize: 11, padding: "1px 4px" }}
+                style={{ fontSize: 14, padding: "1px 4px" }}
               >
                 <option value="">choose…</option>
                 <option value="6:1">WCCF 6:1 — Sub-Saharan Africa and LDCs</option>
@@ -1013,13 +1013,13 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
               </select>
             </div>
           ) : null}
-          <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+          <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
             Emission factors in force: {result.fuelMix.map((f) => `${f.fuel} ${f.ef_co2}/${f.ef_nonco2 ?? 0}`).join(" · ")} tCO₂(e)/TJ ({sdwsRef(basis, "EFco2")} / {sdwsRef(basis, "EFnonco2")}).
           </div>
           {state.fuelSharesEntered ? clearButton("fuels", () => patch({ fuelSharesEntered: undefined, charcoalConvention: undefined })) : null}
         </div>
         {result.baselineMix.held.map((h, i) => (
-          <p key={i} className="t-caption" style={{ fontSize: 10, color: "var(--amber)" }}>{h}</p>
+          <p key={i} className="t-caption" style={{ fontSize: 14, color: "var(--amber)" }}>{h}</p>
         ))}
       </>
     );
@@ -1044,7 +1044,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
           ? "Daily drinking water per person. Default 4.0 L/p/d for adults (V2.0 Table 9, V2.0 SDWS 29 Option 1) unless a design value or a Water Consumption Field Test is entered; capped at 5.5."
           : "Daily drinking water per person. Default 4 L/p/d (V1.0 SDWS 24) unless a design value or a Water Consumption Field Test is entered; capped at 5.5."} />}
       {!qpwSlider && state.litresPerPersonPerDay > 5.5 ? (
-        <p className="t-caption" style={{ fontSize: 10, color: "var(--amber)" }}>
+        <p className="t-caption" style={{ fontSize: 14, color: "var(--amber)" }}>
           Capped to 5.5 L/p/d ({v2 ? "V2.0 Table 9" : "V1.0 SDWS 24"}) in the credited volume — entered {fmt(state.litresPerPersonPerDay, 1)}.
         </p>
       ) : null}
@@ -1074,7 +1074,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
           the two are the same number ([#225] requirement 3). A household size from the project record
           shows to two decimals; printed to one decimal beside it, the same value would look like a
           different number — two numbers that ARE equal, shown so they look like they disagree. */}
-      <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+      <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
         {result.premises != null && result.individualsPerPremises != null
           ? `HN_p = ${fmt(result.individualsPerPremises, 2)} people/household (people ÷ households).${
               npFromRecord
@@ -1139,12 +1139,12 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
             </span>
           </div>
           <ProveLater entered={state.devicesPerPremises != null} mark={{ kind: "monitoring", sdws: sdwsRef(basis, "DN"), instrument: "sales or distribution records" }} />
-          <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+          <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
             {state.devicesPerPremises != null ? "entered" : "assumed — lowest, safest; enter your own"}
           </div>
         </div>
       ) : null}
-      <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+      <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
         {result.deviceLimitEvaluated
           ? `Eq.7: q_i · t_p · DN_p = ${fmt(result.deviceCapacityLPerDay ?? 0, 1)} L/premises/day — ${result.deviceMinApplied ? "the devices' capacity sets the limit." : "what the people drink sets the limit."}`
           : `Filter limit not checked (Eq.7) — enter q_i (${sdwsRef(basis, "qi")}). Until then QPW_hh = HN_p × QPW_p.`}
@@ -1162,7 +1162,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
       {populationRow}
       {qpwParam}
       {doParam}
-      <LiveRow><span className="text-fg-1">{fmt(result.people, 0)}</span> · <span className="text-fg-1">{fmt(result.qpwEffective, 1)}</span> · <span className="text-fg-1">{fmt(state.operationalDays, 0)}</span> = <span style={{ color: "var(--agent)" }}>{ML(result.Q_pop)}/yr</span></LiveRow>
+      <LiveRow><span className="text-fg-1">{fmt(result.people, 0)}</span> · <span className="text-fg-1">{fmt(result.qpwEffective, 1)}</span> · <span className="text-fg-1">{fmt(state.operationalDays, 0)}</span> = <span style={{ color: "var(--agent-text)" }}>{ML(result.Q_pop)}/yr</span></LiveRow>
     </EqRow>
   );
   const method2Quantity = (
@@ -1175,7 +1175,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
         {npInput}
         {qpwParam}
         {deviceInputs}
-        <LiveRow>HN_p = <span className="text-fg-1">{result.individualsPerPremises != null ? fmt(result.individualsPerPremises, 1) : ""}</span> · QPW_p <span className="text-fg-1">{fmt(result.qpwEffective, 1)}</span>{result.deviceLimitEvaluated ? <> vs device <span className="text-fg-1">{fmt(result.deviceCapacityLPerDay ?? 0, 1)}</span></> : null} = <span style={{ color: "var(--agent)" }}>{qpwHhStr}</span></LiveRow>
+        <LiveRow>HN_p = <span className="text-fg-1">{result.individualsPerPremises != null ? fmt(result.individualsPerPremises, 1) : ""}</span> · QPW_p <span className="text-fg-1">{fmt(result.qpwEffective, 1)}</span>{result.deviceLimitEvaluated ? <> vs device <span className="text-fg-1">{fmt(result.deviceCapacityLPerDay ?? 0, 1)}</span></> : null} = <span style={{ color: "var(--agent-text)" }}>{qpwHhStr}</span></LiveRow>
       </EqRow>
       <EqRow eqNum="6" symbol="Q_pop" title="Clean water all premises use / yr" formula={v2 ? "N_p · QPW_hh · DP_p" : "N_p · U_p · QPW_hh · DP_p"} value={ML(result.Q_pop) + "/yr"}
         oneLiner="The clean water all served premises use in a year — premises times per-premises volume times operating days. Serving more water avoids more boiling."
@@ -1185,14 +1185,14 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
         {/* U_p SHOWS ONCE, IN ITS ENTRY BOX (ruling (3), 2026-09-26). Under V2.0 that box is in
             Eq.8, where U_p is applied; here it is only referenced, never printed as a second value. */}
         {v2 ? (
-          <p className="t-caption py-1 text-fg-4" style={{ fontSize: 10 }}>
+          <p className="t-caption py-1 text-fg-4" style={{ fontSize: 14 }}>
             U_p (usage rate) is not in Eq.6 under V2.0 — it is applied in Eq.8 (Q_adj), where it is entered.
           </p>
         ) : slider("usage") ?? (
           <Param monitor={mon("Up", "usage survey")} label="U_p,y — usage rate" sdwsRef={sdwsRef(basis, "Up")} value={state.usageRate} changed={state.usageRateEntered} onChange={(v) => patch(enterMonitoring("usage", v))} refuse={refuseIn("usageRate")} range="Type a value between 0 and 1" step={0.01} unit="" resting="assumed" note={monitoringSource(state, "usage")} baseline="1.0 (full use)" tip="Under V1.0, U_p is folded into Eq.6 (Q_pop). Fraction of the time the device is actually used." />
         )}
         {doParam}
-        <LiveRow><span className="text-fg-1">{result.premises != null ? fmt(result.premises, 0) : fmt(result.people, 0)}</span>{v2 ? "" : ` · U_p ${fmt(state.usageRate, 2)}`} · QPW_hh · DP_p <span className="text-fg-1">{fmt(state.operationalDays, 0)}</span> = <span style={{ color: "var(--agent)" }}>{ML(result.Q_pop)}/yr</span></LiveRow>
+        <LiveRow><span className="text-fg-1">{result.premises != null ? fmt(result.premises, 0) : fmt(result.people, 0)}</span>{v2 ? "" : ` · U_p ${fmt(state.usageRate, 2)}`} · QPW_hh · DP_p <span className="text-fg-1">{fmt(state.operationalDays, 0)}</span> = <span style={{ color: "var(--agent-text)" }}>{ML(result.Q_pop)}/yr</span></LiveRow>
       </EqRow>
     </>
   );
@@ -1202,21 +1202,21 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
     <section className="rounded-lg border border-line bg-card" style={{ padding: "14px 20px 8px" }}>
       <div className="flex items-baseline justify-between gap-3 pb-1">
         <span className="eyebrow">{v2 ? "PAA v2.0" : "Legacy V1.0"} · derivation</span>
-        <span className="t-mono text-fg-4" style={{ fontSize: 10 }}>Method {state.method}</span>
+        <span className="t-mono text-fg-4" style={{ fontSize: 14 }}>Method {state.method}</span>
       </div>
-      <p className="t-caption text-fg-4" style={{ fontSize: 10 }}>Shown in computation order; Eq. numbers cite the methodology. Click a row to expand.</p>
+      <p className="t-caption text-fg-4" style={{ fontSize: 14 }}>Shown in computation order; Eq. numbers cite the methodology. Click a row to expand.</p>
       {/* THE LEGEND HAS TO CHANGE WITH THE GLYPHS ([#97]). `EditGlyph` renders nothing on a
           read-only seat, so the original sentence would have become "Values marked  can be
           adjusted or overridden" — a broken sentence describing an affordance that is not on
           screen. Two sentences, each true of the seat it appears on. */}
       {readOnlySeat ? (
-        <p className="t-caption mt-1 text-fg-3" style={{ fontSize: 10 }}>
+        <p className="t-caption mt-1 text-fg-3" style={{ fontSize: 14 }}>
           This analysis is read-only for you. Every value is shown as saved, with its source
           and equation, and none of them can be changed here.
         </p>
       ) : (
         // One line of text that wraps as text: as a row of flex items it split into three narrow columns on a phone.
-        <p className="t-caption mt-1 text-fg-3" style={{ fontSize: 10 }}>
+        <p className="t-caption mt-1 text-fg-3" style={{ fontSize: 14 }}>
           Values marked <span className="inline-flex" style={{ verticalAlign: "-1px" }}><EditGlyph title="edit affordance" /></span> can be typed over — doing so tags them ENTERED. CALCULATED values are worked out here and cannot be typed over.
         </p>
       )}
@@ -1240,7 +1240,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
               state="assumed"
               tip="Screening preset, no source yet — replaced by country data or your baseline survey. Nobody surveyed this project's stoves and fuels; this is the mix we assume for a first look. A baseline survey (V2.0 SDWS 6 stove shares, V2.0 SDWS 8 fuel shares) replaces it — type its shares in the boxes below."
             />
-            <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+            <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
               Screening preset, no source yet — replaced by country data or your baseline survey (V2.0 SDWS 6, V2.0 SDWS 8).
             </div>
           </>
@@ -1254,7 +1254,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
                 ? "The stove and fuel shares typed below, from this project's baseline survey or another source the methodology accepts (V2.0 SDWS 6 and SDWS 8)."
                 : "Cited national figures for this country (V2.0 SDWS 6 and SDWS 8 accept official statistics) in place of the screening preset. The project's own baseline survey replaces them."}
             />
-            <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+            <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
               {halfWords(result.baselineMix.stove, "Stove")} · {halfWords(result.baselineMix.fuel, "fuel")}.
             </div>
           </>
@@ -1266,7 +1266,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
         oneLiner="Energy to safely boil one litre on a baseline stove. A more efficient stove burns less fuel, so higher efficiency means fewer credits."
         open={open.has("se")} onToggle={() => toggle("se")} editable cite={citeShort(basis, "se")}>
         {etaParam}
-        <LiveRow>η = <span className="text-fg-1">{fmt(etaPct, 0)}%</span> → SE = <span style={{ color: "var(--agent)" }}>{fmt(result.SE, 1)} kJ/L</span></LiveRow>
+        <LiveRow>η = <span className="text-fg-1">{fmt(etaPct, 0)}%</span> → SE = <span style={{ color: "var(--agent-text)" }}>{fmt(result.SE, 1)} kJ/L</span></LiveRow>
       </EqRow>
 
       <EqRow eqNum="1" symbol="EF_b" title="Emissions per litre boiled (baseline)" formula="SE · (EF_CO₂ · fNRB + EF_nonCO₂) / 10⁹" value={`${fmtExp(result.result.EF_b, 3)} tCO₂e/L`}
@@ -1306,7 +1306,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
               fact a reader needs — "country lookup", "override, filed" — but *"Overtype to file
               your own value"* is an instruction for someone who can. On a read-only seat the
               sentence keeps the source and drops the verb. */}
-          <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+          <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
             {isLegacyV
               ? (fnrbSet
                   ? `Filed value — V1 filing (${fmt(fnrbField ?? 0, 3)}).${readOnlySeat ? "" : " Clearing it stops the transition; nothing is substituted for it."}`
@@ -1332,13 +1332,13 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
                 background: "color-mix(in oklab, var(--amber) 8%, transparent)",
               }}
             >
-              <span className="eyebrow warn" style={{ fontSize: 9 }}>No national value — official regional value</span>
-              <div className="t-caption mt-1 text-fg-3" style={{ fontSize: 10 }}>{fnrbRegionalLabel}</div>
-              <div className="t-caption mt-1 text-fg-4" style={{ fontSize: 10 }}>{fnrbRegional.condition}</div>
+              <span className="eyebrow warn" style={{ fontSize: 14 }}>No national value — official regional value</span>
+              <div className="t-caption mt-1 text-fg-3" style={{ fontSize: 14 }}>{fnrbRegionalLabel}</div>
+              <div className="t-caption mt-1 text-fg-4" style={{ fontSize: 14 }}>{fnrbRegional.condition}</div>
             </div>
           ) : null}
         </div>
-        <LiveRow>fNRB = <span className="text-fg-1">{fmt(result.fNRB, 2)}</span>, SE = <span className="text-fg-1">{fmt(result.SE, 0)}</span> → EF_b = <span style={{ color: "var(--agent)" }}>{fmtExp(result.result.EF_b, 3)}</span></LiveRow>
+        <LiveRow>fNRB = <span className="text-fg-1">{fmt(result.fNRB, 2)}</span>, SE = <span className="text-fg-1">{fmt(result.SE, 0)}</span> → EF_b = <span style={{ color: "var(--agent-text)" }}>{fmtExp(result.result.EF_b, 3)}</span></LiveRow>
       </EqRow>
 
       {m2 ? method2Quantity : method1Quantity}
@@ -1366,10 +1366,10 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
             ) : null}
             <EditGlyph title={state.mode === "ex-post" ? "Enter the metered volume" : "Enter the planned production"} />
             <InRowNum value={state.meteredVolumeL} onChange={(v) => patch({ meteredVolumeL: v })} refuse={refuseIn("waterProduced", 1, state.mode === "ex-post" ? METERED : {})} onClear={() => patch({ meteredVolumeL: null })} optional width={108} />
-            <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 10 }}>L/yr</span>
+            <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 14 }}>L/yr</span>
             </span>
           </div>
-          <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+          <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
             Leave blank if you don&rsquo;t know yet. If it {state.mode === "ex-post" ? "supplied" : "produces"} less than people need, credits follow what it {state.mode === "ex-post" ? "supplied" : "produces"}.
           </div>
         </div>
@@ -1420,10 +1420,10 @@ function ActivityRow({ result, state, patch }: { result: ScenarioResult; state: 
         <EditGlyph title="Enter the pump's yearly emissions" />
         <InRowNum value={entered ? state.activityEmissions : result.result.PE} onChange={(v) => patch({ activityEmissions: v })} refuse={refuseIn("pumpEmissions")}
           onClear={() => patch({ activityEmissions: null })} optional step={0.1} width={80} />
-        <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 10 }}>tCO₂e</span>
+        <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 14 }}>tCO₂e</span>
         </span>
       </div>
-      <div className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+      <div className="t-caption text-fg-4" style={{ fontSize: 14 }}>
         {entered
           ? `Entered for this project${power ? `: the pump runs on ${powerWords[power]}` : ""}.`
           : burnsNothing
@@ -1477,12 +1477,12 @@ function DafRow({ result, countryIso, open, onToggle }: { result: ScenarioResult
     <div className="py-1" data-daf-row="">
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-baseline gap-2 rounded-sm text-left outline-none calvin-focus-agent">
         <span className="self-center text-fg-4"><Chevron open={open} /></span>
-        <span className="t-caption min-w-0 flex-1 text-fg-3" style={{ overflowWrap: "anywhere" }}>DAF — downward adjustment factor, how it is found</span>
-        <span className="t-mono shrink-0 text-fg-1" style={{ fontSize: 11 }}>{shown}</span>
+        <span className="t-caption min-w-0 flex-1 text-fg-3" style={{ overflowWrap: "break-word" }}>DAF — downward adjustment factor, how it is found</span>
+        <span className="t-mono shrink-0 text-fg-1" style={{ fontSize: 14 }}>{shown}</span>
         <span className="self-center"><StateBadge state={prov?.source === "override" ? "entered" : "default"} tip="The DAF from Gold Standard's DAF tool, for the host country and the 2026–2030 window. Open the row for its working." /></span>
       </button>
       {open ? (
-        <ol className="mt-1 flex flex-col gap-1 t-caption text-fg-3" data-daf-steps="" style={{ fontSize: 10.5, paddingLeft: 22, listStyle: "decimal" }}>
+        <ol className="mt-1 flex flex-col gap-1 t-caption text-fg-3" data-daf-steps="" style={{ fontSize: 14, paddingLeft: 22, listStyle: "decimal" }}>
           {dafSteps(result, countryIso, shown).map((s) => <li key={s}>{s}</li>)}
         </ol>
       ) : null}
@@ -1526,7 +1526,7 @@ function paaTail(result: ScenarioResult, open: Set<string>, toggle: Toggle, xcbP
         oneLiner="Newer rules shave the total a little each period to keep claims ambitious over time (Eq. 10), then take the lower of that and business-as-usual (Eq. 11–12). A bigger adjustment means fewer credits."
         open={open.has("be_cb")} onToggle={() => toggle("be_cb")} cite={citeShort("paa", "beY")}>
         <DafRow result={result} countryIso={state.countryIso} open={open.has("daf")} onToggle={() => toggle("daf")} />
-        {dafFallbackNote ? <div className="t-caption mt-1 text-fg-3" style={{ fontSize: 10 }}>{dafFallbackNote}</div> : null}
+        {dafFallbackNote ? <div className="t-caption mt-1 text-fg-3" style={{ fontSize: 14 }}>{dafFallbackNote}</div> : null}
         {/* BAU_y IS IN THE FORMULA, SO IT IS LISTED HERE (item 14). Under V2.0 it equals BE_unc,y (Eq.11). */}
         <VarRow label="BAU_y — business-as-usual baseline (Eq.11)" value={fmt(p.BE_BAU, 1)} unit="tCO₂e" state="calculated"
           tip="The business-as-usual baseline. Under V2.0 it equals the emissions avoided before the ambition adjustment, BE_unc,y (V2.0 §7.5.1, Eq.11). The crediting baseline is the smaller of the two." />

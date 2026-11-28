@@ -6,8 +6,10 @@
  *   the shared page's own (24 Nov): Eligibility with Phoebe, Partners with Bridget, Quantify with the calculator agents.
  * - The beta note is the status sheet's "What WaterBots covers today", with the words of rule 3 (in beta, and it can
  *   get things wrong). The exact words wait on the maintainer.
- * - The export words follow rule 13: one name for the button, and a line that says to choose "Save as PDF".
+ * - The export words follow rule 13: one name for the button, and a line that says to choose "Save as PDF". On a small
+ *   or built-in screen, where Export opens the report in its own tab (rule 22), the line says that instead.
  */
+import type { ExportMode, ExportOutcome } from "./print.js";
 
 /** The six steps of the journey, in order. */
 export const CONSOLE_STEPS = ["Eligibility", "Partners", "Quantify", "Plan", "Monitor", "Communicate"] as const;
@@ -25,17 +27,35 @@ export function handoffLabel(step: ConsoleStep, number: number, of: number, agen
 export const BETA_NOTE =
   "WaterBots is in beta and can get things wrong. We are currently focused on carbon crediting and water benefits for safe water supply, with more impact funding pathways for more project types planned in the near future.";
 
-/** The export's words (rule 13). */
+/** The export's words (rules 13 and 22). */
 export const EXPORT_WORDS = {
   /** The one name of every Export button, on both sites. */
   button: "Export report (PDF)",
-  /** The line beside it. */
+  /** The line beside it, where Export opens the print window. */
   hint: 'Your browser opens a print window. Choose "Save as PDF" there.',
   /** When no print window opened, and the report opened in its own tab. */
   inTab: 'No print window opened, so the report is open in its own tab. Use your browser\'s print or share menu there, and choose "Save as PDF".',
   /** When no print window opened and the tab could not open either. */
   failed: "No print window opened, and the report could not open in its own tab. Your browser may be blocking new tabs. Allow them for this site, or open the site in a full browser, and try again.",
+  /** The line beside the button on a small or built-in screen, where Export opens the report in its own tab (rule 22). */
+  hintTab: 'The report opens in its own tab. Print it from there, and choose "Save as PDF".',
+  /** On a small or built-in screen, when the report opened in its own tab. */
+  openedTab: 'The report is open in its own tab. Use your browser\'s print or share menu there, and choose "Save as PDF".',
+  /** On a small or built-in screen, when the tab could not open. */
+  failedTab: "The report could not open in its own tab. Your browser may be blocking new tabs. Allow them for this site, or open the site in a full browser, and try again.",
 } as const;
+
+/** The line beside the Export button, for the mode the export uses (`exportMode` in `print.ts`). */
+export function exportHint(mode: ExportMode): string {
+  return mode === "tab" ? EXPORT_WORDS.hintTab : EXPORT_WORDS.hint;
+}
+
+/** What the screen says after an export, for its mode and outcome, or null when there is nothing to say. */
+export function exportOutcomeLine(mode: ExportMode, outcome: ExportOutcome | null): string | null {
+  if (outcome === "in-tab") return mode === "tab" ? EXPORT_WORDS.openedTab : EXPORT_WORDS.inTab;
+  if (outcome === "failed") return mode === "tab" ? EXPORT_WORDS.failedTab : EXPORT_WORDS.failed;
+  return null;
+}
 
 /** The chip that keeps the visitor talking with the agent they are with (rule 4). */
 export const KEEP_CHATTING = "Keep chatting";

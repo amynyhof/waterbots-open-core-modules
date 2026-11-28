@@ -17,7 +17,10 @@
   font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   font-size: 11px;
   line-height: 1.5;
-  overflow-wrap: anywhere;
+  /* A word breaks only when it is wider than its whole line, never to make a column narrower (the sites' walk, 27 Nov:
+     "Technology" broke in the middle at about 550 pixels). */
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .wb-report *, .wb-report *::before, .wb-report *::after { box-sizing: border-box; }
 /* On screen the report is hidden unless its screen shows it (Calvin's report tab). */
@@ -36,7 +39,8 @@
 .wb-report h3 { margin: 12px 0 4px; font-size: 12px; font-weight: 600; }
 .wb-report p { margin: 4px 0; }
 .wb-report table { width: 100%; border-collapse: collapse; }
-.wb-report th, .wb-report td { overflow-wrap: anywhere; }
+/* Also over a calculator's own inline styles, so no later report can break a word to narrow a column. */
+.wb-report th, .wb-report td { overflow-wrap: break-word !important; word-break: normal !important; }
 
 /* The table of facts or values a frame section holds when it is a plain table (Violet's). */
 .wb-report .wb-report-table { font-size: 10.5px; }
@@ -57,6 +61,41 @@
 html:has(> body.wb-report-tab) { height: auto !important; overflow: auto !important; }
 body.wb-report-tab { margin: 0 auto; max-width: 8.5in; height: auto; overflow: visible; padding: 0.5in; background: var(--card, #ffffff); }
 body.wb-report-tab .wb-report { display: block; }
+/* On a small screen the tab keeps the width for the report (rule 22 opens it there). */
+@media screen and (max-width: 599.98px) { body.wb-report-tab { padding: 16px; } }
+
+/* READABLE TEXT ON SCREEN (shared console page, family 4, rule 21). On a screen, in Calvin's report tab and in the
+   report's own tab, no text is under 14 pixels, a paragraph is 16, and no text uses the faintest grey, which can fail the
+   contrast test. A printed page keeps the sizes above, so the report prints on the same pages. */
+@media screen {
+  .wb-report { --fg-4: var(--fg-3, #5e6d77); }
+  /* A table's columns fit their words on a screen. The fixed column widths a report sets are for the printed page; on
+     a narrow screen they made a column narrower than one word, which then broke in the middle. */
+  .wb-report table { table-layout: auto !important; }
+  .wb-report col { width: auto !important; }
+  /* THE NARROW LAYOUT: a report narrower than 560 pixels (a phone, a browser built into an app, a narrow panel) shows
+     each table row as short lines, one cell to a line, as Violet's screen does on a phone, so no column is cut and the
+     page never scrolls sideways. */
+  .wb-report { container-type: inline-size; }
+  @container (max-width: 559.98px) {
+    .wb-report table, .wb-report tbody, .wb-report tfoot, .wb-report tr, .wb-report th, .wb-report td { display: block; width: auto !important; }
+    .wb-report thead, .wb-report colgroup { display: none; }
+    .wb-report tr { padding: 6px 0; border-top: 1px solid var(--line, #d9e0e3); }
+    .wb-report th, .wb-report td { padding: 1px 0 !important; border: 0 !important; text-align: left !important; white-space: normal !important; }
+    .wb-report td:empty { display: none; }
+    /* Each stacked cell carries its column's name, which the frame writes (`reportLabels.ts`), so the narrow report
+       says the same thing as the wide one. */
+    .wb-report :is(td, th)[data-label]::before { content: attr(data-label); display: block; color: var(--fg-3, #5e6d77); font-weight: 600; }
+  }
+  /* The agent's colour is light for small text, so the kicker reads as a darker shade of it on a screen. */
+  .wb-report .wb-report-kicker { color: color-mix(in oklab, var(--agent, var(--tide, #0e7c86)) 75%, #000000); }
+  .wb-report, .wb-report :not(h1, h1 *, h2, h2 *, h3, h3 *, svg, svg *) { font-size: 14px !important; }
+  .wb-report :is(p, li, .wb-report-intro) { font-size: 16px !important; }
+  .wb-report :is(p, li, .wb-report-intro) :not(svg, svg *) { font-size: inherit !important; }
+  .wb-report h1 { font-size: 24px !important; }
+  .wb-report h2, .wb-report h2 * { font-size: 18px !important; }
+  .wb-report h3, .wb-report h3 * { font-size: 16px !important; }
+}
 
 /* NOTHING INSIDE A REPORT CAN CLIP IT, in print and in its own tab. A calculator's own styles may give a part of its
    report a fixed height, `overflow: hidden`, a scroll box or a transform, which would cut or move what is inside it.
@@ -101,6 +140,7 @@ body.wb-report-tab .wb-report :not(svg, svg *, img, canvas, video, picture, ifra
     contain: none !important;
   }
   body.wb-report-tab { max-width: none; padding: 0; }
+  body.wb-report-tab .wb-report { padding: 0; }
 
   /* Pagination: keep rows and headings whole across pages. */
   .wb-report table { break-inside: auto; }

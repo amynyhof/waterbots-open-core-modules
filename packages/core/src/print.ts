@@ -24,7 +24,13 @@
  * - where it did not wait, as soon as the person is back on the page (a click, a key, the page focused or shown again);
  * - at the latest, when the next export starts. Each export first ends the one before it, with all its listeners, so
  *   an `afterprint` left over from an earlier print can never empty the print area of a later one.
+ *
+ * A SMALL OR BUILT-IN SCREEN (shared console page, family 4, rule 22). Under 600 pixels wide, or inside a browser built
+ * into an app, the print window's own buttons can be out of reach. There Export opens the report in its own tab straight
+ * away, and the person prints from that tab. Only a site knows it runs inside an app's browser, so a site says so with
+ * the export's mode, "tab". With no mode, the width decides, the same on both sites.
  */
+import { labelReportTables } from "./reportLabels.js";
 
 /** The class of the print area under `<body>`. */
 export const PRINT_ROOT_CLASS = "wb-print-root";
@@ -39,6 +45,28 @@ export const PRINT_WAIT_MS = 500;
 /** What an export did: the print window opened; the report opened in its own tab; or neither. */
 export type ExportOutcome = "printed" | "in-tab" | "failed";
 
+/**
+ * How Export opens the report: "print", the browser's print window (with the tab when none opens); or "tab", the
+ * report's own tab straight away (rule 22).
+ */
+export type ExportMode = "print" | "tab";
+
+/** Under this width, in CSS pixels, Export opens the report in its own tab (rule 22). */
+export const SMALL_SCREEN_PX = 600;
+
+/** The media query for a small screen: narrower than `SMALL_SCREEN_PX`. */
+export const SMALL_SCREEN_QUERY = `(max-width: ${SMALL_SCREEN_PX - 0.02}px)`;
+
+/**
+ * The mode an export uses now: the site's own choice when it gives one ("tab" inside a browser built into an app), or
+ * else "tab" on a screen narrower than 600 pixels and "print" on any wider one.
+ */
+export function exportMode(choice?: ExportMode): ExportMode {
+  if (choice === "print" || choice === "tab") return choice;
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "print";
+  return window.matchMedia(SMALL_SCREEN_QUERY).matches ? "tab" : "print";
+}
+
 /** The signs that the person is back on the page, so no print window is open any more. */
 const BACK_ON_PAGE = ["pointerdown", "keydown", "focus", "visibilitychange"] as const;
 
@@ -51,13 +79,16 @@ function clearPrintArea(): void {
 }
 
 /**
- * Prints one report: the element the report frame drew. Resolves to what happened. A screen calls it from the person's
- * own click (or the frame right after it), so a browser lets the fallback tab open. An export cut short by the next one
- * before it knew whether a print window opened never resolves: the next export's outcome is the one that counts.
+ * Prints one report: the element the report frame drew. Where the mode is "tab" (`exportMode`), it opens the report in
+ * its own tab instead, with no print window. Resolves to what happened. A screen calls it from the person's own click
+ * (or the frame right after it), so a browser lets the tab open. An export cut short by the next one before it knew
+ * whether a print window opened never resolves: the next export's outcome is the one that counts.
  */
-export function printReport(report: HTMLElement): Promise<ExportOutcome> {
+export function printReport(report: HTMLElement, options: { mode?: ExportMode } = {}): Promise<ExportOutcome> {
   current?.end();
   clearPrintArea();
+  // A small or built-in screen: no print window, only the report's own tab (rule 22).
+  if (exportMode(options.mode) === "tab") return Promise.resolve(openReportInTab(report) ? "in-tab" : "failed");
   const area = document.createElement("div");
   area.className = PRINT_ROOT_CLASS;
   document.body.appendChild(area);
@@ -138,6 +169,8 @@ export function reportCopy(report: HTMLElement): HTMLElement {
   const copy = report.cloneNode(true) as HTMLElement;
   for (const [name, value] of tokensFromAround(report)) if (!copy.style?.getPropertyValue(name)) copy.style?.setProperty(name, value);
   keepLiveValues(report, copy);
+  // Its tables carry their column names, also for a report a calculator drew without the frame (`reportLabels.ts`).
+  labelReportTables(copy);
   return copy;
 }
 
@@ -270,10 +303,33 @@ export function openReportInTab(report: HTMLElement): boolean {
     pageStyles(),
     `</head><body class="wb-report-tab">${copy.outerHTML}</body></html>`,
   ].join("\n");
+  // The tab's address lives until the next export or until the person leaves this page, never on a timer: a tab
+  // opened in the background, or one a browser loads late, still finds the report, and the person can reload it.
+  revokeTabAddress();
   const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   const tab = window.open(url, "_blank");
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return tab !== null;
+  if (tab === null) {
+    URL.revokeObjectURL(url);
+    return false;
+  }
+  tabAddress = url;
+  if (pagehideOn !== window) {
+    window.addEventListener("pagehide", revokeTabAddress);
+    pagehideOn = window;
+  }
+  return true;
+}
+
+/** The address of the report's last tab, kept alive for it. */
+let tabAddress: string | null = null;
+/** The window that frees it when the person leaves the page. */
+let pagehideOn: Window | null = null;
+
+/** Frees the last tab's address: at the next export, or when the person leaves the page. */
+function revokeTabAddress(): void {
+  if (tabAddress === null) return;
+  URL.revokeObjectURL(tabAddress);
+  tabAddress = null;
 }
 
 function escapeText(s: string): string {

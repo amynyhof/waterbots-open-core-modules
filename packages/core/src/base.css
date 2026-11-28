@@ -36,6 +36,9 @@
   --slate: #5f6f7a;
   /* The calculator screen's own agent colour (J5). Each screen sets it to its agent's token; Tide when none does. */
   --agent: var(--tide);
+  /* Small text in the agent's colour: a darker shade of it, which passes the contrast test (family 4, rule 21). Each
+     screen sets it again on its own root, from its own agent's colour. */
+  --agent-text: color-mix(in oklab, var(--agent) 75%, #000000);
 
   /* States */
   --state-pending: var(--amber);

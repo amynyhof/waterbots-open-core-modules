@@ -65,8 +65,8 @@ function Metric({ label, value, sub, tip }: { label: string; value: string; sub?
         <span className="t-mono text-fg-1" style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.1 }}>{value}</span>
         <CalculatedTag tip={tip} />
       </div>
-      <div className="text-fg-4" style={{ fontSize: 10, marginTop: 4, lineHeight: 1.25 }}><WithEqNums text={label} /></div>
-      {sub ? <div className="t-mono text-fg-4" style={{ fontSize: 9.5, marginTop: 1 }}>{sub}</div> : null}
+      <div className="text-fg-4" style={{ fontSize: 14, marginTop: 4, lineHeight: 1.25 }}><WithEqNums text={label} /></div>
+      {sub ? <div className="t-mono text-fg-4" style={{ fontSize: 14, marginTop: 1 }}>{sub}</div> : null}
     </div>
   );
 }
@@ -83,7 +83,7 @@ function MonitoringAskRow({ m, needed, value, onEnter, source, refuse }: {
   return (
     <div data-monitoring={m.key} data-needed={needed ? "" : undefined}>
       <div className="calvin-row flex items-baseline gap-2">
-        <span className="t-caption min-w-0 flex-1 text-fg-2" style={{ overflowWrap: "anywhere" }}><WithEqNums text={m.label} /></span>
+        <span className="t-caption min-w-0 flex-1 text-fg-2" style={{ overflowWrap: "break-word" }}><WithEqNums text={m.label} /></span>
         {/* The controls move together when the row wraps on a narrow screen. */}
         <span className="inline-flex min-w-0 flex-wrap items-baseline gap-2">
         <span
@@ -101,10 +101,10 @@ function MonitoringAskRow({ m, needed, value, onEnter, source, refuse }: {
             />
           ) : null}
         </span>
-        <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 10, minWidth: 18 }}>{m.unit}</span>
+        <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 14, minWidth: 18 }}>{m.unit}</span>
         </span>
       </div>
-      {source ? <p className="t-caption text-fg-4" style={{ fontSize: 10 }}>{source}</p> : null}
+      {source ? <p className="t-caption text-fg-4" style={{ fontSize: 14 }}>{source}</p> : null}
     </div>
   );
 }
@@ -128,7 +128,7 @@ function OutOfRangeRow({ r, state, patch }: { r: OutOfRange } & Pick<CalculatorS
           step={1 / value.scale}
           width={92}
         />
-        {value.scale === 100 ? <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 10 }}>%</span> : null}
+        {value.scale === 100 ? <span className="t-mono shrink-0 text-fg-4" style={{ fontSize: 14 }}>%</span> : null}
         <RangeMessage message={r.message} />
       </div>
     </div>
@@ -156,7 +156,7 @@ export default function CalculatorWork(props: CalculatorWorkProps) {
   const v1 = project.creditedUnderV1 === true && project.answerV1 !== undefined ? answerLabel(project.answerV1) : null;
   return v1 !== null ? (
     <>
-      <p className="t-caption text-fg-3" role="status" data-v1-waits="" style={{ fontSize: 12 }}>
+      <p className="t-caption text-fg-3" role="status" data-v1-waits="" style={{ fontSize: 14 }}>
         V1.0 figure: {v1}
       </p>
       <WorkSurface {...props} />
@@ -210,7 +210,7 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
           role="status"
         >
           {factsAsked ? <span className="eyebrow warn">Project facts needed</span> : null}
-          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 13 }}>{factsPrompt}</p>
+          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 14 }}>{factsPrompt}</p>
           {calc.recordRefusals.map((m) => <p key={m} className="mt-2"><RangeMessage message={m} /></p>)}
         </section>
       </CalvinSeat>
@@ -250,7 +250,7 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
           data-activity-ask=""
         >
           <span className="eyebrow warn">Pump emissions needed</span>
-          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 13 }}>
+          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 14 }}>
             The project record says the pump runs on {calc.activityAsk.power === "diesel" ? "diesel" : "grid power"}, so running it
             gives off greenhouse gas. How much, in a year? Enter it in tonnes of CO₂e. No figures are shown until it is entered.
           </p>
@@ -259,7 +259,7 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
             {/* The controls move together when the row wraps on a narrow screen. */}
             <span className="inline-flex min-w-0 flex-wrap items-baseline gap-2">
             <InRowNum value={null} onChange={(v) => patch({ activityEmissions: v })} refuse={refuseIn("pumpEmissions")} settle step={0.1} width={92} />
-            <span className="t-mono text-fg-4" style={{ fontSize: 10 }}>tCO₂e</span>
+            <span className="t-mono text-fg-4" style={{ fontSize: 14 }}>tCO₂e</span>
             </span>
           </div>
         </section>
@@ -283,7 +283,7 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
           data-monitoring-ask=""
         >
           <span className="eyebrow warn">Monitoring values needed</span>
-          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 13 }}>
+          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 14 }}>
             This is an ex-post run, so these values come from your project&rsquo;s operation log and monitoring. Enter each
             one marked with a red dot. No figures are shown until every one is entered.
           </p>
@@ -334,20 +334,20 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
           role="status"
         >
           <span className="eyebrow warn">Filed V1.0 fNRB needed</span>
-          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 13 }}>{filedFnrbRefusal.message}</p>
-          <p className="t-caption mt-2 text-fg-3" style={{ fontSize: 11 }}>
+          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 14 }}>{filedFnrbRefusal.message}</p>
+          <p className="t-caption mt-2 text-fg-3" style={{ fontSize: 14 }}>
             fNRB is the share of firewood counted as unsustainably harvested. The transition compares
             what this project earns under the old rules with what it earns under the new ones, so the
             old side has to use the project&rsquo;s own filed number. Nothing is shown here rather than
             a borrowed one. Enter it in the box below, with the source it came from.
           </p>
-          <p className="t-caption mt-2 text-fg-4" style={{ fontSize: 10 }}>Where to find it: {filedFnrbRefusal.cite}</p>
+          <p className="t-caption mt-2 text-fg-4" style={{ fontSize: 14 }}>Where to find it: {filedFnrbRefusal.cite}</p>
           {/* THE ASK CARRIES THE BOX IT ASKS FOR. Pointing at the fNRB row would be a dead end —
               that row lives in the worksheet this panel is standing in front of. It writes the SAME
               one value the worksheet's row writes (`fnrbFiledV1`), so there is still one value in
               one place; this is simply where it can be reached while the transition is held. */}
           <div className="mt-3 flex items-baseline gap-2 border-t border-line pt-3">
-            <label className="t-caption text-fg-2" htmlFor="filed-v1-fnrb" style={{ fontSize: 12 }}>
+            <label className="t-caption text-fg-2" htmlFor="filed-v1-fnrb" style={{ fontSize: 14 }}>
               Filed V1.0 fNRB (a fraction between 0 and 1)
             </label>
             <span id="filed-v1-fnrb">
@@ -377,14 +377,14 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
           role="status"
         >
           <span className="eyebrow warn">No official fNRB default</span>
-          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 13 }}>{fnrbRefusal?.message}</p>
-          <p className="t-caption mt-2 text-fg-3" style={{ fontSize: 11 }}>
+          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 14 }}>{fnrbRefusal?.message}</p>
+          <p className="t-caption mt-2 text-fg-3" style={{ fontSize: 14 }}>
             fNRB is the share of firewood counted as unsustainably harvested. The emission
             reduction cannot be worked out without it, so nothing is shown here rather than a
             stand-in figure. Enter your project&rsquo;s own fNRB, with the source it came from, on
             the project record, and the calculator runs.
           </p>
-          <p className="t-caption mt-2 text-fg-4" style={{ fontSize: 10 }}>{fnrbRefusal?.cite}</p>
+          <p className="t-caption mt-2 text-fg-4" style={{ fontSize: 14 }}>{fnrbRefusal?.cite}</p>
         </section>
       </CalvinSeat>
     );
@@ -423,7 +423,7 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
           />
         ) : null}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2 text-fg-3" style={{ fontSize: 11 }}>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2 text-fg-3" style={{ fontSize: 14 }}>
         {/* Provenance line. */}
         <span data-fnrb-source="">fNRB · {fnrbSourceLine(result, state)}</span>
         <span aria-hidden>·</span>
@@ -473,7 +473,7 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
               role="alert"
             >
               <span className="inline-block h-2 w-2 shrink-0 rounded-pill" style={{ background: "var(--coral)" }} aria-hidden />
-              <span className="t-caption" style={{ color: "var(--coral)", fontSize: 12 }}>{warning}</span>
+              <span className="t-caption" style={{ color: "var(--coral)", fontSize: 14 }}>{warning}</span>
             </div>
           ) : null}
 
@@ -507,12 +507,13 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
                   compact
                   onExport={exportReport}
                   outcome={calc.exportOutcome}
+                  {...(calc.exportMode !== undefined ? { mode: calc.exportMode } : {})}
                   className="rounded-md border border-line px-3 py-1 text-caption text-fg-1 outline-none transition-colors duration-base calvin-hover-agent calvin-focus-agent"
                 />
               </div>
             ) : null}
           </div>
-          <p className="t-caption text-fg-4" style={{ fontSize: 10 }}>
+          <p className="t-caption text-fg-4" style={{ fontSize: 14 }}>
             Assembled from the calculator — no separate report content. Release is handled manually
             out-of-band in the pilot; payment-gated release is a later milestone (M6, OPEN #32).
           </p>

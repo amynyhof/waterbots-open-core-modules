@@ -5,10 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AGENT_COLOURS, agentColour, agentStyle } from "./agentColours";
 import { COMMONS_WORDS, commonsAgents, type AgentCard } from "./commons";
-import { BETA_NOTE, CONSOLE_STEPS, EXPORT_WORDS, KEEP_CHATTING, UNSAVED_WARNING, handoffLabel } from "./consoleWords";
+import { BETA_NOTE, CONSOLE_STEPS, EXPORT_WORDS, KEEP_CHATTING, UNSAVED_WARNING, exportHint, exportOutcomeLine, handoffLabel } from "./consoleWords";
 import { CREW } from "./crew";
-import { PRINTING_ATTRIBUTE, PRINT_ROOT_CLASS, PRINT_WAIT_MS, printReport } from "./print";
-import { REPORT_FRAME_WORDS, REPORT_SECTIONS, ReportFrame, reportFooterLine, reportStamp } from "./report";
+import { PRINTING_ATTRIBUTE, PRINT_ROOT_CLASS, PRINT_WAIT_MS, SMALL_SCREEN_PX, SMALL_SCREEN_QUERY, exportMode, printReport } from "./print";
+import { ExportControl, LABEL_TEXT_PX, REPORT_FRAME_WORDS, REPORT_SECTIONS, ReportFrame, exportModeStore, reportFooterLine, reportStamp } from "./report";
+import { CELL_LABEL, labelReportTables, labelTable } from "./reportLabels";
 import { TAP_MIN, TAP_MIN_PX } from "./tap";
 import type { NoteLine } from "./noteFacts";
 
@@ -219,9 +220,11 @@ interface PageOptions {
   opens?: boolean;
   sheets?: Sheet[];
   tokens?: Record<string, string>;
+  /** The screen is narrower than 600 pixels. Left out, the page has no `matchMedia` at all. */
+  small?: boolean;
 }
 /** A page whose `window.print()` does what `print` says. `fire` sends a page event, as the browser would. */
-function page(print: (fire: (type: string) => void) => void, { opens = true, sheets = [], tokens = {} }: PageOptions = {}) {
+function page(print: (fire: (type: string) => void) => void, { opens = true, sheets = [], tokens = {}, small }: PageOptions = {}) {
   const body = el("body");
   const html = el("html");
   html.setAttribute("lang", "en");
@@ -248,18 +251,22 @@ function page(print: (fire: (type: string) => void) => void, { opens = true, she
     open: (url: string) => { opened.push(url); return opens ? {} : null; },
     setTimeout: (f: () => void, ms: number) => setTimeout(f, ms),
     clearTimeout: (t: ReturnType<typeof setTimeout>) => clearTimeout(t),
+    ...(small !== undefined ? { matchMedia: (q: string) => ({ matches: small && q === SMALL_SCREEN_QUERY, addEventListener() {}, removeEventListener() {} }) } : {}),
   };
   // The report sits in a shell that sets the tokens given here; `<html>` sets only --card.
   g.getComputedStyle = (x: FakeElement) => fakeStyle(x === html ? { "--card": "#ffffff" } : { "--card": "#ffffff", ...tokens });
   vi.spyOn(URL, "createObjectURL").mockImplementation((b) => {
     void (b as Blob).text().then((t) => blobs.push(t));
-    return `blob:https://site.test/${opened.length}`;
+    return `blob:https://site.test/${++blobCount}`;
   });
-  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-  return { body, html, listeners, opened, blobs, fire };
+  const revoked: string[] = [];
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation((u) => { revoked.push(u); });
+  return { body, html, listeners, opened, blobs, fire, revoked };
 }
+let blobCount = 0;
 const areas = (p: { body: FakeElement }) => p.body.children.filter((c) => c.className === PRINT_ROOT_CLASS).length;
-const listening = (p: { listeners: Map<string, Set<Listener>> }) => [...p.listeners.values()].reduce((n, s) => n + s.size, 0);
+/** The export's own listeners. The one `pagehide` listener that frees the tab's address when the page is left is not one. */
+const listening = (p: { listeners: Map<string, Set<Listener>> }) => [...p.listeners].filter(([type]) => type !== "pagehide").reduce((n, [, s]) => n + s.size, 0);
 const report = (html = "<div class=\"wb-report\"><h1>A title</h1></div>") => el("wb-report", html) as unknown as HTMLElement;
 const saved = { document: globalThis.document, window: globalThis.window, getComputedStyle: globalThis.getComputedStyle };
 beforeEach(() => {
@@ -421,5 +428,233 @@ describe("the print part (rule 13)", () => {
       `${selectors.map((s) => indent + s).join(",\n")} {\n${undo.map((d) => `${indent}  ${d}`).join("\n")}\n${indent}}`;
     expect(css).toContain(block(["html[data-wb-printing] .wb-print-root .wb-report", `html[data-wb-printing] .wb-print-root .wb-report ${inside}`], "  "));
     expect(css).toContain(block(["body.wb-report-tab .wb-report", `body.wb-report-tab .wb-report ${inside}`], ""));
+  });
+});
+
+// ── The sites' walk of core 0.6.0 (27 Nov): a small or built-in screen, readable text, and no word broken ─────────
+
+describe("a small or built-in screen opens the report in its own tab (rule 22)", () => {
+  it("the site's choice wins; with none, under 600 pixels is the tab and anything wider the print window", () => {
+    expect(SMALL_SCREEN_PX).toBe(600);
+    expect(exportMode("tab")).toBe("tab");
+    expect(exportMode("print")).toBe("print");
+    expect(exportMode()).toBe("print"); // no page at all
+    page(() => {});
+    expect(exportMode()).toBe("print"); // a page with no media queries
+    page(() => {}, { small: true });
+    expect(exportMode()).toBe("tab");
+    expect(exportMode("print")).toBe("print");
+    page(() => {}, { small: false });
+    expect(exportMode()).toBe("print");
+    expect(exportMode("tab")).toBe("tab");
+  });
+  it("in tab mode, Export opens the report in its own tab at once, with no print window and no print area", async () => {
+    let printed = 0;
+    const p = page(() => { printed++; });
+    expect(await printReport(report(), { mode: "tab" })).toBe("in-tab");
+    expect(printed).toBe(0);
+    expect(p.opened).toHaveLength(1);
+    expect(areas(p)).toBe(0);
+    expect(p.html.hasAttribute(PRINTING_ATTRIBUTE)).toBe(false);
+    expect(listening(p)).toBe(0);
+  });
+  it("in tab mode, a tab that cannot open says so, and never falls back to the print window", async () => {
+    let printed = 0;
+    page(() => { printed++; }, { opens: false });
+    expect(await printReport(report(), { mode: "tab" })).toBe("failed");
+    expect(printed).toBe(0);
+  });
+  it("with no mode, a screen under 600 pixels gets the tab and a wider one the print window", async () => {
+    let printed = 0;
+    const small = page(() => { printed++; }, { small: true });
+    expect(await printReport(report())).toBe("in-tab");
+    expect(printed).toBe(0);
+    expect(small.opened).toHaveLength(1);
+    const wide = page((fire) => { printed++; fire("beforeprint"); fire("afterprint"); }, { small: false });
+    expect(await printReport(report())).toBe("printed");
+    expect(printed).toBe(1);
+    expect(wide.opened).toHaveLength(0);
+  });
+  it("its words say the report opens in its own tab, and never that a print window opens", () => {
+    expect(exportHint("print")).toBe(EXPORT_WORDS.hint);
+    expect(exportHint("tab")).toBe(EXPORT_WORDS.hintTab);
+    for (const words of [EXPORT_WORDS.hintTab, EXPORT_WORDS.openedTab]) {
+      expect(words).toContain("its own tab");
+      expect(words).toContain('"Save as PDF"');
+      expect(words).not.toMatch(/print window/i);
+    }
+    expect(EXPORT_WORDS.failedTab).not.toMatch(/print window/i);
+    expect(exportOutcomeLine("tab", "in-tab")).toBe(EXPORT_WORDS.openedTab);
+    expect(exportOutcomeLine("tab", "failed")).toBe(EXPORT_WORDS.failedTab);
+    expect(exportOutcomeLine("print", "in-tab")).toBe(EXPORT_WORDS.inTab);
+    expect(exportOutcomeLine("print", "failed")).toBe(EXPORT_WORDS.failed);
+    expect(exportOutcomeLine("tab", "printed")).toBeNull();
+    expect(exportOutcomeLine("print", null)).toBeNull();
+  });
+  it("the Export control says what it will do, in the site's mode, and what happened", () => {
+    const html = (props: Partial<Parameters<typeof ExportControl>[0]>) => renderToStaticMarkup(<ExportControl onExport={() => {}} outcome={null} {...props} />);
+    expect(html({ mode: "tab" })).toContain('data-export-mode="tab"');
+    expect(html({ mode: "tab" })).toContain(EXPORT_WORDS.hintTab.replace(/"/g, "&quot;"));
+    expect(html({})).toContain('data-export-mode="print"');
+    expect(html({})).toContain(EXPORT_WORDS.hint.replace(/"/g, "&quot;"));
+    expect(html({ mode: "tab", outcome: "in-tab" })).toContain(EXPORT_WORDS.openedTab.replace(/"/g, "&quot;").replace(/'/g, "&#x27;"));
+    expect(html({ mode: "print", outcome: "in-tab" })).toContain("No print window opened");
+  });
+});
+
+describe("readable text (rule 21)", () => {
+  it("the Export control's line and outcome are at least 14 pixels", () => {
+    expect(LABEL_TEXT_PX).toBe(14);
+    const html = renderToStaticMarkup(<ExportControl onExport={() => {}} outcome="failed" />);
+    const sizes = [...html.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+    expect(sizes).toHaveLength(2);
+    for (const size of sizes) expect(size).toBeGreaterThanOrEqual(14);
+  });
+  it("core's screen parts have no text under 14 pixels, and a note's box is 16", () => {
+    for (const file of ["./SaveNotice.tsx", "./rangedNumber.tsx", "./report.tsx"]) {
+      for (const m of read(file).matchAll(/fontSize: ?(\d+(?:\.\d+)?)/g)) expect(Number(m[1]), file).toBeGreaterThanOrEqual(14);
+    }
+    const notes = read("./notes.tsx");
+    const editor = notes.slice(0, notes.indexOf("export function NotesOnValues"));
+    for (const m of editor.matchAll(/fontSize: ?(\d+(?:\.\d+)?)/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(14);
+    expect(editor).toMatch(/<textarea[\s\S]*?fontSize: 16/);
+  });
+  it("on a screen, no report text is under 14 pixels and a paragraph is 16; a printed page keeps its sizes", () => {
+    const css = read("./report.css");
+    const screen = css.slice(css.indexOf("@media screen {"), css.indexOf("\n}\n", css.indexOf("@media screen {")) + 3);
+    expect(screen).toContain(".wb-report, .wb-report :not(h1, h1 *, h2, h2 *, h3, h3 *, svg, svg *) { font-size: 14px !important; }");
+    expect(screen).toContain(".wb-report :is(p, li, .wb-report-intro) { font-size: 16px !important; }");
+    expect(screen).toContain(".wb-report { --fg-4: var(--fg-3, #5e6d77); }");
+    // The printed report is unchanged.
+    expect(css).toMatch(/\.wb-report \{[^}]*font-size: 11px;/);
+    expect(css).toContain(".wb-report .wb-report-foot { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--line, #d9e0e3); color: var(--fg-3, #5e6d77); font-size: 9px; }");
+  });
+});
+
+describe("no word is broken in the middle (the sites' walk, 27 Nov)", () => {
+  it("a report breaks a word only when it is wider than its whole line, never to narrow a column", () => {
+    const css = read("./report.css");
+    expect(css).not.toContain("overflow-wrap: anywhere");
+    expect(css).toMatch(/\.wb-report \{[^}]*overflow-wrap: break-word;\n  word-break: normal;/);
+    expect(css).toContain(".wb-report th, .wb-report td { overflow-wrap: break-word !important; word-break: normal !important; }");
+  });
+  it("on a small screen the report's own tab keeps the width for the report", () => {
+    expect(read("./report.css")).toContain("@media screen and (max-width: 599.98px) { body.wb-report-tab { padding: 16px; } }");
+    expect(SMALL_SCREEN_QUERY).toBe("(max-width: 599.98px)");
+  });
+  it("on a screen a table's columns fit their words, and a narrow report shows each row as short lines", () => {
+    const css = read("./report.css");
+    const screen = css.slice(css.indexOf("@media screen {"), css.indexOf("\n}\n", css.indexOf("@media screen {")) + 3);
+    expect(screen).toContain(".wb-report table { table-layout: auto !important; }");
+    expect(screen).toContain(".wb-report col { width: auto !important; }");
+    expect(screen).toContain(".wb-report { container-type: inline-size; }");
+    expect(screen).toContain("@container (max-width: 559.98px) {");
+    expect(screen).toContain(".wb-report table, .wb-report tbody, .wb-report tfoot, .wb-report tr, .wb-report th, .wb-report td { display: block; width: auto !important; }");
+    expect(screen).toContain(".wb-report thead, .wb-report colgroup { display: none; }");
+  });
+  it("on a screen the kicker is a darker shade of the agent's colour, which passes the contrast test", () => {
+    const css = read("./report.css");
+    const screen = css.slice(css.indexOf("@media screen {"), css.indexOf("\n}\n", css.indexOf("@media screen {")) + 3);
+    expect(screen).toContain(".wb-report .wb-report-kicker { color: color-mix(in oklab, var(--agent, var(--tide, #0e7c86)) 75%, #000000); }");
+  });
+  it("printed from its own tab, the report has no padding of its own, as in the print area, so it prints on the same pages", () => {
+    const css = read("./report.css");
+    const print = css.slice(css.indexOf("@media print {"));
+    expect(print).toContain("body.wb-report-tab { max-width: none; padding: 0; }\n  body.wb-report-tab .wb-report { padding: 0; }");
+  });
+});
+
+// ── The attack on #76 (28 Nov) ───────────────────────────────────────────────────────────────────────────────────
+
+/** A small stand-in for a table: a header row of names, then body rows of values. */
+function fakeTable(head: Array<string | [string, number]> | null, body: string[][]) {
+  const cell = (text: string, colSpan = 1) => {
+    const attrs = new Map<string, string>();
+    return { colSpan, textContent: text, attrs, setAttribute: (k: string, v: string) => { attrs.set(k, v); }, removeAttribute: (k: string) => { attrs.delete(k); } };
+  };
+  const headRow = head === null ? null : { cells: head.map((h) => (typeof h === "string" ? cell(h) : cell(h[0], h[1]))) };
+  const bodyRows = body.map((r) => ({ cells: r.map((t) => cell(t)) }));
+  return { tHead: headRow === null ? null : { rows: [headRow] }, rows: [...(headRow ? [headRow] : []), ...bodyRows], headRow, bodyRows };
+}
+const labels = (rows: Array<{ cells: Array<{ attrs: Map<string, string> }> }>) => rows.map((r) => r.cells.map((c) => c.attrs.get(CELL_LABEL) ?? null));
+
+describe("a narrow report's tables keep their column names (the attack on #76, point 1)", () => {
+  it("each body cell gets its column's name, from the header row", () => {
+    const t = fakeTable(["Value", "Amount", "Source"], [["People served", "1,200", "entered"], ["Days a year", "347", "assumed"]]);
+    expect(labelTable(t)).toBe(6);
+    expect(labels(t.bodyRows)).toEqual([["Value", "Amount", "Source"], ["Value", "Amount", "Source"]]);
+    expect(labels([t.headRow!])).toEqual([[null, null, null]]);
+  });
+  it("a header cell that spans columns names each of them, and an empty header names none", () => {
+    const t = fakeTable([["Parameter", 2], "", "Unit"], [["SE", "kJ", "3.1", "kJ/L"]]);
+    labelTable(t);
+    expect(labels(t.bodyRows)).toEqual([["Parameter", "Parameter", null, "Unit"]]);
+  });
+  it("a table with no header is left as it is", () => {
+    const t = fakeTable(null, [["Project", "Invented"]]);
+    expect(labelTable(t)).toBe(0);
+    expect(labels(t.bodyRows)).toEqual([[null, null]]);
+  });
+  it("a column that changes its name changes its label on the next draw", () => {
+    const t = fakeTable(["Value", "Note"], [["Days", "A note"]]);
+    labelTable(t);
+    t.headRow!.cells[1]!.textContent = "Amount";
+    labelTable(t);
+    expect(labels(t.bodyRows)).toEqual([["Value", "Amount"]]);
+  });
+  it("the frame writes them on every draw, the copy that prints carries them, and the narrow layout shows them", () => {
+    expect(labelReportTables(null)).toBe(0);
+    expect(labelReportTables({ querySelectorAll: () => [fakeTable(["Value"], [["x"]])] })).toBe(1);
+    const frame = read("./report.tsx");
+    expect(frame).toMatch(/useLayoutEffect\(\(\) => \{\n {4}labelReportTables\(root\.current\);\n {2}\}\);/);
+    expect(frame).toContain("ref={root}");
+    expect(read("./print.ts")).toContain("  labelReportTables(copy);\n  return copy;");
+    const css = read("./report.css");
+    const narrow = css.slice(css.indexOf("@container (max-width: 559.98px) {"));
+    expect(narrow).toContain(".wb-report :is(td, th)[data-label]::before { content: attr(data-label); display: block;");
+  });
+});
+
+describe("the report's own tab keeps its address while it is needed (the attack on #76, point 2)", () => {
+  it("a tab opened in the background and looked at after 90 seconds still finds the report: no timer frees its address", async () => {
+    const p = page(() => {});
+    expect(await printReport(report(), { mode: "tab" })).toBe("in-tab");
+    const url = p.opened[0]!;
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(p.revoked).not.toContain(url);
+  });
+  it("the address is freed at the next export, or when the person leaves the page", async () => {
+    const p = page(() => {});
+    await printReport(report(), { mode: "tab" });
+    const first = p.opened[0]!;
+    await printReport(report(), { mode: "tab" });
+    const second = p.opened[1]!;
+    expect(p.revoked).toContain(first);
+    expect(p.revoked).not.toContain(second);
+    p.fire("pagehide");
+    expect(p.revoked).toContain(second);
+  });
+  it("a tab that could not open frees its address at once", async () => {
+    const p = page(() => {}, { opens: false });
+    expect(await printReport(report(), { mode: "tab" })).toBe("failed");
+    expect(p.revoked).toHaveLength(1);
+  });
+});
+
+describe("the first line beside Export already matches the mode (the attack on #76, point 3)", () => {
+  it("in the browser the very first draw reads the width; a page drawn on the server says print, and React redraws it", () => {
+    expect(exportModeStore.getServerSnapshot()).toBe("print");
+    page(() => {}, { small: true });
+    expect(exportModeStore.getSnapshot()).toBe("tab");
+    page(() => {}, { small: false });
+    expect(exportModeStore.getSnapshot()).toBe("print");
+    expect(read("./report.tsx")).toContain("useSyncExternalStore(exportModeStore.subscribe, exportModeStore.getSnapshot, exportModeStore.getServerSnapshot)");
+  });
+  it("it follows the width as the window is resized", () => {
+    const changes: string[] = [];
+    (globalThis as Record<string, unknown>).window = { matchMedia: () => ({ matches: false, addEventListener: (t: string) => changes.push(`+${t}`), removeEventListener: (t: string) => changes.push(`-${t}`) }) };
+    const stop = exportModeStore.subscribe(() => {});
+    stop();
+    expect(changes).toEqual(["+change", "-change"]);
   });
 });

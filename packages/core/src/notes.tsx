@@ -120,7 +120,7 @@ export function RowNote({ noteKey, label }: { noteKey: string; label: string }) 
           value={draft}
           rows={2}
           onChange={(e) => setDraft(e.target.value)}
-          style={{ flex: "1 1 14rem", minWidth: 0, font: "inherit", fontSize: 12, padding: "4px 6px", border: "1px solid var(--line)", borderRadius: "var(--radius-sm)", background: "var(--card)", color: "var(--fg-1)" }}
+          style={{ flex: "1 1 14rem", minWidth: 0, font: "inherit", fontSize: 16, padding: "4px 6px", border: "1px solid var(--line)", borderRadius: "var(--radius-sm)", background: "var(--card)", color: "var(--fg-1)" }}
         />
         <button
           type="button"
@@ -134,7 +134,7 @@ export function RowNote({ noteKey, label }: { noteKey: string; label: string }) 
           {NOTE_WORDS.done}
         </button>
         {tooLong ? (
-          <span role="alert" data-note-too-long="" style={{ flexBasis: "100%", color: "var(--warn-text, var(--fg-1))", fontSize: 11 }}>
+          <span role="alert" data-note-too-long="" style={{ flexBasis: "100%", color: "var(--warn-text, var(--fg-1))", fontSize: 14 }}>
             {NOTE_TOO_LONG}
           </span>
         ) : null}
@@ -146,8 +146,8 @@ export function RowNote({ noteKey, label }: { noteKey: string; label: string }) 
   return (
     <div data-row-note={noteKey} style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "baseline", marginTop: 2 }}>
       {note !== undefined ? (
-        <p data-note-text="" style={{ margin: 0, flex: "1 1 12rem", minWidth: 0, paddingLeft: 6, borderLeft: "2px solid var(--agent, var(--line))", color: "var(--fg-2)", fontSize: 11 }}>
-          <span style={{ color: "var(--fg-4)" }}>{NOTE_WORDS.column}: </span>
+        <p data-note-text="" style={{ margin: 0, flex: "1 1 12rem", minWidth: 0, paddingLeft: 6, borderLeft: "2px solid var(--agent, var(--line))", color: "var(--fg-2)", fontSize: 14 }}>
+          <span style={{ color: "var(--fg-3)" }}>{NOTE_WORDS.column}: </span>
           {note.text}
         </p>
       ) : null}
@@ -169,7 +169,7 @@ const noteButton = {
   background: "transparent",
   color: "var(--fg-3)",
   font: "inherit",
-  fontSize: 11,
+  fontSize: 14,
   cursor: "pointer",
   whiteSpace: "nowrap",
 } as const;

@@ -39,12 +39,12 @@ function VerTab({
     >
       <span
         className="t-mono rounded-pill px-1"
-        style={{ fontSize: 8, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--fg-1)", background: "color-mix(in oklab, var(--agent) 12%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--agent) 40%, transparent)" }}
+        style={{ fontSize: 14, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--fg-1)", background: "color-mix(in oklab, var(--agent) 12%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--agent) 40%, transparent)" }}
       >
         Carbon
       </span>
-      <span className="t-h4" style={{ fontSize: 13, color: active ? "var(--fg-1)" : "var(--fg-3)" }}>{name}</span>
-      <span className="t-mono" style={{ fontSize: 13, fontWeight: 700, color: active ? "var(--agent)" : "var(--ink-4)" }}>{total}</span>
+      <span className="t-h4" style={{ fontSize: 14, color: active ? "var(--fg-1)" : "var(--fg-3)" }}>{name}</span>
+      <span className="t-mono" style={{ fontSize: 14, fontWeight: 700, color: active ? "var(--agent)" : "var(--ink-4)" }}>{total}</span>
     </button>
   );
 }
@@ -71,11 +71,11 @@ export function V2OnlyTab({ paaER, showNote = true }: { paaER: number; showNote?
  */
 export function TabsNote({ transition }: { transition: boolean }) {
   return transition ? (
-    <p className="t-caption text-fg-4" style={{ fontSize: 10 }} data-tabs-note="">
+    <p className="t-caption text-fg-4" style={{ fontSize: 14 }} data-tabs-note="">
       Difference attributable to the methodology transition, computed on identical project data.
     </p>
   ) : (
-    <p className="t-caption text-fg-3" style={{ fontSize: 11 }} data-tabs-note="">
+    <p className="t-caption text-fg-3" style={{ fontSize: 14 }} data-tabs-note="">
       A new project: its credits are worked out under V2.0, the methodology in force.
     </p>
   );
@@ -122,7 +122,7 @@ export default function VersionTabs({
         <VerTab name="Legacy V1.0" total={t(legacyER)} active={selected === "legacy"} onClick={() => onSelect("legacy")} disabled={readOnly} />
         <VerTab name="PAA v2.0" total={t(paaER)} active={selected === "paa"} onClick={() => onSelect("paa")} disabled={readOnly} />
       </div>
-      <p className="t-caption mt-2 text-fg-3" style={{ fontSize: 11 }}>
+      <p className="t-caption mt-2 text-fg-3" style={{ fontSize: 14 }}>
         Transition delta (PAA − Legacy):{" "}
         <span className="t-mono" style={{ color: delta >= 0 ? "var(--mint)" : "var(--coral)" }}>
           {delta >= 0 ? "+" : ""}
