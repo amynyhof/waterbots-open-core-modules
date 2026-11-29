@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RANGES } from "@waterbots/core/ranges";
-import { computeScenarioTool, transitionWaterfallTool } from "../agent/tools";
+import { calvinFactsTool } from "../agent/tools";
 import { calvinProjectFromRecord } from "../agent/record";
 import { emptyRecord } from "@waterbots/core/record";
 import CalculatorWork from "./CalculatorWork";
@@ -115,35 +115,33 @@ describe("a number that arrives another way is shown with its message, and no fi
   });
 });
 
-describe("his tools refuse the same numbers, in the same words", () => {
-  const input = { version: "paa", waterSource: "new", treatment: "none", sourceSafe: true, countryIso: "KEN", populationMode: "people", populationCount: 1200, litresPerPersonPerDay: 4, operationalDays: 347 };
+describe("his tool refuses the same numbers, in the same words", () => {
+  const input = { waterSource: "new", treatment: "none", sourceSafe: true, country: "KEN", population: { mode: "people", served: 1200 } };
+  const run = (raw: unknown) => (calvinFactsTool.execute(raw) as { output: { figure: number | null; stopped?: string[] } }).output;
   it.each([
-    [{ populationCount: 0 }, "People served must be a whole number, 1 or more."],
-    [{ populationCount: 1.5, populationMode: "households" }, "Households served must be a whole number, 1 or more."],
-    [{ litresPerPersonPerDay: -1 }, "Litres per person a day must be 0 or more."],
     [{ operationalDays: 366 }, "Days of operation must be between 0 and 365."],
     [{ meteredVolumeL: -1 }, "Water produced in a year must be 0 or more."],
-    [{ waterSource: "existing", treatment: "homes", deviceCapacityLPerHour: 0 }, "Device flow rate must be more than 0."],
-    [{ fnrbOverride: 1.1 }, "fNRB must be between 0 and 1."],
-    [{ fnrbFiledV1: -0.1 }, "fNRB must be between 0 and 1."],
-    [{ etaOverride: 0 }, "Stove efficiency must be more than 0% and no more than 100%."],
-    [{ C_b: 2 }, "Already-safe share must be between 0 and 1."],
-    [{ DAF: 1.5 }, "DAF must be between 0 and 1."],
+    [{ creditedUnderV1: true, fnrbFiledV1: -0.1 }, "fNRB must be between 0 and 1."],
   ])("%j", (bad, message) => {
-    for (const tool of [computeScenarioTool, transitionWaterfallTool]) expect(() => tool.execute({ ...input, ...bad })).toThrow(message);
+    const o = run({ ...input, ...bad });
+    expect(o.figure).toBeNull();
+    expect(o.stopped).toContain(message);
   });
-  it("a number at an end runs", async () => {
-    for (const ok of [{ operationalDays: 365 }, { operationalDays: 0 }, { C_b: 1 }, { DAF: 1 }, { etaOverride: 1 }, { litresPerPersonPerDay: 0 }]) {
-      const run = await computeScenarioTool.execute({ ...input, ...ok });
-      expect(typeof (run.output as { result: { ER: number } }).result.ER).toBe("number");
-    }
+  it("a number at an end runs", () => {
+    for (const ok of [{ operationalDays: 365 }, { operationalDays: 0 }, { litresPerPersonPerDay: 0 }]) expect(typeof run({ ...input, ...ok }).figure).toBe("number");
+  });
+  it("a count the record refuses never reaches the calculator", () => {
+    expect(run({ ...input, population: { mode: "people", served: 0 } }).figure).toBeNull();
   });
 });
 
-// The two tool tests and the screen's test below hold the words and the input of 2026-11-24. `kinds.test.tsx` holds what replaced
-// them: community level treatment is counted for carbon again, and the project's facts decide, not a technology label.
 describe("community level and institutional treatment are not counted yet (ruled 2026-11-23 and 24)", () => {
   const input = { version: "paa", countryIso: "KEN", populationMode: "people", populationCount: 1200, litresPerPersonPerDay: 4, operationalDays: 347 };
+  // The tools these switched-off tests used were removed in Calvin 0.11.0 (one calculator run, the maintainer, 29 Nov).
+  // Stand-ins keep the tests' words, never run.
+  type OldTool = { execute: (raw: unknown) => Promise<{ output: unknown }> };
+  const computeScenarioTool = undefined as unknown as OldTool;
+  const transitionWaterfallTool = computeScenarioTool;
   // SWITCHED OFF 2026-11-25, never deleted: the tools take the project's facts, and community level treatment is counted again.
   it.skip.each([
     ["CWT", "“Community level water treatment technologies” is not covered yet."],

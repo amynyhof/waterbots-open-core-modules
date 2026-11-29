@@ -84,8 +84,9 @@ process.stdout.write(JSON.stringify({
   agent: (() => {
     const record = { recordVersion: 1, facts: { population: { value: { mode: "people", served: 1200 }, source: { by: "person", note: "invented" } } }, pathways: {}, place: { country: { value: "LSO", source: { by: "person", note: "invented" } } }, agents: {} };
     const p = A.calvinProjectFromRecord(record);
-    const run = A.computeScenarioTool.execute({ version: "paa", waterSource: "new", treatment: "none", sourceSafe: true, countryIso: p.country, populationMode: p.population.mode, populationCount: p.population.served, litresPerPersonPerDay: 4, operationalDays: 347 });
-    return { names: Object.keys(A), tools: A.GS4GG_CARBON_TOOLS.map((t) => t.id), runs: typeof run.output?.result?.ER === "number" && agentMap({ place: "mcp", opened: "calvin" }).next.step === "work alone" };
+    // His tool takes only the facts the person gave, and reads the one run (the maintainer, 29 Nov).
+    const run = A.calvinFactsTool.execute({ waterSource: "new", treatment: "none", sourceSafe: true, country: p.country, population: p.population });
+    return { names: Object.keys(A), tools: A.GS4GG_CARBON_TOOLS.map((t) => t.id), runs: typeof run.output?.figure === "number" && agentMap({ place: "mcp", opened: "calvin" }).next.step === "work alone" };
   })(),
   stylesheets: { "@waterbots/calvin/styles.css": found("@waterbots/calvin/styles.css"), "@waterbots/core/base.css": found("@waterbots/core/base.css") },
 }));
@@ -125,9 +126,9 @@ export const EXPECT = {
   transitionNeedsFiling: { has: [FILED_ASK], lacks: [V2_ONLY, ...TRANSITION] },
 };
 export const NAMES = ["useCalculatorState", "CalculatorLens", "CalculatorWork", "ReportView", "VersionTabs"];
-/** What the agent entry must export, and Calvin's two tools. */
-export const AGENT_NAMES = ["GS4GG_CARBON_TOOLS", "computeScenarioTool", "calvinProjectFromRecord", "addCalvinFacts", "addCalvinResults", "CALVIN_COMMONS_CHOICES"];
-export const AGENT_TOOLS = ["calc/gs4gg-carbon.computeScenario", "calc/gs4gg-carbon.transitionWaterfall"];
+/** What the agent entry must export, and the tool it registers where there is no record. */
+export const AGENT_NAMES = ["GS4GG_CARBON_TOOLS", "calvinFactsTool", "calvinRunTools", "calvinRecordTools", "projectRun", "calvinProjectFromRecord", "addCalvinFacts", "addCalvinResults", "CALVIN_COMMONS_CHOICES"];
+export const AGENT_TOOLS = ["calc/gs4gg-carbon.runFromFacts"];
 
 /** Compares what the installed entry rendered with what each view must show. Returns the problems found. */
 export function compare(run) {
@@ -143,7 +144,7 @@ export function compare(run) {
     for (const s of lacks) if (html.includes(s)) problems.push(`${view}: should not show ${s}`);
   }
   for (const n of AGENT_NAMES) if (!run.agent?.names?.includes(n)) problems.push(`the agent entry does not export ${n}`);
-  if (JSON.stringify(run.agent?.tools) !== JSON.stringify(AGENT_TOOLS)) problems.push("the agent entry does not hold Calvin's two tools");
+  if (JSON.stringify(run.agent?.tools) !== JSON.stringify(AGENT_TOOLS)) problems.push("the agent entry does not hold Calvin's tools");
   if (run.agent?.runs !== true) problems.push("Calvin's tool or the agent map did not run from the packed files");
   for (const [name, ok] of Object.entries(run.stylesheets ?? {})) if (!ok) problems.push(`stylesheet not found: ${name}`);
   if (Object.keys(run.stylesheets ?? {}).length !== 2) problems.push("the stylesheets were not checked");

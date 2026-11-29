@@ -115,10 +115,10 @@ test("a missing export, view, stylesheet or type check is a problem", () => {
 
 test("an agent entry that lacks an export or a tool, or whose tool did not run, is a problem", () => {
   const run = goodRun();
-  run.agent = { names: AGENT_NAMES.filter((n) => n !== "addCalvinResults"), tools: [AGENT_TOOLS[0]], runs: false };
+  run.agent = { names: AGENT_NAMES.filter((n) => n !== "addCalvinResults"), tools: [], runs: false };
   assert.deepEqual(compare(run), [
     "the agent entry does not export addCalvinResults",
-    "the agent entry does not hold Calvin's two tools",
+    "the agent entry does not hold Calvin's tools",
     "Calvin's tool or the agent map did not run from the packed files",
   ]);
 });

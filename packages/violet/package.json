@@ -42,7 +42,7 @@
     "build:agent-files": "node -e \"for (const f of ['prompt.md', 'knowledge.md', 'config.yaml']) require('node:fs').copyFileSync('src/agents/violet/' + f, 'dist/' + f)\""
   },
   "dependencies": {
-    "@waterbots/core": "0.6.x"
+    "@waterbots/core": "~0.6.4"
   },
   "peerDependencies": {
     "react": "19.3.1"

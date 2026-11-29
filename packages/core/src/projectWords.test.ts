@@ -16,7 +16,7 @@ describe("the words for a project's type and stage, one copy", () => {
   test("each look-up finds its words, and an unknown id finds none", () => {
     expect(typeWords("C-19")?.name).toBe("Access to potable water supply");
     expect(classWords("HWT")?.name).toBe("Household water treatment technologies");
-    expect(stageWords("paper")?.words).toBe("on paper");
+    expect(stageWords("paper")?.words).toBe("planning");
     expect([typeWords("HWT"), classWords("C-19"), stageWords("planned")]).toEqual([undefined, undefined, undefined]);
   });
 });

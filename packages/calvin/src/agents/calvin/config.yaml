@@ -18,8 +18,8 @@ base_rules: "@waterbots/core/agent-rules.md" # the foundational agent rules, rul
 knowledge: knowledge.md
 context_packs: [] # none in the shared Calvin; a host that adds a search tool adds the packs it searches
 tools: # the shared Calvin's tools; a host may add its own (this site's are in a paid add-on, never seeded)
-  - calc/gs4gg-carbon.computeScenario
-  - calc/gs4gg-carbon.transitionWaterfall
+  - calc/gs4gg-carbon.readRun # the one run his screen shows (the maintainer, 29 Nov)
+  - calc/gs4gg-carbon.runFromFacts # where there is no record: only the facts the person gave
 output_templates: []
 eval_suite: "knowledge-packs/calvin-quantify/evals/" # draft questions + the last run as a RECORD ([#197], 2026-09-18); the runner stays in evals/calvin/
 # ~~status: passing~~ (struck 2026-09-18, see the header)

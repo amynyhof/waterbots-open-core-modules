@@ -157,22 +157,31 @@ describe("each thing said once (rule 47)", () => {
 
 describe("the accuracy line (rule 50)", () => {
   const checks: AccuracyCheck[] = [
-    { agent: "calvin", version: "9.9.9", checkedOn: "2026-11-01", within: "3%" },
-    { agent: "calvin", version: "9.9.9", checkedOn: "2026-11-20", within: "2%" },
-    { agent: "calvin", version: "9.9.9", checkedOn: "2026-12-05", within: "1%" },
-    { agent: "calvin", version: "9.9.8", checkedOn: "2026-11-25", within: "9%" },
+    { agent: "calvin", engineVersion: "1.2.3", checkedOn: "2026-11-01", filings: 4, averageGap: "3%" },
+    { agent: "calvin", engineVersion: "1.2.3", checkedOn: "2026-11-20", filings: 5, averageGap: "2%" },
+    { agent: "calvin", engineVersion: "1.2.3", checkedOn: "2026-12-05", filings: 6, averageGap: "1%" },
+    { agent: "calvin", engineVersion: "1.2.2", checkedOn: "2026-11-25", filings: 5, averageGap: "9%" },
   ];
-  it("is empty for now: the coach supplies the figure from the latest real-filing check", () => {
-    expect(ACCURACY_CHECKS).toEqual([]);
-    expect(render()).not.toContain("data-report-accuracy");
-  });
-  it("takes the latest check for that exact version, made on or before the report's day", () => {
-    expect(latestCheck("calvin", "9.9.9", "2026-11-29", checks)?.within).toBe("2%");
-    expect(latestCheck("calvin", "9.9.7", "2026-11-29", checks)).toBeNull();
-    expect(accuracyLine("calvin", "9.9.9", "2026-11-29", checks)).toBe(
-      "As of this report's date, using the agent versions listed above, the carbon calculator matched the real filings to within 2%.",
+  it("holds Session A's check of 29 Nov, keyed to the carbon engine it ran on, and never the largest gap", () => {
+    expect(ACCURACY_CHECKS).toEqual([{ agent: "calvin", engineVersion: "0.19.0", checkedOn: "2026-11-29", filings: 5, averageGap: "0.003%" }]);
+    for (const c of ACCURACY_CHECKS) expect(Object.keys(c).sort()).toEqual(["agent", "averageGap", "checkedOn", "engineVersion", "filings"]);
+    expect(accuracyLine("calvin", "0.19.0", "2026-11-29")).toBe(
+      "As of this report's date, using the agent versions listed above, the carbon calculator matched 5 real filings to within 0.003% on average.",
     );
-    expect(render({ accuracyChecks: checks })).toContain("the carbon calculator matched the real filings to within 2%.");
+  });
+  it("is keyed to the engine's version, not the agent's: no line for another engine, or a part with none", () => {
+    expect(render({ accuracyChecks: checks })).not.toContain("data-report-accuracy");
+    expect(render({ accuracyChecks: checks, carbon: { ...carbon, engineVersion: "1.2.3" } })).toContain(
+      "the carbon calculator matched 5 real filings to within 2% on average.",
+    );
+    expect(render({ accuracyChecks: checks, carbon: { ...carbon, engineVersion: "9.9.9" } })).not.toContain("data-report-accuracy");
+  });
+  it("takes the latest check for that exact engine version, made on or before the report's day", () => {
+    expect(latestCheck("calvin", "1.2.3", "2026-11-29", checks)?.averageGap).toBe("2%");
+    expect(latestCheck("calvin", "1.2.1", "2026-11-29", checks)).toBeNull();
+    expect(accuracyLine("calvin", "1.2.3", "2026-11-10", checks)).toBe(
+      "As of this report's date, using the agent versions listed above, the carbon calculator matched 4 real filings to within 3% on average.",
+    );
   });
   it("keeps the deterministic line and never says made-up test cases", () => {
     const html = render();

@@ -14,5 +14,6 @@ base_rules: "@waterbots/core/agent-rules.md" # the foundational agent rules, rul
 knowledge: knowledge.md
 context_packs: [] # none in the shared Violet; a host that adds a search tool adds the packs it searches
 tools:
-  - calc/vwba-d3.computeD3
+  - calc/vwba-d3.readRun # the one run her screen shows (the maintainer, 29 Nov)
+  - calc/vwba-d3.runFromFacts # where there is no record: only what the person gave
 status: draft

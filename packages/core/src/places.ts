@@ -59,6 +59,26 @@ export interface DoorFacts {
   recordPage: boolean;
   /** Values the site passes, which the agent reads instead of the package's own. */
   siteValues?: readonly SiteValue[];
+  /**
+   * WHICH OF THE AGENT'S TABS THE PERSON HAS OPEN (shared console page, rule 42; the coach, 29 Nov). The site passes it
+   * on each turn, the same way on both sites. The agent is told this one fact, and that it may offer, in its own words,
+   * to explain that tab or to keep chatting. No script.
+   */
+  openTab?: AgentTab;
+}
+
+/** An agent's tabs, in the order both sites show them (rule 1). */
+export const AGENT_TABS = ["chat", "tool", "knowledge", "credentials"] as const;
+export type AgentTab = (typeof AGENT_TABS)[number];
+
+/** A tab's name, as the agent reads it. */
+const TAB_WORDS: Record<AgentTab, string> = { chat: "Chat", tool: "Tool", knowledge: "Knowledge", credentials: "Credentials" };
+
+/** The one fact about the open tab, as an agent reads it, or null when the site has not said. */
+export function openTabLine(tab: AgentTab | undefined): string | null {
+  if (tab === undefined || !AGENT_TABS.includes(tab)) return null;
+  if (tab === "chat") return "The person has your Chat tab open.";
+  return `The person has your ${TAB_WORDS[tab]} tab open, with your chat beside it. You may offer, in your own words, to explain that tab or to keep chatting.`;
 }
 
 /** The facts the package knows itself: the two places with no project record and no save. */
@@ -88,6 +108,8 @@ export function doorFactLines(place: Place, given?: DoorFacts): string[] {
       ? "This site has a Project Record page, where the person sees and changes the project's facts."
       : "This site has no Project Record page. Never point the person to one: they give each fact here.",
   ];
+  const tab = openTabLine(f.openTab);
+  if (tab !== null) out.push(tab);
   if (f.siteValues !== undefined && f.siteValues.length > 0) {
     out.push("This site passes its own values. Read these instead of the package's own:", ...f.siteValues.map((v) => `  - ${v.label}: ${v.shown} (${v.source}).`));
   }

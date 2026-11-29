@@ -9,7 +9,8 @@ import CalculatorWork from "./CalculatorWork";
 import type { CalvinProject } from "./state";
 import { useCalculatorState, type CalculatorOptions, type CalculatorState } from "./useCalculatorState";
 import { calvinAgentNoteLines, calvinNoteFacts, calvinNoteText } from "../agent/exportNotes";
-import { computeScenarioTool, transitionWaterfallTool } from "../agent/tools";
+import { calvinFactsTool, projectFromGiven } from "../agent/tools";
+import { projectRun } from "./run";
 import { computeScenario, type SiteTables } from "../engine";
 import EquationStack from "./EquationStack";
 
@@ -242,41 +243,30 @@ describe("Calvin's notes follow the tags the screen shows", () => {
   });
 });
 
-describe("at MCP his tools return the facts", () => {
-  const input = { version: "paa", method: 1, waterSource: "new", treatment: "none", sourceSafe: true, countryIso: "KEN", populationMode: "people", populationCount: 1200, litresPerPersonPerDay: 4, operationalDays: 347 };
-  type Out = { blankOrAssumed: { key: string; standing: string }[] };
+describe("at MCP his tool returns the facts", () => {
+  const input = { waterSource: "new", treatment: "none", sourceSafe: true, country: "KEN", population: { mode: "people", served: 1200 } };
+  type Out = { blankOrAssumed: { key: string; standing: string }[]; figures: Record<string, number>; transition?: unknown };
+  const run = (raw: unknown) => (calvinFactsTool.execute(raw) as { output: Out }).output;
 
-  it("the calculator tool says which values are blank or assumed, in no words of his", async () => {
-    const run = await computeScenarioTool.execute(input);
-    expect((run.output as Out).blankOrAssumed.map((f) => [f.key, f.standing])).toEqual([
-      ["stoveMix", "assumed"],
-      ["fuelMix", "assumed"],
-      ["testsPass", "assumed"],
-      ["production", "blank"],
-      ["cBaseline", "assumed"],
-      ["xCleanboil", "assumed"],
-      ["pump", "assumed"],
-      ["embodied", "blank"],
-    ]);
-    expect(JSON.stringify((run.output as Out).blankOrAssumed)).not.toMatch(/likely change|may change/);
+  it("the calculator tool says which values are blank or assumed, in no words of his", () => {
+    const keys = run(input).blankOrAssumed.map((f) => f.key);
+    // The screen's own list, with the sliders a site with no screen starts from.
+    expect(keys).toEqual(expect.arrayContaining(["stoveMix", "fuelMix", "slider:testsPass", "production", "cBaseline"]));
   });
 
-  it("a value the person gives is no longer listed", async () => {
-    const run = await computeScenarioTool.execute({ ...input, C_b: 0.1, meteredVolumeL: 1_000_000 });
-    const keys = (run.output as Out).blankOrAssumed.map((f) => f.key);
-    expect(keys).not.toContain("cBaseline");
-    expect(keys).not.toContain("production");
+  it("a value the person gives is no longer listed", () => {
+    expect(run({ ...input, meteredVolumeL: 1_000_000 }).blankOrAssumed.map((f) => f.key)).not.toContain("production");
   });
 
-  it("the transition tool gives them too, for its V2.0 side", async () => {
-    const run = await transitionWaterfallTool.execute({ ...input, version: "legacy", fnrbFiledV1: 0.8 });
-    expect((run.output as Out).blankOrAssumed.map((f) => f.key)).toContain("embodied");
+  it("a project credited under V1.0 gives both versions and the transition, from its filed value", () => {
+    const o = run({ ...input, creditedUnderV1: true, fnrbFiledV1: 0.8 });
+    expect(Object.keys(o.figures).sort()).toEqual(["V1.0", "V2.0"]);
+    expect(o.transition).toBeDefined();
   });
 
-  it("every other part of the output is the engine's own", async () => {
-    const { blankOrAssumed, ...rest } = (await computeScenarioTool.execute(input)).output as Out & Record<string, unknown>;
-    expect(blankOrAssumed.length).toBeGreaterThan(0);
-    expect(rest).toEqual(computeScenario(input as never));
+  it("every figure is the engine's own, from the one run", () => {
+    expect(run(input).figures["V2.0"]).toBe(projectRun(projectFromGiven(input)).paaResult!.result.ER);
+    expect(run(input).figures["V2.0"]).toBe(computeScenario(projectRun(projectFromGiven(input)).input!).result.ER);
   });
 });
 

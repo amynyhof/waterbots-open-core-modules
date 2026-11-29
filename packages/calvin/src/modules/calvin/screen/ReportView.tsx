@@ -811,6 +811,8 @@ export function calvinReportPart({
     agentName: "Calvin",
     version: VERSION,
     engines: [{ name: "Calvin's carbon calculator", version: GS4GG_CALCULATOR_VERSION }],
+    // The accuracy line is keyed to the engine's math, not to his package (the maintainer, 29 Nov).
+    engineVersion: GS4GG_CALCULATOR_VERSION,
     ...(alert !== null ? { alert } : {}),
     body: (
       <>

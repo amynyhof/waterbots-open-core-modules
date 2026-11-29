@@ -9,7 +9,8 @@ const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.met
 describe("Violet's agent files", () => {
   it("name her tool and her colour", () => {
     const config = read("./agents/violet/config.yaml");
-    expect(config).toMatch(/calc\/vwba-d3\.computeD3/);
+    expect(config).toMatch(/calc\/vwba-d3\.readRun/);
+    expect(config).toMatch(/calc\/vwba-d3\.runFromFacts/);
     expect(config).toMatch(/#A457D4/);
   });
 

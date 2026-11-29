@@ -38,6 +38,7 @@ import {
   type ProjectFact,
 } from "./state";
 import { zeroCreditWarning } from "./warnings";
+import { calculatorRun, screenSeed, type CalculatorRun } from "./run";
 import { exAnteOnlyPatch, exAnteOnlySeed, showSliders, withSliderStarts } from "./exAnte";
 import { missingMonitoring, withModeChange, type MonitoringValue } from "./monitoring";
 import { outOfRange, type OutOfRange } from "./valueRanges";
@@ -241,6 +242,11 @@ export interface CalculatorState {
   paaResult: ReturnType<typeof computeScenario> | null;
   /** Engine-computed Legacy → PAA decomposition. */
   waterfall: ReturnType<typeof computeTransitionWaterfall> | null;
+  /**
+   * THE ONE RUN this screen shows (the maintainer, 29 Nov): its inputs and its results. A site hands it to his chat
+   * (`calvinRunTools(() => calc.run)`), so his chat reads the same run as his screen and never runs the engine again.
+   */
+  run: CalculatorRun;
 
   /* ── Derived display values (counts and ratios, not methodology) ────────── */
   warning: ReturnType<typeof zeroCreditWarning>;
@@ -288,10 +294,8 @@ export function useCalculatorState(project: CalvinProject, options: CalculatorOp
   const tables = useMemo(() => checkSiteTables(options.tables), [options.tables]);
   const exAnteSliders = options.exAnteSliders || exAnteOnly;
   const transition = showsTransition(project);
-  const seed = useMemo(
-    () => withSliderStarts(exAnteOnlySeed(seedCalcState(project), exAnteOnly), project.analysis, exAnteSliders),
-    [project, exAnteSliders, exAnteOnly],
-  );
+  // The state the screen starts from, shared with his chat where no screen is open (`screenSeed`, one run).
+  const seed = useMemo(() => screenSeed(project, { exAnteOnly, exAnteSliders }), [project, exAnteSliders, exAnteOnly]);
   const [state, setState] = useState<CalcState>(seed);
   // INERT WHEN READ-ONLY, and this is the layer that actually guarantees it. The surface
   // disables its controls too, but a disabled control is a courtesy — this is the lock.
@@ -429,53 +433,13 @@ export function useCalculatorState(project: CalvinProject, options: CalculatorOp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [printRun]);
 
-  // A MISSING PROJECT FACT, NO FIGURES. Every figure depends on the
-  // technology, the country and the count, and a fact nobody provided is not this project's. So
-  // nothing is computed and the seat asks for what is missing.
-  const missingFacts = useMemo(() => missingProjectFacts(state, tables), [state, tables]);
-  // Both versions computed every render — each tab shows its own version-correct total.
-  // A PUMP ON DIESEL OR GRID POWER WITH NOTHING ENTERED: no figures, and the seat asks (item 15).
-  const activityAsk = useMemo(() => activityEmissionsAsk(state), [state]);
-  // AN EX-POST MONITORING VALUE NOT ENTERED: no figures, and the seat asks (ruling 2026-11-21). Never a fallback.
-  const monitoringAsk = useMemo(() => missingMonitoring(state), [state]);
-  // A NUMBER OUTSIDE ITS RANGE: no figures, and the seat says which number and what its range is. Never used in a sum.
-  const refusedValues = useMemo(() => outOfRange(state), [state]);
-  const inputBase = useMemo(
-    () => (missingFacts.length > 0 || refusedValues.length > 0 || activityAsk || monitoringAsk.length > 0 ? null : toScenarioInput(state, tables)),
-    [state, missingFacts, refusedValues, activityAsk, monitoringAsk, tables],
+  // ONE CALCULATOR RUN (the maintainer, 29 Nov): what stops it, the inputs and the results, made in one place
+  // (`run.ts`). His chat reads this same run (`run` below), so his chat, his screen and his report give one figure.
+  const run: CalculatorRun = useMemo(
+    () => calculatorRun(state, { transition, tables, sliders: showSliders(exAnteSliders, state) }),
+    [state, transition, tables, exAnteSliders],
   );
-  // ASK BEFORE COMPUTING. `computeScenario` REFUSES (it throws) for a country with no official
-  // fNRB and no filed value; the seat must show that refusal, not crash on it, so it checks first.
-  const availability = useMemo(
-    () => (inputBase ? fnrbAvailability(inputBase.countryIso, inputBase.fnrbVintage, inputBase.fnrbOverride, tables) : null),
-    [inputBase, tables],
-  );
-  const fnrbRefusal = availability && !availability.ok ? availability.refusal : null;
-  // THE TRANSITION ASKS FOR THE FILED VALUE BEFORE IT COMPUTES (R1 amended, 2026-09-24 part 1).
-  // The legacy side and the waterfall are the parts that need the project's own V1.0 filing, so
-  // they are the parts withheld; the PAA side is unaffected and still runs.
-  // A NEW PROJECT IS NEVER ASKED (ruling 2026-09-21): it has no V1.0 filing, and it has no V1.0 side to
-  // work out. Its seat runs V2.0 alone.
-  const transitionOk = useMemo(
-    () => (transition && inputBase ? transitionAvailability(inputBase.fnrbFiledV1) : null),
-    [inputBase, transition],
-  );
-  const filedFnrbRefusal = transitionOk && !transitionOk.ok ? transitionOk.refusal : null;
-  const canRun = Boolean(inputBase && availability?.ok);
-  const canRunLegacy = canRun && transition && Boolean(transitionOk?.ok);
-  const legacyResult = useMemo(
-    () => (canRunLegacy && inputBase ? computeScenario({ ...inputBase, version: "legacy" }, tables) : null),
-    [inputBase, canRunLegacy, tables],
-  );
-  const paaResult = useMemo(
-    () => (canRun && inputBase ? computeScenario({ ...inputBase, version: "paa" }, tables) : null),
-    [inputBase, canRun, tables],
-  );
-  const waterfall = useMemo(
-    () => (canRunLegacy && inputBase ? computeTransitionWaterfall(inputBase, tables) : null),
-    [inputBase, canRunLegacy, tables],
-  );
-  const result = transition && state.version === "legacy" ? legacyResult : paaResult;
+  const { missingFacts, activityAsk, missingMonitoring: monitoringAsk, outOfRange: refusedValues, fnrbRefusal, filedFnrbRefusal, legacyResult, paaResult, waterfall, result } = run;
 
   // Everything below reads the engine's output. With no fNRB there IS no output, so each one
   // reports nothing rather than a zero — a zero is a number, and we do not have one.
@@ -557,6 +521,7 @@ export function useCalculatorState(project: CalvinProject, options: CalculatorOp
     legacyResult,
     paaResult,
     waterfall,
+    run,
     warning,
     defaultCount,
     fallbackCount,

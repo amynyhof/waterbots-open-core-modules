@@ -83,13 +83,18 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
   report. Each source is listed once and numbered; lines point to it with `SourceRef`. The documents more than one
   agent cites share an id (`SOURCE_IDS`). The versions are one table. The record's rows take rule 39's titles
   (`recordRows`, `RecordTable`). **The accuracy line** reads a dated value for each calculator version
-  (`accuracy.ts`); the list is empty until the coach supplies a figure, and the line does not show while it is.
+  (`accuracy.ts`), keyed to the version of the calculator's engine, its math, not to the agent's package. It holds
+  Session A's real-filing check of 29 Nov for the carbon engine 0.19.0: 5 real filings, 0.003% on average. The line
+  is left out for any engine version with no result. **The open tab** (rule 42): a site passes `openTab` in the door's
+  facts, and every agent reads one fact, which of its tabs is open, with leave to offer in its own words to explain
+  it. **The stage word** is "planning" where it said "on paper".
   The printed page and its saved file carry the report's own title, and the page sets every top and bottom margin box
   of its own. **Chips** (rule 43): Calvin's and Violet's answers carry them now, through `ANSWER_FIELDS`, as every
   other agent's do. The old `ReportFrame` stays, marked deprecated, so a package built on 0.6.3 still builds. Nothing
   is removed. **What a site should change:** build its screening report from `ScreeningReport`, with Wellington's
   record, Phoebe's part (`phoebeReportPart`), Bridget's section, Calvin's part (`calvinReportPart`) and Violet's part
-  (`violetReportPart`); pass its own footer lines; and show the chips Calvin and Violet now send.
+  (`violetReportPart`); pass its own footer lines; show the chips Calvin and Violet now send; pass `openTab` in the
+  door's facts; and take Bridget's section from `bridgetReportPart`.
 - Version 0.6.3: **the last batch of the final walk round** (family 4, rules 27 and 30). **The beta note is one
   short line**, for under the typing box at every width: `BETA_NOTE` is now "WaterBots is in beta and can get things
   wrong." Nothing sits above the typing box. The scope sentence is its own, `SCOPE_NOTE`, for the menu or an About page.

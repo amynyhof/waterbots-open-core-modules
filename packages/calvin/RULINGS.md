@@ -62,8 +62,9 @@ these rules.
 - Every summary figure carries the "calculated" tag.
 - The version is part of a citation.
 - The baseline mix is named on its row and in the report.
-- The report says how many made-up test cases each build checks, read from the file, and how many match the
-  official V1.0 calculator.
+- The report states the latest real-filing result in one line, "As of this report's date, using the agent versions
+  listed above, the carbon calculator matched [N] real filings to within [X]% on average", taken from the real check
+  and never from memory, and left out when no current result exists (the maintainer, 29 Nov 2026).
 - Two marks, two meanings: a monitoring mark and a baseline mark. Both are shown.
 - Every field a baseline survey can set gets a teal marker. The age split has its own row.
 - U_p shows once, in its entry box.

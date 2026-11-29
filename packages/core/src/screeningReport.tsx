@@ -122,6 +122,11 @@ export interface ReportPart {
 /** A calculator's part: its section, its full working for the appendix, its assumed values and its version. */
 export interface CalculatorPart extends ReportPart {
   version: string;
+  /**
+   * The version of the engine whose math the accuracy line is keyed to (rule 50; the maintainer, 29 Nov). Left out,
+   * the report shows no accuracy line for this calculator.
+   */
+  engineVersion?: string;
   /** The full working: inputs, steps and sources, at the same depth for every calculator (rule 51). */
   working: ReactNode;
   assumed: readonly AssumedValue[];
@@ -232,8 +237,8 @@ export function recordRows(record: Pick<ProjectRecord, "facts" | "place">, optio
     rows.push({ title: RECORD_TITLES.served, value: `${pop.served.toLocaleString("en-GB")}${unit}` });
   }
   const country = place.country ? (options.countryName?.(place.country.value) ?? place.country.value) : undefined;
-  const basin = place.basin ? `river basin ${place.basin.value.id} on the map (HydroBASINS, level ${place.basin.value.level})` : undefined;
-  const location = [place.words?.value, place.region?.value, country, basin].filter((v): v is string => v !== undefined && v !== "");
+  // The record's Location shows the place and its region; the basin's details are Bridget's section (the coach, 29 Nov).
+  const location = [place.words?.value, place.region?.value, country].filter((v): v is string => v !== undefined && v !== "");
   if (location.length > 0) rows.push({ title: RECORD_TITLES.location, value: location.join(", ") });
   return rows;
 }
@@ -304,7 +309,9 @@ export function ScreeningReport(props: ScreeningReportProps) {
   const numbers = new Map(sources.map((s, i) => [s.id, i + 1]));
   const calculators = [carbon, water].filter((c): c is CalculatorPart => c !== undefined);
   const day = isoDay(prepared, timeZone);
-  const accuracy = calculators.map((c) => accuracyLine(c.agent, c.version, day, props.accuracyChecks)).filter((l): l is string => l !== null);
+  const accuracy = calculators
+    .map((c) => (c.engineVersion !== undefined ? accuracyLine(c.agent, c.engineVersion, day, props.accuracyChecks) : null))
+    .filter((l): l is string => l !== null);
   const versions = [
     ...[record, funding, partners, carbon, water]
       .filter((p): p is ReportPart => p !== undefined)

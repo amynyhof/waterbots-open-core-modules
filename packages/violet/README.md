@@ -40,9 +40,15 @@ changed.
   and what must be true for the method. Each guidebook line points to the guidebook by its number and page. Her
   version and her D-3 engine's are in the one table. `D3Report`, her own Export, is the same frame with the project
   record and her part only. The masthead's day is the day of the export.
+- **One calculator run** (the maintainer, 29 Nov), as Calvin's. Her chat reads the same run as her screen:
+  `violetRunTools(() => d3.run)` on a site with her screen, `violetRecordTools(record)` with a record and no screen,
+  and `violetFactsTool` (`VIOLET_TOOLS`) with only what the person gave, put on her screen's starting input with the
+  same fill her chat uses. `computeD3Tool` and `violetToolsFor` are kept, deprecated.
 - **Her answers carry chips** (rule 43), as every other agent's do.
+- **Her pin** on core is `~0.6.4`.
 
-**What a site should change.** Install core 0.6.4 with it. A screening report takes her part from
+**What a site should change.** Install core 0.6.4 with it. Register her tools from `violetRunTools(() => d3.run)`
+where her screen is open, `violetRecordTools(record)` where it is not, and `VIOLET_TOOLS` with no record. A screening report takes her part from
 `violetReportPart` and gives it to core's `ScreeningReport`. Show the chips in her answer.
 
 ## Changes in 0.10.2

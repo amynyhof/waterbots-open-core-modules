@@ -5,7 +5,9 @@
 // Re-exports only; this file computes nothing. The build bundles it into `dist/agent.js`, beside the screen: the two
 // share one copy of the engine and its data, in `dist/chunks/` (2026-11-26).
 // `@waterbots/core` stays outside the bundle: the site installs it, and there is only ever one copy.
-export { computeScenarioTool, transitionWaterfallTool, GS4GG_CARBON_TOOLS, GS4GG_CALCULATOR_VERSION, calvinToolsFor } from "./modules/calvin/agent/tools.js";
+// His chat reads the one calculator run (the maintainer, 29 Nov): the tools take no value the model typed.
+export { FACTS_RUN_TOOL, GS4GG_CALCULATOR_VERSION, GS4GG_CARBON_TOOLS, READ_RUN_TOOL, calvinFactsTool, calvinRecordTools, calvinRunTools, calvinToolsFor, projectFromGiven, readRun } from "./modules/calvin/agent/tools.js";
+export { calculatorRun, projectRun, screenSeed, type CalculatorRun, type ScreenSeedOptions } from "./modules/calvin/screen/run.js";
 export {
   CALVIN_NEEDS,
   addCalvinFacts,

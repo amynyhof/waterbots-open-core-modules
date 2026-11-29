@@ -70,6 +70,16 @@ describe("her part of the one report", () => {
     const listed = (html.match(/<li data-source=/g) ?? []).length;
     expect(Math.max(...numbers)).toBe(listed);
   });
+  it("a carbon line shows its source once: the criterion's own source covers how the project meets it", () => {
+    const r = emptyRecord();
+    const sheet = applyUpdates(EMPTY_SHEET, { rows: [{ pack: "gs-paa-v2.0", id: "M1", state: "met", because: "The project uses a handpump, which the method names." }] });
+    const carbon = fundingPaths(addPhoebeResults(r, sheet, { handedOn: true })).find((p) => p.pathway === "carbon")!;
+    const line = carbon.lines.find((l) => l.row === "M1")!;
+    expect(line.meetsSource).toBeUndefined();
+    const out = renderToStaticMarkup(<ScreeningReport prepared="2026-11-29" funding={phoebeReportPart(addPhoebeResults(r, sheet, { handedOn: true }))} />);
+    const div = out.slice(out.indexOf('data-funding-line="M1"'), out.indexOf("</div>", out.indexOf('data-funding-line="M1"')));
+    expect(div.match(/data-source-ref=/g)).toHaveLength(1);
+  });
   it("uses no label a person cannot read", () => {
     for (const label of ["In place", "Can be fixed", "a technology the method names", "Finding out:", "Fixing:"]) expect(html).not.toContain(label);
   });

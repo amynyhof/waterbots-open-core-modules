@@ -8,7 +8,8 @@ import { addGivenFacts, emptyRecord, newProjectRecord, newScreening, type Projec
 import { computeScenario } from "../engine";
 import { CALVIN_ANSWER_SCHEMA, CALVIN_ASK_KEYS, calvinAsks, calvinChatContext, calvinKnown, guardCalvinReply, readCalvinAnswer, type CalvinReply } from "../agent/chat";
 import { addCalvinFacts, calvinNeeds, calvinProjectFromRecord } from "../agent/record";
-import { calvinToolsFor, computeScenarioTool, transitionWaterfallTool } from "../agent/tools";
+import { calvinFactsTool, calvinRecordTools, calvinRunTools } from "../agent/tools";
+import { projectRun } from "./run";
 import CalculatorWork from "./CalculatorWork";
 import ReportView from "./ReportView";
 import { seedCalcState } from "./state";
@@ -142,10 +143,10 @@ describe("a project credited under V1.0: each version's figure stands on its own
     const { calc, html } = mount(r);
     expect(calc.result).toBeNull();
     expect(html).toContain(CONDITION_LABEL["restored source, 2026 version"]);
-    const [tool] = calvinToolsFor(r.facts);
-    const run = { countryIso: "KEN", populationMode: "people", populationCount: 1200, litresPerPersonPerDay: 4, operationalDays: 347, fnrbFiledV1: 0.8 };
-    expect(() => tool!.execute({ ...run, version: "paa" })).toThrow(/2026 version: a condition of the method is not met/);
-    expect(typeof tool!.execute({ ...run, version: "legacy" })).toBe("object");
+    // His chat reads the same run: no V2.0 figure there either (one run, the maintainer, 29 Nov).
+    const [tool] = calvinRecordTools(r);
+    const out = (tool!.execute({}) as { output: { figures: Record<string, number> } }).output;
+    expect(out.figures["V2.0"]).toBeUndefined();
   });
 });
 
@@ -207,53 +208,58 @@ describe("what he asks and what he adds", () => {
   });
 });
 
-describe("his tools", () => {
-  const input = { version: "paa", countryIso: "KEN", populationMode: "people", populationCount: 1200, litresPerPersonPerDay: 4, operationalDays: 347 };
-  const er = async (tool: typeof computeScenarioTool, raw: unknown) => ((await tool.execute(raw)).output as { result: unknown }).result;
-  it("with no record, the person's facts decide, and the figure is the engine's own", async () => {
-    for (const [f, method] of [[SUPPLY, 1], [CWT, 1], [HOMES, 2]] as const) expect(await er(computeScenarioTool, { ...input, ...f })).toEqual(computeScenario({ ...input, method } as never).result);
-  });
-  it("a blank fact is asked for, and the rest is refused in the words of the page", () => {
-    for (const [f, message] of [
-      [{}, /waterSource is a project fact .* it is missing/],
-      [{ waterSource: "new" }, /treatment is a project fact/],
-      [{ waterSource: "new", treatment: "none" }, /sourceSafe is a project fact/],
-      [{ waterSource: "new", treatment: "none", sourceSafe: false }, /needs treatment/],
-      [{ waterSource: "existing", treatment: "institution" }, /^Not set up yet\..*hello@waterbots\.ai/],
-      [{ waterSource: "existing", treatment: "none" }, /^Held for now\./],
-      [{ waterSource: "existing", treatment: "central", publicPiped: true, pipedShownUnsafe: false }, /a condition of the method is not met\. Treatment of water from a public distribution network/],
-    ] as const) {
-      for (const tool of [computeScenarioTool, transitionWaterfallTool]) expect(() => tool.execute({ ...input, ...f })).toThrow(message);
+describe("his tools read the one run (the maintainer, 29 Nov)", () => {
+  type Out = { figure: number | null; figures: Record<string, number>; inputs: unknown; stopped?: string[] };
+  const out = (tool: { execute: (raw: unknown) => unknown }, raw: unknown = {}) => (tool.execute(raw) as { output: Out }).output;
+  const facts = (f: GivenKindFacts) => ({ country: "KEN", population: { mode: "people", served: 1200 }, ...f });
+  it("with no record, the person's facts decide, and the figure is the one his screen shows for those facts", () => {
+    for (const f of [SUPPLY, CWT, HOMES]) {
+      const { calc } = mount(record(f));
+      expect(out(calvinFactsTool, facts(f)).figure).toBe(calc.result!.result.ER);
     }
   });
-  it("a technology label does not get round it, nor does a method", () => {
-    for (const extra of [{ technology: "CWS" }, { technology: "CWT" }, { method: 1 }, { method: 2 }]) expect(() => computeScenarioTool.execute({ ...input, ...extra })).toThrow(/waterSource is a project fact/);
-    expect(() => computeScenarioTool.execute({ ...input, ...SUPPLY, method: 2 })).toThrow(/method follows the project's facts/);
-    expect(() => computeScenarioTool.execute({ ...input, ...HOMES, preset: "institutional-wood-iwt" })).toThrow(/not set up yet/);
+  it("the model is never asked for a version, a method, the days or the litres", () => {
+    const schema = calvinFactsTool.inputSchema as { required: string[]; properties: Record<string, unknown> };
+    expect(schema.required).toEqual(["country", "population"]);
+    for (const gone of ["version", "method", "technology", "mode", "preset", "etaOverride", "C_b", "DAF"]) expect(schema.properties).not.toHaveProperty(gone);
+    expect(JSON.stringify(schema)).toContain("Leave it out when they have not said it.");
   });
-  it("the version in use: each run is asked for its own conditions, and the transition for both", () => {
-    const f = { waterSource: "restored", treatment: "none", sourceSafe: true, outThreeMonths: true, repairPlanned: false };
-    expect(typeof computeScenarioTool.execute({ ...input, ...f })).toBe("object");
-    for (const tool of [computeScenarioTool, transitionWaterfallTool]) expect(() => tool.execute({ ...input, version: "legacy", fnrbFiledV1: 0.8, ...f })).toThrow(/noRepairThreeMonths is a project fact/);
+  it("a blank fact or a condition not met stops the run, in the screen's own words, and gives no figure", () => {
+    for (const f of [{}, { waterSource: "new" }, { waterSource: "existing", treatment: "none" }] as GivenKindFacts[]) {
+      const o = out(calvinFactsTool, facts(f));
+      expect(o.figure).toBeNull();
+    }
+    expect(out(calvinFactsTool, facts({})).stopped!.join(" ")).toMatch(/Missing project fact/);
   });
-  it("with a record, the record decides and the model cannot: it is not even asked", async () => {
-    const [tool] = calvinToolsFor(record(HOMES).facts);
-    expect(JSON.stringify(tool!.inputSchema)).not.toContain("waterSource");
-    expect(await er(tool!, { ...input, ...SUPPLY })).toEqual(computeScenario({ ...input, method: 2 } as never).result);
-    const [held] = calvinToolsFor(record({ waterSource: "existing", treatment: "none" }).facts);
-    expect(() => held!.execute({ ...input, ...SUPPLY })).toThrow(/Held for now/);
+  it("with a record and no screen open, the record's run is the screen's run", () => {
+    for (const f of [SUPPLY, HOMES]) {
+      const r = record(f);
+      const { calc } = mount(r);
+      const o = out(calvinRecordTools(r)[0]!);
+      expect(o.figure).toBe(calc.result!.result.ER);
+      expect(o.inputs).toEqual(calc.run.input);
+    }
+    expect(out(calvinRecordTools(record({ waterSource: "existing", treatment: "none" }))[0]!).figure).toBeNull();
   });
-  it("a project that already exists keeps its tool's answer", async () => {
-    const [tool] = calvinToolsFor(existing("Community water supply", "CWS").facts);
-    expect(await er(tool!, input)).toEqual(computeScenario({ ...input, method: 1 } as never).result);
-    const [none] = calvinToolsFor(existing("Institutional water treatment technologies").facts);
-    expect(() => none!.execute(input)).toThrow(NO_CALCULATOR_YET);
+  it("on his screen, his chat reads the screen's own run: the same inputs and the same result", () => {
+    const { calc } = mount(record(SUPPLY), { exAnteSliders: true });
+    const o = out(calvinRunTools(() => calc.run)[0]!);
+    expect(o.figure).toBe(calc.result!.result.ER);
+    expect(o.inputs).toEqual(calc.run.input);
+    // The free site's sliders start the days at 347; a run made without the site's settings would not.
+    expect((o.inputs as { operationalDays: number }).operationalDays).toBe(347);
+    expect(projectRun(calvinProjectFromRecord(record(SUPPLY)), { exAnteSliders: true }).result!.result.ER).toBe(o.figure);
   });
-  it("his shape asks for the two facts, and says each is a project fact", () => {
-    const s = computeScenarioTool.inputSchema as { required: string[]; properties: Record<string, { description?: string }> };
-    expect(s.required).toEqual(expect.arrayContaining(["waterSource", "treatment"]));
-    expect(s.properties).not.toHaveProperty("technology");
-    expect(s.properties.sourceSafe!.description).toMatch(/^A PROJECT FACT\./);
+  it("a project that already exists keeps its answer", () => {
+    expect(out(calvinRecordTools(existing("Community water supply", "CWS"))[0]!).figure).toEqual(expect.any(Number));
+    expect(out(calvinRecordTools(existing("Institutional water treatment technologies"))[0]!).figure).toBeNull();
+  });
+  it("the same inputs give the same figure in the chat, on the screen and in the report", () => {
+    const r = record(SUPPLY);
+    const { calc, html } = mount(r);
+    const figure = out(calvinRunTools(() => calc.run)[0]!).figure!;
+    expect(html).toContain(`${figure.toFixed(1)} tCO₂e a year`);
+    expect(computeScenario({ ...calc.run.input!, version: "paa" }).result.ER).toBe(figure);
   });
 });
 
