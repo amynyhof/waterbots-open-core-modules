@@ -73,7 +73,23 @@ What is in `src/`:
 
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
-- React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `rangedNumber.tsx` and `report.tsx` use it.
+- React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `rangedNumber.tsx`, `report.tsx` and `screeningReport.tsx` use it.
+- Version 0.6.4: **one report, the walk of 29 Nov** (family 4, rules 43 and 45 to 52). **`ScreeningReport`** is the
+  one frame for every report (`screeningReport.tsx`, exported from `report`): one masthead ("waterbots.ai", the title,
+  "Prepared" and the day, and the one directional line), one order (the project record, the funding paths, partners
+  and place, the carbon estimate, the water estimate, how these figures were made, the sources, and the appendix with
+  each calculator's full working), then the footer. Each section names its agent. A calculator gives its part as data
+  (`CalculatorPart`: its section, its working, its assumed values, its sources and its version), never as a second
+  report. Each source is listed once and numbered; lines point to it with `SourceRef`. The documents more than one
+  agent cites share an id (`SOURCE_IDS`). The versions are one table. The record's rows take rule 39's titles
+  (`recordRows`, `RecordTable`). **The accuracy line** reads a dated value for each calculator version
+  (`accuracy.ts`); the list is empty until the coach supplies a figure, and the line does not show while it is.
+  The printed page and its saved file carry the report's own title, and the page sets every top and bottom margin box
+  of its own. **Chips** (rule 43): Calvin's and Violet's answers carry them now, through `ANSWER_FIELDS`, as every
+  other agent's do. The old `ReportFrame` stays, marked deprecated, so a package built on 0.6.3 still builds. Nothing
+  is removed. **What a site should change:** build its screening report from `ScreeningReport`, with Wellington's
+  record, Phoebe's part (`phoebeReportPart`), Bridget's section, Calvin's part (`calvinReportPart`) and Violet's part
+  (`violetReportPart`); pass its own footer lines; and show the chips Calvin and Violet now send.
 - Version 0.6.3: **the last batch of the final walk round** (family 4, rules 27 and 30). **The beta note is one
   short line**, for under the typing box at every width: `BETA_NOTE` is now "WaterBots is in beta and can get things
   wrong." Nothing sits above the typing box. The scope sentence is its own, `SCOPE_NOTE`, for the menu or an About page.

@@ -44,6 +44,8 @@ data, and saving.
 
 ## Notes
 
+- Version 0.3.1 (family 4, the walk of 29 Nov): her instructions say "organization". Nothing else changed. It needs
+  `@waterbots/core` in the 0.6 series.
 - Version 0.3.0 (family 4): her card for the Agent Commons, `AGENT_CARD` and `VERSION`, from the main entry. Her
   `config.yaml` version is the package's own now (it said 0.1.0 in the 0.2.0 package). Nothing she says changed. It
   needs `@waterbots/core` in the 0.6 series.

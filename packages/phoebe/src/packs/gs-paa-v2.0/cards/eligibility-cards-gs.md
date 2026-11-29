@@ -844,7 +844,7 @@ mirror or a re-hosted copy.
 
 ## Card G3 — Everyone involved is named and in good standing
 
-**The rule in plain words.** Every participating organisation is named with its contacts, is
+**The rule in plain words.** Every participating organization is named with its contacts, is
 legally registered and allowed to operate, and is in good standing: no insolvency, and no legal or
 criminal notices against it or its directors. Gold Standard may refuse a project on reputational
 grounds.
@@ -866,7 +866,7 @@ publisher's page. Not a mirror or a re-hosted copy.
 
 **What a project owner would be asked to show.**
 
-- Each organisation's registration certificate and a good-standing document.
+- Each organization's registration certificate and a good-standing document.
 
 ---
 

@@ -122,7 +122,7 @@ describe("his answer", () => {
     expect([readCalvinAnswer({ reply: "" }), readCalvinAnswer(null)]).toEqual([null, null]);
   });
   it("its shape takes nothing else, and his part can be marked done", () => {
-    expect(CALVIN_ANSWER_SCHEMA).toMatchObject({ additionalProperties: false, required: ["reply", "handBack"] });
+    expect(CALVIN_ANSWER_SCHEMA).toMatchObject({ additionalProperties: false, required: ["reply", "handBack", "answers"] });
     expect(setCalvinDone(emptyRecord(), true).agents.calvin).toEqual({ done: true });
   });
 });

@@ -100,7 +100,8 @@ export function pathwayReading(pack: string, sheet: Sheet, gsClass: string, herP
     };
   }
   if (readiness(sheet, pack, context) === "likely-eligible") {
-    return { reading: "likely", reason: "Every question Phoebe asks about it here is in place.", wouldChange: "A different answer to any of those questions.", source };
+    // Complete sentences, with no label a person cannot read (shared console page, rule 48).
+    return { reading: "likely", reason: "Every question Phoebe asks about this path is answered in the project's favour.", wouldChange: "A different answer to any of those questions would change it.", source };
   }
   if (!packDone(sheet, pack, context) && !herPartDone) return undefined;
   const rows = verdictRows(pack, context);
@@ -111,8 +112,11 @@ export function pathwayReading(pack: string, sheet: Sheet, gsClass: string, herP
   const missing = open.map((row) => titleOf(pack, row));
   return {
     reading: "more to learn",
-    reason: touched(sheet, pack, context) === 0 ? "Phoebe has not asked about it yet." : `${met} of ${rows.length} questions are in place so far.`,
-    wouldChange: [missing.length ? `Finding out: ${listed(missing)}.` : "", fixable.length ? `Fixing: ${listed(routes.length ? routes : fixable.map((row) => titleOf(pack, row)))}.` : ""].filter(Boolean).join(" "),
+    reason: touched(sheet, pack, context) === 0 ? "Phoebe has not asked about it yet." : `So far, ${met} of ${rows.length} questions are answered in the project's favour.`,
+    wouldChange: [
+      missing.length ? `The reading can change once these are known: ${listed(missing)}.` : "",
+      fixable.length ? `It can also change if the project makes these changes: ${listed(routes.length ? routes : fixable.map((row) => titleOf(pack, row)))}.` : "",
+    ].filter(Boolean).join(" "),
     ...(missing.length ? { missing } : {}),
     source,
   };

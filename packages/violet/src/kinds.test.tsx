@@ -160,7 +160,7 @@ describe("her tool", () => {
 });
 
 describe("the guards on her numbers", () => {
-  const reply = (values: VioletReply["values"]): VioletReply => ({ reply: "Thanks.", handBack: "none", leftForNow: [], facts: {}, values });
+  const reply = (values: VioletReply["values"]): VioletReply => ({ reply: "Thanks.", handBack: "none", leftForNow: [], answers: [], facts: {}, values });
   const guard = (values: VioletReply["values"], messages: string[], asked?: string, input: D3Input = { view: "ex-ante", option: "beneficiaries" }) =>
     guardVioletReply(reply(values), { input, messages, ...(asked !== undefined ? { asked } : {}) });
   it("a number the visitor gave stays; one they did not give comes back, then is taken out and said", () => {
@@ -206,7 +206,7 @@ describe("the guard on her facts (2026-11-26): a fact is filled only when the vi
     expect(g.told).toBeNull();
   });
   it("her answer to the question she asked last is kept", () => {
-    const g = guardVioletReply({ reply: "Thanks.", handBack: "none", leftForNow: [], facts: { homeUse: "yes" }, values: {} }, { input, messages: ["Yes, they drink it at home."], asked: "homeUse" });
+    const g = guardVioletReply({ reply: "Thanks.", handBack: "none", leftForNow: [], answers: [], facts: { homeUse: "yes" }, values: {} }, { input, messages: ["Yes, they drink it at home."], asked: "homeUse" });
     expect([g.reply.facts, g.returned]).toEqual([{ homeUse: "yes" }, null]);
   });
 });

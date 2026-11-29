@@ -157,7 +157,7 @@ guidebook, World Resources Institute. Not a mirror or a re-hosted copy.
 ## Card 3 — Support from inside and from the neighbours
 
 **The rule in plain words.** Two audiences have to be behind the project. Inside the sponsoring
-organisation there needs to be genuine buy-in. Outside it, the groups connected to that water —
+organization there needs to be genuine buy-in. Outside it, the groups connected to that water —
 communities, agencies, Indigenous peoples, and others who rely on it or speak for it — need to be
 broadly supportive of the hydrologic benefit being proposed. How deep the consultation goes depends
 on local conditions, and can be run by implementing partners or others with local knowledge. A

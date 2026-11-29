@@ -11,17 +11,24 @@ const read = (path: string): string => readFileSync(here(path), "utf8").replace(
 const sha = async (path: string): Promise<string> =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(read(path))))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-/** The packing list's fingerprints, for every file that travels byte for byte. */
+/**
+ * The packing list's fingerprints, for every file that travels byte for byte. Three card files differ from the carry by
+ * one spelling only, "organization" for "organisation" (the maintainer, 29 Nov 2026, family 4 item 6); the open site's
+ * copies take the same change. Their carried fingerprints are kept beside the new ones.
+ */
 const CARRIED: Record<string, string> = {
   "packs/vwba-2.0/README.md": "79afc574a024a99bba5e19e1509c89583bd5d4a5a134cd3bf3888a8a14bf0297",
   "packs/vwba-2.0/cards/applies-cards-vwba.md": "3895687a57b04feaa00acda6c69a6558be949185979a64e0e8fede15ee8410a4",
-  "packs/vwba-2.0/cards/eligibility-cards-vwba.md": "08f41ad22f8b8cc8e6d7818e216e147c1f20df61a6dde202964ebe046a3fe885",
-  "packs/vwba-2.0/cards/feasibility-cards-vwba.md": "5ab8aacc4e266f81391ff2d3e9c2319f09a2e7cca14a1b66a432c65768df295f",
+  // Carried: 08f41ad22f8b8cc8e6d7818e216e147c1f20df61a6dde202964ebe046a3fe885.
+  "packs/vwba-2.0/cards/eligibility-cards-vwba.md": "1ac041b978f14b0c7b06fe011a66b89c089514d92f9ed050ed82fcd82a7237b7",
+  // Carried: 5ab8aacc4e266f81391ff2d3e9c2319f09a2e7cca14a1b66a432c65768df295f.
+  "packs/vwba-2.0/cards/feasibility-cards-vwba.md": "f21e827772abc85ca73ce370afaa0890d726256614d5b530b45e403c0ac25b31",
   "packs/vwba-2.0/cards/routes-cards-vwba.md": "f0a30d386aaba85fb09463e732c8d611a016d1e1e1cd60dafd4525e80e113fa6",
   "packs/vwba-2.0/tool/eligibility-worksheet.yaml": "8478261e6745aec923abd9d7a016597fbcebd8a75325e032e80f2a6cb8b05d71",
   "packs/gs-paa-v2.0/README.md": "b0bcbc5dcaf2be808d0cb560ccb9e6fa632745fe8773c6c5ba8bf0903a7ad1ae",
   "packs/gs-paa-v2.0/cards/applies-cards-gs.md": "44987332d870288d8a4f2743e971801636ecaec4952cd67741d8f4619d5c4831",
-  "packs/gs-paa-v2.0/cards/eligibility-cards-gs.md": "25478309e7579b068a21ba32ab2a715efdef1a318ee11be58d97c708bcbffbdc",
+  // Carried: 25478309e7579b068a21ba32ab2a715efdef1a318ee11be58d97c708bcbffbdc.
+  "packs/gs-paa-v2.0/cards/eligibility-cards-gs.md": "5efd9a0f6834f57428bf8a9ee322d1518a987a5d50db47fa2908c8811c02383d",
   "packs/gs-paa-v2.0/cards/routes-cards-gs.md": "0a2157b4f282f63e635b9c6762962fcff71eda86e69967c381560f8bec346bef",
   "packs/gs-paa-v2.0/tool/eligibility-worksheet.yaml": "989139c45f25811e21ee80e721c7c9939d45a43bdc037f06c934c1005963389f",
   // Made by the open site from the two tool files above and its roster. Pinned together, so neither can drift alone.

@@ -2,6 +2,7 @@
 // fills her calculator; and what she can see of her screen. The rule and the parts she shares with Calvin are core's
 // (`@waterbots/core/chat`). Nothing here does a sum or calls a model: every figure is the engine's.
 
+import { readChips } from "@waterbots/core/chips";
 import { ANSWER_FIELDS, CHAT_REPLY, chatContext, openAsks, openedTurn, readLeft, type Ask, type ChatSettings, type Kept } from "@waterbots/core/chat";
 import { checkAnswerFacts, factFields, factsReturnedToAgent, joinGuards, readAsking, readHeard, type AnswerFact, type Heard } from "@waterbots/core/factGuard";
 import { askedOutOfRange, checkAnswerNumbers, returnToAgent, takenOut, type AnswerNumber } from "@waterbots/core/numberGuard";
@@ -228,7 +229,7 @@ export const VIOLET_FACTS: Record<string, string> = {
 export const VIOLET_ANSWER_SCHEMA: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
-  required: ["reply", "handBack"],
+  required: ["reply", "handBack", "answers"],
   properties: {
     ...ANSWER_FIELDS,
     ...factFields(Object.keys(VIOLET_FACTS)),
@@ -269,6 +270,8 @@ export interface VioletReply {
   reply: string;
   handBack: HandBack;
   leftForNow: string[];
+  /** Chips that answer the question her reply ends with (core's `readChips`; rule 43). */
+  answers: string[];
   /** The source, the treatment, the facts about them and home use, for the record (`addVioletFacts`). In the Agent Commons, for her temporary record. */
   facts: GivenFacts;
   values: VioletAnswer;
@@ -281,7 +284,7 @@ export interface VioletReply {
 /** Reads her answer as the model gave it. Null when there is no reply. The numbers are checked by `fillViolet`. */
 export function readVioletAnswer(raw: unknown): VioletReply | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const o = raw as { reply?: unknown; handBack?: unknown; leftForNow?: unknown; facts?: unknown; values?: unknown; asking?: unknown; heard?: unknown };
+  const o = raw as { reply?: unknown; handBack?: unknown; leftForNow?: unknown; answers?: unknown; facts?: unknown; values?: unknown; asking?: unknown; heard?: unknown };
   if (typeof o.reply !== "string" || o.reply.trim() === "") return null;
   const asking = readAsking(o.asking, VIOLET_ASK_KEYS);
   const heard = readHeard(o.heard, Object.keys(VIOLET_FACTS));
@@ -289,6 +292,7 @@ export function readVioletAnswer(raw: unknown): VioletReply | null {
     reply: o.reply.trim(),
     handBack: readHandBack(o.handBack),
     leftForNow: readLeft(o.leftForNow, VIOLET_ASK_KEYS),
+    answers: readChips(o.answers, o.reply.trim()),
     facts: readKind(o.facts),
     values: typeof o.values === "object" && o.values !== null ? (o.values as VioletAnswer) : {},
     ...(asking !== undefined ? { asking } : {}),

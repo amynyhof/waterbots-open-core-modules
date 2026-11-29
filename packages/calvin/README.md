@@ -86,6 +86,26 @@ A site tells the screens where Calvin is working with `place` (`"free-site"`, `"
 The build bundles the entry into `dist/agent.js`, beside the screen. The two share one copy of the engine and its data, in `dist/chunks/`. `@waterbots/core` stays outside them.
 `scripts/check-screen-entry.mjs` loads it from the packed files and runs his tool there.
 
+## Changes in 0.11.0
+
+From the walk of 29 Nov (family 4, rules 43 and 45 to 52). It needs core 0.6.4 or later in the 0.6 series. No sum
+changed.
+
+- **His part of core's one report** (`calvinReportPart`): his section (the carbon estimate, in plain words, every
+  short form spelled out), his full working for the appendix, his assumed values in one short list, his sources and his
+  version. `ReportView`, his own Export, is the same frame with the project record and his part only. The project's
+  details are said once, in the record. Each value is said once, in the working: the parameters table holds only the
+  stoves and fuels the project replaces. His equations point to his method by number, with the section and the
+  method's version. The build-check sentence is gone ("never made-up test cases", rule 50). The masthead's day is the
+  day of the export (`printAt` holds the day now, YYYY-MM-DD).
+- **A value nobody gave never says "entered"** (the walk of 29 Nov). A slider moved back to where it started keeps
+  the word it had. A saved analysis's litres alone no longer make the litres "entered"; the saved flag or the record's
+  own figure does. A metered volume nobody gave says so and carries no tag.
+- **His answers carry chips** (rule 43), as every other agent's do.
+
+**What a site should change.** Install core 0.6.4 with it. A screening report takes his part from
+`calvinReportPart` and gives it to core's `ScreeningReport`. Show the chips in his answer.
+
 ## Changes in 0.10.2
 
 From the free site's walk of 0.10.1 (family 4, 28 Nov). It works with any core in the 0.6 series. No sum changed.

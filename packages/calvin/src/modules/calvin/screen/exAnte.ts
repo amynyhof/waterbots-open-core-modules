@@ -183,8 +183,10 @@ export function storedValue(state: CalcState, key: SliderKey): number {
 }
 
 /**
- * "assumed" until somebody moves or types the slider, then "entered". Days, tests passing and usage keep their
- * flag with the monitoring values ("monitoring.ts"), so the slider and the report read the same one.
+ * "assumed" until somebody moves or types the slider to a value of their own, then "entered". A slider moved back to
+ * where it started keeps the word it had: the starting value is nobody's own figure, so it never says "entered" unless
+ * it said so already (the walk of 29 Nov: a 4.00 the person never gave read "ENTERED"). Days, tests passing and usage
+ * keep their flag with the monitoring values ("monitoring.ts"), so the slider and the report read the same one.
  */
 export function sliderLabel(state: CalcState, key: SliderKey): "assumed" | "entered" {
   if (key === "litres") return state.qpwEntered ? "entered" : "assumed";
@@ -210,8 +212,9 @@ export function applySlider(state: CalcState, spec: SliderSpec, display: number)
   if (held !== typed) slidersTyped[spec.key] = typed;
   else delete slidersTyped[spec.key];
   const patch: Partial<CalcState> = { [FIELD[spec.key]]: held, slidersTyped };
-  if (spec.key === "litres") patch.qpwEntered = true;
-  else patch[MONITORING_FIELD[spec.key].entered] = true;
+  const own = typed !== spec.start.value;
+  if (spec.key === "litres") patch.qpwEntered = own || state.qpwEntered;
+  else patch[MONITORING_FIELD[spec.key].entered] = own || state[MONITORING_FIELD[spec.key].entered] === true;
   return { ok: true, patch };
 }
 

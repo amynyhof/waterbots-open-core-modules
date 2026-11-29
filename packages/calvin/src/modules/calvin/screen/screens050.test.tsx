@@ -122,6 +122,7 @@ describe("5. the report", () => {
   it("no longer says the V2.0 calculation has had an external expert review", () => {
     const html = mount(project(), {}, "report").html;
     expect(html).not.toMatch(/external expert review/);
-    expect(html).toContain("Read every V2.0 figure here as a screening estimate.");
+    // SWITCHED OFF 2026-11-29, never deleted: "Read every V2.0 figure here as a screening estimate." The one directional line says it now (rule 45).
+    expect(html).toContain("This is a directional estimate, not a validated result.");
   });
 });

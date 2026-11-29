@@ -111,7 +111,7 @@ guidebook, World Resources Institute. Not a mirror or a re-hosted copy.
 
 ## Card B-2 — The implementer is ready and able
 
-**The consideration in plain words.** Two questions about the organisation doing the work. Is it
+**The consideration in plain words.** Two questions about the organization doing the work. Is it
 *ready* — does it have a route for contracting and receiving money, and are the permits, approvals
 and planning steps both moving and achievable? And is it *able* — does it have the staff,
 knowledge, authorisation, skills, and track record on comparable work? The manual adds one more

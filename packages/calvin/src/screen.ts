@@ -10,6 +10,7 @@
 // - `CalculatorLens`: the controls panel (the project facts, Save and Export).
 // - `CalculatorWork`: the work surface (the equations, the ex-ante sliders when on, and the report tab).
 // - `ReportView`: the report on its own, with `ReportHeading` and `ReportRow` for a site's own sections.
+// - `calvinReportPart`: his part of core's one report (`ScreeningReport`), for a site's screening report.
 // - `VersionTabs`: the V1.0 / V2.0 tabs.
 //
 // Two stylesheets go with it: `@waterbots/calvin/styles.css` (the report's print rules; every site imports it) and
@@ -22,6 +23,7 @@ export { default as CalculatorLens } from "./modules/calvin/screen/CalculatorLen
 export { default as CalculatorWork } from "./modules/calvin/screen/CalculatorWork.js";
 export { default as ReportView, ReportHeading, ReportRow } from "./modules/calvin/screen/ReportView.js";
 export type { ReportSlots } from "./modules/calvin/screen/ReportView.js";
+export { calvinReportPart, calvinRecordRows, type CalvinReportProps } from "./modules/calvin/screen/ReportView.js";
 export { default as VersionTabs } from "./modules/calvin/screen/VersionTabs.js";
 export { calvinAgentNoteLines } from "./modules/calvin/agent/exportNotes.js";
 export type { CalcState, CalvinProject } from "./modules/calvin/screen/state.js";

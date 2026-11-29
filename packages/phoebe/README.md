@@ -58,6 +58,14 @@ markers. A site that wants one hands it in `siteLines`.
 
 ## Versions
 
+- 0.4.0 (family 4, the walk of 29 Nov): it needs `@waterbots/core` 0.6.4 or later in the 0.6 series. **The funding
+  paths in core's one report** (rule 48): `fundingPaths` gives each path's name, her reading, and one line for each
+  question she has settled, with the criterion, where the source states it, how the project meets it and the source
+  for that part; for water benefits that is the guidebook's counting method, D-3 Volume Provided. Every page comes from
+  her cards. The one question not asked yet is named, with why it matters. `phoebeReportPart` (from `/screen`) is her
+  part for core's `ScreeningReport`. **Her readings are plain sentences**, with no "Finding out:" or "Fixing:". Her
+  cards say "organization". Three card files differ from the carry by that one word; the open site's copies take the
+  same change.
 - 0.3.0 (family 4): it needs `@waterbots/core` in the 0.6 series. **Her tally is data for the left rail**
   (`worksheetTally`): each pathway with the states it holds, their counts, words and colours, and how many rows she has
   looked at. Progress sits in the rail, never in the chat, so `worksheetCaption`, the line a site showed under her

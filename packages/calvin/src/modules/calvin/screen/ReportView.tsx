@@ -1,8 +1,9 @@
 "use client";
 
-import type { NoteLine } from "@waterbots/core/notes";
-import { ReportFrame } from "@waterbots/core/report";
+import { NotesOnValues, type NoteLine } from "@waterbots/core/notes";
+import { RecordTable, ScreeningReport, SourceRef, isoDay, type AssumedValue, type CalculatorPart, type RecordRow } from "@waterbots/core/report";
 import type { ReactNode } from "react";
+import { VERSION } from "../../../card";
 
 import {
   countryName,
@@ -16,11 +17,19 @@ import {
 } from "../engine";
 import { peopleServed, type CalcState, type CalvinProject } from "./state";
 import { fmt, fmtExp } from "./format";
-import { citeLong, sym, sdwsRef, RULEBOOK, type Basis } from "./citations";
-import { buildCheckSentence } from "./buildCheck";
+import { citeParts, sym, sdwsRef, RULEBOOK, type Basis, type CiteKey } from "./citations";
+import { CALVIN_SOURCE_OF, calvinSources } from "./reportSources";
 import { monitoringSource } from "./monitoring";
 
 /**
+ * CALVIN'S PART OF THE ONE REPORT (shared console page, family 4, rules 45 to 52). `calvinReportPart` gives his
+ * section (the carbon estimate), his full working for the appendix, his assumed values, his sources and his version, as
+ * core's `CalculatorPart`. A site's screening report hands it to core's `ScreeningReport` beside the other agents'
+ * parts. `ReportView` is his own Export: the same frame, with the project record and his part only. The project's
+ * details are said once, in the record; each value once, in the working; each source once, in the numbered list.
+ *
+ * What follows is the older note on the working itself, which still holds.
+ *
  * Print-only client deliverable — the "PAA Transition Analysis" (Slice 6, revision 3). Hidden on
  * screen; Export prints it through core's print part (page setup: US Letter, portrait, 1" margins), on core's
  * one report frame (family 4): the same header, sections, notes table and footer as every calculator's report. Written to
@@ -138,7 +147,7 @@ function TagWord({ tag }: { tag: ValueTag }) {
 
 /** One GS-style calculation block: section header (+ plain-English intro) · citation · numbered equation · "Where," table. */
 function EqBlock({ section, sectionIntro, cite, eqNo, eq, value, rows }: {
-  section?: string; sectionIntro?: string; cite: string; eqNo: string; eq: React.ReactNode; value: string; rows: VRow[];
+  section?: string; sectionIntro?: string; cite: ReactNode; eqNo: string; eq: React.ReactNode; value: string; rows: VRow[];
 }) {
   return (
     <div style={{ marginTop: section ? 14 : 10 }}>
@@ -194,7 +203,7 @@ function AppxRow({ p, d, u, v, s, wrap }: { p: React.ReactNode; d: string; u: st
   );
 }
 
-export default function ReportView({
+export function calvinReportPart({
   project,
   state,
   result,
@@ -202,14 +211,11 @@ export default function ReportView({
   paaER,
   waterfall,
   warning,
-  generatedAt,
-  appVersion,
   canonPopulation,
   creditingPeriodYears,
   slots = {},
   tables,
   noteLines = [],
-  id,
 }: {
   project: CalvinProject;
   state: CalcState;
@@ -238,16 +244,13 @@ export default function ReportView({
   noteLines?: NoteLine[];
   /** The report's element id, so the screen's Export can hand it to core's print part. */
   id?: string;
-}) {
+}): CalculatorPart {
   const v2 = state.version === "paa";
   const basis: Basis = state.version;
   const m2 = state.method === 2;
   const p = result.result as PaaErOutput;
   const l = result.result as LegacyErOutput;
   const preset = PRESETS["traditional-wood-cws"];
-  const countryLabel =
-    (project.country ? countryName(project.country, tables) : undefined) ??
-    state.countryIso;
   const tr = legacyER !== undefined && waterfall !== undefined ? { legacyER, waterfall, delta: paaER - legacyER, ru: waterfall.fnrbRuleUpdate } : null;
   const totalFirstCP = creditingPeriodYears != null ? result.result.ER * creditingPeriodYears : null;
 
@@ -305,7 +308,6 @@ export default function ReportView({
   // Provenance → the filings' Source-column language (our badges, translated).
   const fnrbOverridden = state.fnrbOverride !== undefined && state.fnrbOverride !== null;
   const popOverridden = typeof canonPopulation === "number" && state.populationCount !== canonPopulation;
-  const basisWord = state.mode === "ex-ante" ? "ex-ante estimates" : "measured values per the analysis basis";
   // fNRB per rulebook. V2: the standardised tool (MoFuSS / A6.4 fNRB tool, V2.0 SDWS 25). V1: the project's
   // OWN FILED VALUE (V1.0 SDWS 21) — and nothing else. R1 AMENDED, 2026-09-24: the old fallback, which held the
   // V1 value equal to the V2 one when nothing was filed, is RETIRED. A transition run now requires the
@@ -387,90 +389,59 @@ export default function ReportView({
     ? `Calculated as per Eq. 7 — ${result.deviceMinApplied ? "the devices' capacity sets the limit" : "what the people drink sets the limit"}`
     : "Filter limit not checked (Eq. 7) — device capacity q_i (V2.0 SDWS 13) not entered; HN_p × QPW_p used";
 
-  return (
-    <ReportFrame
-      agent="calvin"
-      agentName="Calvin"
-      {...(id !== undefined ? { id } : {})}
-      className="print-report"
-      kind={tr ? "PAA Transition Report" : "PAA V2.0 Report"}
-      /* THE STAGE, PRINTED WHERE A READER LOOKS FIRST — [#225](f). Read straight from the mode toggle (`state.mode`),
-         never inferred: an ex-ante report projects; an ex-post report reports what monitoring measured. */
-      stage={state.mode === "ex-ante" ? "Ex-ante estimate" : "Ex-post"}
-      title={tr ? "PAA Transition Analysis" : "PAA V2.0 Emission Reductions"}
-      projectName={project.name}
-      alerts={
-        <>
-          {/* Integrity self-check — the deliverable refuses to print a wrong number silently. */}
-          {!integrityOk ? (
-            <div data-integrity="fail" style={{ border: "2px solid var(--coral)", background: "color-mix(in oklab, var(--coral) 10%, transparent)", padding: 10, marginBottom: 10 }}>
-              <div className="t-h4" style={{ fontSize: 13, color: "var(--coral)" }}>⚠ INTEGRITY CHECK FAILED — do not rely on this document.</div>
-              <p className="t-caption" style={{ fontSize: 10, color: "var(--coral)", marginTop: 3 }}>
-                The transition steps do not reconcile with the reported delta and endpoints. This indicates a software
-                error — regenerate the report and report the issue before using any figure here.
-              </p>
-            </div>
-          ) : null}
-        </>
-      }
-      intro={
-        <>
-          {/* Orientation — client-facing, plain-English (pending practitioner review). */}
-          <p className="t-caption text-fg-2" style={{ fontSize: 11, marginTop: 8, lineHeight: 1.5 }}>
-            This report quantifies this project&rsquo;s emission reductions under Gold Standard&rsquo;s current PAA
-            methodology (GS4GG PAA M400-12 V2.0){tr ? (
-              <>
-                {" "}and compares what this issuance would credit under the legacy V1.0 rules against
-                the current PAA V2.0 requirement — <strong>same project, same period, two versions of the methodology.</strong>
-              </>
-            ) : (
-              <>. This is a new project, not credited under V1.0, so V2.0 is the only version of the methodology that applies and no comparison is made.</>
-            )} Every figure is
-            a deterministic output of the methodology&rsquo;s own equations; each parameter&rsquo;s value, unit, and
-            source is documented below. Figures are {basisWord}; final credited volumes depend on monitoring and
-            verification (see &ldquo;On the use of these figures&rdquo;).
-          </p>
-        {warning ? (
-          <p className="t-caption" style={{ fontSize: 11, color: "var(--coral)", marginTop: 8 }}>Zero-credit notice — {warning}</p>
-        ) : null}
-        </>
-      }
-      details={
-        <>
-        <Row k="Project activity" v={project.name} />
-        {slots.afterName}
-        <Row k="Country · region" v={`${countryLabel || "—"}${project.region ? ` · ${project.region}` : ""}`} />
-        <Row k="Technology" v={project.technology ? methodLabel : `— (${methodLabel})`} />
-        {slots.afterTechnology}
-        <Row k={state.populationMode === "households" ? "Households served (N_p)" : "People served"} v={`${peopleServed(state).toLocaleString()} — entered`} />
-        {result.householdSizeUsed != null && state.method === 2 ? (
+  // ── His part of the one report ──────────────────────────────────────────────────────────────────────────────
+  // A line of the working points to its method by number in the report's one list of sources (rule 47), with the
+  // method's version, which is part of every citation (his rulings).
+  const citeRef = (key: CiteKey): ReactNode => {
+    const c = citeParts(basis, key);
+    return c ? <>As per <SourceRef id={CALVIN_SOURCE_OF[basis]} at={`§${c.section}, version ${RULEBOOK[basis].version.slice(1)}`} />: {c.desc}.</> : null;
+  };
+
+  // Integrity self-check: the deliverable refuses to print a wrong number silently.
+  const alert = !integrityOk ? (
+    <div data-integrity="fail" style={{ border: "2px solid var(--coral)", background: "color-mix(in oklab, var(--coral) 10%, transparent)", padding: 10, marginBottom: 10 }}>
+      <div className="t-h4" style={{ fontSize: 13, color: "var(--coral)" }}>⚠ INTEGRITY CHECK FAILED — do not rely on this document.</div>
+      <p className="t-caption" style={{ fontSize: 10, color: "var(--coral)", marginTop: 3 }}>
+        The transition steps do not reconcile with the reported delta and endpoints. This indicates a software
+        error — regenerate the report and report the issue before using any figure here.
+      </p>
+    </div>
+  ) : null;
+
+  // His section, in plain words (rule 49): every short form spelled out the first time.
+  const intro = (
+    <>
+      <p>
+        Calvin works out the carbon credits this project could earn under Gold Standard&rsquo;s method for safe drinking
+        water, <em>Emission Reductions from Safe Drinking Water Supply</em>, version 2.0 <SourceRef id={CALVIN_SOURCE_OF.paa} />
+        {tr ? (
           <>
-            <Row
-              k={state.populationMode === "households" ? "People served" : "Households served (N_p)"}
-              v={state.populationMode === "households"
-                ? `${fmt(result.people, 0)} — calculated`
-                : result.premises != null ? `${fmt(result.premises, Number.isInteger(result.premises) ? 0 : 1)} — calculated` : ""}
-              note={state.populationMode === "households"
-                ? `${peopleServed(state).toLocaleString()} households × ${fmt(result.householdSizeUsed, 2)} people/household`
-                : `${peopleServed(state).toLocaleString()} people ÷ ${fmt(result.householdSizeUsed, 2)} people/household`}
-            />
-            <Row k="Household size" v={`${fmt(result.householdSizeUsed, 2)} people/household — ${state.householdSizeOverride != null ? "entered" : "default"}`} note={srcHouseholdSize} />
+            , and compares them with what the same project would earn under version 1.0 <SourceRef id={CALVIN_SOURCE_OF.legacy} />,
+            which it is credited under today
           </>
         ) : null}
-        {slots.afterPopulation}
-        <Row k="Calculation version · generated" v={`Calculator v${GS4GG_CALCULATOR_VERSION} · app v${appVersion} · ${generatedAt || "—"}`} />
-        </>
-      }
-      result={{
-        title: "Emission reductions — result",
-        body: (
+        . The figures are in tonnes of carbon dioxide equivalent (tCO₂e). The project is counted as {methodLabel}.
+      </p>
+      <p>
+        {state.mode === "ex-ante"
+          ? "These figures are an estimate made before the project runs."
+          : "These figures use the values measured while the project ran."}{" "}
+        Every figure comes from the method&rsquo;s own equations; the full working is in the appendix.
+      </p>
+      {warning ? (
+        <p className="t-caption" style={{ color: "var(--coral)" }}>No credits yet: {warning}</p>
+      ) : null}
+    </>
+  );
+
+  const resultRows = (
           <>
-          {tr ? <Row k={`Selected basis — ${v2 ? "PAA V2.0" : "Legacy V1.0"} ER`} v={`${fmt(result.result.ER, 1)} tCO₂e/yr`} field="selectedER" /> : null}
-          {tr ? <Row k="Legacy V1.0 ER" v={`${fmt(tr.legacyER, 1)} tCO₂e/yr`} field="legacyER" /> : null}
-          <Row k="PAA V2.0 ER" v={`${fmt(paaER, 1)} tCO₂e/yr`} field="paaER" />
+          {tr ? <Row k={`Shown here: version ${v2 ? "2.0" : "1.0"}`} v={`${fmt(result.result.ER, 1)} tCO₂e a year`} field="selectedER" /> : null}
+          {tr ? <Row k="Emission reductions under version 1.0" v={`${fmt(tr.legacyER, 1)} tCO₂e a year`} field="legacyER" /> : null}
+          <Row k="Emission reductions under version 2.0" v={`${fmt(paaER, 1)} tCO₂e a year`} field="paaER" />
           {tr ? (() => { const { delta, ru, waterfall } = tr; return (<>
           <Row
-            k="Total difference (PAA − Legacy)"
+            k="Difference (version 2.0 less version 1.0)"
             v={`${delta >= 0 ? "+" : ""}${fmt(delta, 1)} tCO₂e/yr (${fmt((legacyER ? delta / legacyER : 0) * 100, 1)}%)`}
             note={ru.impact != null
               ? `Two parts, computed on identical project data: the ${ru.label} and the methodology transition (V1.0 → V2.0).`
@@ -480,7 +451,7 @@ export default function ReportView({
           {ru.impact != null ? (
             <>
               <Row k={`— of which ${ru.label}`} v={`${ru.impact >= 0 ? "+" : ""}${fmt(ru.impact, 1)} tCO₂e/yr`} note="Applies under V1.0 and V2.0 alike — see the block below." field="ruleUpdate" />
-              <Row k="— of which methodology transition (V1.0 → V2.0)" v={`${waterfall.transitionDelta >= 0 ? "+" : ""}${fmt(waterfall.transitionDelta, 1)} tCO₂e/yr`} note="The rulebook change on its own. The same fNRB is used on both sides of this comparison, so the change in the fNRB value is reported as its own line below, rather than mixed in here." field="transitionDelta" />
+              <Row k="— of which the change from version 1.0 to 2.0" v={`${waterfall.transitionDelta >= 0 ? "+" : ""}${fmt(waterfall.transitionDelta, 1)} tCO₂e/yr`} note="The rulebook change on its own. The same fNRB is used on both sides of this comparison, so the change in the fNRB value is reported as its own line below, rather than mixed in here." field="transitionDelta" />
             </>
           ) : null}
           </>); })() : null}
@@ -492,7 +463,11 @@ export default function ReportView({
               field="firstCP"
             />
           ) : null}
+          </>
+  );
 
+  const transitionWorking = (
+          <>
           {/* THE TRANSITION SECTIONS: the fNRB rule update and the transition table. A transitioning project only;
               a new project's report has neither (ruling 2026-09-21). */}
           {tr ? (() => { const { ru, waterfall } = tr; return (<>
@@ -576,25 +551,22 @@ export default function ReportView({
           </table>
           </>); })() : null}
 
-          {/* Bridge to the Transition Analysis — plain-English; no further judgment content here (#29). */}
+          {/* The expert aside, as one plain line (rule 49). */}
           <p className="t-caption text-fg-2" style={{ fontSize: 10, marginTop: 6, lineHeight: 1.5 }}>
-            <strong>Recovering value:</strong> where a conservative default is driving the reduction, a field measurement
-            can sometimes replace it with a higher, project-specific value and recover credits — for example a Water
-            Consumption Field Test (WCFT, V2.0 SDWS 29) for the volume of water people actually drink, or a Water Boiling Test
-            (WBT, V2.0 SDWS 11) for the efficiency of the stoves.{tr ? " These are assessed in the accompanying Transition Analysis." : ""}
+            A field test can sometimes replace a cautious starting value with the project&rsquo;s own figure, such as a
+            test of how much water people really drink (V2.0 SDWS 29) or of how well the stoves burn (V2.0 SDWS 11).
           </p>
           </>
-        ),
-      }}
-      method={{
-        title: `Derivation — ${v2 ? "PAA V2.0" : "Legacy V1.0"} (computation order)`,
-        body: (
+  );
+
+  const derivationTitle = `How the figure is worked out, version ${v2 ? "2.0" : "1.0"}, in the method's order`;
+  const derivation = (
           <>
 
           <EqBlock
             section="Baseline Emission"
             sectionIntro="Emissions avoided because people no longer make water safe through boiling."
-            cite={citeLong(basis, "se")}
+            cite={citeRef("se")}
             eqNo="2" eq={<S basis={basis} k="SE" />} value={`${fmt(result.SE, 1)} kJ/L`}
             rows={[
               { sym: <span className="t-mono">360.83</span>, value: "360.83", source: `Methodology ${RULEBOOK[basis].version} default — ${v2 ? "§7.3.8 Eq. 2" : "§3.6.2 Eq. 2"} (first-principles energy approach)`, desc: "Energy to obtain 1 L of safe water through boiling (kJ/L)" },
@@ -602,7 +574,7 @@ export default function ReportView({
             ]}
           />
           <EqBlock
-            cite={citeLong(basis, "efb")}
+            cite={citeRef("efb")}
             eqNo="1" eq={<S basis={basis} k="EFb" />} value={`${fmtExp(result.result.EF_b, 3)} tCO₂e/L`}
             rows={[
               { sym: <S basis={basis} k="SE" />, value: fmt(result.SE, 1), source: "Calculated as per Eq. 2", desc: "Specific energy to boil water (kJ/L) — from the stove efficiency above" },
@@ -613,7 +585,7 @@ export default function ReportView({
           />
           {m2 ? (
             <EqBlock
-              cite={citeLong(basis, "qMethod2")}
+              cite={citeRef("qMethod2")}
               eqNo="6" eq={v2 ? <S basis={basis} k="Qunadj" /> : <S basis={basis} k="Qy" />} value={`${ML(result.result.Q_y)}/yr`}
               rows={[
                 { sym: <S basis={basis} k="Np" />, value: result.premises != null ? fmt(result.premises, 0) : "", source: srcNp, desc: "Households served — those with at least one treatment device", field: "premises" },
@@ -631,13 +603,13 @@ export default function ReportView({
             />
           ) : (
             <EqBlock
-              cite={citeLong(basis, "qMethod1")}
+              cite={citeRef("qMethod1")}
               eqNo="4" eq={v2 ? <S basis={basis} k="Qunadj" /> : <S basis={basis} k="Qy" />} value={`${ML(result.result.Q_y)}/yr`}
               rows={[
                 { sym: <span className="t-mono" style={{ fontSize: 11 }}>HH<sub style={{ fontSize: 8 }}>p,y</sub> × HN<sub style={{ fontSize: 8 }}>p,y</sub></span>, value: fmt(result.people, 0), source: srcPop, desc: "People served — households × people per household", field: "population" },
                 { sym: <S basis={basis} k="QPW" />, value: fmt(result.qpwEffective, 2), source: srcQpw, desc: qpwDesc, field: "qpw" },
                 { sym: <S basis={basis} k="DO" />, value: fmt(state.operationalDays, 0), source: srcDays, desc: "Days the system was operational for end-users" },
-                { sym: <S basis={basis} k="Qm" />, value: result.Q_m === null ? "— (none)" : ML(result.Q_m), source: `Flow meter or operation sensor (${sdwsRef(basis, "Qm")})`, desc: "Metered / planned supplied volume — the credited volume can't exceed what's delivered" },
+                { sym: <S basis={basis} k="Qm" />, value: result.Q_m === null ? "— (none)" : ML(result.Q_m), source: result.Q_m === null ? `Not given: a flow meter or operation sensor reading (${sdwsRef(basis, "Qm")})` : `Flow meter or operation sensor (${sdwsRef(basis, "Qm")})`, desc: "Metered / planned supplied volume — the credited volume can't exceed what's delivered" },
               ]}
             />
           )}
@@ -647,7 +619,7 @@ export default function ReportView({
               <EqBlock
                 section="Adjustments → crediting baseline"
                 sectionIntro="V2.0 trims the baseline in stages — first for real-world use (who actually drinks the water, and does it pass quality tests), then the ambition adjustment — producing the 'crediting baseline' that credits are actually issued against."
-                cite={citeLong(basis, "qadj")}
+                cite={citeRef("qadj")}
                 eqNo="8" eq={<S basis={basis} k="Qadj" />} value={`${ML(p.Q_adj)}/yr`}
                 rows={[
                   { sym: <S basis={basis} k="Qunadj" />, value: ML(result.result.Q_y), source: m2 ? "Calculated as per Eq. 6" : "Calculated as per Eq. 4", desc: "Unadjusted water volume (L/yr) — from the step above" },
@@ -657,7 +629,7 @@ export default function ReportView({
                 ]}
               />
               <EqBlock
-                cite={citeLong(basis, "beU")}
+                cite={citeRef("beU")}
                 eqNo="9" eq={<S basis={basis} k="BEunc" />} value={`${fmt(p.BE_u, 1)} tCO₂e`}
                 rows={[
                   { sym: <S basis={basis} k="EFb" />, value: fmtExp(result.result.EF_b, 3), source: "Calculated as per Eq. 1", desc: "Baseline emission factor (tCO₂e/L) — emissions per litre boiled" },
@@ -666,7 +638,7 @@ export default function ReportView({
                 ]}
               />
               <EqBlock
-                cite={citeLong(basis, "beAdj")}
+                cite={citeRef("beAdj")}
                 eqNo="10" eq={<S basis={basis} k="BEadj" />} value={`${fmt(p.BE_downadj, 1)} tCO₂e`}
                 rows={[
                   { sym: <S basis={basis} k="BEunc" />, value: fmt(p.BE_u, 1), source: "Calculated as per Eq. 9", desc: "Uncertainty-adjusted baseline emissions (tCO₂e) — before the ambition trim" },
@@ -674,12 +646,12 @@ export default function ReportView({
                 ]}
               />
               <EqBlock
-                cite={citeLong(basis, "bau")}
+                cite={citeRef("bau")}
                 eqNo="11" eq={<S basis={basis} k="BAU" />} value={`${fmt(p.BE_BAU, 1)} tCO₂e`}
                 rows={[{ sym: <S basis={basis} k="BEunc" />, value: fmt(p.BE_u, 1), source: "Calculated as per Eq. 9", desc: "The conservative business-as-usual scenario keeps the compliance adjustments but not the ambition trim" }]}
               />
               <EqBlock
-                cite={citeLong(basis, "beY")}
+                cite={citeRef("beY")}
                 eqNo="12" eq={<S basis={basis} k="BEy" />} value={`${fmt(p.BE_CB, 1)} tCO₂e`}
                 rows={[
                   { sym: <S basis={basis} k="BEadj" />, value: fmt(p.BE_downadj, 1), source: "Calculated as per Eq. 10", desc: "Downward-adjusted baseline" },
@@ -687,7 +659,7 @@ export default function ReportView({
                 ]}
               />
               <EqBlock
-                cite={citeLong(basis, "delta")}
+                cite={citeRef("delta")}
                 eqNo="13" eq={<S basis={basis} k="Delta" />} value={`${fmt(p.MC, 1)} tCO₂e`}
                 rows={[
                   { sym: <S basis={basis} k="BAU" />, value: fmt(p.BE_BAU, 1), source: "Calculated as per Eq. 11", desc: "Conservative business-as-usual" },
@@ -697,7 +669,7 @@ export default function ReportView({
             </>
           ) : (
             <EqBlock
-              cite={citeLong(basis, "beLegacy")}
+              cite={citeRef("beLegacy")}
               eqNo="3" eq={<S basis={basis} k="BEy" />} value={`${fmt(l.BE, 1)} tCO₂e`}
               rows={[
                 { sym: <S basis={basis} k="EFb" />, value: fmtExp(result.result.EF_b, 3), source: "Calculated as per Eq. 1", desc: "Baseline emission factor (tCO₂e/L) — emissions per litre boiled" },
@@ -712,7 +684,7 @@ export default function ReportView({
           <EqBlock
             section={v2 ? "Activity Emissions" : "Project Emissions"}
             sectionIntro="Emissions the water system itself causes — fuel for pumps or generators, grid electricity; zero for gravity or solar supply."
-            cite={citeLong(basis, "pe")}
+            cite={citeRef("pe")}
             eqNo={v2 ? "14" : "8"} eq={v2 ? <S basis={basis} k="AE" /> : <S basis={basis} k="PE" />} value={`${fmt(result.result.PE, 1)} tCO₂e`}
             rows={v2
               ? [
@@ -724,7 +696,7 @@ export default function ReportView({
           <EqBlock
             section="Leakage"
             sectionIntro="Emissions pushed elsewhere by the project, deducted to stay conservative."
-            cite={citeLong(basis, "le")}
+            cite={citeRef("le")}
             eqNo={v2 ? "17" : "—"} eq={<S basis={basis} k="LE" />} value={`${fmt(result.result.LE, 1)} tCO₂e`}
             rows={v2
               ? [
@@ -743,7 +715,7 @@ export default function ReportView({
           <EqBlock
             section="Emission Reduction"
             sectionIntro="The final credits: the baseline minus the project's own emissions and leakage."
-            cite={citeLong(basis, "er")}
+            cite={citeRef("er")}
             eqNo={v2 ? "22" : "11"} eq={<S basis={basis} k="ER" />} value={`${fmt(result.result.ER, 1)} tCO₂e/yr`}
             rows={[
               { sym: <S basis={basis} k="BEy" />, value: fmt(v2 ? p.BE_CB : l.BE, 1), source: v2 ? "Calculated as per Eq. 12" : "Calculated as per Eq. 3", desc: v2 ? "Crediting baseline emissions (tCO₂e) — the emissions avoided" : "Baseline emissions (tCO₂e) — the emissions avoided" },
@@ -752,11 +724,11 @@ export default function ReportView({
             ]}
           />
           </>
-        ),
-      }}
-      values={{
-        title: "Parameters & defaults (appendix)",
-        body: (
+  );
+
+  // Every value is in the working above, once (rule 47). This table holds only what no equation shows: the stoves and
+  // fuels the project replaces.
+  const parameters = (
           <>
           <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", fontSize: 10, marginBottom: 14 }}>
             <colgroup>{APPX_COLS.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
@@ -770,24 +742,6 @@ export default function ReportView({
               </tr>
             </thead>
             <tbody>
-              <AppxRow p={<S basis={basis} k="eta" />} d="Baseline stove efficiency — how efficiently the specific types of stove burned fuel" u="%" v={pct(state.etaOverride ?? result.etaWeighted)} s={srcEta} />
-              <AppxRow p={<S basis={basis} k="fNRB" />} d="Fractional non-renewable biomass — share of firewood unsustainably harvested" u="—" v={fmt(result.fNRB, 4)} s={srcFnrb} />
-              <AppxRow p={<S basis={basis} k="EFco2" />} d="CO₂ emission factor, firewood" u="tCO₂/TJ" v="112" s={`Methodology ${RULEBOOK[basis].version} default — ${sdwsRef(basis, "EFco2")} (IPCC 2006 Guidelines)`} />
-              <AppxRow p={<S basis={basis} k="EFnonco2" />} d="Non-CO₂ emission factor, firewood" u="tCO₂e/TJ" v="9.46" s={`Methodology ${RULEBOOK[basis].version} default — ${sdwsRef(basis, "EFnonco2")} (IPCC AR5 GWP)`} />
-              <AppxRow p={<S basis={basis} k="Mq" />} d="Water-quality modifier — share of samples passing" u="—" v={fmt(state.waterQualityFactor, 2)} s={srcMq} />
-              <AppxRow p={<S basis={basis} k="Cb" />} d="Already-safe share — people not credited" u="—" v={fmt(state.cBaseline, 2)} s={srcCb} />
-              <AppxRow p={<S basis={basis} k="X" />} d="Share still boiling the safe water" u="—" v={fmt(state.xCleanboil, 2)} s={srcX} />
-              {m2 ? <AppxRow p={<S basis={basis} k="Up" />} d="Usage rate — how often the technology is used" u="—" v={fmt(state.usageRate, 2)} s={srcUp} /> : null}
-              {v2 ? <AppxRow p={<S basis={basis} k="DAF" />} d="Downward adjustment factor — country-specific ambition trim" u="—" v={fmt(result.DAF, 4)} s={dafSiteSource ?? `Methodology V2.0 default — GS4GG Tool 05 (doc 457), host country × window${dafFallbackNote}`} /> : null}
-              <AppxRow p={<span className="t-mono" style={{ fontSize: 11 }}>HH<sub style={{ fontSize: 8 }}>p,y</sub> × HN<sub style={{ fontSize: 8 }}>p,y</sub></span>} d={state.populationMode === "households" ? "Households served (N_p)" : "People served"} u={state.populationMode === "households" ? "households" : "people"} v={peopleServed(state).toLocaleString()} s={srcPop} />
-              {m2 ? <AppxRow p={<S basis={basis} k="Np" />} d="Households served (N_p) — Eq.6" u="households" v={result.premises != null ? fmt(result.premises, 0) : ""} s={srcNp} /> : null}
-              {m2 ? <AppxRow p={<S basis={basis} k="qi" />} d="Device capacity" u="L/h" v={state.deviceCapacityLPerHour != null ? fmt(state.deviceCapacityLPerHour, 2) : ""} s={state.deviceCapacityLPerHour != null ? "Entered — manufacturer specification (V2.0 SDWS 13)" : ""} /> : null}
-              {m2 ? <AppxRow p={<S basis={basis} k="QPWhh" />} d="Per-household volume — Eq.7" u="L/hh·d" v={result.qpwPerPremises != null ? fmt(result.qpwPerPremises, 1) : ""} s={srcQpwHh} /> : null}
-              <AppxRow p={<S basis={basis} k="QPW" />} d={v2 && t9 ? "Litres per person per day — Table 9 age-weighted" : "Litres per person per day (cap 5.5)"} u="L/p/d" v={fmt(result.qpwEffective, 2)} s={srcQpw} />
-              {m2
-                ? <AppxRow p={<S basis={basis} k="DP" />} d="Days the device was present in the household" u="d" v={fmt(state.operationalDays, 0)} s={srcDays} />
-                : <AppxRow p={<S basis={basis} k="DO" />} d="Days the system was operational" u="d" v={fmt(state.operationalDays, 0)} s={srcDays} />}
-              {m2 ? null : <AppxRow p={<S basis={basis} k="Qm" />} d="Metered / planned volume" u="L/yr" v={result.Q_m === null ? "none" : ML(result.Q_m)} s={`Flow meter or operation sensor (${sdwsRef(basis, "Qm")})`} />}
               {/* THE ROW NAMES THE MIX IT ASSUMED, AND SAYS *"screening preset, no source"*
                   (ruling (4), 2026-09-24). "ASSUMED, not surveyed" reads as *not confirmed yet*, which is
                   softer than the truth: nothing at all stands behind these shares. The mix is printed
@@ -822,36 +776,105 @@ export default function ReportView({
             </>
           ) : null}
           </>
+  );
+
+  // THE ASSUMED VALUES, in one short list (rule 47): every input whose source line says it is assumed, read with the
+  // same `tagForSource` the working's tags use, so the list and the tags never disagree.
+  const inputs: { label: string; value: string; source: string }[] = [
+    { label: "Drinking water per person per day", value: `${fmt(result.qpwEffective, 2)} litres`, source: srcQpw },
+    { label: m2 ? "Days a year the device is in the home" : "Days a year the system runs", value: fmt(state.operationalDays, 0), source: srcDays },
+    { label: "Share of water tests that pass", value: pct(state.waterQualityFactor), source: srcMq },
+    { label: "Share of people who still boil the safe water", value: pct(state.xCleanboil), source: srcX },
+    { label: "Share of people who already had safe water", value: pct(state.cBaseline), source: srcCb },
+    ...(m2 ? [{ label: "Share of homes that really use the device", value: pct(state.usageRate), source: srcUp }] : []),
+    { label: "The stoves and fuels the project replaces", value: presetMixSummary, source: bm.stove === "preset" && bm.fuel === "preset" ? "Assumption — screening preset" : baselineSourceLine },
+    { label: "Emissions from running the system", value: `${fmt(result.result.PE, 1)} tCO₂e`, source: result.result.PE === 0 ? zeroPE("") : "Entered" },
+  ];
+  const assumed: AssumedValue[] = inputs.filter((v) => tagForSource(v.source) === "assumed").map(({ label, value }) => ({ label, value }));
+
+  const working = (
+    <>
+      {transitionWorking}
+      <H>{derivationTitle}</H>
+      {derivation}
+      <H>The stoves and fuels the project replaces</H>
+      {parameters}
+      {slots.afterFallbacks}
+      <div className="wb-notes" data-report-notes="">
+        <NotesOnValues lines={noteLines} agent="Calvin" />
+      </div>
+    </>
+  );
+
+  return {
+    agent: "calvin",
+    agentName: "Calvin",
+    version: VERSION,
+    engines: [{ name: "Calvin's carbon calculator", version: GS4GG_CALCULATOR_VERSION }],
+    ...(alert !== null ? { alert } : {}),
+    body: (
+      <>
+        {intro}
+        {resultRows}
+      </>
+    ),
+    working,
+    assumed,
+    sources: calvinSources({
+      v2,
+      transition: tr !== null,
+      ageSplit: v2 && t9 != null && t9.ageShares.source === "country",
+      householdSize: m2 && state.householdSizeOverride == null && result.householdSizeUsed != null,
+    }),
+  };
+}
+
+/** What his part takes: the run, the screen's state and the site's own sections. */
+export type CalvinReportProps = Parameters<typeof calvinReportPart>[0];
+
+/**
+ * THE RECORD'S ROWS, AS HIS OWN EXPORT SHOWS THEM (rule 39's titles): the project's name, where it is and the people
+ * it serves, from the facts his screen holds. A screening report takes the record from Wellington instead.
+ */
+export function calvinRecordRows(project: CalvinProject, state: CalcState, tables?: SiteTables): RecordRow[] {
+  const country = (project.country ? countryName(project.country, tables) : undefined) ?? state.countryIso;
+  const location = [project.region, country].filter((v): v is string => typeof v === "string" && v !== "");
+  const count = peopleServed(state);
+  return [
+    { title: "Name", value: project.name },
+    ...(location.length > 0 ? [{ title: "Location", value: location.join(", ") }] : []),
+    ...(count > 0 ? [{ title: "People served", value: `${count.toLocaleString("en-GB")} ${state.populationMode === "households" ? "households" : "people"}` }] : []),
+  ];
+}
+
+/**
+ * HIS OWN EXPORT: core's one frame with the project record and his part only (rule 14). Hidden on screen; Export
+ * prints it through core's print part. `generatedAt` is the day the export was asked for (YYYY-MM-DD).
+ */
+export default function ReportView(props: CalvinReportProps & { generatedAt: string; appVersion?: string; hidden?: boolean }) {
+  const { project, state, tables, slots = {}, generatedAt, id, hidden } = props;
+  const part = calvinReportPart(props);
+  return (
+    <ScreeningReport
+      {...(id !== undefined ? { id } : {})}
+      className="print-report"
+      {...(hidden === true ? { hidden } : {})}
+      data={{ "data-calvin-report": "", "data-view": state.mode }}
+      prepared={/^\d{4}-\d{2}-\d{2}$/.test(generatedAt) ? generatedAt : isoDay(new Date())}
+      record={{
+        agent: "wellington",
+        agentName: "Wellington",
+        body: (
+          <>
+            <RecordTable rows={calvinRecordRows(project, state, tables)} />
+            {slots.afterName}
+            {slots.afterTechnology}
+            {slots.afterPopulation}
+          </>
         ),
       }}
-      site={slots.afterFallbacks}
-      noteLines={noteLines}
-      produced={
-        <>
-          {/* Credentials, process only. */}
-        <p className="t-caption text-fg-2" style={{ fontSize: 10.5, lineHeight: 1.55 }}>
-          Every figure is computed by WaterBots.AI&rsquo;s deterministic GS4GG calculator — software built line-by-line
-          from the methodology documents, with each equation cited to its section and page. {buildCheckSentence()} There is
-          no official tool for PAA V2.0; our V2.0 cases are worked out by hand from the methodology. Read every V2.0 figure here as a screening estimate. No figures are generated by AI.
-        </p>
-        </>
-      }
-      use={
-        <>
-          {/* The professional-posture closing note (the full issuance statement). */}
-        <p className="t-caption text-fg-2" style={{ fontSize: 10.5, lineHeight: 1.55 }}>
-          These calculations are tested against the test cases described above, and every input is labelled with
-          where it came from — a methodology default, a project value, or an assumption. A methodology calculation is one
-          input to an issuance, not the issuance itself. Final credited volumes are determined by
-          monitored field data, verification by an accredited auditor (VVB), and Gold Standard&rsquo;s registry review,
-          and can differ from any ex-ante calculation — ours included. We recommend engaging experienced practitioners
-          before making commercial decisions on these figures; this analysis is designed to support that work, not
-          replace it.
-        </p>
-        </>
-      }
-      generatedAt={generatedAt}
-      versions={[`calculator v${GS4GG_CALCULATOR_VERSION}`, `WaterBots.AI v${appVersion}`, "GS4GG Emissions Calculator (Calvin)."]}
+      carbon={part}
+      kept={null}
     />
   );
 }

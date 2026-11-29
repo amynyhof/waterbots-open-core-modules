@@ -16,7 +16,12 @@ export const OFFICIAL_CALCULATOR_COUNT = [...testCases.cases, ...testCases.fnrbC
   (c) => c.workedOut === "v1-official-calculator",
 ).length;
 
-/** The report's sentence on how the calculator is checked. Its wording is pinned by a test. */
+/**
+ * The sentence on how the calculator is checked, as the report once said it. Its wording is pinned by a test.
+ *
+ * @deprecated No report shows it now: "Never made-up test cases" (shared console page, family 4, rule 50). The accuracy
+ * line in core's one report says how the calculator did against the real filings instead.
+ */
 export function buildCheckSentence(count: number = TEST_CASE_COUNT, official: number = OFFICIAL_CALCULATOR_COUNT): string {
   return `Every build checks it against ${count} made-up test cases. ${official} of them match Gold Standard’s official V1.0 calculator on made-up inputs.`;
 }

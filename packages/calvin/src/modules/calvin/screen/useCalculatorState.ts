@@ -22,7 +22,7 @@ import { exportNoteLines, labelledNoteLines, notesAt, type NoteLine, type NotesK
 import { withNote, type ValueNotes } from "@waterbots/core/record";
 import { calvinAgentNoteLines } from "../agent/exportNotes";
 import { printReport, type ExportMode, type ExportOutcome } from "@waterbots/core/print";
-import { reportStamp } from "@waterbots/core/report";
+import { isoDay } from "@waterbots/core/report";
 import type { SavedAnalysis } from "./analysis";
 import {
   missingProjectFacts,
@@ -251,7 +251,7 @@ export interface CalculatorState {
   creditingPeriodYears?: number;
 
   /* ── Export ─────────────────────────────────────────────────────────────── */
-  /** Stamped when an export is requested, in core's one time stamp (`reportStamp`). */
+  /** The day an export was requested (YYYY-MM-DD): the report prints the day only (rule 45). */
   printAt: string | null;
   exportReport: () => void;
   /** The report's element id: Export hands that element to core's print part (family 4). */
@@ -409,7 +409,7 @@ export function useCalculatorState(project: CalvinProject, options: CalculatorOp
   const [printRun, setPrintRun] = useState(0);
   const [exportOutcome, setExportOutcome] = useState<ExportOutcome | null>(null);
   function exportReport() {
-    setPrintAt(reportStamp());
+    setPrintAt(isoDay(new Date()));
     setExportOutcome(null);
     setPrintRun((n) => n + 1);
   }
