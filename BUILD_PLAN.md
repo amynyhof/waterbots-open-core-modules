@@ -70,7 +70,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
 
-**Where things stand (2026-11-28):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76) and the maintainer's decisions of 28 Nov (#78): one source for "live", the hand-off button, the unsaved-work words and the agents' colours. The latest release is core 0.6.2, Calvin 0.10.2 and Violet 0.10.2, one tag each on commit `43c8981` (#78), with Phoebe, Wellington and Bridget at 0.3.0 (on `a340a85`, #72). The sites' own family 4 work goes on. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
+**Where things stand (2026-11-29):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76), the maintainer's decisions of 28 Nov (#78), and the last batch of the final walk round (#80): the short beta line and the hand-off's step number. The final walk round is closed (the maintainer, 29 Nov). The latest release is core 0.6.3, on commit `77a01b4` (#80). Calvin 0.10.2 and Violet 0.10.2 are on `43c8981` (#78), and Phoebe, Wellington and Bridget 0.3.0 on `a340a85` (#72). Core now releases once per walk round (CLAUDE.md). The sites' own family 4 work goes on. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
 **Sources still to find:** in the source sweep, M10.4.
 
@@ -120,6 +120,27 @@ left is below. `[!]` waits on the maintainer.
   - The guard does not check the stage, what the project does, the place or the name either. That is part of F1.12:
     each is filled only from what the person said.
   - F1.12 stays in family 1, marked v1, must fix. It waits for its sprint.
+  - Seen again on the paid site's final walk (29 Nov): the project came out as "Access to potable water supply" with
+    no technology, so Calvin had no calculator.
+
+From the paid site's final walk of family 4 (filed 29 Nov, all v1):
+
+- [ ] **(V1) F1.15** Introductions out of turn. Wellington opens a brand-new project with "Welcome back" and
+      introduces himself. Phoebe and Bridget introduce themselves on a saved project. Agent rule 17 says a saved
+      project introduces nobody.
+- [ ] **(V1) F1.16** Wellington says "That wraps up Step 1" while a fact is still missing.
+- [ ] **(V1) F1.17** Phoebe asks again for facts the record already holds, such as what the project does, and whether
+      it is new or older. It is the same kind of fault as F1.13.
+- [ ] **(V1) F1.18** Phoebe marks method rows "Applies" from one sentence, on a volume nobody gave.
+- [ ] **(V1) F1.19** Phoebe's closing names agents that are not built: Reggie, Edgar, Monty, Melody and Goldie. Her
+      button also points to a different agent than the screen's hand-off.
+- [ ] **(V1) F1.20** Calvin does not speak first, unlike the other agents.
+- [ ] **(V1) F1.21** On the paid site, Dispatches lists what each agent still needs from the person. The paid site has
+      no single next step, so Dispatches is where the open asks gather. When the next agent cannot start, the agent
+      itself asks for what it needs, and Wellington can step in; there are no scripted words for it (the
+      maintainer, 29 Nov).
+- [ ] **(V1) F1.22** Wellington's own step note still says "Step 2 of 2, Partners" (his package's `map.ts`). The hand-off
+      label counts on the six-step bar, with no "of" (core 0.6.3, rule 30).
 
 **Left open, marked by the coach for the maintainer** (F1.8's v1 mark is still open):
 
@@ -223,6 +244,11 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [~] **F4.1** *v1 (coach, for the maintainer, 26 Nov).* (Core's part released in Phoebe 0.3.0 on 2026-11-27, #72. The sites' rail is still to build.) Phoebe's tally leaves the chat for the left rail, which holds the progress of the current work. The
       shared page comes first and both sites build the rail. Core's part: Phoebe stops writing her tally in the chat
       once the rail shows it. Core releases first.
+
+**Family 6, Data and map**
+
+- [ ] **F6.1** Bridget takes no place name, only a pin or GPS numbers, so on the paid site's final walk (29 Nov) she
+      never finished. The visitor gave a place by name, as "near" a town.
 
 **Family 7, Paid platform**
 
