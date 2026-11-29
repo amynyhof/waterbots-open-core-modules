@@ -70,7 +70,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
 
-**Where things stand (2026-11-28):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76). The latest release is core 0.6.1, Calvin 0.10.1 and Violet 0.10.1, one tag each on commit `35c15bf` (#76), with Phoebe, Wellington and Bridget at 0.3.0 (on `a340a85`, #72). The sites' own family 4 work goes on. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
+**Where things stand (2026-11-28):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76) and the maintainer's decisions of 28 Nov (#78): one source for "live", the hand-off button, the unsaved-work words and the agents' colours. The latest release is core 0.6.2, Calvin 0.10.2 and Violet 0.10.2, one tag each on commit `43c8981` (#78), with Phoebe, Wellington and Bridget at 0.3.0 (on `a340a85`, #72). The sites' own family 4 work goes on. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
 **Sources still to find:** in the source sweep, M10.4.
 
@@ -445,6 +445,13 @@ Written down and not chased. Each carries its family. `[!]` waits on the maintai
       (`Grant: neither`) between its code commits (`Grant: open`), so its one commit on `main`, `a340a85`, carries both
       lines. CLAUDE.md says such a commit is split in two. Mending it would mean rewriting `main`, so it stays. From now
       on plan lines go in their own docs pull request, and a pull request's `Grant:` lines are checked before a squash.
+- [!] *Family: Agent orchestration.* **The crew list's "built" marks.** Core's live list (`live.ts`, #78) is now the one
+      source for which agents are live at each door (the maintainer, 28 Nov). The crew list (`roster.yaml`, which the
+      maintainer edits by hand) still says each site's own check confirms what is "built", and marks several seats
+      "unconfirmed". Its words can follow the live list. Not touched.
+- [!] *Family: Console and surfaces.* **Calvin's Save button says "Save changes".** Core's Save words, the paid site's,
+      say "Save" (#78). His button reads core's words only once he can need core 0.6.2 or later, which the `0.6.x` pin
+      does not promise. For the maintainer: change it in his next package, or keep it.
 
 ---
 

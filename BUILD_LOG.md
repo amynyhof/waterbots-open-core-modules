@@ -5,6 +5,8 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-11-28 — **Release** `core-v0.6.2`, `calvin-v0.10.2` and `violet-v0.10.2` on `43c8981`, one tag each (#78). Phoebe, Wellington and Bridget stay at 0.3.0. **Carry:** packed to the handoff folder.
+- 2026-11-28 — Family 4, the maintainer's decisions of 28 Nov: one source for "live", the hand-off button's Meet and Open, the paid site's unsaved-work words, and the colours of Wellington, Phoebe and Bridget; and the free site's walk of core 0.6.1 (#78).
 - 2026-11-28 — **Release** `core-v0.6.1`, `calvin-v0.10.1` and `violet-v0.10.1` on `35c15bf`, one tag each (#76). Phoebe, Wellington and Bridget stay at 0.3.0. **Carry:** packed to the handoff folder.
 - 2026-11-28 — Family 4, from both sites' walk of core 0.6.0: Export in its own tab on a small or built-in screen, readable text, no word broken in the middle, the narrow report with its labels, and taps at every width (#76).
 - 2026-11-27 — **Release** `core-v0.6.0`, `calvin-v0.10.0`, `violet-v0.10.0`, `phoebe-v0.3.0`, `wellington-v0.3.0` and `bridget-v0.3.0` on `a340a85`, one tag each (#72). **Carry:** packed to the handoff folder.
