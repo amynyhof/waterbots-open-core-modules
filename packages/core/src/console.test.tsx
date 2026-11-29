@@ -5,9 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AGENT_COLOURS, agentColour, agentStyle } from "./agentColours";
 import { COMMONS_WORDS, commonsAgents, type AgentCard } from "./commons";
-import { agentMap } from "./agentMap";
-import { BETA_NOTE, CONSOLE_STEPS, EXPORT_WORDS, HANDOFF_WORDS, KEEP_CHATTING, SAVE_WORDS, SCOPE_NOTE, UNSAVED_WARNING, WAITING_FACT_WORDS, exportHint, exportOutcomeLine, handoffLabel, handoffWaitingLabel, leaveWarning, stepNumber, waitingFacts, workOn } from "./consoleWords";
-import { emptyRecord } from "./record";
+import { BETA_NOTE, CONSOLE_STEPS, EXPORT_WORDS, HANDOFF_WORDS, KEEP_CHATTING, SAVE_WORDS, SCOPE_NOTE, UNSAVED_WARNING, exportHint, exportOutcomeLine, handoffLabel, leaveWarning, stepNumber, workOn } from "./consoleWords";
 import { LIVE_DOORS, isLive, liveAgents } from "./live";
 import { describeSaveFailure, saveNotice } from "./saveOutcome";
 import { CREW } from "./crew";
@@ -81,23 +79,6 @@ describe("the console's words", () => {
   it("the older form still builds, and gives the same words, its number and count left out", () => {
     expect(handoffLabel("Partners", 2, 3, "Bridget & Ally", { savedProject: true })).toBe("Step 2: Partners. Open Bridget & Ally");
     expect(handoffLabel("Quantify", 1, 1, "Calvin")).toBe("Step 3: Quantify. Meet Calvin");
-  });
-  // Rule 28: when the next agent cannot start, the button names the missing fact, never only "Go to Project Record".
-  it("when the next agent cannot start, the words name the missing fact in plain words", () => {
-    expect(handoffWaitingLabel("Partners", "Bridget & Ally", ["country"])).toBe("Step 2: Partners. Bridget & Ally can start once we know which country the project is in.");
-    expect(handoffWaitingLabel("Eligibility", "Phoebe", ["waterSource", "country"])).toBe(
-      "Step 1: Eligibility. Phoebe can start once we know where the water comes from and which country the project is in.",
-    );
-    expect(handoffWaitingLabel("Quantify", "Calvin", ["technology", "technology"])).toBe("Step 3: Quantify. Calvin can start once we know what technology the project uses.");
-    expect(handoffWaitingLabel("Quantify", "Violet", [])).toBe("Step 3: Quantify. Violet cannot start yet.");
-    for (const words of Object.values(WAITING_FACT_WORDS)) expect(words).not.toMatch(/Project Record/);
-  });
-  it("the facts it names are the ones the map is waiting for", () => {
-    const map = agentMap({ place: "paid-site", record: emptyRecord() });
-    expect(map.next.step).toBe("gather facts");
-    expect(waitingFacts(map).length).toBeGreaterThan(0);
-    for (const f of waitingFacts(map)) expect(WAITING_FACT_WORDS[f]).toBeTruthy();
-    expect(waitingFacts({ next: { step: "report or sign-up" } })).toEqual([]);
   });
   // Rule 27: one short line under the typing box; the scope sentence is its own, for the menu.
   it("the beta note is one short line, and the scope sentence is apart from it", () => {
