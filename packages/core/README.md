@@ -59,17 +59,33 @@ What is in `src/`:
     wider than its whole line, and a report narrower than 560 pixels shows each table row as short lines. Calvin's and Violet's stylesheets carry
     `report.css` at the top, so a site that imports either has it. A site's own report page imports
     `@waterbots/core/report.css`.
-  - `agentColours.ts`: the agents' one colour list. Calvin is Reef (`#0E8A94`) and Violet is Orchid (`#A457D4`).
-    Wellington, Phoebe and Bridget keep the sites' current colours until the maintainer rules.
+  - `agentColours.ts`: the agents' one colour list. Calvin is Reef (`#0E8A94`), Violet Orchid (`#A457D4`), Wellington
+    Tide (`#2B5BFF`, his name in it), Phoebe Anemone (`#A04E7E`, her name in it; Anemone Light `#C36E9F` for her
+    portrait's antenna only), and Bridget Surf (`#14C8D9`, ring, keyline and wash only; her name in ink).
+  - `live.ts`: which agents are live, at each door: the one source both sites read (`AGENT_LIVE`, `isLive`,
+    `liveAgents`).
   - `tap.ts`: the tap size, 44 pixels at every width, also the `--wb-tap` token.
-  - `consoleWords.ts`: the console's words: the six steps, the hand-off button, the beta note, the export's words,
-    "Keep chatting" and the unsaved-work warning.
+  - `consoleWords.ts`: the console's words: the six steps, the hand-off button ("Meet" during a screening, "Open" on a
+    saved project), the beta note, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
+    the paid site's words (`leaveWarning`, `workOn`, `SAVE_WORDS`).
   - `commons.ts`: the Agent Commons reader. It takes each installed package's card and lists the installed agents,
-    then every other seat as coming.
+    then every other seat as coming. An agent opens there only where the live list says it is live.
 
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
 - React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `rangedNumber.tsx` and `report.tsx` use it.
+- Version 0.6.2: **the maintainer's decisions of 28 Nov** (family 4). **One source for "live"** (`live.ts`): which
+  agents are live at each door. Phoebe and Bridget are live on both sites. Both sites read it and keep no switch of
+  their own, and the Agent Commons opens an agent only where it says so. **The hand-off button** says "Meet" during a
+  screening and "Open" on a saved project (`handoffLabel` takes the door's facts; agent rule 17). **The unsaved-work
+  warning** is the paid site's, word for word: the leave warning's three cases and two buttons (`leaveWarning`), what
+  the work is on (`workOn`), and the Save buttons' and chips' words (`SAVE_WORDS`). `UNSAVED_WARNING` is now those words
+  for this page. **The agents' colours:** Wellington Tide, Phoebe Anemone and Bridget Surf join the list, each with
+  where its name is set. **From the free site's walk:** a report that opened in its own tab is said in the success
+  colour, and in print the closing sections stay with the footer. Nothing is removed. **What a site should change:**
+  read `isLive` for each agent at its door, and drop its own switch. Show `handoffLabel` with the door's facts. Show
+  `leaveWarning` before work is lost. Take the three new colours from `AGENT_COLOURS`, with each name where `nameIn`
+  says.
 - Version 0.6.1: **from both sites' walk of 0.6.0** (family 4, 28 Nov). **Export on a small or built-in screen** (shared
   rule 22): `printReport(report, { mode })` and the Export control's `mode` take `"tab"` from a site running in a
   browser built into an app, and the report opens in its own tab, with no print window. With no mode, a screen under

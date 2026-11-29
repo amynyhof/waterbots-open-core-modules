@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AGENT_COLOURS, agentColour, agentStyle } from "./agentColours";
 import { COMMONS_WORDS, commonsAgents, type AgentCard } from "./commons";
-import { BETA_NOTE, CONSOLE_STEPS, EXPORT_WORDS, KEEP_CHATTING, UNSAVED_WARNING, exportHint, exportOutcomeLine, handoffLabel } from "./consoleWords";
+import { BETA_NOTE, CONSOLE_STEPS, EXPORT_WORDS, HANDOFF_WORDS, KEEP_CHATTING, SAVE_WORDS, UNSAVED_WARNING, exportHint, exportOutcomeLine, handoffLabel, leaveWarning, workOn } from "./consoleWords";
+import { LIVE_DOORS, isLive, liveAgents } from "./live";
+import { describeSaveFailure, saveNotice } from "./saveOutcome";
 import { CREW } from "./crew";
 import { PRINTING_ATTRIBUTE, PRINT_ROOT_CLASS, PRINT_WAIT_MS, SMALL_SCREEN_PX, SMALL_SCREEN_QUERY, exportMode, printReport } from "./print";
 import { ExportControl, LABEL_TEXT_PX, REPORT_FRAME_WORDS, REPORT_SECTIONS, ReportFrame, exportModeStore, reportFooterLine, reportStamp } from "./report";
@@ -16,14 +18,31 @@ import type { NoteLine } from "./noteFacts";
 const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 describe("one colour list (rule 7)", () => {
-  it("Calvin is Reef and Violet is Orchid; the other three wait on the maintainer", () => {
+  it("Calvin is Reef and Violet is Orchid", () => {
     expect(agentColour("calvin")).toEqual({ name: "Reef", hex: "#0E8A94" });
     expect(agentColour("violet")).toEqual({ name: "Orchid", hex: "#A457D4" });
-    expect([AGENT_COLOURS.wellington, AGENT_COLOURS.phoebe, AGENT_COLOURS.bridget]).toEqual([null, null, null]);
   });
-  it("a screen's root sets --agent from it, and sets nothing while a colour is not ruled", () => {
+  // The maintainer's decision of 28 Nov, from both sites' inputs.
+  it("Wellington is Tide and Phoebe Anemone, each name in its colour; Bridget is Surf, her name in ink", () => {
+    expect(AGENT_COLOURS.wellington).toEqual({ name: "Tide", hex: "#2B5BFF", nameIn: "colour" });
+    expect(AGENT_COLOURS.phoebe).toEqual({ name: "Anemone", hex: "#A04E7E", nameIn: "colour", accent: { name: "Anemone Light", hex: "#C36E9F", use: "her portrait's antenna only" } });
+    expect(AGENT_COLOURS.bridget).toEqual({ name: "Surf", hex: "#14C8D9", nameIn: "ink" });
+  });
+  it("a name set in its colour passes the contrast test on white; Surf and the antenna's colour do not, and are never text", () => {
+    const lum = (h: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const onWhite = (h: string) => 1.05 / (lum(h) + 0.05);
+    for (const c of Object.values(AGENT_COLOURS)) if (c?.nameIn === "colour") expect(onWhite(c.hex), c.name).toBeGreaterThanOrEqual(4.5);
+    expect(onWhite(AGENT_COLOURS.bridget!.hex)).toBeLessThan(4.5);
+    expect(onWhite(AGENT_COLOURS.phoebe!.accent!.hex)).toBeLessThan(4.5);
+  });
+  it("a screen's root sets --agent from it, for every agent now", () => {
     expect(agentStyle("calvin")).toEqual({ "--agent": "#0E8A94" });
-    expect(agentStyle("phoebe")).toEqual({});
+    expect(agentStyle("phoebe")).toEqual({ "--agent": "#A04E7E" });
+    expect(agentStyle("wellington")).toEqual({ "--agent": "#2B5BFF" });
+    expect(agentStyle("bridget")).toEqual({ "--agent": "#14C8D9" });
   });
 });
 
@@ -48,6 +67,13 @@ describe("the console's words", () => {
   it("a hand-off button reads as the shared page says", () => {
     expect(handoffLabel("Partners", 2, 3, "Bridget")).toBe("Step 2 of 3: Partners. Meet Bridget");
   });
+  // The maintainer's decision of 28 Nov: a saved project introduces nobody (agent rule 17).
+  it("during a screening the button says Meet; on a saved project it says Open, chosen by the door's facts", () => {
+    expect(handoffLabel("Partners", 2, 3, "Bridget", { savedProject: false })).toBe("Step 2 of 3: Partners. Meet Bridget");
+    expect(handoffLabel("Partners", 2, 3, "Bridget", { savedProject: true })).toBe("Step 2 of 3: Partners. Open Bridget");
+    expect(handoffLabel("Quantify", 3, 3, "Calvin", null)).toBe("Step 3 of 3: Quantify. Meet Calvin");
+    expect(HANDOFF_WORDS).toEqual({ meet: "Meet", open: "Open" });
+  });
   it("the beta note says beta, can get things wrong, and the status sheet's scope", () => {
     expect(BETA_NOTE).toMatch(/^WaterBots is in beta and can get things wrong\. /);
     expect(BETA_NOTE).toContain("We are currently focused on carbon crediting and water benefits for safe water supply");
@@ -60,7 +86,76 @@ describe("the console's words", () => {
     expect([KEEP_CHATTING, UNSAVED_WARNING.length > 0]).toEqual(["Keep chatting", true]);
   });
   it("no word of the console's has an exclamation mark (agent rule 5)", () => {
-    for (const w of [BETA_NOTE, KEEP_CHATTING, UNSAVED_WARNING, ...Object.values(EXPORT_WORDS)]) expect(w).not.toContain("!");
+    const leave = [leaveWarning({ unsaved: true, saving: false }), leaveWarning({ unsaved: false, saving: true }), leaveWarning({ unsaved: true, saving: true })].flatMap((w) => Object.values(w!));
+    for (const w of [BETA_NOTE, KEEP_CHATTING, UNSAVED_WARNING, ...Object.values(EXPORT_WORDS), ...leave, SAVE_WORDS.save, SAVE_WORDS.saving, SAVE_WORDS.saved, ...Object.values(SAVE_WORDS.chip)]) expect(w).not.toContain("!");
+  });
+});
+
+// The maintainer's decision of 28 Nov: the paid site's words, word for word (its inputs, section 1).
+describe("the unsaved-work warning, in the paid site's words", () => {
+  it("names what the work is on: one, two or three things, with no comma before and; or this page", () => {
+    expect(workOn([])).toBe("this page");
+    expect(workOn(["the calculator"])).toBe("the calculator");
+    expect(workOn(["the project record", "the calculator"])).toBe("the project record and the calculator");
+    expect(workOn(["the project record", "the calculator", "the transition checklist"])).toBe("the project record, the calculator and the transition checklist");
+  });
+  it("the leave warning's three cases, with its two buttons", () => {
+    expect(leaveWarning({ unsaved: true, saving: false, on: ["the calculator"] })).toEqual({
+      title: "You have unsaved changes",
+      body: "Your changes to the calculator have not been saved yet. If you leave now, they will be lost.",
+      stay: "Stay on this page",
+      leave: "Leave anyway",
+    });
+    expect(leaveWarning({ unsaved: false, saving: true, on: ["the project record"] })).toMatchObject({
+      title: "A save is still running",
+      body: "Your save to the project record is still running. It will finish either way, but if you leave now, you will not be told whether it worked.",
+    });
+    expect(leaveWarning({ unsaved: true, saving: true })).toMatchObject({
+      title: "You have work in progress",
+      body: "Some changes to this page are not saved yet, and another save is still running. If you leave now, the unsaved changes will be lost, and you will not be told whether the running save worked.",
+    });
+  });
+  it("no warning at all when nothing is unsaved and nothing is saving", () => {
+    expect(leaveWarning({ unsaved: false, saving: false, on: ["the calculator"] })).toBeNull();
+  });
+  it("the one-line warning is the paid site's words, for this page", () => {
+    expect(UNSAVED_WARNING).toBe("Your changes to this page have not been saved yet. If you leave now, they will be lost.");
+  });
+  it("the line beside Save is already the paid site's, word for word", () => {
+    expect(saveNotice({ kind: "idle" }, true)).toEqual({ tone: "neutral", text: "Unsaved changes" });
+    expect(saveNotice({ kind: "saving" }, true)?.text).toBe("Saving… don't close this tab until it finishes.");
+    expect(saveNotice({ kind: "saved" }, false)?.text).toBe("Saved to the project record.");
+    expect(saveNotice({ kind: "error", message: describeSaveFailure(undefined) }, true)?.text).toBe("Save failed — the record is unchanged. The server did not say why.");
+    expect(saveNotice({ kind: "idle" }, false)).toBeNull();
+  });
+  it("the words on the Save buttons and chips", () => {
+    expect([SAVE_WORDS.save, SAVE_WORDS.saving, SAVE_WORDS.saved]).toEqual(["Save", "Saving…", "Saved"]);
+    expect(SAVE_WORDS.chip).toEqual({ unsaved: "unsaved", saving: "saving…", failed: "save failed" });
+    expect(SAVE_WORDS.notSavedYet(["the country", "the count"])).toBe("Not saved yet: the country, the count.");
+  });
+});
+
+// The maintainer's decision of 28 Nov: one source for "live".
+describe("which agents are live, at each door: one list", () => {
+  it("Phoebe and Bridget are live on both sites, as are Wellington, Calvin and Violet", () => {
+    for (const id of ["wellington", "phoebe", "bridget", "calvin", "violet"]) for (const door of ["free-site", "paid-site"]) expect(isLive(id, door), `${id} ${door}`).toBe(true);
+    expect(liveAgents("free-site")).toEqual(["wellington", "phoebe", "bridget", "calvin", "violet"]);
+    expect(liveAgents("paid-site")).toEqual(["wellington", "phoebe", "bridget", "calvin", "violet"]);
+  });
+  it("in the Agent Commons: the agents whose packages work there; not Wellington, and not Bridget until F1.11 is ruled", () => {
+    expect(liveAgents("agent-commons")).toEqual(["phoebe", "calvin", "violet"]);
+    expect(LIVE_DOORS).toEqual(["free-site", "paid-site", "agent-commons"]);
+  });
+  it("a seat with no package, or a door the list does not rule, is never live", () => {
+    expect(isLive("reggie", "free-site")).toBe(false);
+    expect(isLive("calvin", "mcp")).toBe(false);
+    expect(isLive("calvin", "lobby-chat")).toBe(false);
+  });
+  it("the Agent Commons opens an installed agent only where the list says it is live there", () => {
+    const card = (id: AgentCard["id"]): AgentCard => ({ id, version: "1.0.0", places: ["free-site", "paid-site", "agent-commons"], screen: false });
+    const list = commonsAgents([card("calvin"), card("bridget"), card("wellington")]);
+    expect(Object.fromEntries(list.filter((a) => a.status === "installed").map((a) => [a.id, a.opens]))).toEqual({ wellington: false, bridget: false, calvin: true });
+    expect(read("./commons.ts")).toContain('isLive(seat.id, "agent-commons")');
   });
 });
 
@@ -656,5 +751,21 @@ describe("the first line beside Export already matches the mode (the attack on #
     const stop = exportModeStore.subscribe(() => {});
     stop();
     expect(changes).toEqual(["+change", "-change"]);
+  });
+});
+
+// The free site's walk of core 0.6.1 (28 Nov).
+describe("the free site's walk of core 0.6.1", () => {
+  it("a report that opened in its own tab is said in the success colour; only a failure is in the warning colour", () => {
+    const html = (outcome: "in-tab" | "failed", mode: "tab" | "print") => renderToStaticMarkup(<ExportControl onExport={() => {}} outcome={outcome} mode={mode} />);
+    for (const mode of ["tab", "print"] as const) {
+      expect(html("in-tab", mode)).toMatch(/data-export-outcome="in-tab" style="[^"]*color:var\(--approved-text, #1d6b49\)/);
+      expect(html("failed", mode)).toMatch(/data-export-outcome="failed" style="[^"]*color:var\(--warn-text, #8a3b23\)/);
+    }
+  });
+  it("in print, the closing sections and the footer stay together, so a page never holds only their end", () => {
+    const print = read("./report.css").slice(read("./report.css").indexOf("@media print {"));
+    expect(print).toContain(".wb-report .wb-report-closing { break-inside: avoid; }");
+    expect(print).toContain(".wb-report .wb-report-foot { break-before: avoid; break-inside: avoid; }");
   });
 });

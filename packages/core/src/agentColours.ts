@@ -2,8 +2,13 @@
  * THE AGENTS' COLOURS: one list, read by every screen core ships and by both sites (shared console page, family 4,
  * rule 7). Each agent has one name, one role word and one colour, the same everywhere.
  *
- * Calvin is Reef and Violet is Orchid (the maintainer). Wellington, Phoebe and Bridget keep the colours the sites give
- * them today until the maintainer rules; here they are `null`, and a site uses its own current colour for them.
+ * Calvin is Reef and Violet is Orchid (the maintainer). Wellington is Tide, Phoebe is Anemone and Bridget is Surf
+ * (the maintainer, 28 Nov), as both sites give them today. Where an agent's name is set:
+ * - Wellington's and Phoebe's names are set in their colour (Tide is 5.19:1 on white, Anemone 5.40:1).
+ * - Bridget's Surf is 2.04:1 on white and fails the contrast test as text, so it draws only her ring, keyline and wash,
+ *   and her name is set in the ink colour.
+ * - Phoebe's portrait has a second colour, Anemone Light, for its antenna only. It is never text (3.47:1).
+ * - Calvin's and Violet's names are not ruled here.
  *
  * A screen sets `--agent` from this list on its own root (`agentStyle`), so the colour is right on both sites, with or
  * without `@waterbots/core/base.css`.
@@ -15,12 +20,16 @@ export interface AgentColour {
   name: string;
   /** Its value, as a six-digit hex colour. */
   hex: `#${string}`;
+  /** Where the agent's name is set: in this colour, or in the ink colour because this one fails the contrast test as text. */
+  nameIn?: "colour" | "ink";
+  /** A second colour with one use only, never text: Phoebe's portrait antenna. */
+  accent?: { name: string; hex: `#${string}`; use: string };
 }
 
 export const AGENT_COLOURS: Readonly<Record<AgentId, AgentColour | null>> = {
-  wellington: null,
-  phoebe: null,
-  bridget: null,
+  wellington: { name: "Tide", hex: "#2B5BFF", nameIn: "colour" },
+  phoebe: { name: "Anemone", hex: "#A04E7E", nameIn: "colour", accent: { name: "Anemone Light", hex: "#C36E9F", use: "her portrait's antenna only" } },
+  bridget: { name: "Surf", hex: "#14C8D9", nameIn: "ink" },
   calvin: { name: "Reef", hex: "#0E8A94" },
   violet: { name: "Orchid", hex: "#A457D4" },
 };

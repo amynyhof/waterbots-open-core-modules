@@ -242,7 +242,7 @@ export function ExportControl({ onExport, outcome, className, compact = false, m
         {exportHint(now)}
       </span>
       {said !== null && outcome !== null ? (
-        <span role="status" data-export-outcome={outcome} style={{ flexBasis: "100%", color: "var(--warn-text, var(--fg-1, #14212b))", fontSize: LABEL_TEXT_PX, lineHeight: 1.4 }}>
+        <span role="status" data-export-outcome={outcome} style={{ flexBasis: "100%", color: outcome === "in-tab" ? "var(--approved-text, #1d6b49)" : "var(--warn-text, #8a3b23)", fontSize: LABEL_TEXT_PX, lineHeight: 1.4 }}>
           {said}
         </span>
       ) : null}

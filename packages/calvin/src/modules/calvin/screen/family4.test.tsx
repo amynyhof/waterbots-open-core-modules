@@ -92,6 +92,15 @@ describe("one Export, the same words on both buttons (rule 13)", () => {
 });
 
 describe("readable text (shared rule 21)", () => {
+  // The free site's walk of core 0.6.1 (28 Nov): his status boxes set 14-pixel text; box text is 16.
+  it("the text in his status boxes is 16 pixels: the facts asked for, the pump's emissions, and every refusal", () => {
+    const work = read("./CalculatorWork.tsx");
+    const boxes = [...work.matchAll(/<p className="t-body[^"]*" style=\{\{ fontSize: (\d+) \}\}/g)].map((m) => Number(m[1]));
+    expect(boxes).toHaveLength(5);
+    for (const size of boxes) expect(size).toBe(16);
+    const missing = mount(project({ country: undefined })).html;
+    expect(missing).toContain('<p class="t-body mt-2 text-fg-1" style="font-size:16px">The calculator can&#x27;t run yet');
+  });
   it("no text on his screens is set under 14 pixels; his printed report keeps its own sizes", () => {
     for (const file of screenFiles().filter((f) => f !== "ReportView.tsx" && f !== "FallbackDial.tsx")) {
       for (const m of read(`./${file}`).matchAll(/fontSize: ?(\d+(?:\.\d+)?)/g)) expect(Number(m[1]), file).toBeGreaterThanOrEqual(14);
