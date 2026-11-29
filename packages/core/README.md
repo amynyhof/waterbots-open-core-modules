@@ -66,7 +66,8 @@ What is in `src/`:
     `liveAgents`).
   - `tap.ts`: the tap size, 44 pixels at every width, also the `--wb-tap` token.
   - `consoleWords.ts`: the console's words: the six steps, the hand-off button ("Meet" during a screening, "Open" on a
-    saved project), the beta note, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
+    saved project, numbered as on the step bar) and its words when the next agent waits for a fact, the beta note and
+    the scope sentence, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
     the paid site's words (`leaveWarning`, `workOn`, `SAVE_WORDS`).
   - `commons.ts`: the Agent Commons reader. It takes each installed package's card and lists the installed agents,
     then every other seat as coming. An agent opens there only where the live list says it is live.
@@ -74,6 +75,17 @@ What is in `src/`:
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
 - React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `rangedNumber.tsx` and `report.tsx` use it.
+- Version 0.6.3: **the last batch of the final walk round** (family 4, rules 27, 28 and 30). **The beta note is one
+  short line**, for under the typing box at every width: `BETA_NOTE` is now "WaterBots is in beta and can get things
+  wrong." Nothing sits above the typing box. The scope sentence is its own, `SCOPE_NOTE`, for the menu or an About page.
+  **The hand-off button has no "of 3"**: "Step 2: Partners. Open Bridget & Ally". Its number is the step's place on the
+  six-step bar (`stepNumber`), so the two always match. `handoffLabel(step, agentName, door?)` is the new form; the
+  older form still builds and gives the same words. **When the next agent cannot start**, `handoffWaitingLabel` names
+  the missing fact in plain words ("Bridget & Ally can start once we know which country the project is in."), from the
+  facts the map is waiting for (`waitingFacts`, `WAITING_FACT_WORDS`). Nothing is removed. **What a site should
+  change:** show `BETA_NOTE` under the typing box and nothing above it, and move `SCOPE_NOTE` to the menu; build the
+  hand-off from `handoffLabel(step, agentName, door)`, and when the next agent is waiting for a fact, from
+  `handoffWaitingLabel`, never only "Go to Project Record".
 - Version 0.6.2: **the maintainer's decisions of 28 Nov** (family 4). **One source for "live"** (`live.ts`): which
   agents are live at each door. Phoebe and Bridget are live on both sites. Both sites read it and keep no switch of
   their own, and the Agent Commons opens an agent only where it says so. **The hand-off button** says "Meet" during a
@@ -107,7 +119,7 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
 - Version 0.6.0: **the console's shared parts** (family 4): the print part, the one report frame, the colour list, the
   tap size, the console's words and the Agent Commons reader. Nothing in 0.5.0 changed its meaning; the note
   buttons are now 44 pixels at the least. **What a site should change:** install core 0.6.0 with the agent packages
-  of the same release. Show `BETA_NOTE` above every typing box, the steps and hand-offs from `consoleWords.ts`, and the
+  of the same release. Show `BETA_NOTE` above every typing box (from 0.6.3, under it), the steps and hand-offs from `consoleWords.ts`, and the
   agents' colours from `AGENT_COLOURS` (a `null` colour keeps the site's own for now). The Agent Commons passes each
   installed package's `AGENT_CARD` to `commonsAgents`. A site's own report export uses `printReport`, waits for the outcome
   it returns, and tells the person what it was (`EXPORT_WORDS`).

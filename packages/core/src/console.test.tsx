@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AGENT_COLOURS, agentColour, agentStyle } from "./agentColours";
 import { COMMONS_WORDS, commonsAgents, type AgentCard } from "./commons";
-import { BETA_NOTE, CONSOLE_STEPS, EXPORT_WORDS, HANDOFF_WORDS, KEEP_CHATTING, SAVE_WORDS, UNSAVED_WARNING, exportHint, exportOutcomeLine, handoffLabel, leaveWarning, workOn } from "./consoleWords";
+import { agentMap } from "./agentMap";
+import { BETA_NOTE, CONSOLE_STEPS, EXPORT_WORDS, HANDOFF_WORDS, KEEP_CHATTING, SAVE_WORDS, SCOPE_NOTE, UNSAVED_WARNING, WAITING_FACT_WORDS, exportHint, exportOutcomeLine, handoffLabel, handoffWaitingLabel, leaveWarning, stepNumber, waitingFacts, workOn } from "./consoleWords";
+import { emptyRecord } from "./record";
 import { LIVE_DOORS, isLive, liveAgents } from "./live";
 import { describeSaveFailure, saveNotice } from "./saveOutcome";
 import { CREW } from "./crew";
@@ -64,19 +66,44 @@ describe("the console's words", () => {
     const phases = new Set(CREW.map((s) => s.phase).filter((p) => p !== "all"));
     expect(new Set(CONSOLE_STEPS)).toEqual(phases);
   });
-  it("a hand-off button reads as the shared page says", () => {
-    expect(handoffLabel("Partners", 2, 3, "Bridget")).toBe("Step 2 of 3: Partners. Meet Bridget");
+  // Rule 30: the step bar shows six steps, so the button has no "of 3".
+  it("a hand-off button reads as rule 30 says, its number from the step bar", () => {
+    expect(handoffLabel("Partners", "Bridget & Ally", { savedProject: true })).toBe("Step 2: Partners. Open Bridget & Ally");
+    expect(CONSOLE_STEPS.map(stepNumber)).toEqual([1, 2, 3, 4, 5, 6]);
   });
   // The maintainer's decision of 28 Nov: a saved project introduces nobody (agent rule 17).
   it("during a screening the button says Meet; on a saved project it says Open, chosen by the door's facts", () => {
-    expect(handoffLabel("Partners", 2, 3, "Bridget", { savedProject: false })).toBe("Step 2 of 3: Partners. Meet Bridget");
-    expect(handoffLabel("Partners", 2, 3, "Bridget", { savedProject: true })).toBe("Step 2 of 3: Partners. Open Bridget");
-    expect(handoffLabel("Quantify", 3, 3, "Calvin", null)).toBe("Step 3 of 3: Quantify. Meet Calvin");
+    expect(handoffLabel("Partners", "Bridget & Ally", { savedProject: false })).toBe("Step 2: Partners. Meet Bridget & Ally");
+    expect(handoffLabel("Partners", "Bridget & Ally")).toBe("Step 2: Partners. Meet Bridget & Ally");
+    expect(handoffLabel("Quantify", "Calvin", null)).toBe("Step 3: Quantify. Meet Calvin");
     expect(HANDOFF_WORDS).toEqual({ meet: "Meet", open: "Open" });
   });
-  it("the beta note says beta, can get things wrong, and the status sheet's scope", () => {
-    expect(BETA_NOTE).toMatch(/^WaterBots is in beta and can get things wrong\. /);
-    expect(BETA_NOTE).toContain("We are currently focused on carbon crediting and water benefits for safe water supply");
+  it("the older form still builds, and gives the same words, its number and count left out", () => {
+    expect(handoffLabel("Partners", 2, 3, "Bridget & Ally", { savedProject: true })).toBe("Step 2: Partners. Open Bridget & Ally");
+    expect(handoffLabel("Quantify", 1, 1, "Calvin")).toBe("Step 3: Quantify. Meet Calvin");
+  });
+  // Rule 28: when the next agent cannot start, the button names the missing fact, never only "Go to Project Record".
+  it("when the next agent cannot start, the words name the missing fact in plain words", () => {
+    expect(handoffWaitingLabel("Partners", "Bridget & Ally", ["country"])).toBe("Step 2: Partners. Bridget & Ally can start once we know which country the project is in.");
+    expect(handoffWaitingLabel("Eligibility", "Phoebe", ["waterSource", "country"])).toBe(
+      "Step 1: Eligibility. Phoebe can start once we know where the water comes from and which country the project is in.",
+    );
+    expect(handoffWaitingLabel("Quantify", "Calvin", ["technology", "technology"])).toBe("Step 3: Quantify. Calvin can start once we know what technology the project uses.");
+    expect(handoffWaitingLabel("Quantify", "Violet", [])).toBe("Step 3: Quantify. Violet cannot start yet.");
+    for (const words of Object.values(WAITING_FACT_WORDS)) expect(words).not.toMatch(/Project Record/);
+  });
+  it("the facts it names are the ones the map is waiting for", () => {
+    const map = agentMap({ place: "paid-site", record: emptyRecord() });
+    expect(map.next.step).toBe("gather facts");
+    expect(waitingFacts(map).length).toBeGreaterThan(0);
+    for (const f of waitingFacts(map)) expect(WAITING_FACT_WORDS[f]).toBeTruthy();
+    expect(waitingFacts({ next: { step: "report or sign-up" } })).toEqual([]);
+  });
+  // Rule 27: one short line under the typing box; the scope sentence is its own, for the menu.
+  it("the beta note is one short line, and the scope sentence is apart from it", () => {
+    expect(BETA_NOTE).toBe("WaterBots is in beta and can get things wrong.");
+    expect(SCOPE_NOTE).toMatch(/^We are currently focused on carbon crediting and water benefits for safe water supply/);
+    expect(BETA_NOTE).not.toContain("focused");
   });
   it("the export's words name one button and tell the person to choose Save as PDF", () => {
     expect(EXPORT_WORDS.button).toBe("Export report (PDF)");
