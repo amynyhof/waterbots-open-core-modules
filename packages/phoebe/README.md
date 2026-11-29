@@ -58,10 +58,11 @@ markers. A site that wants one hands it in `siteLines`.
 
 ## Versions
 
-- 0.4.0 (family 4, the walk of 29 Nov): it needs `@waterbots/core` 0.6.4 or later in the 0.6 series. **The funding
+- 0.4.0 (family 4, the walk of 29 Nov): it needs `@waterbots/core` 0.6.4 or later in the 0.6 series (pin `~0.6.4`). **The funding
   paths in core's one report** (rule 48): `fundingPaths` gives each path's name, her reading, and one line for each
   question she has settled, with the criterion, where the source states it, how the project meets it and the source
-  for that part; for water benefits that is the guidebook's counting method, D-3 Volume Provided. Every page comes from
+  for that part; for water benefits that is the guidebook's counting method, D-3 Volume Provided. On a carbon line the
+  criterion's own source covers how the project meets it, so it shows once. Every page comes from
   her cards. The one question not asked yet is named, with why it matters. `phoebeReportPart` (from `/screen`) is her
   part for core's `ScreeningReport`. **Her readings are plain sentences**, with no "Finding out:" or "Fixing:". Her
   cards say "organization". Three card files differ from the carry by that one word; the open site's copies take the

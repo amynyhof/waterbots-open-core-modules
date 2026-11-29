@@ -15,6 +15,7 @@ import type { D3Input, D3Result, D3View } from "../d3/types.js";
 import { d3InputFromRecord, violetProjectFromRecord } from "../record.js";
 import { PROJECT_RULES } from "@waterbots/core/projectKinds";
 import { d3Stop, d3Waits, type D3Stop } from "../supply.js";
+import type { D3Run } from "../agent/tools.js";
 import { followRecord, recordPopulation, recordRefusals, seedD3Input } from "./recordInput.js";
 import type { Ask, Kept } from "@waterbots/core/chat";
 
@@ -60,6 +61,11 @@ export interface D3State {
   kept: Kept[];
   /** What she can see of this screen, read when a turn is sent. */
   pageContext: () => string;
+  /**
+   * THE ONE RUN this screen shows (the maintainer, 29 Nov): its input, its result and what stops her. A site hands it to
+   * her chat (`violetRunTools(() => d3.run)`), so her chat reads the same run as her screen.
+   */
+  run: D3Run;
 }
 
 export function useD3State({ project: given, record, view = "ex-ante", lockView, place, onChange, readOnly: locked }: D3StateOptions = {}): D3State {
@@ -156,6 +162,7 @@ export function useD3State({ project: given, record, view = "ex-ante", lockView,
     refusals,
     chosen,
     stop,
+    run: { input, result, stop },
     update,
     choose,
     switchView,

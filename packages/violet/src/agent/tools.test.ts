@@ -16,7 +16,7 @@ describe("Violet's calculator tool", () => {
     });
     expect((run.output as { vwbM3PerYear: number }).vwbM3PerYear).toBe(8760);
     expect(run.sources.some((s) => s.includes("Table D3.3, p.46"))).toBe(true);
-    expect(run.meta).toEqual({ calculatorVersion: D3_ENGINE_VERSION });
+    expect(run.meta).toMatchObject({ calculatorVersion: D3_ENGINE_VERSION });
   });
 
   it("says which values are blank or assumed, as facts, in no words of hers (MCP)", async () => {
@@ -36,7 +36,9 @@ describe("Violet's calculator tool", () => {
     expect(() => computeD3Tool.execute("not an object")).toThrow(/must be an object/);
   });
 
-  it("is Violet's only tool for now", () => {
-    expect(VIOLET_TOOLS.map((t) => t.id)).toEqual(["calc/vwba-d3.computeD3"]);
+  it("is her one tool where there is no record, and it runs only what the person gave (one run, 29 Nov)", () => {
+    expect(VIOLET_TOOLS.map((t) => t.id)).toEqual(["calc/vwba-d3.runFromFacts"]);
+    expect((VIOLET_TOOLS[0]!.inputSchema as { required: string[] }).required).toEqual(["waterSource", "treatment"]);
+    expect(JSON.stringify(VIOLET_TOOLS[0]!.inputSchema)).toContain("Only what the person has said or chosen.");
   });
 });

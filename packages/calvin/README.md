@@ -73,7 +73,7 @@ The build bundles the entry into one file, `dist/screen.js`. React and `@waterbo
 
 `@waterbots/calvin/agent` is what a host needs to run Calvin as an agent, at any door, with no React:
 
-- his two tools, `computeScenarioTool` and `transitionWaterfallTool` (`GS4GG_CARBON_TOOLS`);
+- his tools, which read the one calculator run his screen shows and never run the engine on a value the model typed: `calvinRunTools(() => calc.run)` on a site with his screen, `calvinRecordTools(record)` with a record and no screen, and `calvinFactsTool` (`GS4GG_CARBON_TOOLS`) with only the facts the person gave;
 - the shared project record (J3): `calvinProjectFromRecord` reads it, `calvinNeeds` lists the facts it still lacks,
   `addCalvinFacts` adds what the person gave him, and `addCalvinResults` writes his inputs and his V2.0 figure;
 - his two choices in the Agent Commons, `CALVIN_COMMONS_CHOICES`. Each sets `creditedUnderV1`. Their words wait for
@@ -101,9 +101,18 @@ changed.
 - **A value nobody gave never says "entered"** (the walk of 29 Nov). A slider moved back to where it started keeps
   the word it had. A saved analysis's litres alone no longer make the litres "entered"; the saved flag or the record's
   own figure does. A metered volume nobody gave says so and carries no tag.
+- **One calculator run** (the maintainer, 29 Nov). He never works out a number; he only reads the calculator. His
+  screen, his chat and his report read one run (`screen/run.ts`: `calculatorRun`, `screenSeed`, `projectRun`), so
+  the same inputs give the same figure in all three. His chat's tools take no value the model typed:
+  - `calvinRunTools(() => calc.run)` reads the screen's own run, on a site with his screen;
+  - `calvinRecordTools(record)` reads the run his screen would start from, with a record and no screen open;
+  - `calvinFactsTool` (`GS4GG_CARBON_TOOLS`) runs only the facts the person gave, where there is no record.
+  The old `computeScenarioTool` and `transitionWaterfallTool` are gone; `calvinToolsFor` is kept, deprecated.
 - **His answers carry chips** (rule 43), as every other agent's do.
+- **His pin** on core is `~0.6.4`: core 0.6.4 or later in the 0.6 series.
 
-**What a site should change.** Install core 0.6.4 with it. A screening report takes his part from
+**What a site should change.** Install core 0.6.4 with it. Register his tools from `calvinRunTools(() => calc.run)`
+where his screen is open, `calvinRecordTools(record)` where it is not, and `GS4GG_CARBON_TOOLS` with no record. A screening report takes his part from
 `calvinReportPart` and gives it to core's `ScreeningReport`. Show the chips in his answer.
 
 ## Changes in 0.10.2

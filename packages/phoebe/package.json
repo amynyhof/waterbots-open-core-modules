@@ -36,7 +36,7 @@
     "generate": "vitest run src/generated.test.ts -u"
   },
   "dependencies": {
-    "@waterbots/core": "0.6.x"
+    "@waterbots/core": "~0.6.4"
   },
   "peerDependencies": {
     "react": "19.3.1"

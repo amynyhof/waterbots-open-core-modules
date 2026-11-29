@@ -29,7 +29,7 @@ describe("the record, as she reads it", () => {
   test("only what was said, the source and the treatment as plain facts, and no verdict", () => {
     const block = recordBlock(BOREHOLE)!;
     expect(block.split("\n")[0]).toBe(`# ${RECORD_HEADING}`);
-    for (const line of ["- What it does: A new borehole with a hand pump for a village", "- What type: Access to potable water supply — Giving households or a community access to water that is safe to drink.", "- The source: new", "- Treatment: none", "- Stage: on paper — still a plan — nothing has been spent on building it yet", "- People served: 1,600 people, as the visitor said it", "- Where it is: A made-up district"]) {
+    for (const line of ["- What it does: A new borehole with a hand pump for a village", "- What type: Access to potable water supply — Giving households or a community access to water that is safe to drink.", "- The source: new", "- Treatment: none", "- Stage: planning — still a plan — nothing has been spent on building it yet", "- People served: 1,600 people, as the visitor said it", "- Where it is: A made-up district"]) {
       expect(block).toContain(line);
     }
     expect(block).not.toMatch(/class|K[1-6]/);

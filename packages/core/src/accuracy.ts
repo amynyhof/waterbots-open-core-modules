@@ -1,48 +1,57 @@
 /**
- * THE ACCURACY LINE'S FIGURE (shared console page, family 4, rule 50). Each entry is one dated result of the real-filing
- * check for one exact calculator version: how close the calculator came to the real filings. The private side runs the
- * check, and the coach supplies its figure. No figure here is ever written from memory, and no entry names a filing or a
- * project.
+ * THE ACCURACY LINE'S FIGURE (shared console page, family 4, rule 50; the maintainer's ruling of 29 Nov 2026). Each
+ * entry is one dated result of the real-filing check for one exact version of a calculator's ENGINE, the math, not of
+ * the agent's package: a package can change its words or its screens and keep the same math. The private side runs
+ * the check, and the coach supplies its figure. No figure here is ever written from memory, and no entry names a
+ * filing or a project. The largest gap is never recorded or shown: only how many filings, and the average gap.
  *
- * THE LIST IS EMPTY FOR NOW (the maintainer, 29 Nov 2026): the coach supplies the figure from the latest real-filing
- * check. While no entry matches a report's versions, the report shows no accuracy line, and says nothing in its place.
+ * A report shows the line only for an engine version that has a result made on or before the report's day; for any
+ * other it leaves the line out, and says nothing in its place.
  */
 import type { AgentId } from "./record.js";
 
-/** One real-filing check: a calculator, its exact version, the day of the check, and how close it came. */
+/** One real-filing check: a calculator's engine, its exact version, the day of the check, and how close it came. */
 export interface AccuracyCheck {
-  /** The calculator agent: "calvin" or "violet". */
+  /** The calculator agent whose engine was checked: "calvin" or "violet". */
   agent: AgentId;
-  /** The exact package version the check ran on, such as "0.11.0". */
-  version: string;
+  /** The exact version of the engine the check ran on, such as "0.19.0" (Calvin's `GS4GG_CALCULATOR_VERSION`). */
+  engineVersion: string;
   /** The day of the check, as YYYY-MM-DD. */
   checkedOn: string;
-  /** How close it came, in the check's own words, such as "1%". */
-  within: string;
+  /** How many real filings the check compared. */
+  filings: number;
+  /** The average gap, in the check's own words, such as "0.003%". */
+  averageGap: string;
 }
 
-/** The dated results core holds. Each is added only from the latest real-filing check. */
-export const ACCURACY_CHECKS: readonly AccuracyCheck[] = [];
+/**
+ * The dated results core holds. Each is added only from the latest real-filing check.
+ *
+ * - 29 Nov 2026: Session A's real-filing check, on `@waterbots/calvin` 0.10.2 and core 0.6.3, whose carbon engine is
+ *   0.19.0. Calvin 0.11.0 runs the same engine: no file of its math changed.
+ */
+export const ACCURACY_CHECKS: readonly AccuracyCheck[] = [
+  { agent: "calvin", engineVersion: "0.19.0", checkedOn: "2026-11-29", filings: 5, averageGap: "0.003%" },
+];
 
 /** What each calculator counts, as the line says it. */
 const WHAT: Partial<Record<AgentId, string>> = { calvin: "carbon", violet: "water" };
 
 /**
- * The latest check for this exact version, made on or before the report's day, or null when there is none. A check made
- * after the report's day is not "as of this report's date".
+ * The latest check for this exact engine version, made on or before the report's day, or null when there is none. A
+ * check made after the report's day is not "as of this report's date".
  */
-export function latestCheck(agent: AgentId, version: string, reportDay: string, checks: readonly AccuracyCheck[] = ACCURACY_CHECKS): AccuracyCheck | null {
-  const found = checks.filter((c) => c.agent === agent && c.version === version && c.checkedOn <= reportDay);
+export function latestCheck(agent: AgentId, engineVersion: string, reportDay: string, checks: readonly AccuracyCheck[] = ACCURACY_CHECKS): AccuracyCheck | null {
+  const found = checks.filter((c) => c.agent === agent && c.engineVersion === engineVersion && c.checkedOn <= reportDay);
   found.sort((a, b) => (a.checkedOn < b.checkedOn ? 1 : a.checkedOn > b.checkedOn ? -1 : 0));
   return found[0] ?? null;
 }
 
-/**
- * The accuracy line for one calculator, or null when core holds no result for its version. The words are rule 50's.
- */
-export function accuracyLine(agent: AgentId, version: string, reportDay: string, checks: readonly AccuracyCheck[] = ACCURACY_CHECKS): string | null {
-  const check = latestCheck(agent, version, reportDay, checks);
+/** The accuracy line for one calculator's engine, in the maintainer's words of 29 Nov, or null when core holds no result. */
+export function accuracyLine(agent: AgentId, engineVersion: string, reportDay: string, checks: readonly AccuracyCheck[] = ACCURACY_CHECKS): string | null {
+  const check = latestCheck(agent, engineVersion, reportDay, checks);
   const what = WHAT[agent];
   if (check === null || what === undefined) return null;
-  return `As of this report's date, using the agent versions listed above, the ${what} calculator matched the real filings to within ${check.within}.`;
+  const filings = `${check.filings} real ${check.filings === 1 ? "filing" : "filings"}`;
+  return `As of this report's date, using the agent versions listed above, the ${what} calculator matched ${filings} to within ${check.averageGap} on average.`;
 }

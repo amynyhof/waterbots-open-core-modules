@@ -44,8 +44,12 @@ data, and saving.
 
 ## Notes
 
-- Version 0.3.1 (family 4, the walk of 29 Nov): her instructions say "organization". Nothing else changed. It needs
-  `@waterbots/core` in the 0.6 series.
+- Version 0.4.0 (family 4, after the report of 29 Nov): **her own part of core's one report**, section 3, partners and
+  place (`bridgetReportPart`, from the new `@waterbots/bridget/screen` entry, which needs React; the main entry still
+  does not). It holds the basin's details: the basin pinned on the map, its area, and the map's water-stress reading,
+  word for word, with whether WRI published it or the site worked it out. The record's Location shows the region. She
+  names no partner herself; a site passes its own. Her instructions say "organization". It needs `@waterbots/core`
+  0.6.4 or later in the 0.6 series (pin `~0.6.4`).
 - Version 0.3.0 (family 4): her card for the Agent Commons, `AGENT_CARD` and `VERSION`, from the main entry. Her
   `config.yaml` version is the package's own now (it said 0.1.0 in the 0.2.0 package). Nothing she says changed. It
   needs `@waterbots/core` in the 0.6 series.

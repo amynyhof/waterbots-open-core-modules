@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { FACT_LABEL, NO_CALCULATOR_YET, type GivenKindFacts } from "@waterbots/core/projectKinds";
 import { addGivenFacts, newProjectRecord, type HomeUse, type ProjectRecord } from "@waterbots/core/record";
 import { VIOLET_ANSWER_SCHEMA, VIOLET_ASK_KEYS, addVioletAnswer, fillViolet, guardVioletReply, readVioletAnswer, violetChatContext, violetPageContext, type VioletReply } from "./agent/chat.js";
-import { computeD3Tool, parseD3Input, violetToolsFor } from "./agent/tools.js";
+import { computeD3Tool, parseD3Input, violetRecordTools, violetRunTools } from "./agent/tools.js";
 import { computeD3 } from "./d3/compute.js";
 import type { D3Input } from "./d3/types.js";
 import { addVioletFacts, d3InputFromRecord } from "./record.js";
@@ -145,17 +145,20 @@ describe("her tool", () => {
       [{ technology: "CWS" }, /waterSource is a project fact/],
     ] as [Record<string, unknown>, RegExp][]) expect(() => computeD3Tool.execute({ ...k, ...people })).toThrow(message);
   });
-  it("with a record, the record decides and the model is not asked", async () => {
-    const [tool] = violetToolsFor(record(NEW).facts);
-    expect(JSON.stringify(tool!.inputSchema)).not.toContain("waterSource");
-    expect(((await tool!.execute(people)).output as { vwbM3PerYear: number }).vwbM3PerYear).toBe(8760);
-    const [held] = violetToolsFor(record(HELD[0]!).facts);
-    expect(() => held!.execute({ ...NEW, ...people })).toThrow(/Held for now/);
+  // His and her chats read the one run (the maintainer, 29 Nov): with a record, the run her screen starts from.
+  it("with a record, the record decides, the model is asked for nothing, and the figure is her screen's", async () => {
+    const [tool] = violetRecordTools(record(NEW));
+    expect(JSON.stringify(tool!.inputSchema)).toBe(JSON.stringify({ type: "object", additionalProperties: false, properties: {} }));
+    const { state } = mount({ place: "free-site", record: record(NEW) });
+    expect(((await tool!.execute({})).output as { vwbM3PerYear: number }).vwbM3PerYear).toBe(state.result.vwbM3PerYear);
+    const [held] = violetRecordTools(record(HELD[0]!));
+    expect(((await held!.execute({})).output as { stopped: string[] }).stopped.join(" ")).toMatch(/Held for now/);
   });
-  it("a project that already exists keeps its tool's answer", async () => {
-    const by = { by: "site intake", note: "made up" } as const;
-    const [tool] = violetToolsFor({ technology: { label: "Community water supply", code: "CWS", source: by } });
-    expect(((await tool!.execute(people)).output as { vwbM3PerYear: number }).vwbM3PerYear).toBe(8760);
+  it("on her screen, her chat reads the screen's own run", async () => {
+    const { state } = mount({ place: "free-site", record: record(NEW) });
+    const run = await violetRunTools(() => state.run)[0]!.execute({});
+    expect((run.output as { vwbM3PerYear: number }).vwbM3PerYear).toBe(state.result.vwbM3PerYear);
+    expect(run.meta).toMatchObject({ input: state.input });
   });
 });
 

@@ -63,7 +63,8 @@ export interface StageWords {
 
 /** On paper, being built, or already running. */
 export const STAGE_WORDS: readonly StageWords[] = [
-  { id: "paper", words: "on paper", plain: "still a plan — nothing has been spent on building it yet" },
+  // "planning" where it said "on paper" (shared console page, rule 39; the coach, 29 Nov), so both sites take it from here.
+  { id: "paper", words: "planning", plain: "still a plan — nothing has been spent on building it yet" },
   { id: "building", words: "being built", plain: "work has started and it is not running yet" },
   { id: "running", words: "already running", plain: "it is in use today" },
 ];

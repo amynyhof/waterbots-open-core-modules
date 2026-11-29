@@ -1,5 +1,8 @@
 // Calvin and Violet accept any core in the same series, so one agent can be released without the others (agreed by the
-// maintainer on 2026-11-23). Run by `npm test`. It reads the real files.
+// maintainer on 2026-11-23). From core 0.6.4, Calvin, Violet, Phoebe and Bridget need the parts core 0.6.4 added (the
+// one report, the chips, the open tab), so their pin says the lowest core they need, still within the series (the
+// coach, 29 Nov 2026): "~0.6.4" takes 0.6.4 and every later 0.6, and nothing older or newer. Wellington keeps the plain
+// series. Run by `npm test`. It reads the real files.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,14 +12,29 @@ const pkg = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`../packages
 const core = pkg("core").version;
 const [major, minor] = core.split(".");
 
-/** True when a core of this version is in the range "a.b.x". */
-const accepts = (range, version) => version.startsWith(range.slice(0, -1));
+/** The lowest core each agent needs, within the series. Absent: any core in the series. */
+const LOWEST = { calvin: "0.6.4", violet: "0.6.4", phoebe: "0.6.4", bridget: "0.6.4" };
 
-for (const name of ["calvin", "violet"]) {
-  test(`${name} accepts any core in the series ${major}.${minor}`, () => {
+/** True when a core of this version is in the range: "a.b.x", or "~a.b.c" (c or later, in the series a.b). */
+const accepts = (range, version) => {
+  const [vMajor, vMinor, vPatch] = version.split(".").map(Number);
+  if (range.endsWith(".x")) return version.startsWith(range.slice(0, -1));
+  const m = /^~(\d+)\.(\d+)\.(\d+)$/.exec(range);
+  if (m === null) return false;
+  return vMajor === Number(m[1]) && vMinor === Number(m[2]) && vPatch >= Number(m[3]);
+};
+
+for (const name of ["calvin", "violet", "phoebe", "wellington", "bridget"]) {
+  test(`${name} accepts the core it needs, in the series ${major}.${minor}`, () => {
     const range = pkg(name).dependencies["@waterbots/core"];
-    assert.equal(range, `${major}.${minor}.x`);
-    for (const v of [core, `${major}.${minor}.0`, `${major}.${minor}.99`]) assert.ok(accepts(range, v), v);
+    const lowest = LOWEST[name];
+    assert.equal(range, lowest === undefined ? `${major}.${minor}.x` : `~${lowest}`);
+    assert.ok(accepts(range, core), core);
+    for (const v of [lowest ?? `${major}.${minor}.0`, `${major}.${minor}.99`]) assert.ok(accepts(range, v), v);
     for (const v of [`${major}.${Number(minor) + 1}.0`, `${Number(major) + 1}.${minor}.0`, "0.2.0"]) assert.ok(!accepts(range, v), v);
+    if (lowest !== undefined) {
+      const [, , patch] = lowest.split(".").map(Number);
+      if (patch > 0) assert.ok(!accepts(range, `${major}.${minor}.${patch - 1}`), "an older core");
+    }
   });
 }
