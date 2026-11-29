@@ -147,6 +147,11 @@ body.wb-report-tab .wb-report :not(svg, svg *, img, canvas, video, picture, ifra
   .wb-report tr, .wb-report th, .wb-report td { break-inside: avoid; }
   .wb-report h2, .wb-report h3 { break-after: avoid; break-inside: avoid; }
   .wb-report p { orphans: 2; widows: 2; }
+  /* The closing sections and the footer stay together (the free site's walk, 28 Nov). Where they fit on the page
+     before, they stay there; where they do not, they move on together, and a page never holds only the end of a
+     sentence and the footer. */
+  .wb-report .wb-report-closing { break-inside: avoid; }
+  .wb-report .wb-report-foot { break-before: avoid; break-inside: avoid; }
 
   /* US Letter, portrait, 1" margins. Page numbers through paged media, where the browser draws them. */
   @page {

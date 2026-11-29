@@ -210,7 +210,7 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
           role="status"
         >
           {factsAsked ? <span className="eyebrow warn">Project facts needed</span> : null}
-          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 14 }}>{factsPrompt}</p>
+          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 16 }}>{factsPrompt}</p>
           {calc.recordRefusals.map((m) => <p key={m} className="mt-2"><RangeMessage message={m} /></p>)}
         </section>
       </CalvinSeat>
@@ -250,7 +250,7 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
           data-activity-ask=""
         >
           <span className="eyebrow warn">Pump emissions needed</span>
-          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 14 }}>
+          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 16 }}>
             The project record says the pump runs on {calc.activityAsk.power === "diesel" ? "diesel" : "grid power"}, so running it
             gives off greenhouse gas. How much, in a year? Enter it in tonnes of CO₂e. No figures are shown until it is entered.
           </p>
@@ -283,7 +283,7 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
           data-monitoring-ask=""
         >
           <span className="eyebrow warn">Monitoring values needed</span>
-          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 14 }}>
+          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 16 }}>
             This is an ex-post run, so these values come from your project&rsquo;s operation log and monitoring. Enter each
             one marked with a red dot. No figures are shown until every one is entered.
           </p>
@@ -334,7 +334,7 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
           role="status"
         >
           <span className="eyebrow warn">Filed V1.0 fNRB needed</span>
-          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 14 }}>{filedFnrbRefusal.message}</p>
+          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 16 }}>{filedFnrbRefusal.message}</p>
           <p className="t-caption mt-2 text-fg-3" style={{ fontSize: 14 }}>
             fNRB is the share of firewood counted as unsustainably harvested. The transition compares
             what this project earns under the old rules with what it earns under the new ones, so the
@@ -377,7 +377,7 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
           role="status"
         >
           <span className="eyebrow warn">No official fNRB default</span>
-          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 14 }}>{fnrbRefusal?.message}</p>
+          <p className="t-body mt-2 text-fg-1" style={{ fontSize: 16 }}>{fnrbRefusal?.message}</p>
           <p className="t-caption mt-2 text-fg-3" style={{ fontSize: 14 }}>
             fNRB is the share of firewood counted as unsustainably harvested. The emission
             reduction cannot be worked out without it, so nothing is shown here rather than a

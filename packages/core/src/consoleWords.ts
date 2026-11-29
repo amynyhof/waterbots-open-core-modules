@@ -9,18 +9,30 @@
  * - The export words follow rule 13: one name for the button, and a line that says to choose "Save as PDF". On a small
  *   or built-in screen, where Export opens the report in its own tab (rule 22), the line says that instead.
  */
+import type { DoorFacts } from "./places.js";
 import type { ExportMode, ExportOutcome } from "./print.js";
 
 /** The six steps of the journey, in order. */
 export const CONSOLE_STEPS = ["Eligibility", "Partners", "Quantify", "Plan", "Monitor", "Communicate"] as const;
 export type ConsoleStep = (typeof CONSOLE_STEPS)[number];
 
+/** The hand-off button's two verbs (the maintainer, 28 Nov). */
+export const HANDOFF_WORDS = {
+  /** During a screening, before Save: the visitor meets the agent. */
+  meet: "Meet",
+  /** On a saved project: a saved project introduces nobody (agent rule 17), so the button opens the agent's desk. */
+  open: "Open",
+} as const;
+
 /**
- * A hand-off button's words (shared page of 24 Nov, item 8): the step, its number among the steps the map calls, and
- * the next agent. For example "Step 2 of 3: Partners. Meet Bridget".
+ * A hand-off button's words (shared page of 24 Nov, item 8; the maintainer, 28 Nov): the step, its number among the
+ * steps the map calls, and the next agent. During a screening, before Save, it is "Step 2 of 3: Partners. Meet
+ * Bridget". On a saved project it is "Step 2 of 3: Partners. Open Bridget". The door's facts choose
+ * (`savedProject`); with none given, it is a screening.
  */
-export function handoffLabel(step: ConsoleStep, number: number, of: number, agentName: string): string {
-  return `Step ${number} of ${of}: ${step}. Meet ${agentName}`;
+export function handoffLabel(step: ConsoleStep, number: number, of: number, agentName: string, door?: Pick<DoorFacts, "savedProject"> | null): string {
+  const verb = door?.savedProject === true ? HANDOFF_WORDS.open : HANDOFF_WORDS.meet;
+  return `Step ${number} of ${of}: ${step}. ${verb} ${agentName}`;
 }
 
 /** The note just above the typing box on every screen (rule 3). */
@@ -60,5 +72,66 @@ export function exportOutcomeLine(mode: ExportMode, outcome: ExportOutcome | nul
 /** The chip that keeps the visitor talking with the agent they are with (rule 4). */
 export const KEEP_CHATTING = "Keep chatting";
 
-/** The warning before unsaved work is lost (rule 12). */
-export const UNSAVED_WARNING = "You have work that is not saved. If you leave now, it will be lost.";
+/**
+ * THE UNSAVED-WORK WARNING (rule 12; the maintainer, 28 Nov): the paid site's words, word for word, so both sites say
+ * the same thing. They name what the work is on and say what happens while a save is still running. The line beside a
+ * Save button is core's `saveNotice` (`saveOutcome.ts`), already in the same words.
+ */
+export const UNSAVED_WORDS = {
+  /** The leave warning's two buttons, in every case. "Stay" is the safe one, and has the focus. */
+  stay: "Stay on this page",
+  leave: "Leave anyway",
+  /** What the work is on when the screen names nothing. */
+  noWhat: "this page",
+  /** The three cases of the leave warning. `what` is what the work is on (`workOn`). */
+  unsaved: {
+    title: "You have unsaved changes",
+    body: (what: string) => `Your changes to ${what} have not been saved yet. If you leave now, they will be lost.`,
+  },
+  saving: {
+    title: "A save is still running",
+    body: (what: string) => `Your save to ${what} is still running. It will finish either way, but if you leave now, you will not be told whether it worked.`,
+  },
+  both: {
+    title: "You have work in progress",
+    body: (what: string) =>
+      `Some changes to ${what} are not saved yet, and another save is still running. If you leave now, the unsaved changes will be lost, and you will not be told whether the running save worked.`,
+  },
+} as const;
+
+/** The words on the Save buttons and chips (the paid site's, 28 Nov). */
+export const SAVE_WORDS = {
+  /** A Save button, and the same button while its save runs. */
+  save: "Save",
+  saving: "Saving…",
+  /** A checklist's resting label, or a badge's, when there is nothing to save. */
+  saved: "Saved",
+  /** The small status chip, in lower case. */
+  chip: { unsaved: "unsaved", saving: "saving…", failed: "save failed" },
+  /** Under an agent's newest reply, for facts given in chat and not yet saved; a Save button goes beside it. */
+  notSavedYet: (facts: readonly string[]) => `Not saved yet: ${facts.join(", ")}.`,
+} as const;
+
+/**
+ * What the work is on, as the warning names it: "the calculator"; "the project record and the calculator"; "a, b and
+ * c" (no comma before "and"). With nothing given, "this page".
+ */
+export function workOn(whats: readonly string[]): string {
+  const w = whats.map((s) => s.trim()).filter((s) => s !== "");
+  if (w.length === 0) return UNSAVED_WORDS.noWhat;
+  if (w.length === 1) return w[0]!;
+  return `${w.slice(0, -1).join(", ")} and ${w.at(-1)!}`;
+}
+
+/** The leave warning: a title, a body and the two buttons. Null when nothing is unsaved and nothing is saving. */
+export function leaveWarning(state: { unsaved: boolean; saving: boolean; on?: readonly string[] }): { title: string; body: string; stay: string; leave: string } | null {
+  const kind = state.unsaved && state.saving ? UNSAVED_WORDS.both : state.unsaved ? UNSAVED_WORDS.unsaved : state.saving ? UNSAVED_WORDS.saving : null;
+  if (kind === null) return null;
+  return { title: kind.title, body: kind.body(workOn(state.on ?? [])), stay: UNSAVED_WORDS.stay, leave: UNSAVED_WORDS.leave };
+}
+
+/**
+ * The warning before unsaved work is lost, as one line, where a screen names nothing: the paid site's words for this
+ * page. A site that can say what the work is on shows `leaveWarning` instead.
+ */
+export const UNSAVED_WARNING = UNSAVED_WORDS.unsaved.body(UNSAVED_WORDS.noWhat);

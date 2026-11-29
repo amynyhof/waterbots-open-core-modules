@@ -6,11 +6,12 @@
  * Name, role word and job come from the crew list (`roster.yaml`); the colour from `AGENT_COLOURS`; the version and the
  * places it works from the package's card. No package is graded yet, so every card says so (rule 15).
  *
- * Whether a door is "built" waits on the maintainer (one source: the crew list or the status sheet). Until then the
- * Commons goes by what is installed.
+ * Whether an agent is live at a door has one source, core's live list (`live.ts`, the maintainer, 28 Nov). An installed
+ * agent opens in the Commons only where its package works there and the live list says it is live there.
  */
 import { AGENT_COLOURS, type AgentColour } from "./agentColours.js";
 import { CREW, type CrewSeat } from "./crew.js";
+import { isLive } from "./live.js";
 import type { Place } from "./places.js";
 import { AGENTS, type AgentId } from "./record.js";
 
@@ -63,7 +64,7 @@ export function commonsAgents(installed: readonly AgentCard[]): CommonsAgent[] {
   for (const c of installed) if (!cards.has(c.id)) cards.set(c.id, c);
   const entry = (seat: CrewSeat): CommonsAgent => {
     const card = cards.get(seat.id);
-    const opens = card !== undefined && card.places.includes("agent-commons");
+    const opens = card !== undefined && card.places.includes("agent-commons") && isLive(seat.id, "agent-commons");
     return {
       id: seat.id,
       name: seat.name,

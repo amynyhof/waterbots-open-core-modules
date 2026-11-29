@@ -86,6 +86,18 @@ A site tells the screens where Calvin is working with `place` (`"free-site"`, `"
 The build bundles the entry into `dist/agent.js`, beside the screen. The two share one copy of the engine and its data, in `dist/chunks/`. `@waterbots/core` stays outside them.
 `scripts/check-screen-entry.mjs` loads it from the packed files and runs his tool there.
 
+## Changes in 0.10.2
+
+From the free site's walk of 0.10.1 (family 4, 28 Nov). It works with any core in the 0.6 series. No sum changed.
+
+- **His status boxes** ("The calculator can't run yet", "Pump emissions needed", and the refusals) are 16 pixels, the
+  size of body text. They were 14.
+- **In print, his closing sections stay with the footer** (core's report frame, which his stylesheet carries). How many
+  pages his report takes follows the project's facts. With household treatment it is 7 pages, and the closing sections
+  and the footer then share the last page whole.
+
+**What a site should change.** Nothing. Install core 0.6.2 with it.
+
 ## Changes in 0.10.1
 
 From both sites' walk of 0.10.0 (family 4, 28 Nov). It works with any core in the 0.6 series; core 0.6.1 brings the
