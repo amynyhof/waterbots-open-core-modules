@@ -70,7 +70,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
 
-**Where things stand (2026-11-29):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76), the maintainer's decisions of 28 Nov (#78), and the last batch of the final walk round (#80): the short beta line and the hand-off's step number. The final walk round is closed (the maintainer, 29 Nov). The latest release is core 0.6.3, on commit `77a01b4` (#80). Calvin 0.10.2 and Violet 0.10.2 are on `43c8981` (#78), and Phoebe, Wellington and Bridget 0.3.0 on `a340a85` (#72). Core now releases once per walk round (CLAUDE.md). The sites' own family 4 work goes on. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
+**Where things stand (2026-11-29):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76), the maintainer's decisions of 28 Nov (#78), and the last batch of the final walk round (#80): the short beta line and the hand-off's step number. The final walk round is closed (the maintainer, 29 Nov). From the walk of 29 Nov, core's part of the one report (rules 43 and 45 to 52) is an open pull request (#82); it is not released, and one release follows when the maintainer gives the word. The latest release is core 0.6.3, on commit `77a01b4` (#80). Calvin 0.10.2 and Violet 0.10.2 are on `43c8981` (#78), and Phoebe, Wellington and Bridget 0.3.0 on `a340a85` (#72). Core now releases once per walk round (CLAUDE.md). The sites' own family 4 work goes on. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
 **Sources still to find:** in the source sweep, M10.4.
 
@@ -141,6 +141,36 @@ From the paid site's final walk of family 4 (filed 29 Nov, all v1):
       maintainer, 29 Nov).
 - [ ] **(V1) F1.22** Wellington's own step note still says "Step 2 of 2, Partners" (his package's `map.ts`). The hand-off
       label counts on the six-step bar, with no "of" (core 0.6.3, rule 30).
+
+From the walk of 29 Nov of the open site's preview (filed 29 Nov, all v1; they wait):
+
+- [ ] **(V1) F1.23** Wellington's words: "we focus" becomes "we are focusing", and names both funding paths. "Cleaning"
+      becomes "treating".
+- [ ] **(V1) F1.24** Wellington introduces Bridget as the partners step. The basin is how she finds who cares about
+      the place, not a reading of water stress. Her crew line becomes something like "Ready to find partners".
+- [ ] **(V1) F1.25** Wellington describes only what a step really gives: no money figures, and no "water side". After
+      the screening he explains the results in plain words. Judging whether a project is big enough to pursue needs
+      sourced facts (family 3, Knowledge).
+- [ ] **(V1) F1.26** Phoebe says "I'll fill in", not "I fill in". The water source and the treatment are two separate
+      questions, and her chips fit the question she asked.
+- [ ] **(V1) F1.27** Phoebe is plain but precise: she names the pathway, the place and the thing ("My next question is
+      about water benefits"). "There's a second route" names the route.
+- [ ] **(V1) F1.28** Phoebe's closing gives the verdict and only the one or two things that keep the project eligible.
+      The road ahead is Wellington's job. Why she lists the later agents is still to check (see F1.19).
+- [ ] **(V1) F1.29** Every agent: a little talk, then one question, last and in bold. A name is spelled out before its
+      short form is used. The visitor is assumed to know nothing about the methods.
+- [ ] **(V1) F1.30** Calvin assumes the visitor knows nothing. He gives his role plainly, names Gold Standard as the
+      standards body, gives the estimate in one sentence from what the team already has, says the assumptions were made
+      for this first look, offers to refine them, and reassures. He offers learning chips such as "What are carbon
+      credits?".
+- [ ] **(V1) F1.31** Calvin's slider starts at a cautious place to begin, never the project's own number. He opens the
+      tool with the visitor and asks how they expect the project to perform. Violet's way of asking for project facts
+      is the model.
+- [ ] **(V1) F1.32** The shared record: Calvin asked again what powers the pump, which Phoebe already had.
+- [ ] **(V1) F1.33** The agent map: once Phoebe reads a pathway as likely, its calculator agent joins the crew straight
+      away. There is one "Meet Calvin" button, and his hand-off offers Violet.
+- [ ] **(V1) F1.34** Quantify counts as done only when every calculator agent the project needs has finished. On the
+      walk, Wellington called it done before Violet had finished.
 
 **Left open, marked by the coach for the maintainer** (F1.8's v1 mark is still open):
 
@@ -259,6 +289,12 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 
 - [!] **F8.1** *After v1 (coach, for the maintainer, 26 Nov).* One command to update the block list everywhere it is kept: the local list each session reads, and each
       repo's `NAMES_TO_BLOCK` secret. All three repos share it. It is a new tool, so it needs the maintainer's yes.
+
+**Family 9, Experts and partners**
+
+- [ ] **(V1) F9.1** Violet's first question asks whether to count the water from what the system can supply or from the
+      people it serves. What the VWBA guidebook (Volumetric Water Benefit Accounting) says about this needs a proper
+      read, with page numbers. The question is also too loaded to ask first. From the walk of 29 Nov; it waits.
 
 ---
 
