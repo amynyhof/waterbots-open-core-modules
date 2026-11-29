@@ -5,6 +5,8 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-11-29 — **Release** `core-v0.6.3` on `77a01b4` (#80), after the maintainer closed the final walk round. Calvin and Violet stay at 0.10.2, and Phoebe, Wellington and Bridget at 0.3.0. **Carry:** packed to the handoff folder.
+- 2026-11-29 — Family 4, the last batch of the final walk round: the short beta line, the scope sentence apart, and the hand-off's step number on the six-step bar; core releases once per walk round (#80, rebase-merged).
 - 2026-11-28 — **Release** `core-v0.6.2`, `calvin-v0.10.2` and `violet-v0.10.2` on `43c8981`, one tag each (#78). Phoebe, Wellington and Bridget stay at 0.3.0. **Carry:** packed to the handoff folder.
 - 2026-11-28 — Family 4, the maintainer's decisions of 28 Nov: one source for "live", the hand-off button's Meet and Open, the paid site's unsaved-work words, and the colours of Wellington, Phoebe and Bridget; and the free site's walk of core 0.6.1 (#78).
 - 2026-11-28 — **Release** `core-v0.6.1`, `calvin-v0.10.1` and `violet-v0.10.1` on `35c15bf`, one tag each (#76). Phoebe, Wellington and Bridget stay at 0.3.0. **Carry:** packed to the handoff folder.
