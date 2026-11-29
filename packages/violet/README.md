@@ -30,6 +30,21 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
+## Changes in 0.11.0
+
+From the walk of 29 Nov (family 4, rules 43 and 45 to 52). It needs core 0.6.4 or later in the 0.6 series. No sum
+changed.
+
+- **Her part of core's one report** (`violetReportPart`): her section (the water estimate), and her full working for
+  the appendix at the same depth as Calvin's: her inputs with where each came from and its source, her steps, her notes,
+  and what must be true for the method. Each guidebook line points to the guidebook by its number and page. Her
+  version and her D-3 engine's are in the one table. `D3Report`, her own Export, is the same frame with the project
+  record and her part only. The masthead's day is the day of the export.
+- **Her answers carry chips** (rule 43), as every other agent's do.
+
+**What a site should change.** Install core 0.6.4 with it. A screening report takes her part from
+`violetReportPart` and gives it to core's `ScreeningReport`. Show the chips in her answer.
+
 ## Changes in 0.10.2
 
 Family 4, 28 Nov. It works with any core in the 0.6 series. No sum changed.

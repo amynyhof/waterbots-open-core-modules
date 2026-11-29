@@ -17,12 +17,45 @@ function made(): ProjectRecord {
   return r;
 }
 const render = (props: D3ScreenProps) => renderToStaticMarkup(<D3Screen {...props} />);
-const report = (html: string) => html.slice(html.lastIndexOf("<div", html.indexOf('data-wb-report="violet"')));
+// Her report's root is core's one report now (rules 45 to 52), with her own mark on it.
+const report = (html: string) => html.slice(html.indexOf("<div data-violet-report"));
+const theReport = (html: string) => html.slice(html.indexOf("<div data-violet-report"));
 const here = new URL(".", import.meta.url);
 const read = (rel: string): string => readFileSync(new URL(rel, here), "utf8").replace(/\r\n/g, "\n");
 
-describe("her report is on core's one frame (rule 14)", () => {
-  it("has the frame's header and its sections in core's order", () => {
+describe("her report is on core's one frame (rules 45 to 52)", () => {
+  it("has one masthead, the record and her part in the one order, and no second report inside it", () => {
+    const r = theReport(render({ record: made(), place: "paid-site", view: "ex-ante" }));
+    const order = [...r.matchAll(/data-report-section="([a-z]+)"/g)].map((m) => m[1]);
+    expect(order).toEqual(["masthead", "record", "water", "how", "sources", "appendix"]);
+    expect(r.match(/<h1>/g)).toHaveLength(1);
+    expect(r.match(/This is a directional estimate, not a validated result\./g)).toHaveLength(1);
+    expect(r).toContain(REPORT_WORDS.intro);
+    for (const gone of ["Generated ", "WaterBots.AI · "]) expect(r).not.toContain(gone);
+  });
+  it("shows her inputs, her steps and their sources at the same depth as Calvin's (rule 51)", () => {
+    const r = theReport(render({ record: made(), place: "free-site", lockView: "ex-ante" }));
+    const appendix = r.slice(r.indexOf('data-report-section="appendix"'));
+    for (const words of [REPORT_WORDS.values, REPORT_WORDS.steps, REPORT_WORDS.conditions]) expect(appendix).toContain(`<h4>${words}</h4>`);
+    expect(appendix).toContain("data-report-values");
+    expect(appendix).toContain("data-report-steps");
+    // Each guidebook line points to the one numbered source, by number and page.
+    expect(appendix).toMatch(/data-source-ref="vwba-2\.0">\[1\] Appendix D, [^<]*p\.\d+<\/span>/);
+    expect(r).toContain('data-source="vwba-2.0">Volumetric Water Benefit Accounting 2.0');
+  });
+  it("names her version and her engine's in the one table", () => {
+    const r = theReport(render({ record: made() }));
+    expect(r).toMatch(/<th scope="row">Violet<\/th><td>\d+\.\d+\.\d+<\/td>/);
+    expect(r).toMatch(/<th scope="row">Violet(&#x27;|’|')s D-3 engine<\/th><td>\d+\.\d+\.\d+<\/td>/);
+  });
+  it("is hidden on the page and carries an id for her Export", () => {
+    const r = theReport(render({ record: made() }));
+    expect(r).toMatch(/^<div data-violet-report="" data-view="ex-ante" id="violet-report-[^"]+" class="wb-report violet-report" data-wb-report="screening" data-wb-report-title="WaterBots.AI screening report" data-wb-report-hidden="">/);
+    expect(r).toContain('data-report-agent="violet" style="--agent:#A457D4"');
+  });
+  // SWITCHED OFF 2026-11-29, never deleted: the four tests below read the older frame (its header, its section names, the footer's time stamp, its root).
+  // The four above hold the one report. The note test after them still holds.
+  it.skip("has the frame's header and its sections in core's order", () => {
     const r = report(render({ record: made(), place: "paid-site", view: "ex-ante" }));
     const order = [...r.matchAll(/data-report-section="([a-z]+)"/g)].map((m) => m[1]);
     expect(order).toEqual(["header", ...REPORT_SECTIONS.filter((s) => s !== "site")]);
@@ -30,14 +63,14 @@ describe("her report is on core's one frame (rule 14)", () => {
     expect(r).toContain("<h1>VWBA 2.0 D-3 Volume Provided</h1>");
     expect(r).toContain('data-report-stage="">Draft — pending expert review');
   });
-  it("keeps her words for each section, and her footer line", () => {
+  it.skip("keeps her words for each section, and her footer line", () => {
     const r = report(render({ record: made(), place: "free-site", lockView: "ex-ante" }));
-    for (const words of [REPORT_WORDS.result, REPORT_WORDS.steps, REPORT_WORDS.values, REPORT_WORDS.conditions]) expect(r).toContain(`<h2>${words}</h2>`);
-    expect(r).toContain(REPORT_WORDS.made);
-    expect(r).toContain(REPORT_WORDS.estimate);
+    for (const words of ["Volumetric water benefit — result", REPORT_WORDS.steps, REPORT_WORDS.values, REPORT_WORDS.conditions]) expect(r).toContain(`<h2>${words}</h2>`);
+    expect(r).toContain("Every figure here is worked out by the D-3 engine, step by step from the guidebook. No figure is made by AI.");
+    expect(r).toContain("This is an estimate, not a checked result. Only an independent auditor checks a claim.");
     expect(r).toMatch(/data-report-footer="">Generated — · D-3 engine v\d+\.\d+\.\d+ · Violet \(VWBA 2\.0\)<\/footer>/);
   });
-  it("is hidden on the page, carries an id for her Export, and her colour on its own root", () => {
+  it.skip("is hidden on the page, carries an id for her Export, and her colour on its own root", () => {
     const r = report(render({ record: made() }));
     expect(r).toMatch(/^<div data-violet-report="" data-view="ex-ante" id="violet-report-[^"]+" class="wb-report violet-report" data-wb-report="violet" data-wb-report-hidden="" style="--agent:#A457D4">/);
   });
@@ -50,7 +83,7 @@ describe("her report is on core's one frame (rule 14)", () => {
       },
     } as NonNullable<ProjectRecord["agents"]["violet"]>;
     const r = report(render({ record, place: "paid-site" }));
-    expect(r).toMatch(/class="wb-notes" data-report-section="notes"><section data-notes-on-values="">/);
+    expect(r).toMatch(/class="wb-notes" data-report-notes=""><section data-notes-on-values="">/);
     expect(r).toContain("Counted at a site visit.");
     expect(r).toContain("A note on a value the report no longer shows.");
     expect(r).toContain("An older value");
@@ -69,7 +102,8 @@ describe("one Export (rule 13)", () => {
     const screen = read("./D3Screen.tsx");
     expect(screen).toContain("if (report) void printReport(report, exportMode !== undefined ? { mode: exportMode } : {}).then(setExportOutcome);");
     expect(screen).not.toContain("window.print()");
-    expect(screen).toMatch(/function exportReport\(\) \{\n    setPrintAt\(reportStamp\(\)\);/);
+    // The report prints the day only (rule 45).
+    expect(screen).toMatch(/function exportReport\(\) \{\n    setPrintAt\(isoDay\(new Date\(\)\)\);/);
     expect(screen).not.toContain("toISOString());\n  }");
   });
   // The sites' walk of core 0.6.0 (27 Nov): a small or built-in screen (shared rule 22).

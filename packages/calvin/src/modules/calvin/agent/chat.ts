@@ -5,6 +5,7 @@
  *
  * Nothing here does a sum or calls a model: every figure is the engine's.
  */
+import { readChips } from "@waterbots/core/chips";
 import { ANSWER_FIELDS, CHAT_REPLY, chatContext, openAsks, openedTurn, readLeft, type Ask, type ChatSettings, type Kept } from "@waterbots/core/chat";
 import { checkAnswerFacts, factFields, factsReturnedToAgent, joinGuards, readAsking, readHeard, type AnswerFact, type Heard } from "@waterbots/core/factGuard";
 import type { DoorFacts, Place } from "@waterbots/core/places";
@@ -212,7 +213,7 @@ export const CALVIN_FACTS: Record<string, string> = {
 export const CALVIN_ANSWER_SCHEMA: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
-  required: ["reply", "handBack"],
+  required: ["reply", "handBack", "answers"],
   properties: {
     ...ANSWER_FIELDS,
     ...factFields(Object.keys(CALVIN_FACTS)),
@@ -245,6 +246,8 @@ export interface CalvinReply extends CalvinAnswer {
   reply: string;
   handBack: HandBack;
   leftForNow: string[];
+  /** Chips that answer the question his reply ends with (core's `readChips`; rule 43). */
+  answers: string[];
   /** The key of the one thing this reply asks for. The site passes it back as `asked` on the next turn. */
   asking?: string;
   /** The visitor's own words each fact he fills rests on. */
@@ -270,7 +273,7 @@ function readFacts(raw: unknown): GivenFacts {
 /** Reads his answer as the model gave it. Null when there is no reply. `fillCalvin` and the record check the numbers. */
 export function readCalvinAnswer(raw: unknown): CalvinReply | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const o = raw as { reply?: unknown; handBack?: unknown; leftForNow?: unknown; facts?: unknown; values?: unknown; asking?: unknown; heard?: unknown };
+  const o = raw as { reply?: unknown; handBack?: unknown; leftForNow?: unknown; answers?: unknown; facts?: unknown; values?: unknown; asking?: unknown; heard?: unknown };
   if (typeof o.reply !== "string" || o.reply.trim() === "") return null;
   const asking = readAsking(o.asking, CALVIN_ASK_KEYS);
   const heard = readHeard(o.heard, Object.keys(CALVIN_FACTS));
@@ -278,6 +281,7 @@ export function readCalvinAnswer(raw: unknown): CalvinReply | null {
     reply: o.reply.trim(),
     handBack: readHandBack(o.handBack),
     leftForNow: readLeft(o.leftForNow, CALVIN_ASK_KEYS),
+    answers: readChips(o.answers, o.reply.trim()),
     facts: readFacts(o.facts),
     values: typeof o.values === "object" && o.values !== null ? (o.values as NonNullable<CalvinAnswer["values"]>) : {},
     ...(asking !== undefined ? { asking } : {}),

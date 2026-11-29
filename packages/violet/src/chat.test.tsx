@@ -114,12 +114,12 @@ describe("filling her screen from an answer", () => {
 
 describe("her answer", () => {
   it("reads the reply, the hand-back, what was left and the values; a reply with no words is none", () => {
-    expect(readVioletAnswer({ reply: " Thanks. ", handBack: "wellington", leftForNow: ["accessLevel", "nonsense"], values: { accessLevel: "full" } })).toEqual({ reply: "Thanks.", handBack: "wellington", leftForNow: ["accessLevel"], facts: {}, values: { accessLevel: "full" } });
+    expect(readVioletAnswer({ reply: " Thanks. ", handBack: "wellington", leftForNow: ["accessLevel", "nonsense"], values: { accessLevel: "full" } })).toEqual({ reply: "Thanks.", handBack: "wellington", leftForNow: ["accessLevel"], answers: [], facts: {}, values: { accessLevel: "full" } });
     expect([readVioletAnswer({ reply: " " }), readVioletAnswer(null), readVioletAnswer("x")]).toEqual([null, null, null]);
     expect(readVioletAnswer({ reply: "Hi.", handBack: "phoebe" })?.handBack).toBe("none");
   });
   it("its shape takes nothing else", () => {
-    expect(VIOLET_ANSWER_SCHEMA).toMatchObject({ additionalProperties: false, required: ["reply", "handBack"] });
+    expect(VIOLET_ANSWER_SCHEMA).toMatchObject({ additionalProperties: false, required: ["reply", "handBack", "answers"] });
   });
   it("adds the facts and her figure to the record, and marks her part done", () => {
     const r = record();

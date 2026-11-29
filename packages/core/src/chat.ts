@@ -11,6 +11,7 @@
  * This file gives facts and instructions, never lines to say: each agent finds its own words (agent rule 6). It does
  * no sums, and calls no model. The site makes the call, with its own key and its own limits.
  */
+import { ANSWERS_SCHEMA } from "./chips.js";
 import { doorFactLines, hasProjectRecord, type DoorFacts, type Place } from "./places.js";
 import { REPLY_LIMIT, type ReplyLength } from "./reply.js";
 
@@ -184,6 +185,8 @@ export const ANSWER_FIELDS = {
   reply: { type: "string", description: "What you say. Plain prose: no headings, no lists." },
   handBack: { type: "string", enum: ["none", "wellington"], description: "\"wellington\" when your part is done and the place has him; \"none\" otherwise." },
   leftForNow: { type: "array", items: { type: "string" }, description: "The keys of asks the visitor said to leave for now." },
+  /** The chips under the reply (rule 43), as every other agent's answer carries them. Read with core's `readChips`. */
+  answers: ANSWERS_SCHEMA,
 } as const;
 
 /** Reads the keys left for now: only ones this agent asks for. */

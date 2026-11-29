@@ -69,8 +69,14 @@ describe("the report", () => {
       appVersion="0.0.0"
     />,
   );
-  it("carries the sentence", () => {
+  // SWITCHED OFF 2026-11-29, never deleted: the report no longer carries the build-check sentence: "Never made-up test cases" (shared console page,
+  // rule 50). The test after it holds that.
+  it.skip("carries the sentence", () => {
     expect(html).toContain(buildCheckSentence());
+  });
+  it("never says made-up test cases or made-up inputs (rule 50)", () => {
+    expect(html).not.toContain(buildCheckSentence());
+    expect(html).not.toMatch(/made-up/);
   });
   it("carries no typed case count, accuracy figure or claim about filings", () => {
     expect(html).not.toMatch(/reference cases/);

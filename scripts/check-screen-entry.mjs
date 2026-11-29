@@ -114,13 +114,14 @@ export const EXPECT = {
   exAnteFromSavedExPost: { has: ['aria-label="Anticipated performance"', "How much water will the system produce in a year?"], lacks: ["Q_m — metered volume"] },
   exPostNeedsMonitoring: { has: [MONITORING_ASK, "data-needed-dot"], lacks: ["Q_m — metered volume", PACKAGE_DAF] },
   exPost: { has: ["Q_m — metered volume", PACKAGE_DAF, "From the operation log or sensor"], lacks: [MONITORING_ASK, 'aria-label="Anticipated performance"', SITE_SOURCE] },
-  exPostReport: { has: ["print-report", "Ex-post"], lacks: ['aria-label="Anticipated performance"', SITE_SOURCE] },
+  // His report is his part of core's one report (family 4, rules 45 to 52): its words, not the old frame's titles.
+  exPostReport: { has: ["print-report", 'data-view="ex-post"', "These figures use the values measured while the project ran."], lacks: ['aria-label="Anticipated performance"', SITE_SOURCE] },
   siteTable: { has: ["Q_m — metered volume", SITE_DAF, SITE_SOURCE], lacks: [PACKAGE_DAF] },
   siteTableReport: { has: ["print-report", SITE_DAF, SITE_SOURCE], lacks: [PACKAGE_DAF] },
   newProject: { has: [V2_ONLY, "PAA v2.0"], lacks: [...TRANSITION, FILED_ASK] },
-  newProjectReport: { has: ["PAA V2.0 Emission Reductions", "PAA V2.0 Report"], lacks: [...TRANSITION, FILED_ASK] },
+  newProjectReport: { has: ["Emission reductions under version 2.0", "PAA V2.0 Report"], lacks: [...TRANSITION, "Emission reductions under version 1.0", FILED_ASK] },
   transition: { has: ["Transition delta (PAA − Legacy)", "Legacy V1.0"], lacks: [V2_ONLY, FILED_ASK] },
-  transitionReport: { has: ["PAA Transition Analysis", "Legacy V1.0 ER", "What changed — methodology transition"], lacks: [V2_ONLY, "PAA V2.0 Emission Reductions"] },
+  transitionReport: { has: ["Emission reductions under version 1.0", "Difference (version 2.0 less version 1.0)", "What changed — methodology transition"], lacks: [V2_ONLY] },
   transitionNeedsFiling: { has: [FILED_ASK], lacks: [V2_ONLY, ...TRANSITION] },
 };
 export const NAMES = ["useCalculatorState", "CalculatorLens", "CalculatorWork", "ReportView", "VersionTabs"];

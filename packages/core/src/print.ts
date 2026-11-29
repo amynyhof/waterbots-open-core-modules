@@ -94,6 +94,9 @@ export function printReport(report: HTMLElement, options: { mode?: ExportMode } 
   document.body.appendChild(area);
   area.appendChild(reportCopy(report));
   document.documentElement.setAttribute(PRINTING_ATTRIBUTE, "");
+  // The printed page, and the file a person saves it as, carry the report's own title (rule 45), never the site's.
+  const pageTitle = document.title;
+  document.title = reportTitle(report);
 
   return new Promise<ExportOutcome>((resolve) => {
     let opened = false;
@@ -124,6 +127,7 @@ export function printReport(report: HTMLElement, options: { mode?: ExportMode } 
         if (current === run) {
           current = null;
           clearPrintArea();
+          document.title = pageTitle;
         }
       },
     };
@@ -287,7 +291,7 @@ export function pageStyles(): string {
  */
 export function openReportInTab(report: HTMLElement): boolean {
   const copy = reportCopy(report);
-  const title = escapeText(report.querySelector("h1")?.textContent ?? document.title);
+  const title = escapeText(reportTitle(report));
   const root = document.documentElement;
   const keep = ["class", "style", "data-theme"]
     .map((name) => [name, root.getAttribute?.(name)] as const)
@@ -330,6 +334,11 @@ function revokeTabAddress(): void {
   if (tabAddress === null) return;
   URL.revokeObjectURL(tabAddress);
   tabAddress = null;
+}
+
+/** The report's own title: the one the frame writes on its root, or else its heading. */
+export function reportTitle(report: HTMLElement): string {
+  return report.getAttribute?.("data-wb-report-title") ?? report.querySelector?.("h1")?.textContent ?? document.title;
 }
 
 function escapeText(s: string): string {

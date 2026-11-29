@@ -14,11 +14,14 @@ export const MAX_CHIP_CHARS = 40;
 /** Few enough to read at a glance. */
 export const MAX_CHIPS = 3;
 
-/** The field every live agent's answer carries. */
+/**
+ * The field every live agent's answer carries: Wellington's, Phoebe's and Bridget's, and Calvin's and Violet's through
+ * core's `ANSWER_FIELDS` (rule 43: chips every time an agent asks a question with a few clear answers, for every agent).
+ */
 export const ANSWERS_SCHEMA = {
   type: "array" as const,
   description:
-    'Up to three short answers the visitor could tap to answer the question this reply ends with, in their own plain words, such as "Yes", "Not yet" or "I\'m not sure". They fit that question and no other. Never a made-up fact: no name, place or number. [] when the reply asks nothing, or when the answer is a name, a place, a number or a description.',
+    'Every time the reply ends with a question that has a few clear answers, give them here. Up to three short answers the visitor could tap to answer the question this reply ends with, in their own plain words, such as "Yes", "Not yet" or "I\'m not sure". They fit that question and no other. Never a made-up fact: no name, place or number. [] when the reply asks nothing, or when the answer is a name, a place, a number or a description.',
   items: { type: "string" as const },
 };
 

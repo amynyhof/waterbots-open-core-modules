@@ -48,6 +48,16 @@
 .wb-report .wb-report-table thead th { color: var(--fg-4, #7d8a93); font-size: 9px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 .wb-report .wb-report-table small { display: block; color: var(--fg-3, #5e6d77); }
 
+/* The one report (rules 45 to 52): the masthead's day and directional line, the agent under each heading, the assumed
+   list, the pointers to the numbered sources, and the footer's lines. */
+.wb-report .wb-report-prepared { margin: 2px 0 0; color: var(--fg-2, #3a4a55); font-size: 11px; }
+.wb-report .wb-report-directional { margin: 4px 0 0; color: var(--fg-1, #14212b); font-size: 11px; font-weight: 600; }
+.wb-report .wb-report-by { margin: -4px 0 6px; color: var(--fg-2, #3a4a55); font-size: 10.5px; font-weight: 600; }
+.wb-report [data-report-assumed] ul, .wb-report [data-report-sources] { margin: 4px 0; padding-left: 20px; }
+.wb-report .wb-report-ref { white-space: nowrap; }
+.wb-report .wb-report-working + .wb-report-working { margin-top: 14px; }
+.wb-report .wb-report-foot p { margin: 2px 0; }
+
 /* The one notes table (core's `NotesOnValues`). */
 .wb-report .wb-notes h3 { margin: 8px 0 4px; font-size: 11.5px; }
 .wb-report .wb-notes table { font-size: 10.5px; }
@@ -154,9 +164,16 @@ body.wb-report-tab .wb-report :not(svg, svg *, img, canvas, video, picture, ifra
   .wb-report .wb-report-foot { break-before: avoid; break-inside: avoid; }
 
   /* US Letter, portrait, 1" margins. Page numbers through paged media, where the browser draws them. */
+  /* THE PAGE SETS ITS OWN MARGINS (rule 45): every top and bottom margin box is the report's own, so the browser's own
+     date, title and address are not printed there. The one line in them is the report's page number. */
   @page {
     size: letter portrait;
     margin: 1in;
+    @top-left { content: ""; }
+    @top-center { content: ""; }
+    @top-right { content: ""; }
+    @bottom-left { content: ""; }
     @bottom-center { content: "Page " counter(page) " of " counter(pages); font-size: 9px; }
+    @bottom-right { content: ""; }
   }
 }

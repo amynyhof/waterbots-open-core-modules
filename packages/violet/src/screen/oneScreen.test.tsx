@@ -32,8 +32,8 @@ const render = (props: D3ScreenProps, readOnly = false) =>
   );
 /** The screen without her hidden report, and the report alone. */
 const parts = (html: string) => {
-  // Her report's root is core's report frame now (family 4).
-  const at = html.lastIndexOf("<div", html.indexOf('data-wb-report="violet"'));
+  // Her report's root is core's one report now (rules 45 to 52), with her own mark on it.
+  const at = html.indexOf("<div data-violet-report");
   return { screen: html.slice(0, at), report: html.slice(at) };
 };
 
@@ -145,7 +145,8 @@ describe("notes on values", () => {
       const { screen, report } = parts(render({ record: noted(), place, lockView: "ex-ante" }));
       expect(screen).not.toContain("data-row-note");
       expect(report).not.toContain(NOTE_WORDS.byPerson);
-      return report.slice(report.indexOf("data-notes-on-values"), report.indexOf("This is an estimate"));
+      // Her notes sit at the end of her working in the appendix, just before the footer (rules 45 to 52).
+      return report.slice(report.indexOf("data-notes-on-values"), report.indexOf("data-report-footer"));
     };
     expect(notesOf("agent-commons")).toContain(agentNotesLabel("Violet"));
     expect(notesOf("agent-commons")).toBe(notesOf("free-site"));
@@ -189,7 +190,7 @@ describe("her report", () => {
     expect(report).toContain(`${REPORT_WORDS.title} — VWBA 2.0 D-3 Volume Provided`);
     expect(report).toContain("Draft — pending expert review");
     expect(report).toContain("Made-up test project");
-    expect(report).toContain(REPORT_WORDS.made);
+    expect(report).toContain("Every figure here is worked out by the D-3 engine, step by step from the guidebook. No figure is made by AI.");
     expect(report).toMatch(/D-3 engine v\d+\.\d+\.\d+/);
     expect(report).toContain("What must be true for this method");
   });

@@ -1,37 +1,58 @@
 "use client";
 
-// Violet's report (J5, one calculator screen; ruling 2026-11-23): the export of her D-3 screen, as Calvin's report is
-// of his. It sits on core's one report frame (family 4): the same header, the same sections in the same order, the same
-// notes table and footer as every calculator's report. It is on the page but hidden; Export prints it through core's
-// print part. It computes nothing: every number, note and source comes from `computeD3`. It pins its exact inputs and
-// versions (rulings 5).
+// VIOLET'S PART OF THE ONE REPORT (shared console page, family 4, rules 45 to 52). `violetReportPart` gives her
+// section (the water estimate), her full working for the appendix (her inputs, her steps and their sources, at the same
+// depth as Calvin's: rule 51), her assumed values, her sources and her version, as core's `CalculatorPart`. A site's
+// screening report hands it to core's `ScreeningReport` beside the other agents' parts. `D3Report` is her own Export: the
+// same frame, with the project record and her part only. It is on the page but hidden; Export prints it through core's
+// print part. It computes nothing: every number, note and source comes from `computeD3`.
 //
 // Water only. It never shows a carbon figure, and never a total of water and carbon (open item N14).
 
-import type { NoteLine } from "@waterbots/core/notes";
-import { ReportFrame } from "@waterbots/core/report";
+import { NotesOnValues, type NoteLine } from "@waterbots/core/notes";
+import { RecordTable, SOURCE_IDS, ScreeningReport, SourceRef, isoDay, type AssumedValue, type CalculatorPart, type ReportSource } from "@waterbots/core/report";
+import type { ReactNode } from "react";
+import { VERSION } from "../card.js";
 import { D3_ENGINE_VERSION } from "../d3/defaults.js";
+import { VWBA_2_0 } from "../d3/sources.js";
 import type { D3Input, D3Result } from "../d3/types.js";
 
-/** The words the report adds. Every other line is the engine's own, the screen's, or the frame's. */
+/** The words her part adds. Every other line is the engine's own, the screen's, or the frame's. */
 export const REPORT_WORDS = {
   title: "Water benefit report",
-  project: "Project",
+  project: "Name",
   how: "How the volume is worked out",
   view: "View",
   benefit: "Volumetric water benefit",
-  result: "Volumetric water benefit — result",
   values: "The values used",
   steps: "How the benefit is worked out",
   conditions: "What must be true for this method",
-  estimate: "This is an estimate, not a checked result. Only an independent auditor checks a claim.",
-  made: "Every figure here is worked out by the D-3 engine, step by step from the guidebook. No figure is made by AI.",
+  /** Her one line on what the method is. */
+  intro:
+    "Violet works out the water this project provides, as the Volumetric Water Benefit Accounting (VWBA) guidebook counts it with its Volume Provided method (D-3): the water provided with the project, less the water provided without it.",
+  draft: "Her method is a draft until an outside expert on the guidebook has checked it.",
 } as const;
 
-export interface D3ReportProps {
-  /** The report's element id, so the screen's Export can hand it to core's print part. */
-  id?: string;
-  projectName: string;
+/** The guidebook, once in the report's numbered list. */
+export const VWBA_SOURCE: ReportSource = {
+  id: SOURCE_IDS.vwba,
+  title: VWBA_2_0.title,
+  detail: `${VWBA_2_0.publisher}, ${VWBA_2_0.year}, ${VWBA_2_0.licence}`,
+  link: VWBA_2_0.link,
+};
+
+/**
+ * A source line, pointing to the guidebook by its number when it cites the guidebook ("VWBA 2.0, Appendix D, Table
+ * D3.3, p.46" becomes "[n] Appendix D, Table D3.3, p.46"). Any other line (the project record, the person's own
+ * source) is shown as it is.
+ */
+export function SourceLine({ text }: { text: string }) {
+  const lead = `${VWBA_2_0.doc}, `;
+  if (!text.startsWith(lead)) return <>{text}</>;
+  return <SourceRef id={VWBA_SOURCE.id} at={text.slice(lead.length)} />;
+}
+
+export interface VioletReportProps {
   input: D3Input;
   result: D3Result;
   /** The words for the volume's option and the view, as the screen shows them. */
@@ -39,124 +60,130 @@ export interface D3ReportProps {
   viewLabel: string;
   /** The "Notes on values": the person's notes on the Paid site, and Violet's, each under its own label. */
   noteLines: readonly NoteLine[];
-  /** When the export was made, in core's one time stamp. Blank until then. */
-  generatedAt: string;
   /** Shows a number the engine returned. Display only. */
   shown: (v: number | string | null) => string;
 }
 
-export default function D3Report({ id, projectName, input, result, optionLabel, viewLabel, noteLines, generatedAt, shown }: D3ReportProps) {
+/** Her part of the one report. */
+export function violetReportPart({ input, result, optionLabel, noteLines, shown }: VioletReportProps): CalculatorPart {
   const vwb = result.vwbM3PerYear;
+  const amount = (v: (typeof result.values)[number]): string => `${shown(v.value)}${v.value !== null && v.unit ? ` ${v.unit}` : ""}`;
+  const assumed: AssumedValue[] = result.values.filter((v) => v.origin === "assumed" && v.value !== null).map((v) => ({ label: v.label, value: amount(v) }));
+
+  const body: ReactNode = (
+    <>
+      <p>
+        {REPORT_WORDS.intro} <SourceRef id={VWBA_SOURCE.id} />
+      </p>
+      <p>
+        The volume is worked out {optionLabel.charAt(0).toLowerCase() + optionLabel.slice(1)}.{" "}
+        {input.view === "ex-ante" ? "This is an estimate made before the project runs." : "These figures use the values measured after the project ran."}{" "}
+        {REPORT_WORDS.draft}
+      </p>
+      <table className="wb-report-table" data-report-result="">
+        <tbody>
+          <tr>
+            <th scope="row">{REPORT_WORDS.benefit}</th>
+            <td data-report-vwb="">{vwb !== null ? `${shown(vwb)} m³ a year` : ""}</td>
+          </tr>
+        </tbody>
+      </table>
+    </>
+  );
+
+  const working: ReactNode = (
+    <>
+      <h4>{REPORT_WORDS.values}</h4>
+      <table className="wb-report-table" data-report-values="">
+        <thead>
+          <tr>
+            <th scope="col">Value</th>
+            <th scope="col">Amount</th>
+            <th scope="col">Where it came from</th>
+            <th scope="col">Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.values.map((v) => (
+            <tr key={v.key} data-value={v.key}>
+              <th scope="row">{v.label}</th>
+              <td>
+                {amount(v)}
+                {v.value !== v.used ? ` (the sum uses ${shown(v.used)})` : ""}
+              </td>
+              <td>{v.origin ?? ""}</td>
+              <td>
+                <SourceLine text={v.source} />
+                {v.value !== null && v.note ? <small> {v.note}</small> : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <h4>{REPORT_WORDS.steps}</h4>
+      <ol data-report-steps="">
+        {result.steps.map((s) => (
+          <li key={s.label}>
+            {s.label}: {s.how} = {shown(s.value)} {s.unit} (<SourceLine text={s.source} />)
+          </li>
+        ))}
+      </ol>
+      {result.notes.length > 0 ? (
+        <ul>
+          {result.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      ) : null}
+      <h4>{REPORT_WORDS.conditions}</h4>
+      <ul data-report-conditions="">
+        {result.conditions.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+      <div className="wb-notes" data-report-notes="">
+        <NotesOnValues lines={noteLines} agent="Violet" />
+      </div>
+    </>
+  );
+
+  return {
+    agent: "violet",
+    agentName: "Violet",
+    version: VERSION,
+    engines: [{ name: "Violet's D-3 engine", version: D3_ENGINE_VERSION }],
+    body,
+    working,
+    assumed,
+    sources: [VWBA_SOURCE],
+  };
+}
+
+export interface D3ReportProps extends VioletReportProps {
+  /** The report's element id, so the screen's Export can hand it to core's print part. */
+  id?: string;
+  projectName: string;
+  /** The day the export was asked for (YYYY-MM-DD). Blank until then. */
+  generatedAt: string;
+}
+
+/** Her own Export: core's one frame, with the project record and her part only (rule 14). */
+export default function D3Report(props: D3ReportProps) {
+  const { id, projectName, input, generatedAt } = props;
   return (
-    <ReportFrame
-      agent="violet"
-      agentName="Violet"
+    <ScreeningReport
       {...(id !== undefined ? { id } : {})}
       className="violet-report"
       hidden
       data={{ "data-violet-report": "", "data-view": input.view }}
-      kind={REPORT_WORDS.title}
-      stage={result.status}
-      title={result.method}
-      projectName={projectName}
-      details={
-        <table className="wb-report-table" data-report-facts="">
-          <tbody>
-            <tr>
-              <th scope="row">{REPORT_WORDS.project}</th>
-              <td>{projectName}</td>
-            </tr>
-            <tr>
-              <th scope="row">{REPORT_WORDS.how}</th>
-              <td>{optionLabel}</td>
-            </tr>
-            <tr>
-              <th scope="row">{REPORT_WORDS.view}</th>
-              <td>{viewLabel}</td>
-            </tr>
-          </tbody>
-        </table>
-      }
-      result={{
-        title: REPORT_WORDS.result,
-        body: (
-          <table className="wb-report-table" data-report-result="">
-            <tbody>
-              <tr>
-                <th scope="row">{REPORT_WORDS.benefit}</th>
-                <td data-report-vwb="">{vwb !== null ? `${shown(vwb)} m³ a year` : ""}</td>
-              </tr>
-            </tbody>
-          </table>
-        ),
+      prepared={/^\d{4}-\d{2}-\d{2}$/.test(generatedAt) ? generatedAt : isoDay(new Date())}
+      record={{
+        agent: "wellington",
+        agentName: "Wellington",
+        body: <RecordTable rows={projectName !== "" ? [{ title: REPORT_WORDS.project, value: projectName }] : []} />,
       }}
-      method={{
-        title: REPORT_WORDS.steps,
-        body: (
-          <>
-            <ol>
-              {result.steps.map((s) => (
-                <li key={s.label}>
-                  {s.label}: {s.how} = {shown(s.value)} {s.unit} ({s.source})
-                </li>
-              ))}
-            </ol>
-            {result.notes.length > 0 ? (
-              <ul>
-                {result.notes.map((n) => (
-                  <li key={n}>{n}</li>
-                ))}
-              </ul>
-            ) : null}
-          </>
-        ),
-      }}
-      values={{
-        title: REPORT_WORDS.values,
-        body: (
-          <table className="wb-report-table" data-report-values="">
-            <thead>
-              <tr>
-                <th scope="col">Value</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Where it came from</th>
-                <th scope="col">Source</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.values.map((v) => (
-                <tr key={v.key}>
-                  <th scope="row">{v.label}</th>
-                  <td>
-                    {shown(v.value)} {v.value !== null ? v.unit : ""}
-                    {v.value !== v.used ? ` (the sum uses ${shown(v.used)})` : ""}
-                  </td>
-                  <td>{v.origin ?? ""}</td>
-                  <td>
-                    {v.source}
-                    {v.value !== null && v.note ? <small> {v.note}</small> : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ),
-      }}
-      conditions={{
-        title: REPORT_WORDS.conditions,
-        body: (
-          <ul>
-            {result.conditions.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-        ),
-      }}
-      noteLines={noteLines}
-      produced={<p>{REPORT_WORDS.made}</p>}
-      use={<p>{REPORT_WORDS.estimate}</p>}
-      generatedAt={generatedAt}
-      versions={[`D-3 engine v${D3_ENGINE_VERSION}`, "Violet (VWBA 2.0)"]}
+      water={violetReportPart(props)}
+      kept={null}
     />
   );
 }

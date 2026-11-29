@@ -74,13 +74,24 @@ describe("a new project", () => {
     expect(calc.paaResult!.result.ER).toBeGreaterThan(0);
   });
 
-  it("gets a V2.0 report: no V1.0 row, no difference, no transition table", () => {
+  // SWITCHED OFF 2026-11-29, never deleted: it reads the old report's own title and intro ("PAA V2.0 Emission Reductions", "This is a new project, not
+  // credited under V1.0"). His report is his part of core's one frame now (rules 45 to 52). The test after it holds it.
+  it.skip("gets a V2.0 report: no V1.0 row, no difference, no transition table", () => {
     const { html } = mount(project(), "report");
     expect(html).toContain("PAA V2.0 Report — preview");
     expect(html).toContain("PAA V2.0 Emission Reductions");
     expect(html).toContain("This is a new project, not credited under V1.0");
     expect(html).toContain('data-field="paaER"');
     for (const gone of ["Legacy V1.0 ER", "Total difference", "What changed — methodology transition", "PAA Transition", "accompanying Transition Analysis", 'data-integrity="fail"']) {
+      expect(html).not.toContain(gone);
+    }
+  });
+
+  it("gets a V2.0 report on the one frame: no version 1.0 row, no difference, no transition table", () => {
+    const { html } = mount(project(), "report");
+    expect(html).toContain('data-field="paaER"');
+    expect(html).toContain("Emission reductions under version 2.0");
+    for (const gone of ["Emission reductions under version 1.0", "Difference (version 2.0 less version 1.0)", "What changed — methodology transition", 'data-integrity="fail"']) {
       expect(html).not.toContain(gone);
     }
   });
@@ -106,10 +117,20 @@ describe("a project credited under V1.0", () => {
     expect(html).not.toContain('data-view="v2-only"');
   });
 
-  it("keeps the transition report", () => {
+  // SWITCHED OFF 2026-11-29, never deleted: it reads the old report's title and row ("PAA Transition Analysis", "Legacy V1.0 ER"). The test after it holds
+  // the same report on core's one frame.
+  it.skip("keeps the transition report", () => {
     const { html } = mount(filed, "report");
     expect(html).toContain("PAA Transition Analysis");
     expect(html).toContain("Legacy V1.0 ER");
+    expect(html).not.toContain('data-integrity="fail"');
+  });
+
+  it("keeps the transition report on the one frame, with both versions in its sources", () => {
+    const { html } = mount(filed, "report");
+    expect(html).toContain("Emission reductions under version 1.0");
+    expect(html).toContain("What changed — methodology transition (V1.0 → V2.0)");
+    expect(html).toContain('data-source="gs-429-v1-methodology"');
     expect(html).not.toContain('data-integrity="fail"');
   });
 

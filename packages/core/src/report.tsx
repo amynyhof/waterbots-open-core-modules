@@ -13,6 +13,10 @@
  *
  * The frame computes nothing and holds no method's words. Each calculator gives its own words for each section; the
  * frame's own words are the section names a report shares.
+ *
+ * @deprecated since core 0.6.4: the report is now one shared frame for the whole screening (rules 45 to 52), and each
+ * calculator gives its part to it (`ScreeningReport` and `CalculatorPart`, in `screeningReport.tsx`, exported from here
+ * too). This frame stays only so a package built on core 0.6.3 or earlier still builds.
  */
 import { useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { agentStyle } from "./agentColours.js";
@@ -23,6 +27,8 @@ import { TAP_MIN } from "./tap.js";
 import { NotesOnValues } from "./notes.js";
 import type { NoteLine } from "./noteFacts.js";
 import type { AgentId } from "./record.js";
+
+export * from "./screeningReport.js";
 
 /** The frame's own words: the sections every report shares. */
 export const REPORT_FRAME_WORDS = {
@@ -116,6 +122,7 @@ function Section({ id, title, children }: { id: ReportSectionId; title: ReactNod
   );
 }
 
+/** @deprecated Use `ScreeningReport` (rules 45 to 52). */
 export function ReportFrame(props: ReportFrameProps) {
   const { agent, agentName, id, className, hidden = false, data = {}, kind, stage, title, projectName, intro, alerts } = props;
   // Every draw, each table cell gets its column's name, so the narrow layout can show it (`reportLabels.ts`).

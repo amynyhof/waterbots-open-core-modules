@@ -65,6 +65,12 @@ export function citeShort(basis: Basis, key: CiteKey): string {
   return sec ? `per ${SHORT[basis]} §${sec}` : "";
 }
 
+/** The section and the plain words of one citation, for a report line that points to its numbered source. */
+export function citeParts(basis: Basis, key: CiteKey): { section: string; desc: string } | null {
+  const sec = section(basis, key);
+  return sec ? { section: sec, desc: CITES[key].desc } : null;
+}
+
 /** Long GS-filing form for the export, e.g. "As per §3.6.7 of GS4GG SWS V1.0 — <desc>." */
 export function citeLong(basis: Basis, key: CiteKey): string {
   const sec = section(basis, key);

@@ -8,7 +8,8 @@ import { REPORT_SECTIONS } from "@waterbots/core/report";
 import CalculatorLens from "./CalculatorLens";
 import CalculatorWork from "./CalculatorWork";
 import { useCalculatorState, type CalculatorOptions, type CalculatorState } from "./useCalculatorState";
-import type { CalvinProject } from "./state";
+import { seedCalcState, type CalvinProject } from "./state";
+import { applySlider, sliderSpecs } from "./exAnte";
 
 const project = (extra: Partial<CalvinProject> = {}): CalvinProject => ({
   name: "Invented test project",
@@ -32,8 +33,53 @@ const here = new URL(".", import.meta.url);
 const read = (rel: string): string => readFileSync(new URL(rel, here), "utf8");
 const screenFiles = () => readdirSync(here).filter((f) => f.endsWith(".tsx") && !f.includes(".test."));
 
-describe("his report is on core's one frame (rule 14)", () => {
-  it("has the frame's header and its sections in core's order", () => {
+describe("his report is on core's one frame (rules 45 to 52)", () => {
+  const theReport = (html: string) => html.slice(html.indexOf("<div data-calvin-report"));
+  it("has one masthead, the record and his part in the one order, and no second report inside it", () => {
+    const report = theReport(mount(project()).html);
+    const order = [...report.matchAll(/data-report-section="([a-z]+)"/g)].map((m) => m[1]);
+    expect(order).toEqual(["masthead", "record", "carbon", "how", "sources", "appendix"]);
+    expect(report.match(/<h1>/g)).toHaveLength(1);
+    expect(report).toContain('<div class="wb-report-kicker">waterbots.ai</div>');
+    expect(report.match(/This is a directional estimate, not a validated result\./g)).toHaveLength(1);
+    for (const gone of ["Project details", "How these figures were produced", "On the use of these figures", "Generated ", "made-up"]) expect(report).not.toContain(gone);
+  });
+  it("names his version and his calculator's in the one table, and his method in the numbered sources", () => {
+    const report = theReport(mount(project()).html);
+    expect(report).toMatch(/<th scope="row">Calvin<\/th><td>\d+\.\d+\.\d+<\/td>/);
+    expect(report).toMatch(/<th scope="row">Calvin’s carbon calculator<\/th>|<th scope="row">Calvin&#x27;s carbon calculator<\/th>/);
+    expect(report).toContain('data-source="gs-429-v2-methodology"');
+    expect(report).toMatch(/As per <span class="wb-report-ref" data-source-ref="gs-429-v2-methodology">\[1\] §7\.3\.8, version 2\.0<\/span>/);
+  });
+  it("lists his assumed values once, under the one sentence", () => {
+    const report = theReport(mount(project()).html);
+    expect(report).toContain("These values are assumed for this first estimate. Your own figures will change the result.");
+    expect(report).toMatch(/<li>Days a year the system runs: 365<\/li>/);
+    // A blank is nobody's figure: the metered volume nobody gave carries no "entered" tag.
+    expect(report).toMatch(/data-vtag="none">Not given: a flow meter or operation sensor reading/);
+  });
+  it("a slider moved back to where it started does not make the value \"entered\" (the walk of 29 Nov)", () => {
+    const state = seedCalcState(project());
+    const litres = sliderSpecs(state).find((s) => s.key === "litres")!;
+    const back = applySlider(state, litres, litres.start.value);
+    expect(back.ok && back.patch.qpwEntered).toBe(false);
+    const moved = applySlider(state, litres, 4.5);
+    expect(moved.ok && moved.patch.qpwEntered).toBe(true);
+  });
+  it("a saved analysis's litres alone never make the value \"entered\"; the record's own figure does", () => {
+    expect(seedCalcState(project({ analysis: { litresPerPersonPerDay: 4 } })).qpwEntered).toBe(false);
+    expect(seedCalcState(project({ analysis: { litresPerPersonPerDay: 4.5, qpwEntered: true } })).qpwEntered).toBe(true);
+    expect(seedCalcState(project({ lpcd: 4.5 })).qpwEntered).toBe(true);
+  });
+  it("carries the id his Export hands to core's print part, and no note line outside the appendix", () => {
+    const { html, calc } = mount(project(), { place: "free-site" });
+    expect(html).toContain(`id="${calc.reportId}" class="wb-report print-report" data-wb-report="screening"`);
+    const report = theReport(html);
+    expect(report.indexOf('class="wb-notes"')).toBeGreaterThan(report.indexOf('data-report-section="appendix"'));
+  });
+  // SWITCHED OFF 2026-11-29, never deleted: the four tests below read the older frame (its header, "Project details", the footer's time stamp). The four
+  // above hold the one report.
+  it.skip("has the frame's header and its sections in core's order", () => {
     const { html } = mount(project());
     const report = html.slice(html.indexOf('class="wb-report print-report"'));
     const order = [...report.matchAll(/data-report-section="([a-z]+)"/g)].map((m) => m[1]);
@@ -41,18 +87,18 @@ describe("his report is on core's one frame (rule 14)", () => {
     expect(report).toContain("WaterBots.AI · PAA V2.0 Report");
     expect(report).toContain('data-report-stage="">Ex-ante estimate');
   });
-  it("keeps his own words for each section, and his footer line", () => {
+  it.skip("keeps his own words for each section, and his footer line", () => {
     const { html } = mount(project());
     for (const words of ["Emission reductions — result", "Derivation — PAA V2.0 (computation order)", "Parameters &amp; defaults (appendix)", "How these figures were produced", "On the use of these figures"]) expect(html).toContain(`<h2>${words}</h2>`);
     expect(html).toMatch(/data-report-footer="">Generated — · calculator v[\d.]+ · WaterBots\.AI v0\.0\.0 · GS4GG Emissions Calculator \(Calvin\)\.<\/footer>/);
   });
-  it("the report carries the id his Export hands to core's print part", () => {
+  it.skip("the report carries the id his Export hands to core's print part", () => {
     const { html, calc } = mount(project());
     expect(calc.reportId).toMatch(/^calvin-report-/);
     expect(html).toContain(`id="${calc.reportId}" class="wb-report print-report" data-wb-report="calvin"`);
     expect(calc.exportOutcome).toBeNull();
   });
-  it("prints his notes in core's one table", () => {
+  it.skip("prints his notes in core's one table", () => {
     const { html } = mount(project(), { place: "free-site" });
     expect(html).toMatch(/class="wb-notes" data-report-section="notes"><section data-notes-on-values="">/);
   });

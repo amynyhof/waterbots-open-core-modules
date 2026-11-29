@@ -259,7 +259,7 @@ describe("his tools", () => {
 
 describe("the guards on his numbers", () => {
   const { calc } = mount(record(SUPPLY));
-  const reply = (values: CalvinReply["values"], facts: CalvinReply["facts"] = {}): CalvinReply => ({ reply: "Thanks.", handBack: "none", leftForNow: [], facts, values: values ?? {} });
+  const reply = (values: CalvinReply["values"], facts: CalvinReply["facts"] = {}): CalvinReply => ({ reply: "Thanks.", handBack: "none", leftForNow: [], answers: [], facts, values: values ?? {} });
   const guard = (r: CalvinReply, messages: string[], asked?: string) => guardCalvinReply(r, { state: calc.state, messages, ...(asked !== undefined ? { asked } : {}) });
   it("a number the visitor gave stays; one they did not give comes back, then is taken out and said", () => {
     const g = guard(reply({ operationalDays: 300, meteredVolumeL: 5000 }, { population: { served: 900, mode: "people" } }), ["It runs three hundred days a year."]);
@@ -291,7 +291,7 @@ it("today's rules are on the record from the first fact", () => expect(record(SU
 
 describe("the guard on his facts (2026-11-26): a fact is filled only when the visitor gave it", () => {
   const { calc } = mount(record(SUPPLY));
-  const reply = (facts: CalvinReply["facts"], more: Partial<CalvinReply> = {}): CalvinReply => ({ reply: "Thanks.", handBack: "none", leftForNow: [], facts, values: {}, ...more });
+  const reply = (facts: CalvinReply["facts"], more: Partial<CalvinReply> = {}): CalvinReply => ({ reply: "Thanks.", handBack: "none", leftForNow: [], answers: [], facts, values: {}, ...more });
   it("the river case: he asks whether it is piped and fills it in the same reply, with home use and safety nobody said", () => {
     const answer = readCalvinAnswer({
       reply: "Thanks. Is the river water the public piped supply?",

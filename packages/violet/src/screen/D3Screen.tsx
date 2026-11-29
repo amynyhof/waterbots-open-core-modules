@@ -22,7 +22,7 @@ import { RangeMessage, useRangedNumber } from "@waterbots/core/rangedNumber";
 import { exportNoteLines, labelledNoteLines, notesAt, personNoteLines, RowNote, ValueNotesProvider, type NoteLine } from "@waterbots/core/notes";
 import { agentStyle } from "@waterbots/core/agentColours";
 import { printReport, type ExportMode, type ExportOutcome } from "@waterbots/core/print";
-import { ExportControl, reportStamp } from "@waterbots/core/report";
+import { ExportControl, isoDay } from "@waterbots/core/report";
 import { EXPORT_WORDS } from "@waterbots/core/consoleWords";
 import { refuseD3, type D3NumberKey } from "../ranges.js";
 import { violetAgentNoteLines } from "../exportNotes.js";
@@ -399,7 +399,7 @@ export default function D3Screen({
   }
 
   function exportReport() {
-    setPrintAt(reportStamp());
+    setPrintAt(isoDay(new Date()));
     setExportOutcome(null);
     setPrintRun((n) => n + 1);
   }

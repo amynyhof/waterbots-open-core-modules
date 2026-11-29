@@ -12,6 +12,7 @@ export * from "./instructions.js";
 export * from "./turn.js";
 export * from "./worksheet.js";
 export * from "./reading.js";
+export * from "./fundingPaths.js";
 export * from "./evidence.js";
 export * from "./stream.js";
 export * from "./words.js";
