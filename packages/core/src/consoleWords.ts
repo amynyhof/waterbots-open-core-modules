@@ -9,7 +9,6 @@
  * - The export words follow rule 13: one name for the button, and a line that says to choose "Save as PDF". On a small
  *   or built-in screen, where Export opens the report in its own tab (rule 22), the line says that instead.
  */
-import type { AgentMap, GatheredFact } from "./agentMap.js";
 import type { DoorFacts } from "./places.js";
 import type { ExportMode, ExportOutcome } from "./print.js";
 
@@ -37,7 +36,8 @@ function handoffVerb(door?: Pick<DoorFacts, "savedProject"> | null): string {
 
 /**
  * A hand-off button's words (rules 28 and 30; the maintainer, 28 Nov): the step, its number on the step bar, and the
- * next agent. During a screening, before Save, it is "Step 2: Partners. Meet Bridget & Ally". On a saved project it is
+ * next agent. The button always opens the next agent. There are no scripted words for an agent that cannot start yet:
+ * the agent itself asks for what it needs, and Wellington can step in (the maintainer, 29 Nov). During a screening, before Save, it is "Step 2: Partners. Meet Bridget & Ally". On a saved project it is
  * "Step 2: Partners. Open Bridget & Ally". There is no "of 3": the step bar shows six steps, and the number is the
  * step's place among them (`stepNumber`). The door's facts choose the verb (`savedProject`); with none given, it is a
  * screening.
@@ -59,37 +59,6 @@ export function handoffLabel(
   const agentName = older ? (fourth ?? "") : second;
   const door = older ? fifth : (third as Pick<DoorFacts, "savedProject"> | null | undefined);
   return `Step ${stepNumber(step)}: ${step}. ${handoffVerb(door)} ${agentName}`;
-}
-
-/**
- * The facts an agent may wait for, in plain words (rule 28), read after "once we know". Each is a fact the agent map
- * gathers (`GatheredFact`).
- */
-export const WAITING_FACT_WORDS: Readonly<Record<GatheredFact, string>> = {
-  waterSource: "where the water comes from",
-  treatment: "whether the water is treated, and where",
-  country: "which country the project is in",
-  technology: "what technology the project uses",
-  homeUse: "whether people use the water at home",
-};
-
-/** The facts the map is waiting for, from its next step, or none when it is not waiting for a fact. */
-export function waitingFacts(map: Pick<AgentMap, "next">): readonly GatheredFact[] {
-  return map.next.step === "gather facts" ? map.next.facts : [];
-}
-
-/**
- * The hand-off's words when the next agent cannot start yet (rule 28): the step, its number on the step bar, and the
- * fact that is missing, in plain words, never only "Go to Project Record". For example, "Step 2: Partners. Bridget &
- * Ally can start once we know which country the project is in." Two facts or more are joined with "and". With no fact
- * given, it says the agent cannot start yet. The words wait on the maintainer.
- */
-export function handoffWaitingLabel(step: ConsoleStep, agentName: string, missing: readonly GatheredFact[]): string {
-  const words = [...new Set(missing)].map((f) => WAITING_FACT_WORDS[f]);
-  const head = `Step ${stepNumber(step)}: ${step}. ${agentName}`;
-  if (words.length === 0) return `${head} cannot start yet.`;
-  const list = words.length === 1 ? words[0] : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
-  return `${head} can start once we know ${list}.`;
 }
 
 /**
