@@ -171,6 +171,11 @@ From the walk of 29 Nov of the open site's preview (filed 29 Nov, all v1; they w
       away. There is one "Meet Calvin" button, and his hand-off offers Violet.
 - [ ] **(V1) F1.34** Quantify counts as done only when every calculator agent the project needs has finished. On the
       walk, Wellington called it done before Violet had finished.
+- [ ] **(V1) F1.35** Figures written in an agent's reply are checked against the engine. Today the guards check only
+      the values and facts an answer fills, never a figure in the reply's words. Filed 29 Nov, after the report on
+      the walk of 29 Nov; it waits.
+- [ ] **(V1) F1.36** Core's number guard accepts a value only when the person gave it for that fact. Today it accepts a
+      number found anywhere in the person's messages, such as "4 villages" for 4 litres a day. Filed 29 Nov; it waits.
 
 **Left open, marked by the coach for the maintainer** (F1.8's v1 mark is still open):
 
@@ -274,6 +279,8 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [~] **F4.1** *v1 (coach, for the maintainer, 26 Nov).* (Core's part released in Phoebe 0.3.0 on 2026-11-27, #72. The sites' rail is still to build.) Phoebe's tally leaves the chat for the left rail, which holds the progress of the current work. The
       shared page comes first and both sites build the rail. Core's part: Phoebe stops writing her tally in the chat
       once the rail shows it. Core releases first.
+- [ ] **F4.4 (after v1)** A shortcut through Phoebe's quiz for people who know it: they tick their own answers, and
+      Phoebe still checks them. From the walk of 29 Nov.
 
 **Family 6, Data and map**
 
@@ -295,6 +302,11 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [ ] **(V1) F9.1** Violet's first question asks whether to count the water from what the system can supply or from the
       people it serves. What the VWBA guidebook (Volumetric Water Benefit Accounting) says about this needs a proper
       read, with page numbers. The question is also too loaded to ask first. From the walk of 29 Nov; it waits.
+- [ ] **(V1) F9.2** Whether Calvin's "days of operation" and Violet's "days of access" are one project fact (shared
+      console page, rule 52). Both need the documents read, with page numbers. Filed 29 Nov; it waits.
+- [ ] **(V1) F9.3** The two meanings of litres per person per day: Calvin's is drinking water, Violet's is the VWBA
+      guidebook's domestic figure, and the record's one `lpcd` feeds Calvin only. Both need the documents read, with
+      page numbers. Filed 29 Nov; it waits.
 
 ---
 
