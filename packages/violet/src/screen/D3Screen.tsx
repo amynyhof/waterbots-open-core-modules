@@ -29,6 +29,7 @@ import { violetAgentNoteLines } from "../exportNotes.js";
 import { d3StopMessage } from "../supply.js";
 import { AWAITING, D3_STATUS, type D3Input, type D3Option, type D3Result, type D3Slider, type D3Value, type D3ValueKey, type D3View } from "../d3/types.js";
 import D3Report from "./D3Report.js";
+import { D3_OPTION_WORDS, D3_VIEW_WORDS, d3Shown } from "./words.js";
 import { useD3State, type D3State } from "./useD3State.js";
 
 export { followRecord, recordPopulation, recordRefusals, seedD3Input } from "./recordInput.js";
@@ -46,13 +47,9 @@ export function missingPopulationFacts(input: D3Input): string[] {
   return out;
 }
 
-const OPTION_LABEL: Record<D3Option, string> = {
-  metered: "From meter readings",
-  capacity: "From what the system can supply (motor pumps, treatment plants)",
-  beneficiaries: "From the people served (handpumps, household systems)",
-};
-
-const VIEW_LABEL: Record<D3View, string> = { "ex-ante": "Before the project runs", "ex-post": "After the project runs" };
+// Her own words and her number style live in `words.ts`, which her report part and the sites read too.
+const OPTION_LABEL = D3_OPTION_WORDS;
+const VIEW_LABEL = D3_VIEW_WORDS;
 
 /** The new words on her screen (J5). Every other line was already on it, or is the engine's own. */
 export const SCREEN_WORDS = {
@@ -69,12 +66,7 @@ export const SCREEN_WORDS = {
   export: EXPORT_WORDS.button,
 } as const;
 
-/** Shows a number the engine returned. Display only. A missing value is blank, with no label (0.5.1). */
-function shown(v: number | string | null): string {
-  if (v === null) return "";
-  if (typeof v === "string") return v === "full" ? "full access" : v === "limited" ? "limited access" : v;
-  return v.toLocaleString("en", { maximumFractionDigits: 2 });
-}
+const shown = d3Shown;
 
 /** A value's amount as the table shows it, for the export's notes. Display only. */
 function amountOf(v: D3Value): string {

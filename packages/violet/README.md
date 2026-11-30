@@ -32,13 +32,17 @@ both is an open question (N14 in `BUILD_PLAN.md`).
 
 ## Changes in 0.11.1 (not released yet)
 
-From Session A's export of core 0.6.4 (family 4, rules 45 to 49). It ships after the maintainer's next walk. It needs
+From Session A's export of core 0.6.4 (family 4, rules 45 to 49). It ships as soon as it is ready (the maintainer, 30 Nov). It needs
 core 0.6.5 or later in the 0.6 series (pin `~0.6.5`). No sum changed.
 
 - **Her rows point to the numbered sources** wherever a line cites the guidebook, at its start or inside it (rule 47).
 - **One unit form**: "a year" (`unitWords`).
 - **Her own Export** shows the full record when the site passes it, by `record` or in her state, and takes the same
   footer lines as every report (`reportFooter`: `kept`, `contact`).
+- **Each thing once** (rule 47): an assumed value, such as the days of access in a year, shows once, in her assumed
+  list; her working and her notes point to it.
+- **Her own words and number style are exported** (`D3_OPTION_WORDS`, `D3_VIEW_WORDS`, `d3Shown`), and her report part
+  takes them when a site passes none, so no site holds her words.
 - **Her chat's block from her screen's run** (`violetRunContext(d3.run, turn)`), so her chat, her screen and her
   report give one figure (the coach, 29 Nov).
 

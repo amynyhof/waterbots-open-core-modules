@@ -17,6 +17,7 @@ import { VERSION } from "../card.js";
 import { D3_ENGINE_VERSION } from "../d3/defaults.js";
 import { VWBA_2_0 } from "../d3/sources.js";
 import type { D3Input, D3Result } from "../d3/types.js";
+import { D3_OPTION_WORDS, d3Shown } from "./words.js";
 
 /** The words her part adds. Every other line is the engine's own, the screen's, or the frame's. */
 export const REPORT_WORDS = {
@@ -32,6 +33,8 @@ export const REPORT_WORDS = {
   intro:
     "Violet works out the water this project provides, as the Volumetric Water Benefit Accounting (VWBA) guidebook counts it with its Volume Provided method (D-3): the water provided with the project, less the water provided without it.",
   draft: "Her method is a draft until an outside expert on the guidebook has checked it.",
+  /** Where her note on an assumed value is: the sentence over the one list with her estimate (rule 47). */
+  notesPointer: "The note on each assumed value is the sentence over the list with the water estimate.",
 } as const;
 
 /** The guidebook, once in the report's numbered list. */
@@ -68,20 +71,24 @@ export const unitWords = (unit: string): string => unit.replace(/\bper year\b/g,
 export interface VioletReportProps {
   input: D3Input;
   result: D3Result;
-  /** The words for the volume's option and the view, as the screen shows them. */
-  optionLabel: string;
-  viewLabel: string;
+  /** The words for the volume's option and the view. Her own (`D3_OPTION_WORDS`, `D3_VIEW_WORDS`) when left out. */
+  optionLabel?: string;
+  viewLabel?: string;
   /** The "Notes on values": the person's notes on the Paid site, and Violet's, each under its own label. */
   noteLines: readonly NoteLine[];
-  /** Shows a number the engine returned. Display only. */
-  shown: (v: number | string | null) => string;
+  /** Shows a number the engine returned. Her own number style (`d3Shown`) when left out. */
+  shown?: (v: number | string | null) => string;
 }
 
 /** Her part of the one report. */
-export function violetReportPart({ input, result, optionLabel, noteLines, shown }: VioletReportProps): CalculatorPart {
+export function violetReportPart({ input, result, optionLabel = D3_OPTION_WORDS[input.option], noteLines, shown = d3Shown }: VioletReportProps): CalculatorPart {
   const vwb = result.vwbM3PerYear;
   const amount = (v: (typeof result.values)[number]): string => `${shown(v.value)}${v.value !== null && v.unit ? ` ${unitWords(v.unit)}` : ""}`;
-  const assumed: AssumedValue[] = result.values.filter((v) => v.origin === "assumed" && v.value !== null).map((v) => ({ label: v.label, value: amount(v) }));
+  // EACH THING ONCE (rule 47): an assumed value is in the one list with her estimate. Her working and her notes point to it.
+  const assumedValues = result.values.filter((v) => v.origin === "assumed" && v.value !== null);
+  const assumedKeys = new Set<string>(assumedValues.map((v) => v.key));
+  const assumed: AssumedValue[] = assumedValues.map((v) => ({ label: v.label, value: amount(v) }));
+  const notes = noteLines.filter((l) => !(l.by === "agent" && assumedKeys.has(l.key)));
 
   const body: ReactNode = (
     <>
@@ -117,7 +124,7 @@ export function violetReportPart({ input, result, optionLabel, noteLines, shown 
           </tr>
         </thead>
         <tbody>
-          {result.values.map((v) => (
+          {result.values.filter((v) => !assumedKeys.has(v.key)).map((v) => (
             <tr key={v.key} data-value={v.key}>
               <th scope="row">{v.label}</th>
               <td>
@@ -133,6 +140,11 @@ export function violetReportPart({ input, result, optionLabel, noteLines, shown 
           ))}
         </tbody>
       </table>
+      {assumedValues.length > 0 ? (
+        <p data-assumed-here="">
+          Also used, assumed for this first estimate and listed with the water estimate: {assumedValues.map((v) => v.label).join("; ")}.
+        </p>
+      ) : null}
       <h4>{REPORT_WORDS.steps}</h4>
       <ol data-report-steps="">
         {result.steps.map((s) => (
@@ -159,7 +171,8 @@ export function violetReportPart({ input, result, optionLabel, noteLines, shown 
         ))}
       </ul>
       <div className="wb-notes" data-report-notes="">
-        <NotesOnValues lines={noteLines} agent="Violet" />
+        {notes.length < noteLines.length ? <p data-notes-pointer="">{REPORT_WORDS.notesPointer}</p> : null}
+        <NotesOnValues lines={notes} agent="Violet" />
       </div>
     </>
   );

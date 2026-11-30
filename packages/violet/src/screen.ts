@@ -5,4 +5,6 @@ export { useD3State, type D3State, type D3StateOptions } from "./screen/useD3Sta
 export { default as D3Report, REPORT_WORDS, type D3ReportProps } from "./screen/D3Report.js";
 // Her part of core's one report (`ScreeningReport`), for a site's screening report.
 export { SourceLine, VWBA_SOURCE, unitWords, violetReportPart, type VioletReportProps } from "./screen/D3Report.js";
+// Her own words and number style, which her screen and her report part read; no site holds its own copy.
+export { D3_OPTION_WORDS, D3_VIEW_WORDS, d3Shown } from "./screen/words.js";
 export { violetAgentNoteLines } from "./exportNotes.js";

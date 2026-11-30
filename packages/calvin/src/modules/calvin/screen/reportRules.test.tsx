@@ -92,3 +92,18 @@ describe("rules 45 and 46: his own Export takes the site's record and footer lin
     expect(html).toContain('<span class="wb-report-ref" data-source-ref="gs-429-v2-methodology">[1] §3.3.1</span>');
   });
 });
+
+describe("rule 47, each thing once: his notes point to his one list (the open site's export, 30 Nov)", () => {
+  it("an assumed value's note is the list's sentence, and is not repeated in the notes table", () => {
+    function Seat() {
+      const calc = useCalculatorState(project(), { exAnteSliders: true, place: "free-site" });
+      return <CalculatorWork calc={calc} project={project()} appVersion="0.0.0" tab="report" />;
+    }
+    const html = renderToStaticMarkup(<Seat />);
+    const r = html.slice(html.indexOf("<div data-calvin-report"));
+    expect(r).toContain("The note on each assumed value is the sentence over the list with the carbon estimate.");
+    expect(r.match(/Days a year the system runs: 347/g)).toHaveLength(1);
+    const notes = r.slice(r.indexOf('data-report-notes=""'));
+    for (const label of ["Days of operation a year", "Share of water tests that pass"]) expect(notes).not.toContain(`<th scope="row">${label}`);
+  });
+});

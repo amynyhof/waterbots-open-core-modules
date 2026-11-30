@@ -88,13 +88,14 @@ The build bundles the entry into `dist/agent.js`, beside the screen. The two sha
 
 ## Changes in 0.11.1 (not released yet)
 
-From Session A's export of core 0.6.4 (family 4, rules 45 to 49). It ships after the maintainer's next walk. It needs
+From Session A's export of core 0.6.4 (family 4, rules 45 to 49). It ships as soon as it is ready (the maintainer, 30 Nov). It needs
 core 0.6.5 or later in the 0.6 series (pin `~0.6.5`). No sum changed, and his engine is unchanged (0.19.0).
 
 - **His rows point to the numbered sources** (rule 47): a source line's documents show as their number and place,
   such as "[1] SDWS 29" (`SourceText`). The lines keep their own words for their tags.
 - **Each thing once** (rule 47): an assumed value is in the one list with his estimate, and its equation names it,
-  never again as a row. The stoves and fuels are listed once. One unit form: "tCO₂e a year".
+  never again as a row, and his notes point to the list instead of repeating it. The stoves and fuels are listed once.
+  One unit form: "tCO₂e a year".
 - **Short forms spelled out** at first use in his section and in his working (rule 49). The method reads "Method 1,
   community water supply (CWS)".
 - **His own Export takes the site's record and footer lines** (`ReportSlots`: `record`, `kept`, `contact`).

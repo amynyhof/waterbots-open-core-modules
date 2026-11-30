@@ -113,8 +113,10 @@ describe("notes on values", () => {
     expect(person).toContain(NOTE_WORDS.byPerson);
     expect(person).toContain("Counted at a made-up site visit.");
     expect(person).not.toContain("will likely change");
-    expect(agent).toContain(agentNotesLabel("Violet"));
-    expect(agent).toContain("Days of access in a year is an assumed value for now.");
+    // 30 Nov (rule 47, each thing once; the open site's export): her note on an assumed value is the sentence over her
+    // assumed list, and her notes point to it instead of repeating it.
+    expect(report).toContain(REPORT_WORDS.notesPointer);
+    expect(report).not.toContain("Days of access in a year is an assumed value for now.");
     expect(agent).not.toContain("Counted at a made-up site visit.");
   });
 
@@ -135,8 +137,10 @@ describe("notes on values", () => {
     const { screen, report } = parts(render({ record: noted(), place: "free-site", lockView: "ex-ante" }));
     expect(screen).not.toContain(NOTE_WORDS.column);
     expect(screen).not.toContain("data-row-note");
-    expect(report).toContain(NOTE_WORDS.heading);
-    expect(report).toContain("Days of access in a year is an assumed value for now.");
+    // 30 Nov (rule 47, each thing once; the open site's export): her note on an assumed value is the sentence over her
+    // assumed list, and her notes point to it instead of repeating it.
+    expect(report).toContain(REPORT_WORDS.notesPointer);
+    expect(report).not.toContain("Days of access in a year is an assumed value for now.");
     expect(report).not.toContain("Counted at a made-up site visit.");
   });
 
@@ -146,9 +150,11 @@ describe("notes on values", () => {
       expect(screen).not.toContain("data-row-note");
       expect(report).not.toContain(NOTE_WORDS.byPerson);
       // Her notes sit at the end of her working in the appendix, just before the footer (rules 45 to 52).
-      return report.slice(report.indexOf("data-notes-on-values"), report.indexOf("data-report-footer"));
+      return report.slice(report.indexOf("data-report-notes"), report.indexOf("data-report-footer"));
     };
-    expect(notesOf("agent-commons")).toContain(agentNotesLabel("Violet"));
+    // 30 Nov (rule 47, each thing once; the open site's export): her note on an assumed value is the sentence over her
+    // assumed list, and her notes point to it instead of repeating it.
+    expect(notesOf("agent-commons")).toContain(REPORT_WORDS.notesPointer);
     expect(notesOf("agent-commons")).toBe(notesOf("free-site"));
   });
 
