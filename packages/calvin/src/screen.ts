@@ -23,7 +23,10 @@ export { default as CalculatorLens } from "./modules/calvin/screen/CalculatorLen
 export { default as CalculatorWork } from "./modules/calvin/screen/CalculatorWork.js";
 export { default as ReportView, ReportHeading, ReportRow } from "./modules/calvin/screen/ReportView.js";
 export type { ReportSlots } from "./modules/calvin/screen/ReportView.js";
-export { calvinReportPart, calvinRecordRows, type CalvinReportProps } from "./modules/calvin/screen/ReportView.js";
+export { calvinReportPart, calvinRecordRows, SourceText, type CalvinReportProps } from "./modules/calvin/screen/ReportView.js";
+// The documents his report numbers, so a site's own rows (its crediting period) can point to the same list (rule 47):
+// `<SourceRef id={GS_V2.id} at="§3.3.1" />` inside a slot.
+export { ALL_CALVIN_SOURCES, CALVIN_SOURCE_OF, CDM_TOOL33, DAF_TOOL, FNRB_TOOL, GS_V1, GS_V2, MOFUSS_2024, UN_HH, UN_WPP, calvinSources } from "./modules/calvin/screen/reportSources.js";
 export { default as VersionTabs } from "./modules/calvin/screen/VersionTabs.js";
 export { calvinAgentNoteLines } from "./modules/calvin/agent/exportNotes.js";
 export type { CalcState, CalvinProject } from "./modules/calvin/screen/state.js";

@@ -27,13 +27,23 @@ describe("her part of the one report", () => {
     expect(html).toContain("Basin 1234567890, level 6");
     expect(html).toContain("4,321 km²");
     expect(html).toContain("High (40-80%)");
-    expect(html).toContain(BRIDGET_REPORT_WORDS.published.replace(/'/g, "&#x27;"));
-    expect(render(pinned(4))).toContain(BRIDGET_REPORT_WORDS.derived);
+    // Her first use of WRI is spelled out (rule 49).
+    expect(html).toContain(BRIDGET_REPORT_WORDS.published.replace("WRI", "World Resources Institute (WRI)").replace(/'/g, "&#x27;"));
+    expect(render(pinned(4))).toContain(BRIDGET_REPORT_WORDS.derived.replace("WRI", "World Resources Institute (WRI)"));
     expect(html).toContain('<li data-source="wri-aqueduct-4.0">Aqueduct 4.0, baseline annual water stress. World Resources Institute (WRI).');
   });
   it("the record's Location shows the region, never the basin", () => {
     const location = recordRows(pinned(6)).find((row) => row.title === "Location");
     expect(location?.value).toBe("A made-up region");
+  });
+  it("reads the pin the site holds, so section 3 never says none is pinned when one is (rule 39)", () => {
+    const pin = { hybasId: 1234567890, level: 6, subAreaKm2: 4321.4, stressLabel: "High (40-80%)" };
+    const html = renderToStaticMarkup(h(ScreeningReport, { prepared: "2026-11-30", partners: bridgetReportPart(emptyRecord(), { pin }) }));
+    expect(html).toContain("Basin 1234567890, level 6");
+    expect(html).not.toContain(BRIDGET_REPORT_WORDS.none);
+    // A pin the map could not have made is refused whole, as in her turn.
+    const bad = renderToStaticMarkup(h(ScreeningReport, { prepared: "2026-11-30", partners: bridgetReportPart(emptyRecord(), { pin: { ...pin, level: 5 } }) }));
+    expect(bad).toContain(BRIDGET_REPORT_WORDS.none);
   });
   it("says plainly when no basin is pinned, and names no partner herself", () => {
     expect(render(emptyRecord())).toContain(`<p>${BRIDGET_REPORT_WORDS.none}</p>`);

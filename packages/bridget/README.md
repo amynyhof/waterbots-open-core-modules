@@ -44,6 +44,10 @@ data, and saving.
 
 ## Notes
 
+- Version 0.4.1 (not released yet; family 4, after Session A's export of core 0.6.4): **her report part reads the pin
+  the site holds** (`bridgetReportPart(record, { pin })`, in the shape her turn reads, checked by `readPin`), so
+  section 3 never says no basin is pinned when one is (rule 39). It needs `@waterbots/core` 0.6.5 or later (pin
+  `~0.6.5`).
 - Version 0.4.0 (family 4, after the report of 29 Nov): **her own part of core's one report**, section 3, partners and
   place (`bridgetReportPart`, from the new `@waterbots/bridget/screen` entry, which needs React; the main entry still
   does not). It holds the basin's details: the basin pinned on the map, its area, and the map's water-stress reading,

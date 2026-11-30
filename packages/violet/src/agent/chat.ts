@@ -481,6 +481,14 @@ export interface VioletTurn extends VioletScreen {
   talkedBefore?: boolean;
 }
 
+/**
+ * HER TURN'S BLOCK FROM HER SCREEN'S RUN (the coach, 29 Nov; one calculator run). A site hands it `d3.run`, so her chat
+ * reads the same input and result as her screen and her report: one figure in all three.
+ */
+export function violetRunContext(run: { input: D3Input; result: D3Result }, turn: Omit<VioletTurn, "input" | "result">): string {
+  return violetChatContext({ ...turn, input: run.input, result: run.result });
+}
+
 /** The block a site adds after her instructions, for one turn. */
 export function violetChatContext(t: VioletTurn): string {
   const stopped = t.facts !== undefined && d3Stop(t.facts) !== null;

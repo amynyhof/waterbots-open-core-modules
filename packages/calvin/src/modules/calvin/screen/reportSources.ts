@@ -31,6 +31,18 @@ export const FNRB_TOOL: ReportSource = {
   detail: "United Nations Framework Convention on Climate Change (UNFCCC), Article 6.4 Mechanism, A6.4-AMT-009, version 1.0, 21 May 2026",
   link: "https://unfccc.int/sites/default/files/resource/A6.4-AMT-009-v01.0_public.pdf",
 };
+export const CDM_TOOL33: ReportSource = {
+  id: "cdm-tool33",
+  title: "Default values for common parameters",
+  detail: "United Nations Framework Convention on Climate Change (UNFCCC), Clean Development Mechanism (CDM), TOOL33, version 3.0, 12 June 2025",
+  link: "https://cdm.unfccc.int/methodologies/PAmethodologies/tools/am-tool-33-v3.pdf",
+};
+export const MOFUSS_2024: ReportSource = {
+  id: "mofuss-fnrb-2024",
+  title: "Updated fNRB Values for Woodfuel Interventions",
+  detail: "MoFuSS, 20 June 2024",
+  link: "https://www.mofuss.unam.mx/mofuss/files/Report_on_Updated_fNRB_Values_20_June_2024.pdf",
+};
 export const UN_WPP: ReportSource = {
   id: "un-wpp-2024-pop-age1",
   title: "World Population Prospects 2024 — Total population by single age and sex (File POP/01-1), medium variant",
@@ -47,16 +59,21 @@ export const UN_HH: ReportSource = {
 /** The method each version's working points to. */
 export const CALVIN_SOURCE_OF: Record<Basis, string> = { paa: GS_V2.id, legacy: GS_V1.id };
 
-/** The documents this run's report points to, in the order his section names them. */
-export function calvinSources(run: { v2: boolean; transition: boolean; ageSplit: boolean; householdSize: boolean }): ReportSource[] {
+/**
+ * The documents this run's report points to, in the order his section names them. `mentions` is the run's source lines:
+ * a document they name is listed, so every pointer has its number (rule 47).
+ */
+export function calvinSources(run: { v2: boolean; transition: boolean; ageSplit: boolean; householdSize: boolean }, mentions = ""): ReportSource[] {
   return [
     GS_V2,
-    ...(run.transition || !run.v2 ? [GS_V1] : []),
+    ...(run.transition || !run.v2 || /V1\.0 SDWS/.test(mentions) ? [GS_V1] : []),
     ...(run.v2 ? [DAF_TOOL, FNRB_TOOL] : []),
-    ...(run.ageSplit ? [UN_WPP] : []),
-    ...(run.householdSize ? [UN_HH] : []),
+    ...(/TOOL33/.test(mentions) ? [CDM_TOOL33] : []),
+    ...(/MoFuSS/.test(mentions) ? [MOFUSS_2024] : []),
+    ...(run.ageSplit || /UN WPP 2024/.test(mentions) ? [UN_WPP] : []),
+    ...(run.householdSize || /UN 2022/.test(mentions) ? [UN_HH] : []),
   ];
 }
 
 /** Every document above, for the test that holds them to the index. */
-export const ALL_CALVIN_SOURCES: readonly ReportSource[] = [GS_V2, GS_V1, DAF_TOOL, FNRB_TOOL, UN_WPP, UN_HH];
+export const ALL_CALVIN_SOURCES: readonly ReportSource[] = [GS_V2, GS_V1, DAF_TOOL, FNRB_TOOL, CDM_TOOL33, MOFUSS_2024, UN_WPP, UN_HH];

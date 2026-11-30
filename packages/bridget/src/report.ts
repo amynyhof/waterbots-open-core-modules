@@ -11,6 +11,7 @@ import { createElement as h, type ReactNode } from "react";
 import { SourceRef, type ReportPart, type ReportSource } from "@waterbots/core/report";
 import type { ProjectRecord } from "@waterbots/core/record";
 import { VERSION } from "./card.js";
+import { readPin } from "./pin.js";
 
 /** The map's water-stress data, as her pin checks cite it (`pin.ts`). */
 export const AQUEDUCT_SOURCE: ReportSource = {
@@ -37,9 +38,15 @@ function row(title: string, value: ReactNode): ReactNode {
   return h("tr", { key: title }, h("th", { scope: "row" }, title), h("td", null, value));
 }
 
-/** Her part of the one report, from the record. `partners`: the site's own partners, when it holds them. */
-export function bridgetReportPart(record: Pick<ProjectRecord, "place">, options: { partners?: ReactNode } = {}): ReportPart {
-  const basin = record.place.basin?.value;
+/**
+ * Her part of the one report, from the record. `pin`: the pin the site holds, in the shape her turn reads it
+ * (`PinnedBasin`: `hybasId`, `level`, `subAreaKm2`, `stressLabel`), checked the same way (`readPin`); it is the one
+ * plain way to pass the basin when the record does not hold it, so the section never says none is pinned when one is
+ * (rule 39). `partners`: the site's own partners, when it holds them.
+ */
+export function bridgetReportPart(record: Pick<ProjectRecord, "place">, options: { pin?: unknown; partners?: ReactNode } = {}): ReportPart {
+  const pin = options.pin !== undefined ? readPin(options.pin) : null;
+  const basin = pin !== null ? { id: pin.hybasId, level: pin.level, areaKm2: pin.subAreaKm2, stressLabel: pin.stressLabel } : record.place.basin?.value;
   const body = basin
     ? h(
         "table",

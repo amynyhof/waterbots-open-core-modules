@@ -66,6 +66,8 @@ export interface D3State {
    * her chat (`violetRunTools(() => d3.run)`), so her chat reads the same run as her screen.
    */
   run: D3Run;
+  /** The shared record the screen was opened on, when a site passed one: her report's record section shows it. */
+  record?: ProjectRecord;
 }
 
 export function useD3State({ project: given, record, view = "ex-ante", lockView, place, onChange, readOnly: locked }: D3StateOptions = {}): D3State {
@@ -163,6 +165,7 @@ export function useD3State({ project: given, record, view = "ex-ante", lockView,
     chosen,
     stop,
     run: { input, result, stop },
+    ...(record !== undefined ? { record } : {}),
     update,
     choose,
     switchView,
