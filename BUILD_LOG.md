@@ -5,6 +5,8 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-11-30 — **Release** `core-v0.6.5`, `calvin-v0.11.1`, `violet-v0.12.0`, `phoebe-v0.4.1` and `bridget-v0.4.1` on `c2aa7be`, one tag each (#86), without waiting for a walk: the maintainer said on 30 Nov that this ships as soon as it is ready. Wellington stays at 0.3.0. **Carry:** packed to the handoff folder.
+- 2026-11-30 — Family 4, the report rules not yet met after core 0.6.4: sources by number, each thing once, one unit form, short forms spelled out, Violet's own Export and words, Bridget's pin, the Location said once, and Violet's turn built only from her screen's run (#86, rebase-merged).
 - 2026-11-29 — **Release** `core-v0.6.4`, `calvin-v0.11.0`, `violet-v0.11.0`, `phoebe-v0.4.0` and `bridget-v0.4.0` on `427ec29`, one tag each (#82), after the maintainer closed the walk round. Wellington stays at 0.3.0. **Carry:** packed to the handoff folder.
 - 2026-11-29 — Family 4, the walk of 29 Nov: one report from core, one calculator run for Calvin and Violet, the accuracy line keyed to the engine, chips, the open tab, Bridget's report part and the pins on core 0.6.4 (#82, rebase-merged).
 - 2026-11-29 — **Release** `core-v0.6.3` on `77a01b4` (#80), after the maintainer closed the final walk round. Calvin and Violet stay at 0.10.2, and Phoebe, Wellington and Bridget at 0.3.0. **Carry:** packed to the handoff folder.
