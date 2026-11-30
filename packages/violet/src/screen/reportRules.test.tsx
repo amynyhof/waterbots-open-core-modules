@@ -2,7 +2,10 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { addGivenFacts, newProjectRecord, type ProjectRecord } from "@waterbots/core/record";
-import { violetChatContext, violetRunContext } from "../agent/chat.js";
+import * as chat from "../agent/chat.js";
+import * as main from "../index.js";
+import { violetRunContext } from "../agent/chat.js";
+import { d3Run } from "../agent/tools.js";
 import D3Screen from "./D3Screen.js";
 import { useD3State } from "./useD3State.js";
 
@@ -55,19 +58,24 @@ describe("rules 45 and 46: her own Export", () => {
 });
 
 describe("her chat reads her screen's run (the coach, 29 Nov)", () => {
-  it("the block built from d3.run is the block built from the same input and result: one figure", () => {
+  it("the block built from d3.run is the block for the same run: one figure", () => {
     let block = "";
     let expected = "";
     function Seat() {
       const d3 = useD3State({ record: made(), place: "free-site" });
       const turn = { place: "free-site" as const, projectName: "Made-up village borehole", facts: made().facts };
       block = violetRunContext(d3.run, turn);
-      expected = violetChatContext({ ...turn, input: d3.input, result: d3.result });
+      expected = violetRunContext(d3Run(d3.input, d3.run.stop), turn);
       return null;
     }
     renderToStaticMarkup(<Seat />);
     expect(block).toBe(expected);
     expect(block).toContain("8,760");
+  });
+  it("the old path that took any input and result is gone: the only way to build her turn reads the run (the outside review of 30 Nov)", () => {
+    expect("violetChatContext" in chat).toBe(false);
+    expect("violetChatContext" in main).toBe(false);
+    expect(typeof main.violetRunContext).toBe("function");
   });
 });
 

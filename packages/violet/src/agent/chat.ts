@@ -10,6 +10,7 @@ import { KIND_ASKS, KIND_FACTS, KIND_FACT_SCHEMA, NO_CALCULATOR_YET, YES_NO_FACT
 import { RANGES, rangeRefusal, type RangeKey, type RangeWords } from "@waterbots/core/ranges";
 import { readHandBack, type HandBack } from "@waterbots/core/reply";
 import { hasProjectRecord, type DoorFacts, type Place } from "@waterbots/core/places";
+import type { D3Run } from "./tools.js";
 import { HOME_USES, addGivenFacts, needsHomeUse, setAgentResults, underTodaysRules, waterAnswer, type AddedFacts, type GivenFacts, type ProjectFacts, type ProjectRecord } from "@waterbots/core/record";
 import { computeD3 } from "../d3/compute.js";
 import { D3_STATUS, type AccessLevel, type D3Input, type D3Option, type D3Result, type D3Value } from "../d3/types.js";
@@ -481,16 +482,21 @@ export interface VioletTurn extends VioletScreen {
   talkedBefore?: boolean;
 }
 
+/** What a site gives for one turn, besides her screen's run. */
+export type VioletRunTurn = Omit<VioletTurn, "input" | "result">;
+
 /**
- * HER TURN'S BLOCK FROM HER SCREEN'S RUN (the coach, 29 Nov; one calculator run). A site hands it `d3.run`, so her chat
- * reads the same input and result as her screen and her report: one figure in all three.
+ * HER TURN'S BLOCK FROM HER SCREEN'S RUN, and the only way to build it (the coach, 29 Nov; the outside review of 30 Nov). A site
+ * hands it `d3.run` (or `recordD3Run(record)` with no screen open), so her chat reads the same input and result as her
+ * screen and her report: one figure in all three. The old `violetChatContext`, which took any input and result, is gone
+ * (Violet 0.12.0), as Calvin's old tools were.
  */
-export function violetRunContext(run: { input: D3Input; result: D3Result }, turn: Omit<VioletTurn, "input" | "result">): string {
-  return violetChatContext({ ...turn, input: run.input, result: run.result });
+export function violetRunContext(run: D3Run, turn: VioletRunTurn): string {
+  return turnBlock({ ...turn, input: run.input, result: run.result });
 }
 
-/** The block a site adds after her instructions, for one turn. */
-export function violetChatContext(t: VioletTurn): string {
+/** The block a site adds after her instructions, for one turn. Built only through `violetRunContext`. */
+function turnBlock(t: VioletTurn): string {
   const stopped = t.facts !== undefined && d3Stop(t.facts) !== null;
   return chatContext({
     place: t.place,

@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FACT_LABEL, NO_CALCULATOR_YET, type GivenKindFacts } from "@waterbots/core/projectKinds";
 import { addGivenFacts, newProjectRecord, type HomeUse, type ProjectRecord } from "@waterbots/core/record";
-import { VIOLET_ANSWER_SCHEMA, VIOLET_ASK_KEYS, addVioletAnswer, fillViolet, guardVioletReply, readVioletAnswer, violetChatContext, violetPageContext, type VioletReply } from "./agent/chat.js";
-import { computeD3Tool, parseD3Input, violetRecordTools, violetRunTools } from "./agent/tools.js";
+import { VIOLET_ANSWER_SCHEMA, VIOLET_ASK_KEYS, addVioletAnswer, fillViolet, guardVioletReply, readVioletAnswer, violetPageContext, violetRunContext, type VioletReply } from "./agent/chat.js";
+import { computeD3Tool, d3Run, parseD3Input, violetRecordTools, violetRunTools } from "./agent/tools.js";
 import { computeD3 } from "./d3/compute.js";
 import type { D3Input } from "./d3/types.js";
 import { addVioletFacts, d3InputFromRecord } from "./record.js";
@@ -107,7 +107,7 @@ describe("her chat", () => {
     const turn = (k: Kind) => {
       const r = record(k);
       const input = d3InputFromRecord(r, "ex-ante");
-      return violetChatContext({ place: "free-site", projectName: "Invented project", input, result: computeD3(input), chosen: true, facts: r.facts });
+      return violetRunContext(d3Run(input, null), { place: "free-site", projectName: "Invented project", chosen: true, facts: r.facts });
     };
     expect(turn(RESTORED)).toMatch(/The source: brought back after it had stopped[\s\S]*Your part is done/);
     expect(turn(HELD[0]!)).not.toMatch(/8,760|Your part is done|Values you do not ask for/);

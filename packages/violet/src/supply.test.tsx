@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { addGivenFacts, emptyRecord, recordWaterSupply, type ProjectRecord } from "@waterbots/core/record";
 import { NO_CALCULATOR_YET } from "@waterbots/core/technologyLabels";
-import { addVioletAnswer, fillViolet, readVioletAnswer, violetAsks, violetChatContext, violetPageContext } from "./agent/chat.js";
-import { computeD3Tool, parseD3Input } from "./agent/tools.js";
+import { addVioletAnswer, fillViolet, readVioletAnswer, violetAsks, violetPageContext, violetRunContext } from "./agent/chat.js";
+import { computeD3Tool, d3Run, parseD3Input } from "./agent/tools.js";
 import { computeD3 } from "./d3/compute.js";
 import type { D3Input } from "./d3/types.js";
 import { addVioletFacts, d3InputFromRecord } from "./record.js";
@@ -102,12 +102,12 @@ describe("her chat", () => {
   it.skip("the block for a turn says it is not covered yet, gives no figure and never says her part is done", () => {
     const r = record({ technology: "HWT" });
     const input = d3InputFromRecord(r, "ex-ante");
-    const block = violetChatContext({ place: "agent-commons", projectName: "Invented project", input, result: computeD3(input), chosen: true, facts: r.facts });
+    const block = violetRunContext(d3Run(input, null), { place: "agent-commons", projectName: "Invented project", chosen: true, facts: r.facts });
     expect(block).toContain('"Household water treatment technologies", which is not covered yet');
     expect(block).toContain("There are NO figures on this screen");
     expect(block).not.toMatch(/8,760|Your part is done|Values you do not ask for/);
     const supply = record({ technology: "CWS" });
-    expect(violetChatContext({ place: "free-site", projectName: "Invented project", input, result: computeD3(input), chosen: true, facts: supply.facts })).toMatch(/Kind of project: Community water supply technologies[\s\S]*Your part is done/);
+    expect(violetRunContext(d3Run(input, null), { place: "free-site", projectName: "Invented project", chosen: true, facts: supply.facts })).toMatch(/Kind of project: Community water supply technologies[\s\S]*Your part is done/);
   });
   // SWITCHED OFF 2026-11-25, never deleted: the words are now held for now and not set up yet.
   it.skip("what she sees, for each reason", () => {

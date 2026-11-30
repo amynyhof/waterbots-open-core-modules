@@ -5,7 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { agentMap } from "@waterbots/core/agentMap";
 import { REPLY_LIMIT } from "@waterbots/core/reply";
 import { emptyRecord, type ProjectRecord } from "@waterbots/core/record";
-import { VIOLET_ANSWER_SCHEMA, VIOLET_CHAT, VIOLET_OPENED, addVioletAnswer, fillViolet, readVioletAnswer, setVioletDone, violetAsks, violetChatContext, violetKept, violetPageContext } from "./agent/chat.js";
+import { VIOLET_ANSWER_SCHEMA, VIOLET_CHAT, VIOLET_OPENED, addVioletAnswer, fillViolet, readVioletAnswer, setVioletDone, violetAsks, violetKept, violetPageContext, violetRunContext } from "./agent/chat.js";
+import { d3Run } from "./agent/tools.js";
 import { computeD3 } from "./d3/compute.js";
 import { violetCall } from "./doors.js";
 import { d3InputFromRecord } from "./record.js";
@@ -152,22 +153,23 @@ describe("what she can see of her screen", () => {
 
 describe("her chat opens first", () => {
   const input = d3InputFromRecord(record(), "ex-ante");
-  const turn = { projectName: "Invented", input, result: computeD3(input), chosen: true } as const;
+  const run = d3Run(input, null);
+  const turn = { projectName: "Invented", chosen: true } as const;
   it("on a site: she speaks first, asks the one question, and does not introduce herself", () => {
-    const block = violetChatContext({ ...turn, place: "free-site", opened: true });
+    const block = violetRunContext(run, { ...turn, place: "free-site", opened: true });
     expect(block).toContain("this is your first turn with them: you have not talked before. Speak first");
     expect(block).toContain("- People served: 1,200");
     expect(block).toContain("The one thing to ask now: whether people have full access");
     expect(VIOLET_OPENED).toBe("(The visitor opened Violet's chat.)");
   });
   it("in the Agent Commons: no record, and she introduces herself", () => {
-    const block = violetChatContext({ ...turn, place: "agent-commons", opened: true, introduce: true });
+    const block = violetRunContext(run, { ...turn, place: "agent-commons", opened: true, introduce: true });
     expect(block).not.toContain("Already on the project record");
     expect(block).toContain("has not met you");
   });
   it("when her figure shows and nothing is blank, Wellington comes next", () => {
     const full = fillViolet(input, { accessLevel: "full", withoutProjectM3PerYear: 0 }).input;
-    expect(violetChatContext({ ...turn, input: full, result: computeD3(full), place: "free-site" })).toContain("Wellington comes next");
+    expect(violetRunContext(d3Run(full, null), { ...turn, place: "free-site" })).toContain("Wellington comes next");
   });
 });
 

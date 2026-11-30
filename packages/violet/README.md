@@ -30,7 +30,7 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
-## Changes in 0.11.1 (not released yet)
+## Changes in 0.12.0 (not released yet)
 
 From Session A's export of core 0.6.4 (family 4, rules 45 to 49). It ships as soon as it is ready (the maintainer, 30 Nov). It needs
 core 0.6.5 or later in the 0.6 series (pin `~0.6.5`). No sum changed.
@@ -43,10 +43,14 @@ core 0.6.5 or later in the 0.6 series (pin `~0.6.5`). No sum changed.
   list; her working and her notes point to it.
 - **Her own words and number style are exported** (`D3_OPTION_WORDS`, `D3_VIEW_WORDS`, `d3Shown`), and her report part
   takes them when a site passes none, so no site holds her words.
-- **Her chat's block from her screen's run** (`violetRunContext(d3.run, turn)`), so her chat, her screen and her
-  report give one figure (the coach, 29 Nov).
+- **Her chat's block only from her screen's run** (`violetRunContext(d3.run, turn)`), so her chat, her screen and her
+  report give one figure (the coach, 29 Nov). With no screen open, pass `recordD3Run(record)`.
+- **Removed: `violetChatContext`.** It took any input and result, so a site could give her chat a figure that differs
+  from her screen and her report (the outside review of 30 Nov). It is gone, as Calvin's old tools were; that is why the
+  number is 0.12.0.
 
-**What a site should change.** Install core 0.6.5 with it. Build her turn's block with `violetRunContext(d3.run, …)`.
+**What a site should change.** Install core 0.6.5 with it. Replace each `violetChatContext({ ...turn, input, result })`
+with `violetRunContext(d3.run, turn)`, or `violetRunContext(recordD3Run(record), turn)` where no screen is open.
 The paid site passes `reportFooter={{ kept: null, contact }}`.
 
 ## Changes in 0.11.0
@@ -129,14 +133,14 @@ Violet needs `@waterbots/core` in the 0.5 series.
   numbers, with core's guard on facts: the source, the treatment, the yes-or-no facts, home use, the unit of the count
   and the access level. A fact she asks about in the same reply is refused. One that fails is taken out and stays blank.
   Her answer has two new fields, `asking` and `heard`.
-- **The door's plain facts** reach her chat (`door` on `violetChatContext`). A site's own values are read instead of hers.
+- **The door's plain facts** reach her chat (`door` on `violetRunContext`). A site's own values are read instead of hers.
   `talkedBefore` says whether the visitor has talked with her before in this visit, so her first turn never greets
   them as someone she has met.
 - **A site with no Project Record page** passes `recordPage={false}` to `D3Screen`. The screen then never points to one.
 - No sum changed.
 
 **What a site should change.** Pass `asked` to `guardVioletReply` as the `asking` of her last answer, and `facts` as the
-record's facts. Pass `door` and `talkedBefore` to `violetChatContext`, and `recordPage` to her screen.
+record's facts. Pass `door` and `talkedBefore` to `violetRunContext`, and `recordPage` to her screen.
 
 ## Changes in 0.8.0
 
@@ -168,7 +172,7 @@ Violet accepts any `@waterbots/core` in the 0.3 series, so she can be released o
   - `violetAsks`: what is still missing, in order, project facts only. `violetKept`: the values at their default or their
     assumed start.
   - `VIOLET_ANSWER_SCHEMA` and `readVioletAnswer`: the shape of her answer, and its reader.
-  - `violetChatContext`: the block for one turn. It says what to do when her part is done at each place.
+  - `violetRunContext`: the block for one turn, from her screen's run. It says what to do when her part is done at each place.
 - **Filling her screen from an answer.** `useD3State` (`@waterbots/violet/screen`) holds her state, as Calvin's hook does.
   A site calls it, passes it to `D3Screen` as `state`, and calls `state.fill(answer)`: her way of counting, days, litres,
   flow and hours. A number outside its range is refused with its message. Without it, her screen works as before.
