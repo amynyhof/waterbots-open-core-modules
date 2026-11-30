@@ -333,6 +333,8 @@ export interface D3ScreenProps {
    * the person gives each fact in the chat. Left out: the site has one, as before.
    */
   recordPage?: boolean;
+  /** The footer's lines for her own Export, as every report takes them (rules 45 and 46). */
+  reportFooter?: { kept?: string | null; contact?: ReactNode };
 }
 
 export default function D3Screen({
@@ -351,6 +353,7 @@ export default function D3Screen({
   exportMode,
   unpinFigureBlock = false,
   recordPage = true,
+  reportFooter,
 }: D3ScreenProps) {
   const own = useD3State(
     givenState !== undefined
@@ -365,6 +368,8 @@ export default function D3Screen({
         },
   );
   const { project, input, result, error, readOnly, refusals, stop, update, choose, switchView } = givenState ?? own;
+  // The record her report's record section shows: the site's, whether it passed the record or its own state.
+  const reportRecord = record ?? (givenState ?? own).record;
   const notesKind = notesAt(place);
   const [notes, setNotes] = useState<ValueNotes>(() => givenNotes ?? record?.agents.violet?.notes ?? {});
   const [printAt, setPrintAt] = useState<string | null>(null);
@@ -614,6 +619,9 @@ export default function D3Screen({
         noteLines={noteLines}
         generatedAt={printAt ?? ""}
         shown={shown}
+        {...(reportRecord !== undefined ? { record: reportRecord } : {})}
+        {...(reportFooter?.kept !== undefined ? { kept: reportFooter.kept } : {})}
+        {...(reportFooter?.contact !== undefined ? { contact: reportFooter.contact } : {})}
       />
     </section>
   );

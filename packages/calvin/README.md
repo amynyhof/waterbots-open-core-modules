@@ -86,6 +86,24 @@ A site tells the screens where Calvin is working with `place` (`"free-site"`, `"
 The build bundles the entry into `dist/agent.js`, beside the screen. The two share one copy of the engine and its data, in `dist/chunks/`. `@waterbots/core` stays outside them.
 `scripts/check-screen-entry.mjs` loads it from the packed files and runs his tool there.
 
+## Changes in 0.11.1 (not released yet)
+
+From Session A's export of core 0.6.4 (family 4, rules 45 to 49). It ships after the maintainer's next walk. It needs
+core 0.6.5 or later in the 0.6 series (pin `~0.6.5`). No sum changed, and his engine is unchanged (0.19.0).
+
+- **His rows point to the numbered sources** (rule 47): a source line's documents show as their number and place,
+  such as "[1] SDWS 29" (`SourceText`). The lines keep their own words for their tags.
+- **Each thing once** (rule 47): an assumed value is in the one list with his estimate, and its equation names it,
+  never again as a row. The stoves and fuels are listed once. One unit form: "tCO₂e a year".
+- **Short forms spelled out** at first use in his section and in his working (rule 49). The method reads "Method 1,
+  community water supply (CWS)".
+- **His own Export takes the site's record and footer lines** (`ReportSlots`: `record`, `kept`, `contact`).
+- **His report's documents are exported** (`GS_V2`, `CALVIN_SOURCE_OF`, `calvinSources` and the rest), so a site's
+  own rows, such as its crediting period, point to the same numbered list with core's `SourceRef`.
+
+**What a site should change.** Install core 0.6.5 with it. The paid site passes `kept: null` and its contact line in
+`report`, and its record as `report.record`; its crediting-period rows use `<SourceRef id={GS_V2.id} at="§…" />`.
+
 ## Changes in 0.11.0
 
 From the walk of 29 Nov (family 4, rules 43 and 45 to 52). It needs core 0.6.4 or later in the 0.6 series. No sum

@@ -47,7 +47,9 @@ describe("ex-ante: each monitoring value starts assumed", () => {
     expect(src).toMatch(/^Assumed — starting point: a full year, until you enter your project's own days \(V2\.0 SDWS 32\)$/);
     expect(tagForSource(src)).toBe("assumed");
     const { html } = mount(project("CWS"), {}, "report");
-    expect(html).toContain(src.replace(/'/g, "&#x27;"));
+    // An assumed value is said once (rule 47): in the assumed list, and named in its equation's working.
+    expect(html).toContain("<li>Days a year the system runs: 365</li>");
+    expect(html).toContain("assumed for this first estimate and listed with the carbon estimate: Days the system was operational for end-users");
     expect(html).not.toContain("Project record — operation log or sensor");
   });
   it("on the sliders, the days start at 347 and say where that comes from", () => {
@@ -119,9 +121,10 @@ describe("ex-post: an entered value is labelled from the log or monitoring", () 
     expect(calc.missingMonitoring).toEqual([]);
     expect(calc.result).not.toBeNull();
     const { html } = mount(project("CWS", CWS_MONITORED), {}, "report");
-    expect(html).toContain("From the operation log or sensor (V2.0 SDWS 32)");
-    expect(html).toContain("From water-quality tests at the point of use (V2.0 SDWS 22)");
-    expect(html).toContain("From the usage survey (V2.0 SDWS 26)");
+    // The report points to the method by its number (rule 47).
+    expect(html).toContain("From the operation log or sensor (<span><span class=\"wb-report-ref\" data-source-ref=\"gs-429-v2-methodology\">[1] SDWS 32</span></span>)");
+    expect(html).toContain("From water-quality tests at the point of use (<span><span class=\"wb-report-ref\" data-source-ref=\"gs-429-v2-methodology\">[1] SDWS 22</span></span>)");
+    expect(html).toContain("From the usage survey (<span><span class=\"wb-report-ref\" data-source-ref=\"gs-429-v2-methodology\">[1] SDWS 26</span></span>)");
     expect(html).not.toContain("Project record — operation log or sensor");
     expect(tagForSource("From the operation log or sensor (V2.0 SDWS 32)")).toBe("entered");
   });

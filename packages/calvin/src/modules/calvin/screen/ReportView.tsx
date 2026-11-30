@@ -1,8 +1,9 @@
 "use client";
 
 import { NotesOnValues, type NoteLine } from "@waterbots/core/notes";
-import { RecordTable, ScreeningReport, SourceRef, isoDay, type AssumedValue, type CalculatorPart, type RecordRow } from "@waterbots/core/report";
-import type { ReactNode } from "react";
+import { Plain, RecordTable, ScreeningReport, SourceRef, isoDay, plainStrings, recordRows, type AssumedValue, type CalculatorPart, type RecordRow } from "@waterbots/core/report";
+import type { ProjectRecord } from "@waterbots/core/record";
+import { createContext, useContext, type ReactNode } from "react";
 import { VERSION } from "../../../card";
 
 import {
@@ -18,7 +19,7 @@ import {
 import { peopleServed, type CalcState, type CalvinProject } from "./state";
 import { fmt, fmtExp } from "./format";
 import { citeParts, sym, sdwsRef, RULEBOOK, type Basis, type CiteKey } from "./citations";
-import { CALVIN_SOURCE_OF, calvinSources } from "./reportSources";
+import { CALVIN_SOURCE_OF, CDM_TOOL33, DAF_TOOL, FNRB_TOOL, MOFUSS_2024, UN_HH, UN_WPP, calvinSources } from "./reportSources";
 import { monitoringSource } from "./monitoring";
 
 /**
@@ -57,7 +58,68 @@ export interface ReportSlots {
   afterPopulation?: ReactNode;
   /** A section after the fallback-dial selections (the paid site: monitoring periods and their vintages). */
   afterFallbacks?: ReactNode;
+  /**
+   * The site's full project record (rules 39 and 46). With it, his own Export's record section shows every row the
+   * record holds; without it, the rows his screen holds.
+   */
+  record?: ProjectRecord;
+  /** The footer's lines, as every report takes them (rules 45 and 46): the kept line (null leaves it out) and the contact. */
+  kept?: string | null;
+  contact?: ReactNode;
 }
+
+// ── Sources by number (rule 47) and short forms (rule 49) ──────────────────────────────────────────────────────
+
+/** The method a line's bare "SDWS 29" or "§7.3.8" points to: the working's own version. */
+const SourceDoc = createContext<string>(CALVIN_SOURCE_OF.paa);
+
+type Pointer = [RegExp, (m: RegExpExecArray, doc: string) => ReactNode];
+
+/**
+ * THE WORDS OF A SOURCE LINE THAT NAME A DOCUMENT, AS POINTERS TO THE NUMBERED LIST (rule 47). The line's own words stay
+ * as they are for its tag (`tagForSource` reads them); only what the reader sees points by number.
+ */
+const POINTERS: readonly Pointer[] = [
+  [/Methodology V[12]\.0 default/, () => "Default"],
+  [/Methodology V2\.0 standardised tool/, () => "Standardised tool"],
+  [/A6\.4-AMT-009(?: v01\.0)?(?: (Table \d+))?/, (m) => <SourceRef id={FNRB_TOOL.id} {...(m[1] ? { at: m[1] } : {})} />],
+  [/CDM TOOL33(?: v03\.0)?(?: (Table \d+))?/, (m) => <SourceRef id={CDM_TOOL33.id} {...(m[1] ? { at: m[1] } : {})} />],
+  [/MoFuSS 2024/, () => <SourceRef id={MOFUSS_2024.id} />],
+  [/GS4GG Tool 05(?: \((?:DAF Determination, )?doc 457\))?/, () => <SourceRef id={DAF_TOOL.id} />],
+  [/UN WPP 2024/, () => <SourceRef id={UN_WPP.id} />],
+  [/UN 2022/, () => <SourceRef id={UN_HH.id} />],
+  [/V2\.0 (SDWS \d+(?:, Option \d+)?|§[\d.]+(?:,? Eq\. \d+)?|Table \d+)/, (m) => <SourceRef id={CALVIN_SOURCE_OF.paa} at={m[1]!} />],
+  [/V1\.0 (SDWS \d+(?:, Option \d+)?|§[\d.]+(?:,? Eq\. \d+)?)/, (m) => <SourceRef id={CALVIN_SOURCE_OF.legacy} at={m[1]!} />],
+  [/SDWS \d+(?:, Option \d+)?/, (m, doc) => <SourceRef id={doc} at={m[0]} />],
+  [/§[\d.]+(?:,? Eq\. \d+)?/, (m, doc) => <SourceRef id={doc} at={m[0]} />],
+  [/Table (?:9|10)\b/, (m, doc) => <SourceRef id={doc} at={m[0]} />],
+];
+
+/** A source line as the reader sees it: its documents by number, its other words plain, with short forms spelled out. */
+export function SourceText({ text }: { text: string }) {
+  const doc = useContext(SourceDoc);
+  const out: ReactNode[] = [];
+  let rest = text;
+  for (let guard = 0; rest !== "" && guard < 100; guard++) {
+    let best: { at: number; m: RegExpExecArray; make: Pointer[1] } | null = null;
+    for (const [re, make] of POINTERS) {
+      const m = re.exec(rest);
+      if (m !== null && (best === null || m.index < best.at)) best = { at: m.index, m, make };
+    }
+    if (best === null) {
+      out.push(<Plain key={out.length} text={rest} />);
+      break;
+    }
+    if (best.at > 0) out.push(<Plain key={out.length} text={rest.slice(0, best.at)} />);
+    const node = best.make(best.m, doc);
+    out.push(typeof node === "string" ? <Plain key={out.length} text={node} /> : <span key={out.length}>{node}</span>);
+    rest = rest.slice(best.at + best.m[0].length);
+  }
+  return <>{out}</>;
+}
+
+/** The first part of a row's description, for the line that names the assumed values an equation uses. */
+const shortDesc = (d: string) => d.split(" — ")[0]!;
 
 const ML = (v: number) => `${fmt(v / 1e6, 2)} ML`;
 const pct = (v: number) => `${fmt(v * 100, 0)}%`;
@@ -81,10 +143,10 @@ export function ReportRow({ k, v, note, field }: { k: string; v: string; note?: 
   return (
     <div className="border-b border-line" style={{ padding: "3px 0" }}>
       <div className="flex justify-between gap-4" style={{ fontSize: 11 }}>
-        <span className="text-fg-2">{k}</span>
-        <span className="t-mono text-fg-1" style={{ textAlign: "right" }} data-field={field}>{v}</span>
+        <span className="text-fg-2"><Plain text={k} /></span>
+        <span className="t-mono text-fg-1" style={{ textAlign: "right" }} data-field={field}><Plain text={v} /></span>
       </div>
-      {note ? <div className="t-caption text-fg-3" style={{ fontSize: 9.5, marginTop: 1 }}>{note}</div> : null}
+      {note ? <div className="t-caption text-fg-3" style={{ fontSize: 9.5, marginTop: 1 }}><SourceText text={note} /></div> : null}
     </div>
   );
 }
@@ -149,11 +211,15 @@ function TagWord({ tag }: { tag: ValueTag }) {
 function EqBlock({ section, sectionIntro, cite, eqNo, eq, value, rows }: {
   section?: string; sectionIntro?: string; cite: ReactNode; eqNo: string; eq: React.ReactNode; value: string; rows: VRow[];
 }) {
+  // AN ASSUMED VALUE IS SAID ONCE (rule 47): in the one short list with the carbon estimate. The equation names it.
+  const tagOf = (r: VRow) => r.tag ?? tagForSource(r.source);
+  const shown = rows.filter((r) => tagOf(r) !== "assumed");
+  const assumedHere = rows.filter((r) => tagOf(r) === "assumed");
   return (
     <div style={{ marginTop: section ? 14 : 10 }}>
-      {section ? <div className="eyebrow tinted" style={{ fontSize: 11 }}>{section}</div> : null}
-      {sectionIntro ? <p className="t-caption text-fg-2" style={{ fontSize: 10, fontStyle: "italic", marginTop: 2 }}>{sectionIntro}</p> : null}
-      <p className="t-caption text-fg-3" style={{ fontSize: 10, fontStyle: "italic", marginTop: sectionIntro ? 3 : (section ? 4 : 0) }}>{cite}</p>
+      {section ? <div className="eyebrow tinted" style={{ fontSize: 11 }}><Plain text={section} /></div> : null}
+      {sectionIntro ? <p className="t-caption text-fg-2" style={{ fontSize: 10, fontStyle: "italic", marginTop: 2 }}><Plain text={sectionIntro} /></p> : null}
+      <p className="t-caption text-fg-3" style={{ fontSize: 10, fontStyle: "italic", marginTop: sectionIntro ? 3 : (section ? 4 : 0) }}>{plainStrings(cite)}</p>
       <div className="t-mono text-fg-1" style={{ fontSize: 12, margin: "4px 0" }}>
         <span className="text-fg-4">({eqNo})</span> {eq} <span className="text-fg-4">=</span> {value}
       </div>
@@ -170,20 +236,25 @@ function EqBlock({ section, sectionIntro, cite, eqNo, eq, value, rows }: {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
+          {shown.map((r, i) => (
             <tr key={i} style={{ borderTop: "1px solid var(--line)", verticalAlign: "top" }}>
               <td style={{ padding: "2px 6px 2px 0", whiteSpace: "nowrap" }}>{r.sym}</td>
               <td className="text-fg-4" style={{ padding: "2px 2px" }}>=</td>
               <td className="t-mono text-fg-1" style={{ textAlign: "right", padding: "2px 6px", whiteSpace: "nowrap" }} data-vval={r.field}>{r.value}</td>
               <td className="text-fg-2" style={{ padding: "2px 6px" }} data-vsrc={r.field} data-vtag={r.tag ?? tagForSource(r.source) ?? "none"}>
                 {(() => { const t = r.tag ?? tagForSource(r.source); return t ? <TagWord tag={t} /> : null; })()}
-                {r.source}
+                <SourceText text={r.source} />
               </td>
-              <td className="text-fg-3" style={{ padding: "2px 0" }}>{r.desc}</td>
+              <td className="text-fg-3" style={{ padding: "2px 0" }}><Plain text={r.desc} /></td>
             </tr>
           ))}
         </tbody>
       </table>
+      {assumedHere.length > 0 ? (
+        <p className="t-caption text-fg-3" style={{ fontSize: 10, marginTop: 2 }} data-assumed-here="">
+          <Plain text={`Also in this equation, assumed for this first estimate and listed with the carbon estimate: ${assumedHere.map((r) => shortDesc(r.desc)).join("; ")}.`} />
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -195,10 +266,10 @@ function AppxRow({ p, d, u, v, s, wrap }: { p: React.ReactNode; d: string; u: st
   return (
     <tr style={{ borderTop: "1px solid var(--line)", verticalAlign: "top" }}>
       <td style={{ padding: "2px 6px 2px 0", whiteSpace: wrap ? "normal" : "nowrap", wordBreak: wrap ? "break-word" : undefined, overflowWrap: wrap ? "break-word" : undefined }}>{p}</td>
-      <td className="text-fg-3" style={{ padding: "2px 6px" }}>{d}</td>
+      <td className="text-fg-3" style={{ padding: "2px 6px" }}><Plain text={d} /></td>
       <td className="t-mono text-fg-4" style={{ padding: "2px 6px", whiteSpace: "nowrap" }}>{u}</td>
       <td className="t-mono text-fg-1" style={{ textAlign: "right", padding: "2px 6px", whiteSpace: "nowrap" }}>{v}</td>
-      <td className="text-fg-2" style={{ padding: "2px 0" }}>{s}</td>
+      <td className="text-fg-2" style={{ padding: "2px 0" }}><SourceText text={s} /></td>
     </tr>
   );
 }
@@ -277,10 +348,10 @@ export function calvinReportPart({
   // Treatment at one central point is Method 1 too, and the report names it for what it is (2026-11-25).
   const as = project.answer?.says === "counted" ? project.answer.as : undefined;
   const methodLabel =
-    as === "CWT" ? "CWT — Method 1 (community water treatment)"
-    : as === "CWS with CWT" ? "CWS with CWT — Method 1 (community water supply with treatment)"
-    : state.method === 1 ? "CWS — Method 1 (community water supply)"
-    : "HWT — Method 2 (household water treatment)";
+    as === "CWT" ? "Method 1, community water treatment (CWT)"
+    : as === "CWS with CWT" ? "Method 1, community water supply with community water treatment (CWS with CWT)"
+    : state.method === 1 ? "Method 1, community water supply (CWS)"
+    : "Method 2, household water treatment (HWT)";
 
   // The baseline mix, NAMED (ruling (4), 2026-09-24) — read from the values the engine used.
   const presetMixSummary = [
@@ -442,7 +513,7 @@ export function calvinReportPart({
           {tr ? (() => { const { delta, ru, waterfall } = tr; return (<>
           <Row
             k="Difference (version 2.0 less version 1.0)"
-            v={`${delta >= 0 ? "+" : ""}${fmt(delta, 1)} tCO₂e/yr (${fmt((legacyER ? delta / legacyER : 0) * 100, 1)}%)`}
+            v={`${delta >= 0 ? "+" : ""}${fmt(delta, 1)} tCO₂e a year (${fmt((legacyER ? delta / legacyER : 0) * 100, 1)}%)`}
             note={ru.impact != null
               ? `Two parts, computed on identical project data: the ${ru.label} and the methodology transition (V1.0 → V2.0).`
               : "Computed on identical project data. The fNRB rule update cannot be shown for this project until its filed V1.0 fNRB is entered; the whole difference here is the methodology transition."}
@@ -450,8 +521,8 @@ export function calvinReportPart({
           />
           {ru.impact != null ? (
             <>
-              <Row k={`— of which ${ru.label}`} v={`${ru.impact >= 0 ? "+" : ""}${fmt(ru.impact, 1)} tCO₂e/yr`} note="Applies under V1.0 and V2.0 alike — see the block below." field="ruleUpdate" />
-              <Row k="— of which the change from version 1.0 to 2.0" v={`${waterfall.transitionDelta >= 0 ? "+" : ""}${fmt(waterfall.transitionDelta, 1)} tCO₂e/yr`} note="The rulebook change on its own. The same fNRB is used on both sides of this comparison, so the change in the fNRB value is reported as its own line below, rather than mixed in here." field="transitionDelta" />
+              <Row k={`— of which ${ru.label}`} v={`${ru.impact >= 0 ? "+" : ""}${fmt(ru.impact, 1)} tCO₂e a year`} note="Applies under V1.0 and V2.0 alike — see the block below." field="ruleUpdate" />
+              <Row k="— of which the change from version 1.0 to 2.0" v={`${waterfall.transitionDelta >= 0 ? "+" : ""}${fmt(waterfall.transitionDelta, 1)} tCO₂e a year`} note="The rulebook change on its own. The same fNRB is used on both sides of this comparison, so the change in the fNRB value is reported as its own line below, rather than mixed in here." field="transitionDelta" />
             </>
           ) : null}
           </>); })() : null}
@@ -486,9 +557,9 @@ export function calvinReportPart({
             <>
               <Row k="Filed V1.0 fNRB (project record)" v={fmt(ru.filedFnrb!, 4)} note="Entered — the value on the project's V1.0 filing (V1.0 SDWS 21)." field="ruleFiled" />
               <Row k="Current standardised-tool fNRB" v={fmt(ru.currentFnrb, 4)} note={ru.cite} field="ruleCurrent" />
-              <Row k="Legacy V1.0 ER at the filed value" v={`${fmt(ru.legacyErFiled!, 1)} tCO₂e/yr`} field="ruleErFiled" />
-              <Row k="Legacy V1.0 ER at the current value" v={`${fmt(ru.legacyErCurrent, 1)} tCO₂e/yr`} field="ruleErCurrent" />
-              <Row k={`Effect of the ${ru.label}`} v={`${ru.impact >= 0 ? "+" : ""}${fmt(ru.impact, 1)} tCO₂e/yr`} note={ru.driver} field="ruleImpact" />
+              <Row k="Legacy V1.0 ER at the filed value" v={`${fmt(ru.legacyErFiled!, 1)} tCO₂e a year`} field="ruleErFiled" />
+              <Row k="Legacy V1.0 ER at the current value" v={`${fmt(ru.legacyErCurrent, 1)} tCO₂e a year`} field="ruleErCurrent" />
+              <Row k={`Effect of the ${ru.label}`} v={`${ru.impact >= 0 ? "+" : ""}${fmt(ru.impact, 1)} tCO₂e a year`} note={ru.driver} field="ruleImpact" />
             </>
           ) : (
             <Row k={`Effect of the ${ru.label}`} v="not shown" note={ru.driver} field="ruleImpact" />
@@ -520,7 +591,7 @@ export function calvinReportPart({
               <tr className="text-fg-4" style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: "0.06em" }}>
                 <th style={{ textAlign: "left", padding: "2px 6px 2px 0" }}>Change</th>
                 <th style={{ textAlign: "left", padding: "2px 6px" }}>Driver</th>
-                <th style={{ textAlign: "right", padding: "2px 6px" }}>Effect on credits (tCO₂e/yr)</th>
+                <th style={{ textAlign: "right", padding: "2px 6px" }}>Effect on credits (tCO₂e a year)</th>
                 <th style={{ textAlign: "right", padding: "2px 0" }}>Running ER</th>
               </tr>
             </thead>
@@ -553,8 +624,7 @@ export function calvinReportPart({
 
           {/* The expert aside, as one plain line (rule 49). */}
           <p className="t-caption text-fg-2" style={{ fontSize: 10, marginTop: 6, lineHeight: 1.5 }}>
-            A field test can sometimes replace a cautious starting value with the project&rsquo;s own figure, such as a
-            test of how much water people really drink (V2.0 SDWS 29) or of how well the stoves burn (V2.0 SDWS 11).
+            <SourceText text="A field test can sometimes replace a cautious starting value with the project’s own figure, such as a test of how much water people really drink (V2.0 SDWS 29) or of how well the stoves burn (V2.0 SDWS 11)." />
           </p>
           </>
   );
@@ -586,7 +656,7 @@ export function calvinReportPart({
           {m2 ? (
             <EqBlock
               cite={citeRef("qMethod2")}
-              eqNo="6" eq={v2 ? <S basis={basis} k="Qunadj" /> : <S basis={basis} k="Qy" />} value={`${ML(result.result.Q_y)}/yr`}
+              eqNo="6" eq={v2 ? <S basis={basis} k="Qunadj" /> : <S basis={basis} k="Qy" />} value={`${ML(result.result.Q_y)} a year`}
               rows={[
                 { sym: <S basis={basis} k="Np" />, value: result.premises != null ? fmt(result.premises, 0) : "", source: srcNp, desc: "Households served — those with at least one treatment device", field: "premises" },
                 { sym: <S basis={basis} k="HN" />, value: result.individualsPerPremises != null ? fmt(result.individualsPerPremises, 2) : "", source: result.premises != null ? `Project record — people ÷ households (${sdwsRef(basis, "HN")})` : "—", desc: "People per household" },
@@ -604,7 +674,7 @@ export function calvinReportPart({
           ) : (
             <EqBlock
               cite={citeRef("qMethod1")}
-              eqNo="4" eq={v2 ? <S basis={basis} k="Qunadj" /> : <S basis={basis} k="Qy" />} value={`${ML(result.result.Q_y)}/yr`}
+              eqNo="4" eq={v2 ? <S basis={basis} k="Qunadj" /> : <S basis={basis} k="Qy" />} value={`${ML(result.result.Q_y)} a year`}
               rows={[
                 { sym: <span className="t-mono" style={{ fontSize: 11 }}>HH<sub style={{ fontSize: 8 }}>p,y</sub> × HN<sub style={{ fontSize: 8 }}>p,y</sub></span>, value: fmt(result.people, 0), source: srcPop, desc: "People served — households × people per household", field: "population" },
                 { sym: <S basis={basis} k="QPW" />, value: fmt(result.qpwEffective, 2), source: srcQpw, desc: qpwDesc, field: "qpw" },
@@ -620,9 +690,9 @@ export function calvinReportPart({
                 section="Adjustments → crediting baseline"
                 sectionIntro="V2.0 trims the baseline in stages — first for real-world use (who actually drinks the water, and does it pass quality tests), then the ambition adjustment — producing the 'crediting baseline' that credits are actually issued against."
                 cite={citeRef("qadj")}
-                eqNo="8" eq={<S basis={basis} k="Qadj" />} value={`${ML(p.Q_adj)}/yr`}
+                eqNo="8" eq={<S basis={basis} k="Qadj" />} value={`${ML(p.Q_adj)} a year`}
                 rows={[
-                  { sym: <S basis={basis} k="Qunadj" />, value: ML(result.result.Q_y), source: m2 ? "Calculated as per Eq. 6" : "Calculated as per Eq. 4", desc: "Unadjusted water volume (L/yr) — from the step above" },
+                  { sym: <S basis={basis} k="Qunadj" />, value: ML(result.result.Q_y), source: m2 ? "Calculated as per Eq. 6" : "Calculated as per Eq. 4", desc: "Unadjusted water volume (litres a year) — from the step above" },
                   { sym: <S basis={basis} k="X" />, value: fmt(state.xCleanboil, 2), source: srcX, desc: "Share of end-users who still boil the safe water after the project — that boiling still burns fuel, so it is deducted" },
                   { sym: <S basis={basis} k="Mq" />, value: fmt(state.waterQualityFactor, 2), source: srcMq, desc: "Water-quality modifier — share of samples that pass at the point of use" },
                   { sym: <S basis={basis} k="Up" />, value: fmt(state.method === 2 ? state.usageRate : 1, 2), source: srcUp, desc: "Usage rate of the technology — how often it's actually used (Method 2 only)" },
@@ -634,7 +704,7 @@ export function calvinReportPart({
                 rows={[
                   { sym: <S basis={basis} k="EFb" />, value: fmtExp(result.result.EF_b, 3), source: "Calculated as per Eq. 1", desc: "Baseline emission factor (tCO₂e/L) — emissions per litre boiled" },
                   { sym: <S basis={basis} k="Cb" />, value: fmt(state.cBaseline, 2), source: srcCb, desc: "Share already using safe water in the baseline — set aside, not credited" },
-                  { sym: <S basis={basis} k="Qadj" />, value: ML(p.Q_adj), source: "Calculated as per Eq. 8", desc: "Adjusted water volume (L/yr) — after the real-world-use trim" },
+                  { sym: <S basis={basis} k="Qadj" />, value: ML(p.Q_adj), source: "Calculated as per Eq. 8", desc: "Adjusted water volume (litres a year) — after the real-world-use trim" },
                 ]}
               />
               <EqBlock
@@ -675,7 +745,7 @@ export function calvinReportPart({
                 { sym: <S basis={basis} k="EFb" />, value: fmtExp(result.result.EF_b, 3), source: "Calculated as per Eq. 1", desc: "Baseline emission factor (tCO₂e/L) — emissions per litre boiled" },
                 { sym: <S basis={basis} k="Cb" />, value: fmt(state.cBaseline, 2), source: srcCb, desc: "Share already using safe water — set aside, not credited" },
                 { sym: <S basis={basis} k="X" />, value: fmt(state.xCleanboil, 2), source: srcX, desc: "Share of end-users who still boil the safe water after the project — deducted" },
-                { sym: <S basis={basis} k="Qy" />, value: ML(result.result.Q_y), source: m2 ? "Calculated as per Eq. 6" : "Calculated as per Eq. 4", desc: "Credited water volume (L/yr)" },
+                { sym: <S basis={basis} k="Qy" />, value: ML(result.result.Q_y), source: m2 ? "Calculated as per Eq. 6" : "Calculated as per Eq. 4", desc: "Credited water volume (litres a year)" },
                 { sym: <S basis={basis} k="Mq" />, value: fmt(state.waterQualityFactor, 2), source: srcMq, desc: "Water-quality modifier — share of samples passing" },
               ]}
             />
@@ -716,7 +786,7 @@ export function calvinReportPart({
             section="Emission Reduction"
             sectionIntro="The final credits: the baseline minus the project's own emissions and leakage."
             cite={citeRef("er")}
-            eqNo={v2 ? "22" : "11"} eq={<S basis={basis} k="ER" />} value={`${fmt(result.result.ER, 1)} tCO₂e/yr`}
+            eqNo={v2 ? "22" : "11"} eq={<S basis={basis} k="ER" />} value={`${fmt(result.result.ER, 1)} tCO₂e a year`}
             rows={[
               { sym: <S basis={basis} k="BEy" />, value: fmt(v2 ? p.BE_CB : l.BE, 1), source: v2 ? "Calculated as per Eq. 12" : "Calculated as per Eq. 3", desc: v2 ? "Crediting baseline emissions (tCO₂e) — the emissions avoided" : "Baseline emissions (tCO₂e) — the emissions avoided" },
               { sym: v2 ? <S basis={basis} k="AE" /> : <S basis={basis} k="PE" />, value: fmt(result.result.PE, 1), source: v2 ? "Calculated as per Eq. 14" : "Calculated as per Eq. 8", desc: v2 ? "Activity emissions (tCO₂e) — deducted" : "Project emissions (tCO₂e) — deducted" },
@@ -792,18 +862,28 @@ export function calvinReportPart({
   ];
   const assumed: AssumedValue[] = inputs.filter((v) => tagForSource(v.source) === "assumed").map(({ label, value }) => ({ label, value }));
 
+  // The stoves and fuels are listed once: with the assumed values when they are assumed, here when they are not.
+  const mixAssumed = tagForSource(bm.stove === "preset" && bm.fuel === "preset" ? "Assumption — screening preset" : baselineSourceLine) === "assumed";
   const working = (
-    <>
+    <SourceDoc.Provider value={CALVIN_SOURCE_OF[basis]}>
+      <p>
+        Each value names its parameter the way the method numbers them, after Safe Drinking Water Supply (SDWS), with its
+        place in the numbered sources.
+      </p>
       {transitionWorking}
       <H>{derivationTitle}</H>
       {derivation}
-      <H>The stoves and fuels the project replaces</H>
-      {parameters}
+      {mixAssumed && result.fallbacks.length === 0 ? null : (
+        <>
+          <H>The stoves and fuels the project replaces</H>
+          {parameters}
+        </>
+      )}
       {slots.afterFallbacks}
       <div className="wb-notes" data-report-notes="">
         <NotesOnValues lines={noteLines} agent="Calvin" />
       </div>
-    </>
+    </SourceDoc.Provider>
   );
 
   return {
@@ -822,12 +902,16 @@ export function calvinReportPart({
     ),
     working,
     assumed,
-    sources: calvinSources({
-      v2,
-      transition: tr !== null,
-      ageSplit: v2 && t9 != null && t9.ageShares.source === "country",
-      householdSize: m2 && state.householdSizeOverride == null && result.householdSizeUsed != null,
-    }),
+    sources: calvinSources(
+      {
+        v2,
+        transition: tr !== null,
+        ageSplit: v2 && t9 != null && t9.ageShares.source === "country",
+        householdSize: m2 && state.householdSizeOverride == null && result.householdSizeUsed != null,
+      },
+      // Only the lines the working shows: an assumed value's line is in the assumed list, not the working.
+      [srcFnrb, srcQpw, srcEta, ...(m2 ? [srcHouseholdSize] : []), ...[srcDays, srcMq, srcX, srcCb].filter((t) => tagForSource(t) !== "assumed")].join(" "),
+    ),
   };
 }
 
@@ -868,7 +952,7 @@ export default function ReportView(props: CalvinReportProps & { generatedAt: str
         agentName: "Wellington",
         body: (
           <>
-            <RecordTable rows={calvinRecordRows(project, state, tables)} />
+            <RecordTable rows={slots.record !== undefined ? recordRows(slots.record, { countryName: (iso) => countryName(iso, tables) }) : calvinRecordRows(project, state, tables)} />
             {slots.afterName}
             {slots.afterTechnology}
             {slots.afterPopulation}
@@ -876,7 +960,8 @@ export default function ReportView(props: CalvinReportProps & { generatedAt: str
         ),
       }}
       carbon={part}
-      kept={null}
+      {...(slots.kept !== undefined ? { kept: slots.kept } : {})}
+      {...(slots.contact !== undefined ? { contact: slots.contact } : {})}
     />
   );
 }

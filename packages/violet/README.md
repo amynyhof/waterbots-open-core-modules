@@ -30,6 +30,21 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
+## Changes in 0.11.1 (not released yet)
+
+From Session A's export of core 0.6.4 (family 4, rules 45 to 49). It ships after the maintainer's next walk. It needs
+core 0.6.5 or later in the 0.6 series (pin `~0.6.5`). No sum changed.
+
+- **Her rows point to the numbered sources** wherever a line cites the guidebook, at its start or inside it (rule 47).
+- **One unit form**: "a year" (`unitWords`).
+- **Her own Export** shows the full record when the site passes it, by `record` or in her state, and takes the same
+  footer lines as every report (`reportFooter`: `kept`, `contact`).
+- **Her chat's block from her screen's run** (`violetRunContext(d3.run, turn)`), so her chat, her screen and her
+  report give one figure (the coach, 29 Nov).
+
+**What a site should change.** Install core 0.6.5 with it. Build her turn's block with `violetRunContext(d3.run, …)`.
+The paid site passes `reportFooter={{ kept: null, contact }}`.
+
 ## Changes in 0.11.0
 
 From the walk of 29 Nov (family 4, rules 43 and 45 to 52). It needs core 0.6.4 or later in the 0.6 series. No sum

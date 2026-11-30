@@ -6,7 +6,7 @@
  * this project meets it in normal type, with the sources apart in small print, holding only the document and page.
  * The documents are listed once, in the report's numbered sources. No label a person cannot read.
  */
-import { SOURCE_IDS, SourceRef, type ReportPart, type ReportSource } from "@waterbots/core/report";
+import { Plain, SOURCE_IDS, SourceRef, type ReportPart, type ReportSource } from "@waterbots/core/report";
 import type { ProjectRecord } from "@waterbots/core/record";
 import { WATER_PACK, type Citation } from "./cards.js";
 import { VERSION } from "./card.js";
@@ -53,12 +53,19 @@ export function FundingPaths({ paths }: { paths: readonly FundingPath[] }) {
     <>
       {paths.map((p) => (
         <div key={p.pathway} data-funding-path={p.pathway}>
-          <h3>{p.name}</h3>
+          <h3>
+            <Plain text={p.name} />
+          </h3>
           {p.reading !== undefined ? <p data-funding-reading="">{READING_WORDS[p.reading]}</p> : null}
           {p.lines.map((l) => (
             <div key={l.row} data-funding-line={l.row}>
-              <p>{l.criterion}</p>
-              <p>{l.meets}</p>
+              {/* Her own text, with its short forms spelled out at first use in her part (rule 49). */}
+              <p>
+                <Plain text={l.criterion} />
+              </p>
+              <p>
+                <Plain text={l.meets} />
+              </p>
               <p>
                 <small>
                   Where the source states it: <Cited c={l.statedIn} />
@@ -76,7 +83,7 @@ export function FundingPaths({ paths }: { paths: readonly FundingPath[] }) {
           {p.open.slice(0, 1).map((q) => (
             <div key={q.row} data-funding-open={q.row}>
               <p>
-                One question not asked yet is whether the project meets this rule. {q.question} {q.why}
+                <Plain text={`One question not asked yet is whether the project meets this rule. ${q.question} ${q.why}`} />
               </p>
               <p>
                 <small>

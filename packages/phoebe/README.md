@@ -58,6 +58,8 @@ markers. A site that wants one hands it in `siteLines`.
 
 ## Versions
 
+- 0.4.1 (not released yet; family 4, after Session A's export of core 0.6.4): her text in the report spells out its
+  short forms at first use (rule 49). It needs `@waterbots/core` 0.6.5 or later (pin `~0.6.5`).
 - 0.4.0 (family 4, the walk of 29 Nov): it needs `@waterbots/core` 0.6.4 or later in the 0.6 series (pin `~0.6.4`). **The funding
   paths in core's one report** (rule 48): `fundingPaths` gives each path's name, her reading, and one line for each
   question she has settled, with the criterion, where the source states it, how the project meets it and the source

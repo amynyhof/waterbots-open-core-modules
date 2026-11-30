@@ -29,6 +29,7 @@ import type { NoteLine } from "./noteFacts.js";
 import type { AgentId } from "./record.js";
 
 export * from "./screeningReport.js";
+export * from "./shortForms.js";
 
 /** The frame's own words: the sections every report shares. */
 export const REPORT_FRAME_WORDS = {

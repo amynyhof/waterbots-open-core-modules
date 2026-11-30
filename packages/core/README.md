@@ -73,7 +73,14 @@ What is in `src/`:
 
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
-- React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `rangedNumber.tsx`, `report.tsx` and `screeningReport.tsx` use it.
+- React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
+- Version 0.6.5 (not released yet; it ships after the maintainer's next walk): **the report rules not yet met**, from
+  Session A's export of 0.6.4 (family 4, rules 39, 45 to 49). **Short forms are spelled out at first use in every part**
+  (`shortForms.tsx`: `SHORT_FORMS`, `Plain`, `ShortFormPart`, `spellOut`): each section, each calculator's working
+  and the record rows are parts of their own, and the frame spells out the plain words it draws. **The record's
+  Location** leaves out the region and the country where the person's own words already name them. The deterministic
+  line says "artificial intelligence (AI)". Nothing is removed. **What a site should change:** a part's text drawn
+  inside a component of its own goes through `Plain`, so its short forms are spelled out too.
 - Version 0.6.4: **one report, the walk of 29 Nov** (family 4, rules 43 and 45 to 52). **`ScreeningReport`** is the
   one frame for every report (`screeningReport.tsx`, exported from `report`): one masthead ("waterbots.ai", the title,
   "Prepared" and the day, and the one directional line), one order (the project record, the funding paths, partners

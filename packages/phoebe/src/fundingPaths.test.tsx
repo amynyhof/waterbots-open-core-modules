@@ -79,6 +79,21 @@ describe("her part of the one report", () => {
     const out = renderToStaticMarkup(<ScreeningReport prepared="2026-11-29" funding={phoebeReportPart(addPhoebeResults(r, sheet, { handedOn: true }))} />);
     const div = out.slice(out.indexOf('data-funding-line="M1"'), out.indexOf("</div>", out.indexOf('data-funding-line="M1"')));
     expect(div.match(/data-source-ref=/g)).toHaveLength(1);
+    // Her own text spells out its short forms at first use in her part (rule 49).
+    expect(div).toContain("ultraviolet (UV) light");
+  });
+  it("in the exported report, a test record with her sheet filled shows each path's reading and the four-part lines (rule 48)", () => {
+    const out = html.slice(html.indexOf('data-report-section="funding"'), html.indexOf('data-report-section="how"'));
+    for (const [path, reading] of [["carbon", "More to learn"], ["vwba", "More to learn"]]) {
+      const at = out.indexOf(`data-funding-path="${path}"`);
+      expect(out.slice(at, at + 400)).toContain(`<p data-funding-reading="">${reading}</p>`);
+    }
+    const line = out.slice(out.indexOf('data-funding-line="1"'), out.indexOf("</div>", out.indexOf('data-funding-line="1"')));
+    // 1 the criterion, 2 where the source states it, 3 how the project meets it, 4 the source for that part.
+    expect(line).toContain(`<p>${cardFor(W, "eligibility/1")!.plain.slice(0, 40)}`);
+    expect(line).toContain("<p>The project counts the water its new supply gives the people it serves.</p>");
+    const n = html.match(/data-source-ref="vwba-2\.0">\[(\d+)\]/)![1];
+    expect(line).toContain(`<small>Where the source states it: <span class="wb-report-ref" data-source-ref="vwba-2.0">[${n}] p. 32</span>. How the project meets it: <span class="wb-report-ref" data-source-ref="vwba-2.0">[${n}] pp. 44–45</span>.</small>`);
   });
   it("uses no label a person cannot read", () => {
     for (const label of ["In place", "Can be fixed", "a technology the method names", "Finding out:", "Fixing:"]) expect(html).not.toContain(label);

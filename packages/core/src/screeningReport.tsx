@@ -27,6 +27,7 @@ import { agentStyle } from "./agentColours.js";
 import { typeWords } from "./projectWords.js";
 import type { AgentId, ProjectRecord, ProjectStage } from "./record.js";
 import { labelReportTables } from "./reportLabels.js";
+import { Plain, ShortFormPart, plainStrings } from "./shortForms.js";
 
 /** The words every report shares (rules 45 to 50). */
 export const REPORT_WORDS = {
@@ -50,7 +51,7 @@ export const REPORT_WORDS = {
   assumed: "These values are assumed for this first estimate. Your own figures will change the result.",
   /** The deterministic line (rule 50). */
   deterministic:
-    "Every figure in this report is worked out by the calculators' fixed steps, from the method documents listed under Sources. The same inputs always give the same figures. No figure is made by AI.",
+    "Every figure in this report is worked out by the calculators' fixed steps, from the method documents listed under Sources. The same inputs always give the same figures. No figure is made by artificial intelligence (AI).",
   versionsAgent: "Agent",
   versionsVersion: "Version",
   /** The free site's footer line (rule 46). The paid site keeps its projects, so it passes its own line or none. */
@@ -238,12 +239,20 @@ export function recordRows(record: Pick<ProjectRecord, "facts" | "place">, optio
   }
   const country = place.country ? (options.countryName?.(place.country.value) ?? place.country.value) : undefined;
   // The record's Location shows the place and its region; the basin's details are Bridget's section (the coach, 29 Nov).
-  const location = [place.words?.value, place.region?.value, country].filter((v): v is string => v !== undefined && v !== "");
+  // The region and the country are left out where the person's own words already name them (the coach, 30 Nov).
+  const words = place.words?.value;
+  const named = (v: string) => words !== undefined && fold(words).includes(fold(v));
+  const location = [words, ...[place.region?.value, country].filter((v) => v !== undefined && !named(v))].filter((v): v is string => v !== undefined && v !== "");
   if (location.length > 0) rows.push({ title: RECORD_TITLES.location, value: location.join(", ") });
   return rows;
 }
 
-/** The record as one table. */
+/** Folded for matching: no accents, lower case, letters and numbers only. */
+function fold(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/** The record as one table. Its rows are a part of their own for short forms (rule 49). */
 export function RecordTable({ rows, extra }: { rows: readonly RecordRow[]; extra?: ReactNode }) {
   return (
     <table className="wb-report-table" data-report-record="">
@@ -251,7 +260,7 @@ export function RecordTable({ rows, extra }: { rows: readonly RecordRow[]; extra
         {rows.map((r) => (
           <tr key={r.title}>
             <th scope="row">{r.title}</th>
-            <td>{r.value}</td>
+            <td>{typeof r.value === "string" ? <Plain text={r.value} /> : r.value}</td>
           </tr>
         ))}
         {extra}
@@ -271,7 +280,8 @@ function Section({ id, n, title, part, children }: { id: ScreeningSectionId; n: 
         {n}. {title}
       </h2>
       {part ? <p className="wb-report-by">{part.agentName}</p> : null}
-      {children}
+      {/* Each agent's section is a part of its own: its short forms are spelled out at first use (rule 49). */}
+      {part ? <ShortFormPart>{plainStrings(children)}</ShortFormPart> : children}
     </section>
   );
 }
@@ -280,14 +290,14 @@ function CalculatorSection({ part }: { part: CalculatorPart }) {
   return (
     <>
       {part.alert}
-      {part.body}
+      {plainStrings(part.body)}
       {part.assumed.length > 0 ? (
         <div data-report-assumed="">
           <p>{REPORT_WORDS.assumed}</p>
           <ul>
             {part.assumed.map((a) => (
               <li key={`${a.label}-${a.value}`}>
-                {a.label}: {a.value}
+                <Plain text={`${a.label}: ${a.value}`} />
               </li>
             ))}
           </ul>
@@ -425,7 +435,7 @@ export function ScreeningReport(props: ScreeningReportProps) {
                 <h3>
                   {c === carbon ? REPORT_WORDS.carbon : REPORT_WORDS.water}: {c.agentName}
                 </h3>
-                {c.working}
+                <ShortFormPart>{plainStrings(c.working)}</ShortFormPart>
               </div>
             ))}
           </Section>

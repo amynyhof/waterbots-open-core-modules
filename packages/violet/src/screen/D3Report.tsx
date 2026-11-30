@@ -10,7 +10,8 @@
 // Water only. It never shows a carbon figure, and never a total of water and carbon (open item N14).
 
 import { NotesOnValues, type NoteLine } from "@waterbots/core/notes";
-import { RecordTable, SOURCE_IDS, ScreeningReport, SourceRef, isoDay, type AssumedValue, type CalculatorPart, type ReportSource } from "@waterbots/core/report";
+import { Plain, RecordTable, SOURCE_IDS, ScreeningReport, SourceRef, isoDay, recordRows, type AssumedValue, type CalculatorPart, type ReportSource } from "@waterbots/core/report";
+import type { ProjectRecord } from "@waterbots/core/record";
 import type { ReactNode } from "react";
 import { VERSION } from "../card.js";
 import { D3_ENGINE_VERSION } from "../d3/defaults.js";
@@ -41,16 +42,28 @@ export const VWBA_SOURCE: ReportSource = {
   link: VWBA_2_0.link,
 };
 
+/** Where a line cites the guidebook: "VWBA 2.0, <the place>, p.46", anywhere in the line. */
+const CITED = /VWBA 2\.0, ([^()]*?p\.\s?\d+(?:[–-]\d+)?)/;
+
 /**
- * A source line, pointing to the guidebook by its number when it cites the guidebook ("VWBA 2.0, Appendix D, Table
- * D3.3, p.46" becomes "[n] Appendix D, Table D3.3, p.46"). Any other line (the project record, the person's own
- * source) is shown as it is.
+ * A line, pointing to the guidebook by its number wherever it cites it (rule 47): "VWBA 2.0, Appendix D, Table D3.3,
+ * p.46" becomes "[n] Appendix D, Table D3.3, p.46", at the start of a line or inside it. Its other words are plain, with
+ * their short forms spelled out at first use (rule 49).
  */
 export function SourceLine({ text }: { text: string }) {
-  const lead = `${VWBA_2_0.doc}, `;
-  if (!text.startsWith(lead)) return <>{text}</>;
-  return <SourceRef id={VWBA_SOURCE.id} at={text.slice(lead.length)} />;
+  const out: ReactNode[] = [];
+  let rest = text;
+  for (let m = CITED.exec(rest); m !== null; m = CITED.exec(rest)) {
+    if (m.index > 0) out.push(<Plain key={out.length} text={rest.slice(0, m.index)} />);
+    out.push(<SourceRef key={out.length} id={VWBA_SOURCE.id} at={m[1]!} />);
+    rest = rest.slice(m.index + m[0].length);
+  }
+  if (rest !== "") out.push(<Plain key={out.length} text={rest} />);
+  return <>{out}</>;
 }
+
+/** One unit form throughout (rule 47): "a year", as Calvin's figures say it. */
+export const unitWords = (unit: string): string => unit.replace(/\bper year\b/g, "a year");
 
 export interface VioletReportProps {
   input: D3Input;
@@ -67,7 +80,7 @@ export interface VioletReportProps {
 /** Her part of the one report. */
 export function violetReportPart({ input, result, optionLabel, noteLines, shown }: VioletReportProps): CalculatorPart {
   const vwb = result.vwbM3PerYear;
-  const amount = (v: (typeof result.values)[number]): string => `${shown(v.value)}${v.value !== null && v.unit ? ` ${v.unit}` : ""}`;
+  const amount = (v: (typeof result.values)[number]): string => `${shown(v.value)}${v.value !== null && v.unit ? ` ${unitWords(v.unit)}` : ""}`;
   const assumed: AssumedValue[] = result.values.filter((v) => v.origin === "assumed" && v.value !== null).map((v) => ({ label: v.label, value: amount(v) }));
 
   const body: ReactNode = (
@@ -124,21 +137,25 @@ export function violetReportPart({ input, result, optionLabel, noteLines, shown 
       <ol data-report-steps="">
         {result.steps.map((s) => (
           <li key={s.label}>
-            {s.label}: {s.how} = {shown(s.value)} {s.unit} (<SourceLine text={s.source} />)
+            <Plain text={`${s.label}: ${s.how} = ${shown(s.value)} ${unitWords(s.unit)}`} /> (<SourceLine text={s.source} />)
           </li>
         ))}
       </ol>
       {result.notes.length > 0 ? (
         <ul>
           {result.notes.map((n) => (
-            <li key={n}>{n}</li>
+            <li key={n}>
+              <SourceLine text={n} />
+            </li>
           ))}
         </ul>
       ) : null}
       <h4>{REPORT_WORDS.conditions}</h4>
       <ul data-report-conditions="">
         {result.conditions.map((c) => (
-          <li key={c}>{c}</li>
+          <li key={c}>
+            <SourceLine text={c} />
+          </li>
         ))}
       </ul>
       <div className="wb-notes" data-report-notes="">
@@ -163,13 +180,18 @@ export interface D3ReportProps extends VioletReportProps {
   /** The report's element id, so the screen's Export can hand it to core's print part. */
   id?: string;
   projectName: string;
+  /** The site's full project record: her own Export's record section shows every row it holds (rules 39 and 46). */
+  record?: ProjectRecord;
+  /** The footer's lines, as every report takes them (rules 45 and 46): the kept line (null leaves it out) and the contact. */
+  kept?: string | null;
+  contact?: ReactNode;
   /** The day the export was asked for (YYYY-MM-DD). Blank until then. */
   generatedAt: string;
 }
 
 /** Her own Export: core's one frame, with the project record and her part only (rule 14). */
 export default function D3Report(props: D3ReportProps) {
-  const { id, projectName, input, generatedAt } = props;
+  const { id, projectName, input, generatedAt, record, kept, contact } = props;
   return (
     <ScreeningReport
       {...(id !== undefined ? { id } : {})}
@@ -180,10 +202,11 @@ export default function D3Report(props: D3ReportProps) {
       record={{
         agent: "wellington",
         agentName: "Wellington",
-        body: <RecordTable rows={projectName !== "" ? [{ title: REPORT_WORDS.project, value: projectName }] : []} />,
+        body: <RecordTable rows={record !== undefined ? recordRows(record) : projectName !== "" ? [{ title: REPORT_WORDS.project, value: projectName }] : []} />,
       }}
       water={violetReportPart(props)}
-      kept={null}
+      {...(kept !== undefined ? { kept } : {})}
+      {...(contact !== undefined ? { contact } : {})}
     />
   );
 }

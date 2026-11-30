@@ -51,7 +51,7 @@ describe("community level treatment is counted again, treatment only included", 
     expect(calc.paaResult?.result).toEqual(mount(record(SUPPLY)).calc.paaResult?.result);
   });
   it("the report names it for what it is", () => {
-    for (const [f, words] of [[CWT, "CWT — Method 1 (community water treatment)"], [{ waterSource: "new", treatment: "central" }, "CWS with CWT — Method 1 (community water supply with treatment)"], [SUPPLY, "CWS — Method 1 (community water supply)"], [HOMES, "HWT — Method 2 (household water treatment)"]] as const) {
+    for (const [f, words] of [[CWT, "Method 1, community water treatment (CWT)"], [{ waterSource: "new", treatment: "central" }, "Method 1, community water supply with community water treatment (CWS with CWT)"], [SUPPLY, "Method 1, community water supply (CWS)"], [HOMES, "Method 2, household water treatment (HWT)"]] as const) {
       const project = calvinProjectFromRecord(record(f));
       function Report() {
         const calc = useCalculatorState(project);
