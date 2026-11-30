@@ -15,5 +15,7 @@ export * from "./exportNotes.js";
 export * from "./ranges.js";
 export * from "./supply.js";
 export * from "./agent/chat.js";
+// Her own words and number style (no React).
+export { D3_OPTION_WORDS, D3_VIEW_WORDS, d3Shown } from "./screen/words.js";
 // Her chat reads the one calculator run (the maintainer, 29 Nov): the tools take no value the model typed.
 export { D3_FACTS_RUN_TOOL, READ_D3_RUN_TOOL, VIOLET_TOOLS, computeD3Tool, d3Run, d3Sources, inputFromGiven, parseD3Input, readD3Run, recordD3Run, violetFactsTool, violetRecordTools, violetRunTools, violetToolsFor, type D3Run } from "./agent/tools.js";

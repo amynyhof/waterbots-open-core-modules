@@ -161,7 +161,9 @@ describe("the Paid site's export shows both kinds of note", () => {
     expect(person).toContain("From the made-up baseline survey.");
     expect(person).not.toContain("credit estimate");
     expect(agent).toContain(agentNotesLabel("Calvin"));
-    expect(agent).toContain("Days of operation a year is assumed for now.");
+    // 30 Nov (rule 47, each thing once): his note on an assumed value is the sentence over his assumed list.
+    expect(agent).not.toContain("Days of operation a year is assumed for now.");
+    expect(html).toContain("The note on each assumed value is the sentence over the list with the carbon estimate.");
     expect(agent).not.toContain("From the made-up baseline survey.");
   });
 

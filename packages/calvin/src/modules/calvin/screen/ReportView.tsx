@@ -850,17 +850,21 @@ export function calvinReportPart({
 
   // THE ASSUMED VALUES, in one short list (rule 47): every input whose source line says it is assumed, read with the
   // same `tagForSource` the working's tags use, so the list and the tags never disagree.
-  const inputs: { label: string; value: string; source: string }[] = [
-    { label: "Drinking water per person per day", value: `${fmt(result.qpwEffective, 2)} litres`, source: srcQpw },
-    { label: m2 ? "Days a year the device is in the home" : "Days a year the system runs", value: fmt(state.operationalDays, 0), source: srcDays },
-    { label: "Share of water tests that pass", value: pct(state.waterQualityFactor), source: srcMq },
-    { label: "Share of people who still boil the safe water", value: pct(state.xCleanboil), source: srcX },
-    { label: "Share of people who already had safe water", value: pct(state.cBaseline), source: srcCb },
-    ...(m2 ? [{ label: "Share of homes that really use the device", value: pct(state.usageRate), source: srcUp }] : []),
-    { label: "The stoves and fuels the project replaces", value: presetMixSummary, source: bm.stove === "preset" && bm.fuel === "preset" ? "Assumption — screening preset" : baselineSourceLine },
-    { label: "Emissions from running the system", value: `${fmt(result.result.PE, 1)} tCO₂e`, source: result.result.PE === 0 ? zeroPE("") : "Entered" },
+  // Each input with the key his notes give it, so a note on an assumed value points to the one list (rule 47).
+  const inputs: { label: string; value: string; source: string; notes: readonly string[] }[] = [
+    { label: "Drinking water per person per day", value: `${fmt(result.qpwEffective, 2)} litres`, source: srcQpw, notes: ["slider:litres"] },
+    { label: m2 ? "Days a year the device is in the home" : "Days a year the system runs", value: fmt(state.operationalDays, 0), source: srcDays, notes: ["slider:days"] },
+    { label: "Share of water tests that pass", value: pct(state.waterQualityFactor), source: srcMq, notes: ["slider:testsPass"] },
+    { label: "Share of people who still boil the safe water", value: pct(state.xCleanboil), source: srcX, notes: ["xCleanboil"] },
+    { label: "Share of people who already had safe water", value: pct(state.cBaseline), source: srcCb, notes: ["cBaseline"] },
+    ...(m2 ? [{ label: "Share of homes that really use the device", value: pct(state.usageRate), source: srcUp, notes: ["slider:usage"] }] : []),
+    { label: "The stoves and fuels the project replaces", value: presetMixSummary, source: bm.stove === "preset" && bm.fuel === "preset" ? "Assumption — screening preset" : baselineSourceLine, notes: ["stoveMix", "fuelMix"] },
+    { label: "Emissions from running the system", value: `${fmt(result.result.PE, 1)} tCO₂e`, source: result.result.PE === 0 ? zeroPE("") : "Entered", notes: ["pump"] },
   ];
-  const assumed: AssumedValue[] = inputs.filter((v) => tagForSource(v.source) === "assumed").map(({ label, value }) => ({ label, value }));
+  const assumedInputs = inputs.filter((v) => tagForSource(v.source) === "assumed");
+  const assumed: AssumedValue[] = assumedInputs.map(({ label, value }) => ({ label, value }));
+  const assumedNotes = new Set(assumedInputs.flatMap((v) => v.notes));
+  const notes = noteLines.filter((l) => !(l.by === "agent" && assumedNotes.has(l.key)));
 
   // The stoves and fuels are listed once: with the assumed values when they are assumed, here when they are not.
   const mixAssumed = tagForSource(bm.stove === "preset" && bm.fuel === "preset" ? "Assumption — screening preset" : baselineSourceLine) === "assumed";
@@ -881,7 +885,10 @@ export function calvinReportPart({
       )}
       {slots.afterFallbacks}
       <div className="wb-notes" data-report-notes="">
-        <NotesOnValues lines={noteLines} agent="Calvin" />
+        {notes.length < noteLines.length ? (
+          <p data-notes-pointer="">The note on each assumed value is the sentence over the list with the carbon estimate.</p>
+        ) : null}
+        <NotesOnValues lines={notes} agent="Calvin" />
       </div>
     </SourceDoc.Provider>
   );

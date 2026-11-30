@@ -25,7 +25,8 @@ describe("rule 47: her rows point to the numbered list", () => {
     const r = theReport(renderToStaticMarkup(<D3Screen record={made()} place="free-site" />));
     const appendix = r.slice(r.indexOf('data-report-section="appendix"'));
     expect(appendix).not.toContain("VWBA 2.0,");
-    expect(appendix).toContain('assumed, starting at <span class="wb-report-ref" data-source-ref="vwba-2.0">[1] Appendix D, D-3, Option 3, p.46</span>');
+    // The days of access are assumed, so their line is in the assumed list now, not the working (rule 47).
+    expect(appendix).toContain('data-source-ref="vwba-2.0">[1] Appendix D, Table D3.3, p.46</span>');
     expect(appendix).toMatch(/data-report-conditions="">.*data-source-ref="vwba-2\.0">\[1\] Appendix D/);
   });
   it("one unit form throughout: a year", () => {
@@ -67,5 +68,31 @@ describe("her chat reads her screen's run (the coach, 29 Nov)", () => {
     renderToStaticMarkup(<Seat />);
     expect(block).toBe(expected);
     expect(block).toContain("8,760");
+  });
+});
+
+describe("rule 47, each thing once: an assumed value shows once, in her assumed list (the open site's export, 30 Nov)", () => {
+  it("her working and her notes point to the list, and never repeat the value", async () => {
+    const { violetAgentNoteLines } = await import("../exportNotes.js");
+    const { violetReportPart } = await import("./D3Report.js");
+    const { ScreeningReport } = await import("@waterbots/core/report");
+    const { d3InputFromRecord } = await import("../record.js");
+    const { computeD3 } = await import("../d3/compute.js");
+    const input = d3InputFromRecord(made(), "ex-ante");
+    const result = computeD3(input);
+    // Her words and number style come from her package: the site passes neither.
+    const html = renderToStaticMarkup(<ScreeningReport prepared="2026-11-30" water={violetReportPart({ input, result, noteLines: violetAgentNoteLines(result) })} />);
+    expect(html.match(/Days of access in a year: 365 days/g)).toHaveLength(1);
+    expect(html).toContain("assumed for this first estimate and listed with the water estimate: Days of access in a year.");
+    expect(html).toContain("The note on each assumed value is the sentence over the list with the water estimate.");
+    expect(html).not.toContain("Days of access in a year is an assumed value for now");
+    expect(html).toContain("The volume is worked out from the people served (handpumps, household systems).");
+  });
+  it("her own words and number style are exported for the sites", async () => {
+    const words = await import("../screen.js");
+    expect(words.D3_OPTION_WORDS.beneficiaries).toBe("From the people served (handpumps, household systems)");
+    expect(words.D3_VIEW_WORDS["ex-ante"]).toBe("Before the project runs");
+    expect(words.d3Shown(8760)).toBe("8,760");
+    expect(words.d3Shown("full")).toBe("full access");
   });
 });
