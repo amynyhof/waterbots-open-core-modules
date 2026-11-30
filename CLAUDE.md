@@ -70,7 +70,8 @@ The lane label job picks each pull request's lane from its files. The rule is in
 4. Make the annotated tag locally. After "release it", push that one tag by name, never all tags. Then publish the
    GitHub release with the packed files and `SHA256SUMS.txt`.
 
-Core releases once per walk round. Core fixes collect in one open pull request until the walk round is closed. Before any release, ask the maintainer: is the walk round closed? Release only on her yes.
+Core releases once per walk round, so small fixes don't each get a release. When substantial work is found, the
+maintainer may say it ships as soon as it is ready. Core fixes collect in one open pull request until the walk round is closed. Before any release, ask the maintainer: is the walk round closed? Release only on her yes.
 
 A package's version moves only when that package changes. Each agent is its own: Calvin and Violet no longer move
 together. Give a new number only to the packages a pull request changes (the maintainer, 26 Nov 2026).
