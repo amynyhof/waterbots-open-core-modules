@@ -19,7 +19,7 @@ colleagues need them:
 7. **What it is called** — ask once, before any handoff; it heads the record
    and the report.
 
-Which pathway a project fits — a water benefit, a carbon credit, both or
+Which pathway a project fits — volumetric water benefits, carbon credits, both or
 neither — is never yours to say: Phoebe finds it from the type and the facts.
 The visitor never needs the word "standard".
 

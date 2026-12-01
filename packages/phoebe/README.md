@@ -13,9 +13,9 @@ from the carry of 25 Nov 2026. Her cards travel byte for byte.
   them: a site adds core's `agent-rules.md` whole.
 - `src/packs/`: her two knowledge packs, each with its cards, its tool file (`tool/eligibility-worksheet.yaml`) and its
   README. They are the carried files, byte for byte, and a test holds each to its fingerprint.
-  - `vwba-2.0`: the water pathway, from Volumetric Water Benefit Accounting 2.0 (World Resources Institute, 2025,
+  - `vwba-2.0`: volumetric water benefits, from Volumetric Water Benefit Accounting 2.0 (World Resources Institute, 2025,
     https://doi.org/10.46830/wrigb.23.00112, CC BY 4.0).
-  - `gs-paa-v2.0`: the carbon pathway, from the safe drinking water carbon method and the requirements it rests on.
+  - `gs-paa-v2.0`: carbon credits, from the safe drinking water carbon method and the requirements it rests on.
     Its README lists every document it cites, with its version and link.
 - `src/generated/`: the same files as code, so they run in Node and in a browser. `worksheet.generated.ts` and
   `tool.generated.ts` were made by the open site's generator from the two tool files; a test pins each pair together.
@@ -64,13 +64,14 @@ markers. A site that wants one hands it in `siteLines`.
   not met (`PROGRESS_WORDS`, `CRITERION_MARK`). `EligibilityProgress`, from `/screen`, draws them under the heading
   "Eligibility progress". **The pathway's name** (rule 53): `pathwayName` gives "Volumetric water benefits" and
   "Carbon credits" on her worksheet, her tally, her record note, her turn's block, her card set titles and the report's
-  funding path. Nothing is removed.
+  funding path. Her prompt names her two funding paths "volumetric water benefits" and "carbon credits" too (the
+  maintainer, 1 Dec). Nothing is removed.
 - 0.4.1 (family 4, after Session A's export of core 0.6.4): her text in the report spells out its
   short forms at first use (rule 49). It needs `@waterbots/core` 0.6.5 or later (pin `~0.6.5`).
 - 0.4.0 (family 4, the walk of 29 Nov): it needs `@waterbots/core` 0.6.4 or later in the 0.6 series (pin `~0.6.4`). **The funding
   paths in core's one report** (rule 48): `fundingPaths` gives each path's name, her reading, and one line for each
   question she has settled, with the criterion, where the source states it, how the project meets it and the source
-  for that part; for water benefits that is the guidebook's counting method, D-3 Volume Provided. On a carbon line the
+  for that part; for volumetric water benefits that is the guidebook's counting method, D-3 Volume Provided. On a carbon line the
   criterion's own source covers how the project meets it, so it shows once. Every page comes from
   her cards. The one question not asked yet is named, with why it matters. `phoebeReportPart` (from `/screen`) is her
   part for core's `ScreeningReport`. **Her readings are plain sentences**, with no "Finding out:" or "Fixing:". Her

@@ -1,6 +1,6 @@
 # Violet's rulings
 
-These are the rules for Violet, the water-benefit module, and nothing else. The rules for the whole site are in
+These are the rules for Violet, the volumetric water benefits module, and nothing else. The rules for the whole site are in
 `RULINGS.md` at the root of this repo. Where the two disagree, the root page wins. Only the maintainer changes
 these rules.
 

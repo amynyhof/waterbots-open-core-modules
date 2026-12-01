@@ -54,7 +54,7 @@ describe("her instructions", () => {
     }
   });
   test("the kind of project is the source and the treatment, never a class asked of anyone", () => {
-    expect(PHOEBE_PROMPT_MD).toContain("a drinking-water project whose source and treatment are on the record settles the carbon pathway's technology question");
+    expect(PHOEBE_PROMPT_MD).toContain("a drinking-water project whose source and treatment are on the record settles the technology question for carbon credits");
     expect(PHOEBE_PROMPT_MD).toContain("for a drinking-water project, where the water comes from and where it is treated");
   });
   test("a marker left out throws rather than sending a wrong prompt", () => {

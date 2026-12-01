@@ -77,7 +77,8 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
 - Version 0.6.6 (family 4, core's next change): **the pathway's name is "Volumetric water benefits"** wherever core
   writes it (rule 53): the one report's water section and its working in the appendix ("Volumetric water benefits
   estimate"), the beta scope sentence, the accuracy line and the saved figure's line. Nothing is removed, and no sum
-  changed.
+  changed. Rule 20 in `agent-rules.md`, and on the root page, names the two pathways "carbon credits" and
+  "volumetric water benefits" (the maintainer, 1 Dec).
 - Version 0.6.5 (it ships as soon as it is ready, the maintainer, 30 Nov): **the report rules not yet met**, from
   Session A's export of 0.6.4 (family 4, rules 39, 45 to 49). **Short forms are spelled out at first use in every part**
   (`shortForms.tsx`: `SHORT_FORMS`, `Plain`, `ShortFormPart`, `spellOut`): each section, each calculator's working

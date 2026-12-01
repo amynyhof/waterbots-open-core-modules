@@ -50,7 +50,8 @@ the step notes and the route guards; any question for a class, and the class fie
 ## Versions
 
 - 0.3.1 (family 4, core's next change): **the pathway's name** in his map lines and in his route field's description
-  is "Volumetric water benefits" (rule 53). It still needs `@waterbots/core` in the 0.6 series.
+  is "Volumetric water benefits" (rule 53), as it is now in his prompt and his primer (the maintainer, 1 Dec). It
+  still needs `@waterbots/core` in the 0.6 series.
 - 0.3.0 (family 4): it needs `@waterbots/core` in the 0.6 series. His card for the Agent Commons, `AGENT_CARD` and
   `VERSION`, from the main entry. His `config.yaml` version is the package's own now (it said 0.1.0 in the 0.2.0
   package). Nothing he says changed.
