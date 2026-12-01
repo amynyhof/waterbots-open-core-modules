@@ -39,6 +39,17 @@ describe("rule 47: her rows point to the numbered list", () => {
   });
 });
 
+describe("rule 53: the pathway's one name (F4.5)", () => {
+  it("her screen and her report say Volumetric water benefits, never water benefits alone or the water estimate", () => {
+    const html = renderToStaticMarkup(<D3Screen record={made()} />);
+    expect(html).toContain('<span data-pill="">Volumetric water benefits</span>');
+    expect(theReport(html)).toContain("<h2>2. Volumetric water benefits estimate</h2>");
+    const found = /.{30}(?:(?<!volumetric )water benefits?\b|water estimate|water-benefit).{10}/i.exec(html);
+    expect(found?.[0]).toBeUndefined();
+    expect(html).not.toMatch(/"Water"|>Water</);
+  });
+});
+
 describe("rules 45 and 46: her own Export", () => {
   it("shows the full record the site passes, and takes the same footer lines as every report", () => {
     const r = theReport(renderToStaticMarkup(<D3Screen record={made()} reportFooter={{ kept: null, contact: "A made-up contact line." }} />));
@@ -91,8 +102,8 @@ describe("rule 47, each thing once: an assumed value shows once, in her assumed 
     // Her words and number style come from her package: the site passes neither.
     const html = renderToStaticMarkup(<ScreeningReport prepared="2026-11-30" water={violetReportPart({ input, result, noteLines: violetAgentNoteLines(result) })} />);
     expect(html.match(/Days of access in a year: 365 days/g)).toHaveLength(1);
-    expect(html).toContain("assumed for this first estimate and listed with the water estimate: Days of access in a year.");
-    expect(html).toContain("The note on each assumed value is the sentence over the list with the water estimate.");
+    expect(html).toContain("assumed for this first estimate and listed with the volumetric water benefits estimate: Days of access in a year.");
+    expect(html).toContain("The note on each assumed value is the sentence over the list with the volumetric water benefits estimate.");
     expect(html).not.toContain("Days of access in a year is an assumed value for now");
     expect(html).toContain("The volume is worked out from the people served (handpumps, household systems).");
   });

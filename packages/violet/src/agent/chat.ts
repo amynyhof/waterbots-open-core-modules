@@ -431,13 +431,13 @@ export function violetPageContext({ projectName, input, result, place, refusals 
       stop.because === "not covered yet"
         ? `It is held for now${stop.label === null ? "" : ` ("${stop.label}")`}: WaterBots shows no figure until an open question is answered. The visitor reads: "${NO_CALCULATOR_YET}"`
         : stop.because === "another kind of project"
-          ? `It is another kind of project. Rainwater, reuse, irrigation supply, leak repair and stream work are not set up yet: the guidebook has methods for them, and WaterBots has not built those types of project. Its water pathway stays in play. The visitor reads: "${NO_CALCULATOR_YET}"`
+          ? `It is another kind of project. Rainwater, reuse, irrigation supply, leak repair and stream work are not set up yet: the guidebook has methods for them, and WaterBots has not built those types of project. Volumetric water benefits stay in play for it. The visitor reads: "${NO_CALCULATOR_YET}"`
           : `Still to be said: ${FACT_LABEL[stop.because === "fact not given" ? stop.fact : "homeUse"]}.`;
-    return `The user is on the water-benefit calculator (VWBA 2.0, D-3) for project "${projectName}". ${why} There are NO figures on this screen${d3Waits(stop) ? "." : ", and the tool does not count it."}`;
+    return `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project "${projectName}". ${why} There are NO figures on this screen${d3Waits(stop) ? "." : ", and the tool does not count it."}`;
   }
   const ways: Record<D3Option, string> = { metered: "meter readings", capacity: "what the system can supply", beneficiaries: "the people served" };
   const lines = [
-    `The user is on the water-benefit calculator (VWBA 2.0, D-3) for project "${projectName}", ${input.view === "ex-ante" ? "before the project runs" : "after the project runs"}, counted from ${ways[input.option]}. Its status is "${D3_STATUS}".`,
+    `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project "${projectName}", ${input.view === "ex-ante" ? "before the project runs" : "after the project runs"}, counted from ${ways[input.option]}. Its status is "${D3_STATUS}".`,
   ];
   if (refusals.length > 0) lines.push(`Numbers on the record that cannot be used: ${refusals.join(" ")}`);
   const held = result.values.filter((v) => v.used !== null);

@@ -41,7 +41,7 @@ test("a label with a code is covered, and one the list does not know is neither"
 
 test("the maintainer's words for a project no calculator covers, and for a saved treatment project", () => {
   expect(NO_CALCULATOR_YET).toBe("We do not have a calculator for this kind of project yet. To ask for it to be added, contact WaterBots at hello@waterbots.ai.");
-  expect(SAVED_WATER_FIGURE_STAYS).toBe("Your saved water figure stays on your record. We do not have a calculator for this kind of project yet. To ask for it to be added, contact WaterBots at hello@waterbots.ai.");
+  expect(SAVED_WATER_FIGURE_STAYS).toBe("Your saved volumetric water benefit figure stays on your record. We do not have a calculator for this kind of project yet. To ask for it to be added, contact WaterBots at hello@waterbots.ai.");
 });
 
 test("the open site's four class names, word for word, each with its class", () => {

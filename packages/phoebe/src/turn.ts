@@ -38,7 +38,7 @@ import {
 } from "./generated/worksheet.generated.js";
 import { CARD_SETS, cardsBlock, setsFor, type CardSet, type PhoebeDoor } from "./instructions.js";
 import { classFor } from "./reading.js";
-import { contextFor, type Sheet } from "./worksheet.js";
+import { contextFor, pathwayName, type Sheet } from "./worksheet.js";
 
 // ── Where she is ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -146,7 +146,7 @@ export function worksheetBlock(sheet: Sheet, gsClass: string): string {
     const context = contextFor(sheet, pack, gsClass);
     const held = sheet.rows[pack] ?? {};
     const states = Object.fromEntries(Object.entries(held).map(([id, row]) => [id, row.state]));
-    parts.push("", `## ${found.sectionName} — ${PATHWAY_STATE_LABEL[pathwayStateOf(pack, states, context)]}`, "");
+    parts.push("", `## ${pathwayName(pack)} — ${PATHWAY_STATE_LABEL[pathwayStateOf(pack, states, context)]}`, "");
     for (const row of rowsFor(pack, context).filter((r) => r.asked === "eligibility")) {
       const status = held[row.id];
       if (!status) {

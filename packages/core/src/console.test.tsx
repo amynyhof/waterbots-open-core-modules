@@ -83,7 +83,7 @@ describe("the console's words", () => {
   // Rule 27: one short line under the typing box; the scope sentence is its own, for the menu.
   it("the beta note is one short line, and the scope sentence is apart from it", () => {
     expect(BETA_NOTE).toBe("WaterBots is in beta and can get things wrong.");
-    expect(SCOPE_NOTE).toMatch(/^We are currently focused on carbon crediting and water benefits for safe water supply/);
+    expect(SCOPE_NOTE).toMatch(/^We are currently focused on carbon crediting and volumetric water benefits for safe water supply/);
     expect(BETA_NOTE).not.toContain("focused");
   });
   it("the export's words name one button and tell the person to choose Save as PDF", () => {

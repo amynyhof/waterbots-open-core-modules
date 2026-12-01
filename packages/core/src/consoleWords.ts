@@ -72,7 +72,7 @@ export const BETA_NOTE = "WaterBots is in beta and can get things wrong.";
  * Until 0.6.3 it was the second half of `BETA_NOTE`.
  */
 export const SCOPE_NOTE =
-  "We are currently focused on carbon crediting and water benefits for safe water supply, with more impact funding pathways for more project types planned in the near future.";
+  "We are currently focused on carbon crediting and volumetric water benefits for safe water supply, with more impact funding pathways for more project types planned in the near future.";
 
 /** The export's words (rules 13 and 22). */
 export const EXPORT_WORDS = {

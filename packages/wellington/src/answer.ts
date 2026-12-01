@@ -243,7 +243,7 @@ export const WELLINGTON_RESPONSE_SCHEMA = {
     route: {
       type: "string",
       enum: [...ROUTES],
-      description: 'Where the visitor is being sent this turn, or "none". "quantification" is Calvin, carbon; "water" is Violet, water benefits; "map" is Bridget.',
+      description: 'Where the visitor is being sent this turn, or "none". "quantification" is Calvin, carbon; "water" is Violet, volumetric water benefits; "map" is Bridget.',
     },
     context: {
       type: "object",

@@ -31,7 +31,7 @@ const NEXTS = ["gather facts", "call", "point to the WaterBots team", "report or
 export const MAP_FACTS = ["waterSource", "treatment", "technology", "country", "homeUse"] as const;
 type MapFact = (typeof MAP_FACTS)[number];
 const READINGS = ["likely", "more to learn", "unlikely"] as const;
-const PATHWAYS = { vwba: "Water benefits", carbon: "Carbon credits" } as const;
+const PATHWAYS = { vwba: "Volumetric water benefits", carbon: "Carbon credits" } as const;
 type Pathway = keyof typeof PATHWAYS;
 
 /** The three steps, by the journey's names. The journey is told by step, not by agent. */
@@ -73,7 +73,7 @@ export interface MapNote {
   agents: Agent[];
   /** Calvin is called, and his calculator does not count this screening's label. */
   uncovered: boolean;
-  /** Water benefits stay in play and no calculator counts this kind of project yet. */
+  /** Volumetric water benefits stay in play and no calculator counts this kind of project yet. */
   noWaterCalculator: boolean;
   /** The steps this project has, in order. Empty: all three. */
   steps: StepKey[];
@@ -208,7 +208,7 @@ const FACT_WORDS: Record<MapFact, string> = {
 };
 
 /** The map's one more question, and why it matters. */
-const HOME_USE_WHY = "a new or alternative supply can also be for reuse or for fields, and the water count covers only water people use at home";
+const HOME_USE_WHY = "a new or alternative supply can also be for reuse or for fields, and the volumetric water benefit covers only water people use at home";
 /** True when the one thing the next step waits for is home use. */
 export const asksHomeUse = (map: MapNote): boolean => map.next === "gather facts" && map.facts.includes("homeUse");
 const helpersOf = (map: MapNote): Agent[] => (map.agents.length ? map.agents : map.agent ? [map.agent] : []);
@@ -260,7 +260,7 @@ export function mapBlock(map: MapNote, place: Place = "free-site"): string {
   }
   const closed = map.closed.filter((a) => ROUTE_OF[a]);
   if (closed.length) lines.push(`Not called for this project: ${closed.map((a) => NAME[a]).join(", ")}. Never route there. The calculator can be read about in the Agent Commons; it does not open there yet.`);
-  if (map.noWaterCalculator) lines.push("Water benefits stay in play, and there is no calculator for this kind of project yet, so Violet is not a next step. The site shows whom to write to.");
+  if (map.noWaterCalculator) lines.push("Volumetric water benefits stay in play, and there is no calculator for this kind of project yet, so Violet is not a next step. The site shows whom to write to.");
   if (map.uncovered) lines.push("Calvin is not the next step here: his calculator does not count this kind of project yet.");
   if (map.transitioning) lines.push("This project already earns credits under the older carbon rules, so Calvin also shows the older calculator and what changes.");
   return lines.join("\n");
@@ -303,7 +303,7 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
   if (map.next === "point to the WaterBots team") {
     return `${where} ${says} No funding path goes forward for now, so say why and what would change it.${place === "free-site" ? ' The box under the save button sends the project to the WaterBots team. Offer the screening report and "Save and sign up". The site draws both.' : ""} Set the route to "none".`;
   }
-  return `${where} ${says} No step is left. ${map.noWaterCalculator ? "Water benefits stay in play with no calculator for this kind of project yet; the site shows whom to write to. " : ""}${map.uncovered ? "Say why no calculator comes next: Calvin does not count this kind of project yet. " : ""}${endOffer(place).trim()}${endOffer(place) ? " " : ""}Set the route to "none".`;
+  return `${where} ${says} No step is left. ${map.noWaterCalculator ? "Volumetric water benefits stay in play with no calculator for this kind of project yet; the site shows whom to write to. " : ""}${map.uncovered ? "Say why no calculator comes next: Calvin does not count this kind of project yet. " : ""}${endOffer(place).trim()}${endOffer(place) ? " " : ""}Set the route to "none".`;
 }
 
 /** The route a step's end has to carry: the map's next agent, whatever his field says. Null where the step is not done. */

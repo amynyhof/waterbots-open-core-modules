@@ -162,10 +162,25 @@ export function applyUpdates(sheet: Sheet, updates: Verdicts): Sheet {
   return { rows, sorts };
 }
 
+/**
+ * THE PATHWAY'S NAME ON EVERY LABEL (shared console page, family 4, rule 53): "Volumetric water benefits", never "the
+ * water pathway" or "water benefits" alone. Her tool file's section name ("The water pathway") is the sealed pack's own
+ * word; what she writes on a screen, the record or the rail is this one.
+ */
+export const PATHWAY_NAME: Readonly<Record<string, string>> = {
+  "vwba-2.0": "Volumetric water benefits",
+  "gs-paa-v2.0": "Carbon credits",
+};
+
+/** One pack's pathway name, as every label says it. */
+export function pathwayName(pack: string): string {
+  return PATHWAY_NAME[pack] ?? section(pack)?.sectionName ?? pack;
+}
+
 /** One pathway's line of the tally: its name, and each state it holds with its count, its word and its colour. */
 export interface TallyLine {
   pack: string;
-  /** The pathway's name, as her tool file names its section. */
+  /** The pathway's name, as every label says it (`pathwayName`). */
   name: string;
   /** The states with at least one row, in the worksheet's order. */
   states: { state: RowStateId; count: number; label: string; colour: string }[];
@@ -188,9 +203,80 @@ export function worksheetTally(sheet: Sheet, packs: { pack: string; context?: Ro
       .map((state) => ({ state, count: tally[state], label: STATE_LABEL[state] ?? state, colour: stateColour(state) }));
     if (states.length === 0) continue;
     const rows = verdictRows(pack, context ?? {}).length;
-    lines.push({ pack, name: section(pack)?.sectionName ?? pack, states, looked: rows - tally.unchecked, rows });
+    lines.push({ pack, name: pathwayName(pack), states, looked: rows - tally.unchecked, rows });
   }
   return lines;
+}
+
+// ── Eligibility progress, for the rail (rules 54 and 59) ──────────────────────────────────────────────────────────
+
+/** The words of her progress in the rail. A site draws these, never its own. */
+export const PROGRESS_WORDS = {
+  heading: "Eligibility progress",
+  marks: { met: "met", open: "open", "not-met": "not met" },
+} as const;
+
+/** How a criterion stands, in the rail's three words: met, open, or not met. */
+export type CriterionMark = keyof typeof PROGRESS_WORDS.marks;
+
+/**
+ * Each row state's mark. Met is met. Blocked and Fixable are not met as things stand (a Fixable row's route can still
+ * change that, and `state` keeps it). Unknown and Not yet checked are open.
+ */
+export const CRITERION_MARK: Readonly<Record<RowStateId, CriterionMark>> = {
+  met: "met",
+  blocked: "not-met",
+  fixable: "not-met",
+  unknown: "open",
+  unchecked: "open",
+};
+
+/** One criterion she will ask about, by name, with its mark. */
+export interface ProgressCriterion {
+  id: string;
+  /** The criterion's name, as her tool file writes the row. */
+  name: string;
+  mark: CriterionMark;
+  /** The mark in words: "met", "open" or "not met". */
+  markWords: string;
+  /** Her own state on the row, for a site that shows more (such as a Fixable row's route). */
+  state: RowStateId;
+}
+
+/** One pathway's progress: "2 of 4 criteria met", and the criteria she will ask about. */
+export interface PathwayProgress {
+  pack: string;
+  /** The pathway's name, as every label says it (`pathwayName`). */
+  name: string;
+  met: number;
+  of: number;
+  /** "N of M criteria met", in full words (rule 59). */
+  line: string;
+  criteria: ProgressCriterion[];
+}
+
+/** "N of M criteria met". */
+export function criteriaMetLine(met: number, of: number): string {
+  return `${met} of ${of} criteria met`;
+}
+
+/**
+ * HER ELIGIBILITY PROGRESS, AS DATA FOR THE RAIL (shared console page, family 4, rules 54 and 59). For each pathway:
+ * its name, "N of M criteria met", and under it each criterion she will ask about, by name, marked met, open or not met,
+ * so the person sees what is coming. Every pathway is listed from the start, before any row is looked at. Drawn from
+ * her verdicts, never her prose. The criteria are the rows she asks on this project; the tests that say whether a
+ * pathway is in play at all are not criteria.
+ */
+export function eligibilityProgress(sheet: Sheet, packs: { pack: string; context?: RowContext }[]): PathwayProgress[] {
+  return packs.map(({ pack, context }) => {
+    const criteria = verdictRows(pack, context ?? {}).map((row): ProgressCriterion => {
+      const state = stateOf(sheet, pack, row.id).state;
+      const mark = CRITERION_MARK[state];
+      return { id: row.id, name: row.title, mark, markWords: PROGRESS_WORDS.marks[mark], state };
+    });
+    const met = criteria.filter((c) => c.mark === "met").length;
+    return { pack, name: pathwayName(pack), met, of: criteria.length, line: criteriaMetLine(met, criteria.length), criteria };
+  });
 }
 
 // ── When her part is done ───────────────────────────────────────────────────────────────────────────────────────────

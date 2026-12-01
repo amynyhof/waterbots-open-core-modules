@@ -35,7 +35,7 @@ export const ACCURACY_CHECKS: readonly AccuracyCheck[] = [
 ];
 
 /** What each calculator counts, as the line says it. */
-const WHAT: Partial<Record<AgentId, string>> = { calvin: "carbon", violet: "water" };
+const WHAT: Partial<Record<AgentId, string>> = { calvin: "carbon", violet: "volumetric water benefits" };
 
 /**
  * The latest check for this exact engine version, made on or before the report's day, or null when there is none. A

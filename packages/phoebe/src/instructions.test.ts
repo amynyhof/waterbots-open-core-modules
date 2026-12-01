@@ -94,7 +94,7 @@ describe("the cards she has on a turn", () => {
   test("the block says what she has, what she can ask for, and never to say she is looking something up", () => {
     const block = cardsBlock(["water:applies"]);
     expect(block).toMatch(/^# The cards you have on this turn/);
-    expect(block).toContain("You have: The water pathway — does this apply.");
+    expect(block).toContain("You have: Volumetric water benefits — does this apply.");
     expect(block).toContain("`carbon:routes`");
     expect(block).toContain("Never tell the visitor you are looking something up");
     expect(block).not.toMatch(/saying you are fetching it/);

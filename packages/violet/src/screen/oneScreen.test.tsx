@@ -42,7 +42,7 @@ describe("her header card, like Calvin's", () => {
   const pin = screen.slice(screen.indexOf("data-pinned-header"), screen.indexOf("data-under"));
 
   it("stays at the top, with her hero number in a tile and her draft label on it", () => {
-    expect(pin).toContain('<span data-pill="">Water</span>');
+    expect(pin).toContain('<span data-pill="">Volumetric water benefits</span>');
     expect(pin).toContain('<p data-status="">Draft — pending expert review</p>');
     expect(pin).toContain('<span data-tile-name="">VWBA 2.0 D-3</span>');
     const r = computeD3({ ...d3InputFromRecord(made(), "ex-ante") });
@@ -177,7 +177,7 @@ describe("notes on values", () => {
     expect(facts.map((f) => f.key)).not.toContain("litresPerPersonPerDayDefault");
     for (const line of violetAgentNoteLines(r)) expect(line.text).not.toMatch(/\d/);
     expect(violetNoteText({ key: "x", label: "Something", standing: "blank" }, false)).toBe(
-      "Something has not been given yet, so the water benefit cannot be worked out. Once it is known, it can be.",
+      "Something has not been given yet, so the volumetric water benefit cannot be worked out. Once it is known, it can be.",
     );
   });
 });
