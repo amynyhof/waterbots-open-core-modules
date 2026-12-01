@@ -70,7 +70,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
 
-**Where things stand (2026-12-01):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76), the maintainer's decisions of 28 Nov (#78), and the last batch of the final walk round (#80): the short beta line and the hand-off's step number. The final walk round is closed (the maintainer, 29 Nov). From the walk of 29 Nov, core's part of the one report (rules 43 and 45 to 52) is merged (#82), with the maintainer's decisions of 29 Nov (one calculator run for Calvin and Violet, and Calvin's rulings line) and the coach's (the open tab, "planning", the pins, Bridget's report part, the accuracy line keyed to the engine). The report rules not yet met after core 0.6.4 are merged (#86), with the open site's two findings and the outside review's one real fault: Violet's turn is built only from her screen's run. Core's next change is merged (#90): the pathway's name (F4.5), Phoebe's eligibility progress for the rail (F4.6), and the maintainer's word of 1 Dec. The latest release is core 0.6.6, Calvin 0.11.2, Violet 0.12.1, Phoebe 0.5.0, Bridget 0.4.2 and Wellington 0.3.1, all on commit `4b1a784` (#90), one tag each, released on the maintainer's word of 1 Dec that this substantial work ships now. Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on. The maintainer's walk of both sites on 30 Nov is filed: its family 1 lines are F1.37 to F1.51, and two lines for the next core change are F4.5 and F4.6. Its family 7 and family 10 lines are the paid site's, and core holds no part of them. The maintainer's word of 1 Dec adds Calvin's lines F1.52 to F1.56, and her standing rule of 1 Dec adds F4.7 for core's next round: every agent's reply checker catches "water benefits" without "volumetric", and any such words found anywhere are fixed without asking. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
+**Where things stand (2026-12-01):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76), the maintainer's decisions of 28 Nov (#78), and the last batch of the final walk round (#80): the short beta line and the hand-off's step number. The final walk round is closed (the maintainer, 29 Nov). From the walk of 29 Nov, core's part of the one report (rules 43 and 45 to 52) is merged (#82), with the maintainer's decisions of 29 Nov (one calculator run for Calvin and Violet, and Calvin's rulings line) and the coach's (the open tab, "planning", the pins, Bridget's report part, the accuracy line keyed to the engine). The report rules not yet met after core 0.6.4 are merged (#86), with the open site's two findings and the outside review's one real fault: Violet's turn is built only from her screen's run. Core's next change is merged (#90): the pathway's name (F4.5), Phoebe's eligibility progress for the rail (F4.6), and the maintainer's word of 1 Dec. The latest release is core 0.6.6, Calvin 0.11.2, Violet 0.12.1, Phoebe 0.5.0, Bridget 0.4.2 and Wellington 0.3.1, all on commit `4b1a784` (#90), one tag each, released on the maintainer's word of 1 Dec that this substantial work ships now. Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on. The maintainer's walk of both sites on 30 Nov is filed: its family 1 lines are F1.37 to F1.51, and two lines for the next core change are F4.5 and F4.6. Its family 7 and family 10 lines are the paid site's, and core holds no part of them. The maintainer's word of 1 Dec adds Calvin's lines F1.52 to F1.56, and her standing rule of 1 Dec adds F4.7 for core's next round: no new checker, but every place in core where an agent could learn the words says "volumetric water benefits", and any such words found anywhere are fixed without asking. Core's next round is open in one pull request, and its fixes collect there until the maintainer closes the walk round. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
 **Sources still to find:** in the source sweep, M10.4.
 
@@ -194,7 +194,7 @@ Then:
       Phoebe's "That settles an important one" (say "an important question"); Calvin's "One thing I still need" (say
       what for, such as "to estimate your project's carbon credits"); Calvin's "nothing to take is taken off for it"
       (say what is not subtracted, and from what).
-- [~] **(V1) F1.40** (The agents' prompts say it, released on 2026-12-01, #90. Their reply checkers are F4.7.) The
+- [~] **(V1) F1.40** (The agents' prompts say it, released on 2026-12-01, #90. The rest of core's words are F4.7.) The
       pathway is always "Volumetric water benefits", in every agent's words. Core's and the packages' own labels are
       F4.5.
 - [ ] **(V1) F1.41** Revenue is a fact, not a ban: "Revenue estimates are coming soon; they are not available yet."
@@ -334,6 +334,9 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       #305. After v1: his helper-agent design (the paid site's #306).
 - [!] **F3.10** *v1 (coach, for the maintainer, 26 Nov).* Are Bridget's "still being built" words the free site's alone? They sit in her instructions here, which
       both sites read.
+- [ ] **F3.11** Phoebe's carbon pack README (`packs/gs-paa-v2.0/README.md`) says a project "may qualify as a water
+      benefit". It is a carried file, held to the carry's SHA-256, so it is not changed here. Its words are fixed at the
+      source on the paid site and come over in the next carry (the maintainer, 1 Dec). It waits.
 
 **Family 4, Console and surfaces** (the shared page first; both sites together)
 
@@ -350,13 +353,12 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [~] **F4.6** (Core's part released in Phoebe 0.5.0 on 2026-12-01, #90. The sites' rail is still to draw it.) For
       the next core change (the maintainer's walk of 30 Nov). "Eligibility progress" reads "N of M criteria met", with
       the criteria named for each pathway, wherever those words come from core or Phoebe's package.
-- [ ] **F4.7** For core's next round (the maintainer's standing rule of 1 Dec). Every agent's reply checker catches
-      "water benefits" written without "volumetric", not only Phoebe's. Today Phoebe's catches "the water pathway" and
-      "the carbon pathway", and no checker catches "water benefits" alone. **From now on, any "water benefits" without
-      "volumetric" found anywhere is fixed without asking.** Found so far, outside quotes of a fault and the
-      methodology's own title: the top comments of Violet's `config.yaml` and `index.ts` ("the water-benefit agent"),
-      comments in her `tools.ts` and `doors.ts`, her README's header card line, and Phoebe's sealed carbon pack's
-      README ("a water benefit"), which its generator outside this repo owns.
+- [ ] **F4.7** For core's next round (the maintainer, 1 Dec). **The words, not a check:** no new checker for this (her
+      ruling of 1 Dec). Every place in core where an agent could learn the words says "volumetric water benefits":
+      prompts, knowledge packs, rule cards, tool descriptions, generated words, READMEs, comments and docs. Labels and
+      headings say "Volumetric water benefits"; lower case is fine inside a sentence. A source document's own title
+      stays as it is, and so do quotes of a fault. **From now on, any "water benefits" without "volumetric" found
+      anywhere is fixed without asking.** Phoebe's carried carbon pack README is F3.11.
 
 **Family 6, Data and map**
 
