@@ -36,7 +36,7 @@ export default function WaterSides({ state, result, patch }: {
       </Side>
       <Side side="production" sets={sets}
         waits={sets === "use" && state.meteredVolumeL != null ? W.productionWaits : null}
-        total={state.meteredVolumeL != null ? <>{fmt(state.meteredVolumeL, 0)} L a year</> : null}>
+        total={state.meteredVolumeL != null ? <>{fmt(state.meteredVolumeL, 0)} L a year</> : <span data-not-given="" className="text-fg-2">{W.notGiven}</span>}>
         <ProductionSlider state={state} result={result} patch={patch} />
       </Side>
     </div>
@@ -66,7 +66,11 @@ function Side({ side, sets, waits, total, children }: { side: WaterSide; sets: W
   );
 }
 
-/** The system's production in a year: its own slider, blank until somebody gives it. The pencil types a larger figure. */
+/**
+ * The system's production in a year: its own slider, empty until somebody gives it. Empty, it has no thumb and no fill
+ * (`data-empty`, Calvin's stylesheet), and reads "Not given yet", so it never looks set; setting it gives the value. The
+ * pencil types a larger figure.
+ */
 function ProductionSlider({ state, result, patch }: { state: CalcState; result: ScenarioResult; patch: (p: Partial<CalcState>) => void }) {
   const readOnly = useReadOnlySeat();
   const track = productionTrack(state, result);
@@ -94,11 +98,13 @@ function ProductionSlider({ state, result, patch }: { state: CalcState; result: 
         min={track.min}
         max={track.max}
         step="any"
-        value={given ? state.meteredVolumeL! : track.max}
+        value={given ? state.meteredVolumeL! : track.min}
+        data-empty={given ? undefined : ""}
+        aria-valuetext={given ? undefined : W.notGiven}
         onChange={(e) => slide(Number(e.target.value))}
         disabled={readOnly || track.max <= 0}
         className="mt-1 w-full"
-        style={{ accentColor: "var(--agent)", opacity: given ? 1 : 0.5 }}
+        style={{ accentColor: "var(--agent)" }}
       />
       <div className="flex justify-between gap-4 t-caption text-fg-4" style={{ fontSize: 14 }}>
         <span data-end="floor">0 L</span>

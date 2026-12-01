@@ -97,6 +97,11 @@
 .calvin-fold[open] > .calvin-fold-title { margin-bottom: 8px; }
 .calvin-fold > .calvin-fold-title:focus-visible { outline: 2px solid var(--agent); outline-offset: 2px; border-radius: 4px; }
 
+/* An empty slider (the production slider, before anybody gives it): no thumb, so it never looks set. It rests at its
+   left end, so it has no fill either. Setting it gives the value, and the thumb shows. */
+.calvin-screen input[type="range"][data-empty]::-webkit-slider-thumb { opacity: 0; }
+.calvin-screen input[type="range"][data-empty]::-moz-range-thumb { opacity: 0; }
+
 /* A value row: its label, then its tags, box and unit (0.5.0). When the label would get narrower than 9rem, the
    tags and box move to a line of their own, on the right, instead of squeezing the label. */
 .calvin-row { flex-wrap: wrap; justify-content: flex-end; }
