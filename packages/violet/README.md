@@ -1,6 +1,6 @@
 # @waterbots/violet
 
-Violet is the water-benefit agent. Her colour is Orchid (`#A457D4`).
+Violet is the volumetric water benefits agent. Her colour is Orchid (`#A457D4`).
 She counts the water a project provides, by the methods in Volumetric Water Benefit Accounting 2.0 (VWBA 2.0).
 VWBA is a way to count the water a project gives back.
 
@@ -39,6 +39,8 @@ names her section "Volumetric water benefits estimate". No sum changed.
   headline, under her tiles, in her screen's labels and in her notes. Her report part's title is "Volumetric water
   benefit report", and her assumed values are "listed with the volumetric water benefits estimate". Her chat's block
   names it the same way.
+- **Her own words** (the maintainer, 1 Dec). Her prompt, this README, her rulings page and her package's description
+  call her the volumetric water benefits agent.
 
 ## Changes in 0.12.0
 

@@ -95,6 +95,16 @@ From Session A's export of core 0.6.5 (family 4, rules 47 and 49). It needs core
   floor, cited "457 §5.7.1(b), PDF p.8". That section now points to the DAF tool, such as "[2] §5.7.1(b), PDF p.8",
   never to the method's number.
 - **The transition's Paris Agreement Aligned sentence spells out PAA once.**
+- **What people use and what the system produces, side by side** (the maintainer, 1 Dec). For a community system
+  before it runs, his sliders show the litres and days ("What people use") beside the system's production, which is
+  now its own slider ("What the system produces"). Credits follow the smaller of the two (Eq.4). The side that sets
+  the figure is marked "Sets the figure". Beside the other, one line says it will not change the figure until it drops
+  below the first. Production stays blank until somebody gives it. With the sliders on, the equation row points to it.
+  The words are `WATER_SIDE_WORDS`, with `limitingSide` and `hasWaterSides`. What he reads of his screen says which side
+  sets the figure.
+- **The water produced is filled only when the person gives it.** His chat fills it only as the answer to his own
+  question for it, from the person's last message. A number given for something else, such as the people served, or a
+  "none", leaves it blank. He is told so once (`PRODUCTION_NOT_GIVEN`).
 
 ## Changes in 0.11.1
 
