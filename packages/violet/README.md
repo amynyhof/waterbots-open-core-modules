@@ -30,7 +30,17 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
-## Changes in 0.12.0 (not released yet)
+## Changes in 0.12.1
+
+Family 4, core's next change (rule 53). It needs core 0.6.6 or later in the 0.6 series (pin `~0.6.6`), whose report
+names her section "Volumetric water benefits estimate". No sum changed.
+
+- **The pathway's name.** Her pill reads "Volumetric water benefits". Her figure is "Volumetric water benefit" on her
+  headline, under her tiles, in her screen's labels and in her notes. Her report part's title is "Volumetric water
+  benefit report", and her assumed values are "listed with the volumetric water benefits estimate". Her chat's block
+  names it the same way.
+
+## Changes in 0.12.0
 
 From Session A's export of core 0.6.4 (family 4, rules 45 to 49). It ships as soon as it is ready (the maintainer, 30 Nov). It needs
 core 0.6.5 or later in the 0.6 series (pin `~0.6.5`). No sum changed.

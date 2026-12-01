@@ -1,8 +1,8 @@
 // Calvin and Violet accept any core in the same series, so one agent can be released without the others (agreed by the
 // maintainer on 2026-11-23). Calvin, Violet, Phoebe and Bridget need the parts a later core added (0.6.4: the one
-// report, the chips, the open tab; 0.6.5: the short forms), so their pin says the lowest core they need, still within
-// the series (the coach, 29 Nov 2026): "~0.6.5" takes 0.6.5 and every later 0.6, and nothing older or newer. Wellington
-// keeps the plain series. Run by `npm test`. It reads the real files.
+// report, the chips, the open tab; 0.6.5: the short forms; 0.6.6, Violet only: the water section's name in the one
+// report), so their pin says the lowest core they need, still within the series (the coach, 29 Nov 2026): "~0.6.5"
+// takes 0.6.5 and every later 0.6, and nothing older or newer. Wellington keeps the plain series. Run by `npm test`. It reads the real files.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,7 +13,7 @@ const core = pkg("core").version;
 const [major, minor] = core.split(".");
 
 /** The lowest core each agent needs, within the series. Absent: any core in the series. */
-const LOWEST = { calvin: "0.6.5", violet: "0.6.5", phoebe: "0.6.5", bridget: "0.6.5" };
+const LOWEST = { calvin: "0.6.5", violet: "0.6.6", phoebe: "0.6.5", bridget: "0.6.5" };
 
 /** True when a core of this version is in the range: "a.b.x", or "~a.b.c" (c or later, in the series a.b). */
 const accepts = (range, version) => {

@@ -86,7 +86,17 @@ A site tells the screens where Calvin is working with `place` (`"free-site"`, `"
 The build bundles the entry into `dist/agent.js`, beside the screen. The two share one copy of the engine and its data, in `dist/chunks/`. `@waterbots/core` stays outside them.
 `scripts/check-screen-entry.mjs` loads it from the packed files and runs his tool there.
 
-## Changes in 0.11.1 (not released yet)
+## Changes in 0.11.2
+
+From Session A's export of core 0.6.5 (family 4, rules 47 and 49). It needs core 0.6.5 or later in the 0.6 series (pin
+`~0.6.5`). No sum changed, and his engine is unchanged (0.19.0).
+
+- **The DAF floor's row points to the DAF tool's own number.** A country with no row in the DAF table takes the tool's
+  floor, cited "457 §5.7.1(b), PDF p.8". That section now points to the DAF tool, such as "[2] §5.7.1(b), PDF p.8",
+  never to the method's number.
+- **The transition's Paris Agreement Aligned sentence spells out PAA once.**
+
+## Changes in 0.11.1
 
 From Session A's export of core 0.6.4 (family 4, rules 45 to 49). It ships as soon as it is ready (the maintainer, 30 Nov). It needs
 core 0.6.5 or later in the 0.6 series (pin `~0.6.5`). No sum changed, and his engine is unchanged (0.19.0).
