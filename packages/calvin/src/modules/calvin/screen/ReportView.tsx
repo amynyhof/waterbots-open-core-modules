@@ -86,6 +86,8 @@ const POINTERS: readonly Pointer[] = [
   [/CDM TOOL33(?: v03\.0)?(?: (Table \d+))?/, (m) => <SourceRef id={CDM_TOOL33.id} {...(m[1] ? { at: m[1] } : {})} />],
   [/MoFuSS 2024/, () => <SourceRef id={MOFUSS_2024.id} />],
   [/GS4GG Tool 05(?: \((?:DAF Determination, )?doc 457\))?/, () => <SourceRef id={DAF_TOOL.id} />],
+  // The DAF tool's own section, as the data file cites it ("457 §5.7.1(b), PDF p.8"): its own number, never the method's.
+  [/457 (§[\d.]+(?:\([a-z]\))?)(?:, (PDF p\.\d+))?/, (m) => <SourceRef id={DAF_TOOL.id} at={m[2] ? `${m[1]}, ${m[2]}` : m[1]!} />],
   [/UN WPP 2024/, () => <SourceRef id={UN_WPP.id} />],
   [/UN 2022/, () => <SourceRef id={UN_HH.id} />],
   [/V2\.0 (SDWS \d+(?:, Option \d+)?|§[\d.]+(?:,? Eq\. \d+)?|Table \d+)/, (m) => <SourceRef id={CALVIN_SOURCE_OF.paa} at={m[1]!} />],
@@ -574,8 +576,8 @@ export function calvinReportPart({
           {/* ── What changed — the methodology transition (evaluation layer); the same fNRB on both sides ── */}
           <H>What changed — methodology transition (V1.0 → V2.0)</H>
           <p className="t-caption text-fg-2" style={{ fontSize: 10, lineHeight: 1.5 }}>
-            Gold Standard aligned its safe-water methodology with the Paris Agreement (&ldquo;PAA&rdquo; = Paris Agreement
-            Aligned; {RULEBOOK.paa.long}). The update raises conservatism in key assumptions and adds new adjustments. The
+            Gold Standard aligned its safe-water methodology with the Paris Agreement: the Paris Agreement Aligned (PAA)
+            version, {RULEBOOK.paa.long}. The update raises conservatism in key assumptions and adds new adjustments. The
             table below shows what each change to the methodology does to this project&rsquo;s credits — applied one change at a
             time, so the steps sum exactly to the methodology-transition difference. Same project, same period, same fNRB
             on both sides; not a change over time.

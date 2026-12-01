@@ -33,6 +33,12 @@ describe("rule 47: sources by number", () => {
     for (const words of ["Methodology V2.0", "V2.0 SDWS", "GS4GG Tool 05", "A6.4-AMT-009", "CDM TOOL33", "UN WPP 2024"]) expect(a).not.toContain(words);
     for (const id of ["gs-429-v2-methodology", "gs-457-daf", "a64-amt-009-fnrb", "cdm-tool33", "un-wpp-2024-pop-age1"]) expect(a).toContain(`data-source-ref="${id}">[`);
   });
+  it("the DAF floor's row points to the DAF tool's own number, not the method's (Session A's export of core 0.6.5)", () => {
+    // A country with no row in the DAF table takes the tool's floor, cited "457 §5.7.1(b), PDF p.8".
+    const a = appendix(report(project({ country: "BEN" })));
+    expect(a).toContain('data-source-ref="gs-457-daf">[2] §5.7.1(b), PDF p.8</span>');
+    expect(a).not.toMatch(/457 <span|data-source-ref="gs-429-v2-methodology">\[1\] §5\.7\.1/);
+  });
   it("every pointer has its number: each document it points to is in the list", () => {
     const html = report(project());
     const pointed = new Set([...html.matchAll(/data-source-ref="([^"]+)"/g)].map((m) => m[1]));
@@ -70,6 +76,12 @@ describe("rule 49: short forms spelled out at first use, in every part", () => {
     expect(a).toContain("greenhouse gas (GHG)");
     expect(a).toContain("downward adjustment factor (DAF)");
     expect(a.match(/Intergovernmental Panel on Climate Change/g)).toHaveLength(1);
+  });
+  it("the transition's Paris Agreement Aligned sentence spells out PAA once (Session A's export of core 0.6.5)", () => {
+    const html = report(project({ creditedUnderV1: true, analysis: { fnrbFiledV1: 0.3 } }));
+    expect(html).toContain("with the Paris Agreement: the Paris Agreement Aligned (PAA)");
+    expect(html.match(/Paris Agreement Aligned \(PAA\)/g)).toHaveLength(2); // the sentence, and the method's line in the sources
+    expect(html).not.toContain("“Paris Agreement Aligned (PAA)”");
   });
 });
 
