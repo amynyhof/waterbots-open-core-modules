@@ -70,7 +70,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
 
-**Where things stand (2026-11-30):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76), the maintainer's decisions of 28 Nov (#78), and the last batch of the final walk round (#80): the short beta line and the hand-off's step number. The final walk round is closed (the maintainer, 29 Nov). From the walk of 29 Nov, core's part of the one report (rules 43 and 45 to 52) is merged (#82), with the maintainer's decisions of 29 Nov (one calculator run for Calvin and Violet, and Calvin's rulings line) and the coach's (the open tab, "planning", the pins, Bridget's report part, the accuracy line keyed to the engine). The report rules not yet met after core 0.6.4 are merged (#86), with the open site's two findings and the outside review's one real fault: Violet's turn is built only from her screen's run. The latest release is core 0.6.5, Calvin 0.11.1, Violet 0.12.0, Phoebe 0.4.1 and Bridget 0.4.1, all on commit `c2aa7be` (#86), one tag each, released without a walk on the maintainer's word of 30 Nov. Wellington 0.3.0 is unchanged, on `a340a85` (#72). Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
+**Where things stand (2026-11-30):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76), the maintainer's decisions of 28 Nov (#78), and the last batch of the final walk round (#80): the short beta line and the hand-off's step number. The final walk round is closed (the maintainer, 29 Nov). From the walk of 29 Nov, core's part of the one report (rules 43 and 45 to 52) is merged (#82), with the maintainer's decisions of 29 Nov (one calculator run for Calvin and Violet, and Calvin's rulings line) and the coach's (the open tab, "planning", the pins, Bridget's report part, the accuracy line keyed to the engine). The report rules not yet met after core 0.6.4 are merged (#86), with the open site's two findings and the outside review's one real fault: Violet's turn is built only from her screen's run. The latest release is core 0.6.5, Calvin 0.11.1, Violet 0.12.0, Phoebe 0.4.1 and Bridget 0.4.1, all on commit `c2aa7be` (#86), one tag each, released without a walk on the maintainer's word of 30 Nov. Wellington 0.3.0 is unchanged, on `a340a85` (#72). Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on. The maintainer's walk of both sites on 30 Nov is filed: its family 1 lines are F1.37 to F1.51, and two lines for the next core change are F4.5 and F4.6. Its family 7 and family 10 lines are the paid site's, and core holds no part of them. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
 **Sources still to find:** in the source sweep, M10.4.
 
@@ -177,6 +177,53 @@ From the walk of 29 Nov of the open site's preview (filed 29 Nov, all v1; they w
 - [ ] **(V1) F1.36** Core's number guard accepts a value only when the person gave it for that fact. Today it accepts a
       number found anywhere in the person's messages, such as "4 villages" for 4 litres a day. Filed 29 Nov; it waits.
 
+From the maintainer's walk of both sites on 30 Nov (filed 30 Nov, all v1; they wait). The first two come first, in
+this order:
+
+- [ ] **(V1) F1.37** The shared record: no agent asks for a fact already in the record. On the walk, Phoebe asked
+      whether work had begun after Wellington had "planning"; Calvin asked about the power source after it was given;
+      Calvin said "no treatment added" and later "the treatment you're planning". This fault comes up most, and it
+      inflates the question count, which the v1 finish line counts. F1.13, F1.17 and F1.32 are cases of it.
+- [ ] **(V1) F1.38** Wellington introduces Bridget as partners: her job is finding who cares about the place (funders,
+      and companies with water goals there); the basin is how she finds them. Never "water stress" as her job. F1.24
+      is the same fix.
+
+Then:
+
+- [ ] **(V1) F1.39** Precise words: no "one", "it", "that" or "side" where the real noun is meant. From the walk:
+      Phoebe's "That settles an important one" (say "an important question"); Calvin's "One thing I still need" (say
+      what for, such as "to estimate your project's carbon credits"); Calvin's "nothing to take is taken off for it"
+      (say what is not subtracted, and from what).
+- [ ] **(V1) F1.40** The pathway is always "Volumetric water benefits", in every agent's words. Core's and the
+      packages' own labels are F4.5.
+- [ ] **(V1) F1.41** Revenue is a fact, not a ban: "Revenue estimates are coming soon; they are not available yet."
+      Wellington may say they are on the way, and gives no money figures. On the walk he said "roughly what it might
+      be worth". F1.25 is close to it.
+- [ ] **(V1) F1.42** No placeholder sources. Calvin wrote "(ref)". An agent names the real source (the document and
+      section, from its package) or cites nothing. The maintainer marks it high. F1.7 is the same fault, seen before.
+- [ ] **(V1) F1.43** Calvin's last sentences are clear and complete, and checked against the method, never from
+      memory. One came out garbled on the walk.
+- [ ] **(V1) F1.44** Calvin's first reply is slow: time it and find why.
+- [ ] **(V1) F1.45** Calvin points the person to his tool and its sliders. When the person moves a slider, he notices
+      and says what changed and why. F1.31 is close to it.
+- [ ] **(V1) F1.46** Hand-off timing: Wellington offers the next agent only when he has finished asking. Never a
+      hand-off button while he is still asking.
+- [ ] **(V1) F1.47** A screening moves forward: Wellington never sends a person back to an earlier agent. If a path
+      reads likely or more to learn, he recommends signing up, and the team helps. If it reads unlikely, the person
+      can still sign up and ask.
+- [ ] **(V1) F1.48** When more than one pathway is eligible, Wellington helps the person decide which agent to see
+      next: today Calvin or Violet, and the same for agents added later. No fixed order.
+- [ ] **(V1) F1.49** Going back to an agent already met: the agent opens ready to work on what is still open with it,
+      not the whole history.
+- [ ] **(V1) F1.50** Phoebe's closing: if she leaves an item open, she says which, plainly.
+
+The design item (a picture before any build):
+
+- [ ] **(V1) F1.51 Design item.** What Wellington's dispatches, the right rail and the step tabs show at the
+      organization and project levels, on both sites. A picture comes before any build. The maintainer's starting idea,
+      not a decision: only Wellington talks in dispatches; each agent in the crew shows how many items it has
+      outstanding; clicking an agent opens its desk, ready to work on them.
+
 **Left open, marked by the coach for the maintainer** (F1.8's v1 mark is still open):
 
 - [ ] **F1.2** *v1 (coach, for the maintainer, 26 Nov).* A project core answers "held for now" is still filed by the map under "not covered yet", so the sites
@@ -281,6 +328,13 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       once the rail shows it. Core releases first.
 - [ ] **F4.4 (after v1)** A shortcut through Phoebe's quiz for people who know it: they tick their own answers, and
       Phoebe still checks them. From the walk of 29 Nov.
+- [ ] **F4.5** For the next core change (no release now; the maintainer's walk of 30 Nov). The pathway's name is
+      "Volumetric water benefits" in every label and word that core or a package writes: progress, chips, the record
+      and the reports. Found so far: Wellington's `map.ts` says "Water benefits", and Phoebe's `fundingPaths.ts`
+      says "Water benefits under Volumetric Water Benefit Accounting (VWBA)". The agents' own words are F1.40.
+- [ ] **F4.6** For the next core change (no release now; the maintainer's walk of 30 Nov). "Eligibility progress"
+      reads "N of M criteria met", with the criteria named for each pathway, wherever those words come from core or
+      Phoebe's package.
 
 **Family 6, Data and map**
 
