@@ -5,6 +5,8 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-12-01 — **Release** `core-v0.6.6`, `calvin-v0.11.2`, `violet-v0.12.1`, `phoebe-v0.5.0`, `bridget-v0.4.2` and `wellington-v0.3.1` on `4b1a784`, one tag each (#90), on the maintainer's word of 1 Dec that this substantial work ships now. **Carry:** packed to the handoff folder.
+- 2026-12-01 — Family 4, core's next change: the pathway named volumetric water benefits in every label and in the agents' own words, rule 20, Phoebe's eligibility progress for the rail, Calvin's DAF floor row and PAA sentence, his two sides for what people use and what the system produces, and the water produced filled only when the person gives it (#90, rebase-merged).
 - 2026-11-30 — **Release** `core-v0.6.5`, `calvin-v0.11.1`, `violet-v0.12.0`, `phoebe-v0.4.1` and `bridget-v0.4.1` on `c2aa7be`, one tag each (#86), without waiting for a walk: the maintainer said on 30 Nov that this ships as soon as it is ready. Wellington stays at 0.3.0. **Carry:** packed to the handoff folder.
 - 2026-11-30 — Family 4, the report rules not yet met after core 0.6.4: sources by number, each thing once, one unit form, short forms spelled out, Violet's own Export and words, Bridget's pin, the Location said once, and Violet's turn built only from her screen's run (#86, rebase-merged).
 - 2026-11-29 — **Release** `core-v0.6.4`, `calvin-v0.11.0`, `violet-v0.11.0`, `phoebe-v0.4.0` and `bridget-v0.4.0` on `427ec29`, one tag each (#82), after the maintainer closed the walk round. Wellington stays at 0.3.0. **Carry:** packed to the handoff folder.

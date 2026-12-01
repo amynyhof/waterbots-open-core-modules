@@ -14,7 +14,7 @@ v1 is done when both are true:
    site. The same inputs give the same numbers on both sites. Where the paid site uses more precise data, the
    difference can be explained, or the report shows what changed.
 
-Benchmarks and pass rates are v2. No water-benefit filing match is needed for v1.
+Benchmarks and pass rates are v2. No volumetric water benefits filing match is needed for v1.
 
 ---
 
@@ -70,7 +70,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
 
-**Where things stand (2026-12-01):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76), the maintainer's decisions of 28 Nov (#78), and the last batch of the final walk round (#80): the short beta line and the hand-off's step number. The final walk round is closed (the maintainer, 29 Nov). From the walk of 29 Nov, core's part of the one report (rules 43 and 45 to 52) is merged (#82), with the maintainer's decisions of 29 Nov (one calculator run for Calvin and Violet, and Calvin's rulings line) and the coach's (the open tab, "planning", the pins, Bridget's report part, the accuracy line keyed to the engine). The report rules not yet met after core 0.6.4 are merged (#86), with the open site's two findings and the outside review's one real fault: Violet's turn is built only from her screen's run. The latest release is core 0.6.5, Calvin 0.11.1, Violet 0.12.0, Phoebe 0.4.1 and Bridget 0.4.1, all on commit `c2aa7be` (#86), one tag each, released without a walk on the maintainer's word of 30 Nov. Wellington 0.3.0 is unchanged, on `a340a85` (#72). Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on. The maintainer's walk of both sites on 30 Nov is filed: its family 1 lines are F1.37 to F1.51, and two lines for the next core change are F4.5 and F4.6. Its family 7 and family 10 lines are the paid site's, and core holds no part of them. The maintainer's word of 1 Dec adds Calvin's lines F1.52 to F1.56. It also folds three things into #90: the pathway's name in the agents' own words and in rule 20; Calvin's linked sliders for what people use and what the system produces; and the water produced, filled only when the person gives it. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
+**Where things stand (2026-12-01):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76), the maintainer's decisions of 28 Nov (#78), and the last batch of the final walk round (#80): the short beta line and the hand-off's step number. The final walk round is closed (the maintainer, 29 Nov). From the walk of 29 Nov, core's part of the one report (rules 43 and 45 to 52) is merged (#82), with the maintainer's decisions of 29 Nov (one calculator run for Calvin and Violet, and Calvin's rulings line) and the coach's (the open tab, "planning", the pins, Bridget's report part, the accuracy line keyed to the engine). The report rules not yet met after core 0.6.4 are merged (#86), with the open site's two findings and the outside review's one real fault: Violet's turn is built only from her screen's run. Core's next change is merged (#90): the pathway's name (F4.5), Phoebe's eligibility progress for the rail (F4.6), and the maintainer's word of 1 Dec. The latest release is core 0.6.6, Calvin 0.11.2, Violet 0.12.1, Phoebe 0.5.0, Bridget 0.4.2 and Wellington 0.3.1, all on commit `4b1a784` (#90), one tag each, released on the maintainer's word of 1 Dec that this substantial work ships now. Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on. The maintainer's walk of both sites on 30 Nov is filed: its family 1 lines are F1.37 to F1.51, and two lines for the next core change are F4.5 and F4.6. Its family 7 and family 10 lines are the paid site's, and core holds no part of them. The maintainer's word of 1 Dec adds Calvin's lines F1.52 to F1.56, and her standing rule of 1 Dec adds F4.7 for core's next round: every agent's reply checker catches "water benefits" without "volumetric", and any such words found anywhere are fixed without asking. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
 **Sources still to find:** in the source sweep, M10.4.
 
@@ -154,7 +154,7 @@ From the walk of 29 Nov of the open site's preview (filed 29 Nov, all v1; they w
 - [ ] **(V1) F1.26** Phoebe says "I'll fill in", not "I fill in". The water source and the treatment are two separate
       questions, and her chips fit the question she asked.
 - [ ] **(V1) F1.27** Phoebe is plain but precise: she names the pathway, the place and the thing ("My next question is
-      about water benefits"). "There's a second route" names the route.
+      about volumetric water benefits"). "There's a second route" names the route.
 - [ ] **(V1) F1.28** Phoebe's closing gives the verdict and only the one or two things that keep the project eligible.
       The road ahead is Wellington's job. Why she lists the later agents is still to check (see F1.19).
 - [ ] **(V1) F1.29** Every agent: a little talk, then one question, last and in bold. A name is spelled out before its
@@ -194,8 +194,9 @@ Then:
       Phoebe's "That settles an important one" (say "an important question"); Calvin's "One thing I still need" (say
       what for, such as "to estimate your project's carbon credits"); Calvin's "nothing to take is taken off for it"
       (say what is not subtracted, and from what).
-- [ ] **(V1) F1.40** The pathway is always "Volumetric water benefits", in every agent's words. Core's and the
-      packages' own labels are F4.5.
+- [~] **(V1) F1.40** (The agents' prompts say it, released on 2026-12-01, #90. Their reply checkers are F4.7.) The
+      pathway is always "Volumetric water benefits", in every agent's words. Core's and the packages' own labels are
+      F4.5.
 - [ ] **(V1) F1.41** Revenue is a fact, not a ban: "Revenue estimates are coming soon; they are not available yet."
       Wellington may say they are on the way, and gives no money figures. On the walk he said "roughly what it might
       be worth". F1.25 is close to it.
@@ -303,7 +304,7 @@ the maintainer.
 
 **Family 2, Calculators and methods**
 
-- [!] **J7.** The maintainer signs off the first water-benefit activity type (safe drinking water supply). No building.
+- [!] **J7.** The maintainer signs off the first volumetric water benefits activity type (safe drinking water supply). No building.
       Moved from family 1 (round 2 of the plan sync).
 - [ ] **F2.1** *v1 (coach, for the maintainer, 26 Nov).* Two of Calvin's shares can add up to more than 1 under V1.0. Found, not chased.
 - [ ] **F2.2** *After v1 (coach, for the maintainer, 26 Nov).* The 2019 VWBA paper that the second VWBA reference points to is not held.
@@ -321,7 +322,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       first; Phoebe's nine site lines on the open site are the open site's part.
 - [!] **F3.3** *v1 (coach, for the maintainer, 26 Nov).* Phoebe's cards: six "ruled out" lines; "not eligible" and "hard gate"; three lines that pull against the
       agent rules.
-- [ ] **F3.4** *v1 (coach, for the maintainer, 26 Nov).* Phoebe said a standards body covers carbon or water benefits. Carbon credits have one; water benefits do
+- [ ] **F3.4** *v1 (coach, for the maintainer, 26 Nov).* Phoebe said a standards body covers carbon or volumetric water benefits. Carbon credits have one; volumetric water benefits do
       not. This breaks agent rule 7.
 - [ ] **F3.5** *v1 (coach, for the maintainer, 26 Nov).* Phoebe's additionality question cannot be answered by a newcomer. Her follow-up (will households pay,
       and will that cover running costs) should come first. Her claim that it matters for "both funding paths" needs a
@@ -341,13 +342,21 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       once the rail shows it. Core releases first.
 - [ ] **F4.4 (after v1)** A shortcut through Phoebe's quiz for people who know it: they tick their own answers, and
       Phoebe still checks them. From the walk of 29 Nov.
-- [ ] **F4.5** For the next core change (no release now; the maintainer's walk of 30 Nov). The pathway's name is
+- [~] **F4.5** (Core's part released on 2026-12-01, #90. The sites' own labels are still to change.) For the next
+      core change (the maintainer's walk of 30 Nov). The pathway's name is
       "Volumetric water benefits" in every label and word that core or a package writes: progress, chips, the record
       and the reports. Found so far: Wellington's `map.ts` says "Water benefits", and Phoebe's `fundingPaths.ts`
       says "Water benefits under Volumetric Water Benefit Accounting (VWBA)". The agents' own words are F1.40.
-- [ ] **F4.6** For the next core change (no release now; the maintainer's walk of 30 Nov). "Eligibility progress"
-      reads "N of M criteria met", with the criteria named for each pathway, wherever those words come from core or
-      Phoebe's package.
+- [~] **F4.6** (Core's part released in Phoebe 0.5.0 on 2026-12-01, #90. The sites' rail is still to draw it.) For
+      the next core change (the maintainer's walk of 30 Nov). "Eligibility progress" reads "N of M criteria met", with
+      the criteria named for each pathway, wherever those words come from core or Phoebe's package.
+- [ ] **F4.7** For core's next round (the maintainer's standing rule of 1 Dec). Every agent's reply checker catches
+      "water benefits" written without "volumetric", not only Phoebe's. Today Phoebe's catches "the water pathway" and
+      "the carbon pathway", and no checker catches "water benefits" alone. **From now on, any "water benefits" without
+      "volumetric" found anywhere is fixed without asking.** Found so far, outside quotes of a fault and the
+      methodology's own title: the top comments of Violet's `config.yaml` and `index.ts` ("the water-benefit agent"),
+      comments in her `tools.ts` and `doors.ts`, her README's header card line, and Phoebe's sealed carbon pack's
+      README ("a water benefit"), which its generator outside this repo owns.
 
 **Family 6, Data and map**
 
@@ -631,7 +640,7 @@ Written down and not chased. Each carries its family. `[!]` waits on the maintai
   - A note on evidence for a restored source. In the maintainer's professional experience, proof that the source had stopped
     working is submitted, usually with a letter from whoever installed or managed it saying there were no plans to fix it.
     Its source for now is "the maintainer's professional experience". It needs a source line before an agent repeats it.
-- **N18,** *v1 (coach, for the maintainer, 26 Nov):* *Family: Experts and partners.* still open on water benefits, for the methodology sprint.
+- **N18,** *v1 (coach, for the maintainer, 26 Nov):* *Family: Experts and partners.* still open on volumetric water benefits, for the methodology sprint.
   - How is treatment counted when people already collected the same water untreated, and which of D-3's two printed forms of
     the sum holds? The maintainer's own thought, not yet confirmed: treatment may be counted as unsafe water made safe, and
     the form of the sum that takes water off may work like the carbon method's value for people who already had safe water.
