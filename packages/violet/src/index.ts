@@ -1,4 +1,5 @@
-// Package entry: `@waterbots/violet`. Violet, the water-benefit agent, and the VWBA 2.0 D-n methods she hosts.
+// Package entry: `@waterbots/violet`. Violet, the volumetric water benefits agent, and the VWBA 2.0 D-n methods she
+// hosts.
 // Each D-n method has its own folder under `src/`. D-3, Volume Provided, is the first.
 export const moduleName = "violet" as const;
 // Its card for the Agent Commons (family 4): its own version and the places it works.

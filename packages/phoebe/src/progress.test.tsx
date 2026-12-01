@@ -66,9 +66,13 @@ describe("eligibility progress (rules 54 and 59)", () => {
     expect(html).toContain(`<h2 style="margin:0 0 8px;font-size:15px;font-weight:600">${PROGRESS_WORDS.heading}</h2>`);
     expect(PROGRESS_WORDS.heading).toBe("Eligibility progress");
     expect(html).toContain("Volumetric water benefits</h3>");
-    expect(html).toContain(`<p data-progress-line="" style="margin:2px 0 6px;font-size:13px">${criteriaMetLine(1, verdictRows(W).length)}</p>`);
+    expect(html).toContain(`<p data-progress-line="" style="margin:2px 0 6px;font-size:14px">${criteriaMetLine(1, verdictRows(W).length)}</p>`);
     expect(html).toContain('data-criterion="1" data-mark="met"');
     expect(html).toContain('<span data-mark-words="">open</span>');
     expect(html).not.toMatch(/\b\d+ met\b/);
+    // No text in it is under the 14-pixel floor (the maintainer, 1 Dec).
+    const sizes = [...html.matchAll(/font-size:(\d+)px/g)].map((m) => Number(m[1]));
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(14);
   });
 });

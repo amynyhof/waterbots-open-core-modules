@@ -30,6 +30,14 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
+## Changes in 0.12.2
+
+Family 4, core's next round (the maintainer, 1 Dec). Words only: no sum, no screen and no prompt changed. It still
+needs core 0.6.6 or later in the 0.6 series (pin `~0.6.6`).
+
+- **Her own words.** Her code comments and this README call her figure a volumetric water benefit. Her package entry
+  and the top of her `config.yaml` call her the volumetric water benefits agent.
+
 ## Changes in 0.12.1
 
 Family 4, core's next change (rule 53). It needs core 0.6.6 or later in the 0.6 series (pin `~0.6.6`), whose report
@@ -221,8 +229,8 @@ From 0.6.0 Calvin and Violet each have their own release. Violet needs `@waterbo
   core's agent map. An unlikely water pathway's calculator is not called (W2). The old door names, `carbonShowsBeside`
   and `WATER_ALWAYS_SHOWS` still work, so a site keeps working until it moves. Nothing in this package uses them.
 - **One calculator screen (J5).** Her screen now matches Calvin's.
-  - **The header card** stays at the top. It holds her water benefit in a tile like Calvin's, with her draft label
-    on it, three smaller figures and a source line. Under it: the project facts, the anticipated performance, the
+  - **The header card** stays at the top. It holds her volumetric water benefit in a tile like Calvin's, with her draft
+    label on it, three smaller figures and a source line. Under it: the project facts, the anticipated performance, the
     calculation step by step (each sum folds open to show its formula) and what must be true for the method. Each
     part folds.
   - **Sliders or typed boxes**, as on Calvin's screens: the Free site keeps sliders; the Paid site gets typed boxes

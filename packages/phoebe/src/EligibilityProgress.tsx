@@ -35,12 +35,12 @@ export default function EligibilityProgress({ progress, level = 2 }: Eligibility
       {progress.map((p) => (
         <div key={p.pack} data-pathway={p.pack} style={{ marginBottom: 12 }}>
           <Pathway style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{p.name}</Pathway>
-          <p data-progress-line="" style={{ margin: "2px 0 6px", fontSize: 13 }}>
+          <p data-progress-line="" style={{ margin: "2px 0 6px", fontSize: 14 }}>
             {p.line}
           </p>
           <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {p.criteria.map((c) => (
-              <li key={c.id} data-criterion={c.id} data-mark={c.mark} style={{ display: "flex", alignItems: "baseline", fontSize: 13, lineHeight: 1.5 }}>
+              <li key={c.id} data-criterion={c.id} data-mark={c.mark} style={{ display: "flex", alignItems: "baseline", fontSize: 14, lineHeight: 1.5 }}>
                 <span aria-hidden="true" style={dot(stateColour(c.state))} />
                 <span>
                   {c.name}: <span data-mark-words="">{c.markWords}</span>
