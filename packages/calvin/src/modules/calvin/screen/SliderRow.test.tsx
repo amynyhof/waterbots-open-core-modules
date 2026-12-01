@@ -1,4 +1,5 @@
 // The ex-ante slider rows on screen (Road to v1, V3), rendered to markup. Made-up projects only.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { computeScenario } from "../engine";
@@ -126,6 +127,23 @@ describe("what people use and what the system produces, side by side (the mainta
     expect(side(html, "production")).not.toContain('data-sets-mark=""');
     expect(side(html, "production")).toContain(WATER_SIDE_WORDS.blank);
     expect(html).not.toContain('data-waits=""');
+  });
+  it("blank, the production slider looks empty: no thumb, no fill, and the words Not given yet; set, it shows", () => {
+    const blank = side(panel(seedCalcState(invented("CWS"))), "production");
+    expect(blank).toContain(`<span data-not-given="" class="text-fg-2">${WATER_SIDE_WORDS.notGiven}</span>`);
+    const range = blank.match(/<input type="range"[^>]*>/)![0];
+    expect(range).toContain('data-empty=""');
+    expect(range).toContain(`aria-valuetext="${WATER_SIDE_WORDS.notGiven}"`);
+    expect(range).toContain('min="0"');
+    expect(range).toMatch(/value="0"/);
+    expect(range).not.toContain("opacity");
+    const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+    expect(styles).toContain('.calvin-screen input[type="range"][data-empty]::-webkit-slider-thumb { opacity: 0; }');
+    expect(styles).toContain('.calvin-screen input[type="range"][data-empty]::-moz-range-thumb { opacity: 0; }');
+    const set = side(panel({ ...seedCalcState(invented("CWS")), meteredVolumeL: 500_000 }), "production");
+    expect(set).not.toContain("data-empty");
+    expect(set).not.toContain("data-not-given");
+    expect(set).toContain("500,000 L a year");
   });
   it("when the system produces less than people use, production is marked, and the litres and days say why they do not change the figure", () => {
     const s = { ...seedCalcState(invented("CWS")), meteredVolumeL: 500_000 };

@@ -99,7 +99,8 @@ From Session A's export of core 0.6.5 (family 4, rules 47 and 49). It needs core
   before it runs, his sliders show the litres and days ("What people use") beside the system's production, which is
   now its own slider ("What the system produces"). Credits follow the smaller of the two (Eq.4). The side that sets
   the figure is marked "Sets the figure". Beside the other, one line says it will not change the figure until it drops
-  below the first. Production stays blank until somebody gives it. With the sliders on, the equation row points to it.
+  below the first. Production stays blank until somebody gives it: its slider then has no thumb and reads "Not given
+  yet", so it never looks set. With the sliders on, the equation row points to it.
   The words are `WATER_SIDE_WORDS`, with `limitingSide` and `hasWaterSides`. What he reads of his screen says which side
   sets the figure.
 - **The water produced is filled only when the person gives it.** His chat fills it only as the answer to his own

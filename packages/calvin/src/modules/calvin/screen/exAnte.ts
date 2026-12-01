@@ -324,8 +324,13 @@ export const WATER_SIDE_WORDS = {
   useWaits: "These will not change the figure until what people use drops below what the system produces.",
   /** Beside the production side, while it produces at least what people use. */
   productionWaits: "This will not change the figure until it drops below what people use.",
-  /** While nobody has given the figure. Blank is no value: nothing is assumed in its place. */
-  blank: "Not given yet. Leave it blank if you do not know it yet: credits follow what people use.",
+  /**
+   * While nobody has given the figure, in its place: the record's words for an empty fact (the maintainer, 1 Dec). The
+   * slider shows no thumb. Blank is no value: nothing is assumed in its place.
+   */
+  notGiven: "Not given yet",
+  /** Under the empty slider. */
+  blank: "Leave it blank if you do not know it yet: credits follow what people use.",
   enteredTip: "Planned production, entered for this project.",
 } as const;
 
