@@ -13,7 +13,22 @@ import { addGivenFacts, setAgentResults, underTodaysRules, type PathwayReading, 
 import type { StandardId } from "@waterbots/core/standards";
 import { cardFor, routeFor } from "./cards.js";
 import { HER_PACKS, pathwayRows, section, verdictRows } from "./generated/worksheet.generated.js";
-import { contextFor, nothingLeftToAsk, packDone, pathwayState, phoebeDone, readiness, stateOf, touched, withSheet, type Sheet } from "./worksheet.js";
+import {
+  contextFor,
+  eligibilityProgress,
+  nothingLeftToAsk,
+  packDone,
+  pathwayName,
+  pathwayState,
+  phoebeDone,
+  readiness,
+  sheetFromRecord,
+  stateOf,
+  touched,
+  withSheet,
+  type PathwayProgress,
+  type Sheet,
+} from "./worksheet.js";
 
 /** The funding pathway each section of her worksheet is, in core's word. */
 const PATHWAY_OF: Record<string, StandardId> = { water: "vwba", carbon: "carbon" };
@@ -75,7 +90,7 @@ function listed(titles: string[]): string {
 }
 
 function sourceOf(pack: string): Source {
-  return { by: "phoebe", note: `Worked out from her worksheet rows, ${section(pack)?.sectionName ?? pack}, pack ${pack} ${section(pack)?.version ?? ""}`.trim() };
+  return { by: "phoebe", note: `Worked out from her worksheet rows, ${pathwayName(pack)}, pack ${pack} ${section(pack)?.version ?? ""}`.trim() };
 }
 
 /** One pathway's reading, or undefined while she is still on it. */
@@ -146,4 +161,18 @@ export function addPhoebeResults(record: ProjectRecord, sheet: Sheet, options: {
   // Her answer after a fact changed has worked the readings out again from the facts as they stand (2026-11-26).
   delete out.agents.phoebe?.factsChanged;
   return out;
+}
+
+/**
+ * HER ELIGIBILITY PROGRESS FROM THE RECORD, for a site's rail (rules 54 and 59): every pathway she reads, in her order,
+ * each with "N of M criteria met" and its criteria by name, marked met, open or not met. The rows are sorted by the class
+ * the record gives, as her turn sorts them.
+ */
+export function recordEligibilityProgress(record: Pick<ProjectRecord, "facts" | "eligibility">): PathwayProgress[] {
+  const sheet = sheetFromRecord(record);
+  const gsClass = classFor(record);
+  return eligibilityProgress(
+    sheet,
+    HER_PACKS.filter((pack) => section(pack) !== undefined).map((pack) => ({ pack, context: contextFor(sheet, pack, gsClass) })),
+  );
 }

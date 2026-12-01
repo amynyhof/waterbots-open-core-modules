@@ -86,7 +86,7 @@ describe("one order (rule 46)", () => {
   it("record, funding paths, partners and place, carbon, water, how made, sources, appendix; then the footer", () => {
     const html = render();
     expect(sections(html)).toEqual(["masthead", "record", "funding", "partners", "carbon", "water", "how", "sources", "appendix"]);
-    for (const [n, words] of [[1, "Project record"], [2, "Funding paths"], [3, "Partners and place"], [4, "Carbon estimate"], [5, "Water estimate"], [6, "How these figures were made"], [7, "Sources"], [8, "Appendix: each calculator&#x27;s full working"]] as const) {
+    for (const [n, words] of [[1, "Project record"], [2, "Funding paths"], [3, "Partners and place"], [4, "Carbon estimate"], [5, "Volumetric water benefits estimate"], [6, "How these figures were made"], [7, "Sources"], [8, "Appendix: each calculator&#x27;s full working"]] as const) {
       expect(html).toContain(`<h2>${n}. ${words}</h2>`);
     }
     expect(html).toMatch(/data-report-footer=""><p>Nothing from this visit is kept on this site\.<\/p><\/footer>/);
@@ -105,7 +105,7 @@ describe("one order (rule 46)", () => {
     const html = render();
     const appendix = html.slice(html.indexOf('data-report-section="appendix"'));
     expect(appendix).toContain("<h3>Carbon estimate: Calvin</h3><p>Carbon working.</p>");
-    expect(appendix).toContain("<h3>Water estimate: Violet</h3><p>Water working.</p>");
+    expect(appendix).toContain("<h3>Volumetric water benefits estimate: Violet</h3><p>Water working.</p>");
     expect(html.slice(0, html.indexOf('data-report-section="appendix"'))).not.toContain("Carbon working.");
   });
   it("the paid site keeps its projects, so it can leave the free site's line out and give its own contact line", () => {

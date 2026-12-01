@@ -29,7 +29,7 @@ function made() {
 describe("each path's lines (rule 48)", () => {
   const water = fundingPaths(made()).find((p) => p.pathway === "vwba")!;
   it("names the path in full, with her reading under it", () => {
-    expect(water.name).toBe("Water benefits under Volumetric Water Benefit Accounting (VWBA)");
+    expect(water.name).toBe("Volumetric water benefits under Volumetric Water Benefit Accounting (VWBA)");
     expect(water.reading).toBe("more to learn");
   });
   it("gives the criterion, where the source states it, how the project meets it, and the source for that part", () => {
@@ -38,7 +38,7 @@ describe("each path's lines (rule 48)", () => {
     expect(line.criterion).toBe(card.plain);
     expect(line.statedIn).toEqual(card.citation);
     expect(line.meets).toBe("The project counts the water its new supply gives the people it serves.");
-    // Water benefits: the counting method in the guidebook's appendix, D-3 Volume Provided, from her route card.
+    // Volumetric water benefits: the counting method in the guidebook's appendix, D-3 Volume Provided, from her route card.
     expect(line.meetsSource).toEqual(routeFor(W, "R-8")!.citation);
     expect(line.meetsSource!.section).toMatch(/Appendix D/);
   });
@@ -56,7 +56,7 @@ describe("her part of the one report", () => {
   const html = renderToStaticMarkup(<ScreeningReport prepared="2026-11-29" funding={phoebeReportPart(made())} />);
   it("sits under Funding paths, named as hers, with the path's name as its heading and the reading under it", () => {
     expect(html).toContain("<h2>1. Funding paths</h2><p class=\"wb-report-by\">Phoebe</p>");
-    expect(html).toContain('<div data-funding-path="vwba"><h3>Water benefits under Volumetric Water Benefit Accounting (VWBA)</h3><p data-funding-reading="">More to learn</p>');
+    expect(html).toContain('<div data-funding-path="vwba"><h3>Volumetric water benefits under Volumetric Water Benefit Accounting (VWBA)</h3><p data-funding-reading="">More to learn</p>');
   });
   it("puts the sources apart in small print, by number and page, and lists each document once", () => {
     expect(html).toMatch(/<small>Where the source states it: <span class="wb-report-ref" data-source-ref="vwba-2\.0">\[\d+\] pp?\.\s?\d+[^<]*<\/span>/);

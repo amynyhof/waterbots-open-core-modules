@@ -53,7 +53,7 @@ describe("a number on the record that is outside its range is named, and never u
     const html = renderToStaticMarkup(<D3Screen record={record} />);
     expect(html).toContain("Households served must be a whole number, 1 or more.");
     expect(html).toContain("Water before the project must be 0 or more.");
-    expect(html).toContain('aria-label="Water benefit, VWBA 2.0 D-3"');
+    expect(html).toContain('aria-label="Volumetric water benefit, VWBA 2.0 D-3"');
     expect(html).not.toContain("m³/yr");
   });
   it("from a project: part of a person is refused, and a zero is an empty field", () => {

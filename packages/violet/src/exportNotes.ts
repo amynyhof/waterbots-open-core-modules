@@ -1,7 +1,7 @@
 // Violet's notes on values (J5, one calculator screen; rulings 2026-11-23).
 //
 // The export on the Paid site, the Free site and the Agent Commons carries Violet's notes: one for each value that is
-// still blank or assumed, saying in plain words that the water benefit would likely change once it is known. At MCP
+// still blank or assumed, saying in plain words that the volumetric water benefit would likely change once it is known. At MCP
 // there is no export: her tool returns the facts, and the visitor's own AI says them. Each note is worked out from the
 // engine's own values (which are blank, which are assumed), never invented, and it states no new number (agent rule
 // 7). Core gives only the fact; the words here are Violet's.
@@ -23,12 +23,12 @@ export function violetNoteFacts(result: D3Result): AgentNoteFact[] {
   });
 }
 
-/** Violet's words for one fact. No number. `hasFigure` is false while the water benefit cannot be worked out. */
+/** Violet's words for one fact. No number. `hasFigure` is false while the volumetric water benefit cannot be worked out. */
 export function violetNoteText(fact: AgentNoteFact, hasFigure: boolean): string {
-  if (fact.standing === "assumed") return `${fact.label} is an assumed value for now. When the project's own figure is known, the water benefit will likely change.`;
+  if (fact.standing === "assumed") return `${fact.label} is an assumed value for now. When the project's own figure is known, the volumetric water benefit will likely change.`;
   return hasFigure
-    ? `${fact.label} has not been given yet. When it is known, the water benefit will likely change.`
-    : `${fact.label} has not been given yet, so the water benefit cannot be worked out. Once it is known, it can be.`;
+    ? `${fact.label} has not been given yet. When it is known, the volumetric water benefit will likely change.`
+    : `${fact.label} has not been given yet, so the volumetric water benefit cannot be worked out. Once it is known, it can be.`;
 }
 
 /** Violet's notes for the export's "Notes on values". */

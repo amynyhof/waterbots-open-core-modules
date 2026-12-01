@@ -6,7 +6,7 @@
  * - the criterion, in her card's own plain words;
  * - where the source states it: the card's own citation, document and page;
  * - how this project meets it: her one sentence on the row, in plain words;
- * - the source for that part, where the path has one (water benefits: the counting method in the guidebook's
+ * - the source for that part, where the path has one (volumetric water benefits: the counting method in the guidebook's
  *   appendix, D-3 Volume Provided, from her route card). On a carbon line the criterion's own source covers how the
  *   project meets it, so it shows once (the coach, 29 Nov). No page is added from memory.
  *
@@ -26,7 +26,7 @@ import { contextFor, sheetFromRecord, stateOf } from "./worksheet.js";
 /** The paths in the report's order, each with its name spelled out (rule 49). */
 export const FUNDING_PATH_NAMES: Partial<Record<StandardId, string>> = {
   carbon: "Carbon credits under Gold Standard",
-  vwba: "Water benefits under Volumetric Water Benefit Accounting (VWBA)",
+  vwba: "Volumetric water benefits under Volumetric Water Benefit Accounting (VWBA)",
 };
 const ORDER: readonly StandardId[] = ["carbon", "vwba"];
 

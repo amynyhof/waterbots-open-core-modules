@@ -43,7 +43,7 @@ export const REPORT_WORDS = {
   funding: "Funding paths",
   partners: "Partners and place",
   carbon: "Carbon estimate",
-  water: "Water estimate",
+  water: "Volumetric water benefits estimate",
   how: "How these figures were made",
   sources: "Sources",
   appendix: "Appendix: each calculator's full working",

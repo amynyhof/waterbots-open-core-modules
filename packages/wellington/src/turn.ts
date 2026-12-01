@@ -91,7 +91,7 @@ export const FOUND_HEADING = "What Phoebe found";
 
 /** One pathway as he reads it: its read, and the rows behind it by id and by the title in her tool file. Never her sentences. */
 export interface FoundPathway {
-  /** The pathway's plain name, such as "Water benefits". */
+  /** The pathway's plain name, such as "Volumetric water benefits". */
   name: string;
   read: "likely" | "more to learn" | "unlikely" | "does not apply";
   /** False while none of its rows has been looked at. */

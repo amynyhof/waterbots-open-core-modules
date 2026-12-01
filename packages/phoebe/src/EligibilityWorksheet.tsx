@@ -14,7 +14,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { CONSIDERATIONS, CONSIDERATION_GROUPS, cardFor, routeFor, type Citation, type Consideration, type RowCard } from "./cards.js";
 import { PATHWAY_STATE_LABEL, READINESS_LABEL, TOOL_SECTIONS, askedRows, isPathwayRow, shownGroups, type ToolRow, type ToolSection } from "./generated/worksheet.generated.js";
-import { STATE_LABEL, contextFor, pathwayState, readiness, stateColour, stateOf, type RowStateId, type RowStatus, type Sheet } from "./worksheet.js";
+import { STATE_LABEL, contextFor, pathwayName, pathwayState, readiness, stateColour, stateOf, type RowStateId, type RowStatus, type Sheet } from "./worksheet.js";
 
 export interface EligibilityWorksheetProps {
   sheet: Sheet;
@@ -72,7 +72,7 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, onOpenM
               Why start here
             </div>
             <p className="t-caption" style={{ margin: "0 0 10px", lineHeight: 1.7, maxWidth: "66ch" }}>
-              Eligibility is the first step of any water-benefit journey, and it is worth taking before the others. Quantifying a benefit, finding partners, agreeing
+              Eligibility is the first step on any funding path, and it is worth taking before the others. Quantifying a benefit, finding partners, agreeing
               attribution, reporting for years afterwards — none of that matters if the project cannot generate a countable benefit in the first place. Answering that
               question early saves the work that would otherwise be spent finding out late.
             </p>
@@ -98,7 +98,7 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, onOpenM
             Ten selection considerations
           </h2>
           <p className="t-caption" style={{ margin: 0, lineHeight: 1.65, maxWidth: "68ch" }}>
-            These are for choosing well between projects that already qualify on the water pathway. They help you choose — they are never a bar to entry, they carry
+            These are for choosing well between projects that already qualify for volumetric water benefits. They help you choose — they are never a bar to entry, they carry
             no ranking, and how much each one counts for is yours to decide, not ours.
           </p>
           {CONSIDERATION_GROUPS.map((group) => (
@@ -133,7 +133,7 @@ function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload }: { part: 
     <section aria-labelledby={`wb-pathway-${part.sectionId}`} style={{ marginTop: 28, opacity: hers ? 1 : 0.85 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <h2 id={`wb-pathway-${part.sectionId}`} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
-          {part.sectionName}
+          {pathwayName(part.pack)}
         </h2>
         <span className="t-caption" style={{ fontSize: 12 }}>
           {PATHWAY_STATE_LABEL[state]}

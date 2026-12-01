@@ -116,4 +116,4 @@ export function notCoveredYet(label: string): string {
 }
 
 /** What a visitor reads on a saved treatment project that holds a water figure Violet no longer works out. */
-export const SAVED_WATER_FIGURE_STAYS = `Your saved water figure stays on your record. ${NO_CALCULATOR_YET}`;
+export const SAVED_WATER_FIGURE_STAYS = `Your saved volumetric water benefit figure stays on your record. ${NO_CALCULATOR_YET}`;

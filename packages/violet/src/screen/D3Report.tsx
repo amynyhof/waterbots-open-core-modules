@@ -1,7 +1,7 @@
 "use client";
 
 // VIOLET'S PART OF THE ONE REPORT (shared console page, family 4, rules 45 to 52). `violetReportPart` gives her
-// section (the water estimate), her full working for the appendix (her inputs, her steps and their sources, at the same
+// section (the volumetric water benefits estimate), her full working for the appendix (her inputs, her steps and their sources, at the same
 // depth as Calvin's: rule 51), her assumed values, her sources and her version, as core's `CalculatorPart`. A site's
 // screening report hands it to core's `ScreeningReport` beside the other agents' parts. `D3Report` is her own Export: the
 // same frame, with the project record and her part only. It is on the page but hidden; Export prints it through core's
@@ -21,7 +21,7 @@ import { D3_OPTION_WORDS, d3Shown } from "./words.js";
 
 /** The words her part adds. Every other line is the engine's own, the screen's, or the frame's. */
 export const REPORT_WORDS = {
-  title: "Water benefit report",
+  title: "Volumetric water benefit report",
   project: "Name",
   how: "How the volume is worked out",
   view: "View",
@@ -34,7 +34,7 @@ export const REPORT_WORDS = {
     "Violet works out the water this project provides, as the Volumetric Water Benefit Accounting (VWBA) guidebook counts it with its Volume Provided method (D-3): the water provided with the project, less the water provided without it.",
   draft: "Her method is a draft until an outside expert on the guidebook has checked it.",
   /** Where her note on an assumed value is: the sentence over the one list with her estimate (rule 47). */
-  notesPointer: "The note on each assumed value is the sentence over the list with the water estimate.",
+  notesPointer: "The note on each assumed value is the sentence over the list with the volumetric water benefits estimate.",
 } as const;
 
 /** The guidebook, once in the report's numbered list. */
@@ -142,7 +142,7 @@ export function violetReportPart({ input, result, optionLabel = D3_OPTION_WORDS[
       </table>
       {assumedValues.length > 0 ? (
         <p data-assumed-here="">
-          Also used, assumed for this first estimate and listed with the water estimate: {assumedValues.map((v) => v.label).join("; ")}.
+          Also used, assumed for this first estimate and listed with the volumetric water benefits estimate: {assumedValues.map((v) => v.label).join("; ")}.
         </p>
       ) : null}
       <h4>{REPORT_WORDS.steps}</h4>

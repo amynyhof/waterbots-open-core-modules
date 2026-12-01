@@ -54,9 +54,9 @@ const VIEW_LABEL = D3_VIEW_WORDS;
 /** The new words on her screen (J5). Every other line was already on it, or is the engine's own. */
 export const SCREEN_WORDS = {
   /** The sentence under the header card. */
-  under: "The water benefit is the water the project provides, less the water this supply gave before it.",
+  under: "The volumetric water benefit is the water the project provides, less the water this supply gave before it.",
   /** Beside the headline figure, on the part that folds. */
-  headline: "Water benefit a year",
+  headline: "Volumetric water benefit a year",
   /** Over the sliders. */
   sliders: "For a planned project, move the slider to match how it is expected to run, or type an exact number.",
   /** Over the typed boxes, where a site shows no sliders (the Paid site). */
@@ -404,7 +404,7 @@ export default function D3Screen({
   // A PROJECT D-3 DOES NOT COUNT: no figure and nothing to fill in, as on Calvin's screen (ruled 2026-11-24).
   if (stop !== null) {
     return (
-      <section className="violet-d3" data-place={place} data-stopped={stop.because} aria-label="Water benefit, VWBA 2.0 D-3" style={agentStyle("violet") as CSSProperties}>
+      <section className="violet-d3" data-place={place} data-stopped={stop.because} aria-label="Volumetric water benefit, VWBA 2.0 D-3" style={agentStyle("violet") as CSSProperties}>
         <h2>Water provided (VWBA 2.0, D-3)</h2>
         <p data-record-ask="" role="status">{d3StopMessage(stop)}</p>
       </section>
@@ -438,9 +438,9 @@ export default function D3Screen({
   const tile = (
     <div data-pinned-main="">
       <div data-tiles="">
-        <div data-tile="" aria-label="Water benefit, VWBA 2.0 D-3">
+        <div data-tile="" aria-label="Volumetric water benefit, VWBA 2.0 D-3">
           <div data-pills="">
-            <span data-pill="">Water</span>
+            <span data-pill="">Volumetric water benefits</span>
             <p data-status="">{D3_STATUS}</p>
           </div>
           <span data-tile-name="">VWBA 2.0 D-3</span>
@@ -464,7 +464,7 @@ export default function D3Screen({
   );
 
   const screen = (
-    <section className="violet-d3" data-view={input.view} data-place={place} aria-label="Water benefit, VWBA 2.0 D-3" style={agentStyle("violet") as CSSProperties}>
+    <section className="violet-d3" data-view={input.view} data-place={place} aria-label="Volumetric water benefit, VWBA 2.0 D-3" style={agentStyle("violet") as CSSProperties}>
       <h2>Water provided (VWBA 2.0, D-3)</h2>
 
       {/* THE HEADER CARD (J5). It stays at the top while the reader scrolls. On a phone only the tile stays. */}

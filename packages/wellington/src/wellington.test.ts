@@ -238,12 +238,12 @@ describe("one turn", () => {
     expect(visitBlock(newProjectRecord())).toBeNull();
   });
   test("what Phoebe found: reads and row titles, never her sentences; nothing before she has looked", () => {
-    expect(phoebeFoundBlock([{ name: "Water benefits", read: "more to learn", looked: false, blocked: [], open: [] }])).toBeNull();
+    expect(phoebeFoundBlock([{ name: "Volumetric water benefits", read: "more to learn", looked: false, blocked: [], open: [] }])).toBeNull();
     const block = phoebeFoundBlock([
-      { name: "Water benefits", read: "likely", looked: true, blocked: [], open: [{ id: "E-1", title: "A made-up row" }] },
+      { name: "Volumetric water benefits", read: "likely", looked: true, blocked: [], open: [{ id: "E-1", title: "A made-up row" }] },
       { name: "Carbon credits", read: "does not apply", looked: false, blocked: [], open: [] },
     ])!;
-    expect(block).toContain("- Water benefits: likely. Still open: E-1 — A made-up row.");
+    expect(block).toContain("- Volumetric water benefits: likely. Still open: E-1 — A made-up row.");
     expect(block).toContain("- Carbon credits: unlikely — it does not apply to this project.");
   });
   test("the blocks come in the open site's order, and the second call is told to answer now", () => {

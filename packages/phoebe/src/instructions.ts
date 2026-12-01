@@ -40,34 +40,34 @@ export const ON_REQUEST: readonly CardSet[] = CARD_SETS;
 export const MAX_PASSES = 3;
 
 const SET_TEXT: Record<CardSet, { title: string; note: string; text: string }> = {
-  "water:applies": { title: "The water pathway — does this apply", note: "Two questions that say whether the water pathway is in play at all. They never say eligible.", text: WATER_APPLIES_MD },
+  "water:applies": { title: "Volumetric water benefits — does this apply", note: "Two questions that say whether volumetric water benefits are in play at all. They never say eligible.", text: WATER_APPLIES_MD },
   "water:eligibility": {
-    title: "The water pathway — the six eligibility criteria",
+    title: "Volumetric water benefits — the six eligibility criteria",
     note: 'The rows of your worksheet on this pathway, each with its own words, its evidence list, and its "Can it be fixed?" line.',
     text: WATER_ELIGIBILITY_MD,
   },
   "water:routes": {
-    title: "The water pathway — the routes",
+    title: "Volumetric water benefits — the routes",
     note: "One cited fix per common gap. A route you name must be one of these, by its id, and a row may only name the routes its own tool row lists.",
     text: WATER_ROUTES_MD,
   },
   "water:feasibility": {
-    title: "The water pathway — the ten considerations",
+    title: "Volumetric water benefits — the ten considerations",
     note: "Guidance for choosing between projects that already qualify. Never a gate, never a verdict, never a score.",
     text: WATER_FEASIBILITY_MD,
   },
   "carbon:applies": {
-    title: "The carbon pathway — does this apply",
-    note: "Four questions that say whether the carbon pathway is in play, which of the four technology classes the project is, and which version of the method it is judged on. They never say eligible.",
+    title: "Carbon credits — does this apply",
+    note: "Four questions that say whether carbon credits are in play, which of the four technology classes the project is, and which version of the method it is judged on. They never say eligible.",
     text: CARBON_APPLIES_MD,
   },
   "carbon:eligibility": {
-    title: "The carbon pathway — the thirty-two requirements",
+    title: "Carbon credits — the thirty-two requirements",
     note: 'The rows of your worksheet on this pathway, in three parts: the methodology\'s own gate, the Paris-alignment framework, and the rules every Gold Standard project keeps. Each card carries its own words, its evidence list, its "Can it be fixed?" line and, where it has one, the class or version it applies to.',
     text: CARBON_ELIGIBILITY_MD,
   },
   "carbon:routes": {
-    title: "The carbon pathway — the routes",
+    title: "Carbon credits — the routes",
     note: "One cited fix per common gap. A route you name must be one of these, by its id, and a row may only name the routes its own tool row lists.",
     text: CARBON_ROUTES_MD,
   },
