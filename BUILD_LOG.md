@@ -5,6 +5,7 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-12-01 — **Family 4, Console and surfaces, closed.** Core's part was released from core 0.6.0 (#72) to core 0.6.6 (#90). What it left is in the build plan. Core's next round is draft #92.
 - 2026-12-01 — **Release** `core-v0.6.6`, `calvin-v0.11.2`, `violet-v0.12.1`, `phoebe-v0.5.0`, `bridget-v0.4.2` and `wellington-v0.3.1` on `4b1a784`, one tag each (#90), on the maintainer's word of 1 Dec that this substantial work ships now. **Carry:** packed to the handoff folder.
 - 2026-12-01 — Family 4, core's next change: the pathway named volumetric water benefits in every label and in the agents' own words, rule 20, Phoebe's eligibility progress for the rail, Calvin's DAF floor row and PAA sentence, his two sides for what people use and what the system produces, and the water produced filled only when the person gives it (#90, rebase-merged).
 - 2026-11-30 — **Release** `core-v0.6.5`, `calvin-v0.11.1`, `violet-v0.12.0`, `phoebe-v0.4.1` and `bridget-v0.4.1` on `c2aa7be`, one tag each (#86), without waiting for a walk: the maintainer said on 30 Nov that this ships as soon as it is ready. Wellington stays at 0.3.0. **Carry:** packed to the handoff folder.

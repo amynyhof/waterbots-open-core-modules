@@ -70,7 +70,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
 
-**Where things stand (2026-12-01):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, is open: core's part is merged (#72), with the fixes from both sites' walk of it (#76), the maintainer's decisions of 28 Nov (#78), and the last batch of the final walk round (#80): the short beta line and the hand-off's step number. The final walk round is closed (the maintainer, 29 Nov). From the walk of 29 Nov, core's part of the one report (rules 43 and 45 to 52) is merged (#82), with the maintainer's decisions of 29 Nov (one calculator run for Calvin and Violet, and Calvin's rulings line) and the coach's (the open tab, "planning", the pins, Bridget's report part, the accuracy line keyed to the engine). The report rules not yet met after core 0.6.4 are merged (#86), with the open site's two findings and the outside review's one real fault: Violet's turn is built only from her screen's run. Core's next change is merged (#90): the pathway's name (F4.5), Phoebe's eligibility progress for the rail (F4.6), and the maintainer's word of 1 Dec. The latest release is core 0.6.6, Calvin 0.11.2, Violet 0.12.1, Phoebe 0.5.0, Bridget 0.4.2 and Wellington 0.3.1, all on commit `4b1a784` (#90), one tag each, released on the maintainer's word of 1 Dec that this substantial work ships now. Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on. The maintainer's walk of both sites on 30 Nov is filed: its family 1 lines are F1.37 to F1.51, and two lines for the next core change are F4.5 and F4.6. Its family 7 and family 10 lines are the paid site's, and core holds no part of them. The maintainer's word of 1 Dec adds Calvin's lines F1.52 to F1.56, and her standing rule of 1 Dec adds F4.7 for core's next round: no new checker, but every place in core where an agent could learn the words says "volumetric water benefits", and any such words found anywhere are fixed without asking. Core's next round is open in one pull request, and its fixes collect there until the maintainer closes the walk round. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
+**Where things stand (2026-12-01):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, closed on 2026-12-01: core's part is released, from core 0.6.0 (#72) to core 0.6.6 (#90). What it left is under family 4 in "More open items, by family" and in "Found in the Console and surfaces sprint". The latest release is core 0.6.6, Calvin 0.11.2, Violet 0.12.1, Phoebe 0.5.0, Bridget 0.4.2 and Wellington 0.3.1, all on commit `4b1a784` (#90), one tag each. Core's next round is open as one draft pull request, #92: F4.7 and Phoebe's progress at 14 pixels. Its fixes collect there, and it releases only on the maintainer's word. Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on: the rail, the Agent Commons page and the labels each site writes. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
 **Sources still to find:** in the source sweep, M10.4.
 
@@ -338,7 +338,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       benefit". It is a carried file, held to the carry's SHA-256, so it is not changed here. Its words are fixed at the
       source on the paid site and come over in the next carry (the maintainer, 1 Dec). It waits.
 
-**Family 4, Console and surfaces** (the shared page first; both sites together)
+**Family 4, Console and surfaces** (closed 2026-12-01; what it left. The shared page first; both sites together)
 
 - [~] **F4.1** *v1 (coach, for the maintainer, 26 Nov).* (Core's part released in Phoebe 0.3.0 on 2026-11-27, #72. The sites' rail is still to build.) Phoebe's tally leaves the chat for the left rail, which holds the progress of the current work. The
       shared page comes first and both sites build the rail. Core's part: Phoebe stops writing her tally in the chat
@@ -353,12 +353,13 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [~] **F4.6** (Core's part released in Phoebe 0.5.0 on 2026-12-01, #90. The sites' rail is still to draw it.) For
       the next core change (the maintainer's walk of 30 Nov). "Eligibility progress" reads "N of M criteria met", with
       the criteria named for each pathway, wherever those words come from core or Phoebe's package.
-- [ ] **F4.7** For core's next round (the maintainer, 1 Dec). **The words, not a check:** no new checker for this (her
-      ruling of 1 Dec). Every place in core where an agent could learn the words says "volumetric water benefits":
-      prompts, knowledge packs, rule cards, tool descriptions, generated words, READMEs, comments and docs. Labels and
-      headings say "Volumetric water benefits"; lower case is fine inside a sentence. A source document's own title
-      stays as it is, and so do quotes of a fault. **From now on, any "water benefits" without "volumetric" found
-      anywhere is fixed without asking.** Phoebe's carried carbon pack README is F3.11.
+- [~] **F4.7** (In draft #92, which releases only on the maintainer's word.) For core's next round (the maintainer, 1
+      Dec). **The words, not a check:** no new checker for this (her ruling of 1 Dec). Every place in core where an
+      agent could learn the words says "volumetric water benefits": prompts, knowledge packs, rule cards, tool
+      descriptions, generated words, READMEs, comments and docs. Labels and headings say "Volumetric water benefits";
+      lower case is fine inside a sentence. A source document's own title stays as it is, and so do quotes of a fault.
+      **From now on, any "water benefits" without "volumetric" found anywhere is fixed without asking.** Phoebe's
+      carried carbon pack README is F3.11.
 
 **Family 6, Data and map**
 
@@ -560,8 +561,8 @@ the maintainer.
       copied text. This repo's release check has none. A new check needs the maintainer's yes. Seen again at the
       family 1 close: two releases went out on 2026-11-26 without one. After v1 is for an automatic check. Until it
       exists, every release is checked for copied text by hand, as RULINGS section 1 requires.
-- [!] *Family: Security and hygiene.* **Merged branches stay on GitHub** (23 besides `main`). GitHub's setting to
-      delete a branch when its pull request merges would stop new ones.
+- [!] *Family: Security and hygiene.* **Merged branches stay on GitHub** (30 on 1 Dec, besides `main` and #92's).
+      GitHub's setting to delete a branch when its pull request merges would stop new ones.
 - [!] *Family: Security and hygiene.* **Three rules wait in `CLAUDE.md`** ("Waiting for the maintainer"): the Grant
       line, the engine does every sum, and the three kinds of value. The maintainer places or drops each.
 - [!] *Family: Calculators and methods.* **F2.4 A value stands in for a missing one.** *v1 (coach, for the maintainer, 26 Nov).* Calvin counts embodied emissions
@@ -581,9 +582,10 @@ Each finding from the family 1 sprint that is not family 1's own. Family 1's are
       shared page first; core's part is J2.
 - *Family: Security and hygiene.* The missing copied-text check is listed under the Security and hygiene sprint above.
 
-## Found in the Console and surfaces sprint (family 4, open)
+## Found in the Console and surfaces sprint (closed 2026-12-01)
 
-Written down and not chased. Each carries its family. `[!]` waits on the maintainer.
+Each finding from the family 4 sprint that was written down and not chased. Each carries its family. `[!]` waits on
+the maintainer.
 
 - [!] *Family: Agent orchestration.* **F1.11 Bridget and the Agent Commons.** The crew list says Bridget works in the
       Commons; her own package says her chat runs on the two sites only. Her card follows her package, so the Commons lists
@@ -602,8 +604,19 @@ Written down and not chased. Each carries its family. `[!]` waits on the maintai
       maintainer edits by hand) still says each site's own check confirms what is "built", and marks several seats
       "unconfirmed". Its words can follow the live list. Not touched.
 - [!] *Family: Console and surfaces.* **Calvin's Save button says "Save changes".** Core's Save words, the paid site's,
-      say "Save" (#78). His button reads core's words only once he can need core 0.6.2 or later, which the `0.6.x` pin
-      does not promise. For the maintainer: change it in his next package, or keep it.
+      say "Save" (#78). His pin is now `~0.6.5` (#82), so his button can read core's words. For the maintainer: change
+      it in his next package, or keep it.
+- [ ] *Family: Agent orchestration.* **Violet waits in the Agent Commons and runs on the free site.** With the same
+      made-up facts, her screen waits for the water source and the treatment in the Agent Commons, but runs on the free
+      site. Found while building #72 (27 Nov), not chased. v1 mark: open.
+- [ ] *Family: Security and hygiene.* **Dead names in two of Calvin's screen files this sprint changed.**
+      `useCalculatorState.ts` imports ten names it no longer uses, since his one calculator run moved into `run.ts`
+      (#82). `ReportView.tsx` takes a `tables` value it never reads. Found by the close's tidy (step 4); the close
+      builds nothing. For core's next round.
+- [ ] *Family: Security and hygiene.* **Old names kept for the sites.** Marked deprecated this sprint and kept so a
+      site keeps working until it moves: core's old report part (`report.tsx`) and its old hand-off label
+      (`consoleWords.ts`), Calvin's `calvinToolsFor` and a `buildCheck.ts` export, and Violet's two old chat tools.
+      Each leaves once both sites say they no longer call it.
 
 ---
 

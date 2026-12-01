@@ -1,6 +1,7 @@
 # Family 4, Console and surfaces: core's part (a proposal)
 
-Session C, 26 Nov 2026. A proposal only. Nothing is built until the maintainer says go.
+Session C, 26 Nov 2026. The maintainer said go: it was built and released from core 0.6.0 (#72), and family 4 closed
+on 1 Dec 2026. Kept as the proposal it was; the build plan and the build log say what is done.
 
 Read for it: `RULINGS.md`, family 4 of `BUILD_PLAN.md`, the shared console page of 24 Nov and `AGENT_RULES.md`. The
 maintainer's words of 26 Nov: the console is in rough shape; every existing agent needs a home on the paid site; the
