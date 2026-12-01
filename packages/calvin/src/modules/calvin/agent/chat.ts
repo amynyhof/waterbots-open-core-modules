@@ -10,6 +10,7 @@ import { ANSWER_FIELDS, CHAT_REPLY, chatContext, openAsks, openedTurn, readLeft,
 import { checkAnswerFacts, factFields, factsReturnedToAgent, joinGuards, readAsking, readHeard, type AnswerFact, type Heard } from "@waterbots/core/factGuard";
 import type { DoorFacts, Place } from "@waterbots/core/places";
 import { askedOutOfRange, checkAnswerNumbers, isShare, returnToAgent, takenOut, type AnswerNumber } from "@waterbots/core/numberGuard";
+import { readNumbers, sameNumber } from "@waterbots/core/numbers";
 import { FACT_LABEL, KIND_ASKS, KIND_FACTS, KIND_FACT_SCHEMA, YES_NO_FACTS, askFor, kindFactsOf, knownKindFacts, readKindFacts, type Answer } from "@waterbots/core/projectKinds";
 import { RANGES, checkRange } from "@waterbots/core/ranges";
 import { readHandBack, type HandBack } from "@waterbots/core/reply";
@@ -312,6 +313,10 @@ export interface GuardedCalvinReply {
   outOfRange: string | null;
 }
 
+/** What goes back to him when he filled the water produced without the person giving it. An instruction, never a line to say. */
+export const PRODUCTION_NOT_GIVEN =
+  "Still blank, because the visitor has not given it in answer to your question for it: how much water the system will produce in a year. Answer this turn again with it blank, and never say it as if it were known. Ask for it only as your one question.";
+
 /** The question a number on his screen answers. */
 const ASK_OF: Partial<Record<CalvinAnswerValue, string>> = { populationCount: "population.served", householdSizeOverride: "population.householdSize" };
 
@@ -371,7 +376,18 @@ export function guardCalvinReply(reply: CalvinReply, { state, messages, asked, f
   if (typeof pop?.served === "number") numbers.push({ id: "facts.served", name: nameOf("populationCount", "People served"), value: pop.served, held: state.populationCount, ask: "population.served" });
   if (typeof pop?.householdSize === "number") numbers.push({ id: "facts.householdSize", name: "People per household", value: pop.householdSize, held: state.householdSizeOverride, ask: "population.householdSize" });
 
-  const { kept, faults } = checkAnswerNumbers(numbers, { messages, asked });
+  const { kept: guarded, faults } = checkAnswerNumbers(numbers, { messages, asked });
+  // THE WATER PRODUCED ONLY AS THE ANSWER TO HIS QUESTION FOR IT (the maintainer's walk of 30 Nov; her word of 1 Dec).
+  // Core's guard keeps a number found anywhere in the person's messages (F1.36), so "1,200 people" could fill it, and
+  // "none" could fill it with 0. Once filled, credits follow it and the litres and days sliders stop changing the
+  // figure. So it is kept only when he asked for it and the person's last message holds that number. Otherwise it is
+  // dropped quietly and stays blank, as a fact the person did not give is.
+  const production = reply.values?.meteredVolumeL;
+  const productionGiven =
+    typeof production !== "number" ||
+    (asked === ASKS.production.key && readNumbers(messages.at(-1) ?? "").some((w) => w.readings.some((r) => sameNumber(r, production))));
+  const kept = productionGiven ? guarded : guarded.filter((id) => id !== "values.meteredVolumeL");
+  const productionDropped = !productionGiven && guarded.includes("values.meteredVolumeL");
   const keeps = (id: string): boolean => kept.includes(id);
   const values = Object.fromEntries(Object.entries(reply.values ?? {}).filter(([id, v]) => typeof v !== "number" || keeps(`values.${id}`)));
   const facts: GivenFacts = { ...reply.facts };
@@ -385,7 +401,7 @@ export function guardCalvinReply(reply: CalvinReply, { state, messages, asked, f
   const target = stateValues(state).find((v) => (ASK_OF[v.id as CalvinAnswerValue] ?? v.id) === asked);
   return {
     reply: { ...reply, facts: withoutFacts(facts, factCheck.refused.map((r) => r.fact.key)), values },
-    returned: joinGuards(returnToAgent(faults), factsReturnedToAgent(factCheck.refused)),
+    returned: joinGuards(returnToAgent(faults), factsReturnedToAgent(factCheck.refused), productionDropped ? PRODUCTION_NOT_GIVEN : null),
     told: takenOut(faults),
     outOfRange: target === undefined ? null : askedOutOfRange(target.key, messages.at(-1) ?? "", target.words ?? {}),
   };

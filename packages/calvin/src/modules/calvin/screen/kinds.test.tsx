@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { CONDITION_LABEL, FACT_LABEL, METHOD_CONDITIONS, NO_CALCULATOR_YET, PROJECT_RULES, type GivenKindFacts } from "@waterbots/core/projectKinds";
 import { addGivenFacts, emptyRecord, newProjectRecord, newScreening, type ProjectRecord } from "@waterbots/core/record";
 import { computeScenario } from "../engine";
-import { CALVIN_ANSWER_SCHEMA, CALVIN_ASK_KEYS, calvinAsks, calvinChatContext, calvinKnown, guardCalvinReply, readCalvinAnswer, type CalvinReply } from "../agent/chat";
+import { CALVIN_ANSWER_SCHEMA, CALVIN_ASK_KEYS, calvinAsks, calvinChatContext, calvinKnown, guardCalvinReply, PRODUCTION_NOT_GIVEN, readCalvinAnswer, type CalvinReply } from "../agent/chat";
 import { addCalvinFacts, calvinNeeds, calvinProjectFromRecord } from "../agent/record";
 import { calvinFactsTool, calvinRecordTools, calvinRunTools } from "../agent/tools";
 import { projectRun } from "./run";
@@ -290,6 +290,22 @@ describe("the guards on his numbers", () => {
     expect(guard(reply({}), ["minus 5"], "population.served").outOfRange).toBe("People served must be a whole number, 1 or more.");
     expect(guard(reply({}), ["Around 300 days"], "operationalDays").outOfRange).toBeNull();
     expect(guard(reply({}), ["Around 400 days"]).outOfRange).toBeNull();
+  });
+  it("the water produced is filled only as the answer to his question for it (the maintainer's walk of 30 Nov)", () => {
+    // A number the person gave for something else never fills it, though core's guard finds it in their messages.
+    const other = guard(reply({ meteredVolumeL: 1200 }), ["It serves 1,200 people.", "Yes, a solar pump."], "pumpPower");
+    expect(other.reply.values).toEqual({});
+    expect(other.told).toBeNull();
+    expect(other.returned).toBe(PRODUCTION_NOT_GIVEN);
+    // Asked for it, but the number is in an earlier message only.
+    expect(guard(reply({ meteredVolumeL: 1200 }), ["It serves 1,200 people.", "I don't know yet."], "meteredVolumeL").reply.values).toEqual({});
+    // "None" or "nothing" is no figure for it: it stays blank, never 0.
+    expect(guard(reply({ meteredVolumeL: 0 }), ["Nothing measured yet."], "meteredVolumeL").reply.values).toEqual({});
+    // Asked for it, and given in the answer: kept.
+    const given = guard(reply({ meteredVolumeL: 2_000_000 }), ["It serves 1,200 people.", "About 2 million litres a year."], "meteredVolumeL");
+    expect([given.reply.values, given.returned]).toEqual([{ meteredVolumeL: 2_000_000 }, null]);
+    // A null still clears it.
+    expect(guard(reply({ meteredVolumeL: null }), ["Leave it blank."], "pumpPower").reply.values).toEqual({ meteredVolumeL: null });
   });
 });
 
