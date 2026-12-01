@@ -44,7 +44,9 @@ data, and saving.
 
 ## Notes
 
-- Version 0.4.1 (not released yet; family 4, after Session A's export of core 0.6.4): **her report part reads the pin
+- Version 0.4.2 (family 4, core's next change): nothing she does changed. The words "(not released yet)" are out of
+  this README and her `config.yaml`.
+- Version 0.4.1 (family 4, after Session A's export of core 0.6.4): **her report part reads the pin
   the site holds** (`bridgetReportPart(record, { pin })`, in the shape her turn reads, checked by `readPin`), so
   section 3 never says no basin is pinned when one is (rule 39). It needs `@waterbots/core` 0.6.5 or later (pin
   `~0.6.5`).

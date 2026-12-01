@@ -58,7 +58,14 @@ markers. A site that wants one hands it in `siteLines`.
 
 ## Versions
 
-- 0.4.1 (not released yet; family 4, after Session A's export of core 0.6.4): her text in the report spells out its
+- 0.5.0 (family 4, core's next change): it needs `@waterbots/core` 0.6.5 or later (pin `~0.6.5`). **Her eligibility
+  progress for the rail** (rules 54 and 59): `eligibilityProgress(sheet, packs)` and `recordEligibilityProgress(record)`
+  give each pathway its name, "N of M criteria met", and each criterion she will ask about, by name, marked met, open or
+  not met (`PROGRESS_WORDS`, `CRITERION_MARK`). `EligibilityProgress`, from `/screen`, draws them under the heading
+  "Eligibility progress". **The pathway's name** (rule 53): `pathwayName` gives "Volumetric water benefits" and
+  "Carbon credits" on her worksheet, her tally, her record note, her turn's block, her card set titles and the report's
+  funding path. Nothing is removed.
+- 0.4.1 (family 4, after Session A's export of core 0.6.4): her text in the report spells out its
   short forms at first use (rule 49). It needs `@waterbots/core` 0.6.5 or later (pin `~0.6.5`).
 - 0.4.0 (family 4, the walk of 29 Nov): it needs `@waterbots/core` 0.6.4 or later in the 0.6 series (pin `~0.6.4`). **The funding
   paths in core's one report** (rule 48): `fundingPaths` gives each path's name, her reading, and one line for each

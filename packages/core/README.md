@@ -74,7 +74,11 @@ What is in `src/`:
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
 - React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
-- Version 0.6.5 (not released yet; it ships as soon as it is ready, the maintainer, 30 Nov): **the report rules not yet met**, from
+- Version 0.6.6 (family 4, core's next change): **the pathway's name is "Volumetric water benefits"** wherever core
+  writes it (rule 53): the one report's water section and its working in the appendix ("Volumetric water benefits
+  estimate"), the beta scope sentence, the accuracy line and the saved figure's line. Nothing is removed, and no sum
+  changed.
+- Version 0.6.5 (it ships as soon as it is ready, the maintainer, 30 Nov): **the report rules not yet met**, from
   Session A's export of 0.6.4 (family 4, rules 39, 45 to 49). **Short forms are spelled out at first use in every part**
   (`shortForms.tsx`: `SHORT_FORMS`, `Plain`, `ShortFormPart`, `spellOut`): each section, each calculator's working
   and the record rows are parts of their own, and the frame spells out the plain words it draws. **The record's
