@@ -299,6 +299,59 @@ export function sliderNotes(state: CalcState, spec: SliderSpec): string[] {
   return notes;
 }
 
+// ── What people use and what the system produces: two linked sides (the open site's walk; the maintainer, 1 Dec) ──
+
+/**
+ * A COMMUNITY SYSTEM'S TWO SIDES. Credits follow the smaller of what people use (the litres and days sliders, Eq.5) and
+ * what the system produces (its own slider), by Eq.4: V2.0 §7.3.10(a), p.30; V1.0 §3.6.5, p.12. Once the system
+ * produces less than people use, the litres and days sliders stop changing the figure. So the two sides sit side by
+ * side, the one that sets the figure is marked, and the other says plainly why it does not change it.
+ * Household treatment has no production side: Eq.4's limit is for community systems only (SDWS 28).
+ */
+export type WaterSide = "use" | "production";
+
+export const WATER_SIDE_WORDS = {
+  use: "What people use",
+  production: "What the system produces",
+  /** The slider's label: the same question his chat asks. */
+  productionQuestion: "How much water will the system produce in a year?",
+  /** Its name where a row points to it. */
+  productionLabel: "Water the system produces in a year",
+  /** The mark on the side that sets the figure. */
+  sets: "Sets the figure",
+  setsTip: "Credits follow the smaller of what people use and what the system produces (Eq.4).",
+  /** Beside the use side, while the system produces less. */
+  useWaits: "These will not change the figure until what people use drops below what the system produces.",
+  /** Beside the production side, while it produces at least what people use. */
+  productionWaits: "This will not change the figure until it drops below what people use.",
+  /** While nobody has given the figure. Blank is no value: nothing is assumed in its place. */
+  blank: "Not given yet. Leave it blank if you do not know it yet: credits follow what people use.",
+  enteredTip: "Planned production, entered for this project.",
+} as const;
+
+/** Whether this run has the two sides: a community system, before it runs. */
+export function hasWaterSides(state: Pick<CalcState, "method" | "mode">): boolean {
+  return state.method === 1 && state.mode === "ex-ante";
+}
+
+/**
+ * The side that sets the figure, read from what the engine took: production only when it was given and is smaller than
+ * what people use. A comparison, not a sum. Null for a run with no production side.
+ */
+export function limitingSide(state: Pick<CalcState, "method" | "mode">, result: Pick<ScenarioResult, "Q_pop" | "Q_m">): WaterSide | null {
+  if (!hasWaterSides(state)) return null;
+  return result.Q_m !== null && result.Q_m < result.Q_pop ? "production" : "use";
+}
+
+/**
+ * The production slider's track: from none to what people use now, as the engine worked it out, or to the figure given
+ * when that is more. At the right end the system produces what people use. A bound, not a sum: a larger figure is typed
+ * with the pencil and kept as typed.
+ */
+export function productionTrack(state: Pick<CalcState, "meteredVolumeL">, result: Pick<ScenarioResult, "Q_pop">): { min: number; max: number } {
+  return { min: 0, max: Math.max(result.Q_pop, state.meteredVolumeL ?? 0) };
+}
+
 /**
  * THE SEAT'S STARTING STATE WHEN SLIDERS ARE ON. The seed starts days at 365 for every project, and the
  * typed boxes keep that. With sliders on, an unsaved days value starts at its slider's starting value

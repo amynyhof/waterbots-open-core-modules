@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { computeScenario } from "../engine";
 import EquationStack from "./EquationStack";
+import { calculatorPageContext } from "../agent/pageContext";
 import ExAntePanel from "./ExAntePanel";
 import SliderRow from "./SliderRow";
-import { applySlider, shownValue, sliderSpecs, type SliderKey } from "./exAnte";
+import { WATER_SIDE_WORDS, applySlider, limitingSide, shownValue, sliderSpecs, type SliderKey } from "./exAnte";
 import { fmt } from "./format";
 import { seedCalcState, toScenarioInput, type CalcState, type CalvinProject } from "./state";
 
@@ -76,9 +77,9 @@ describe("a slider row", () => {
 });
 
 describe("the anticipated-performance panel", () => {
-  it("holds four sliders for household treatment and three for community systems", () => {
+  it("holds four sliders for household treatment, and four for community systems with production its own", () => {
     expect(ranges(panel(seedCalcState(invented("HWT"))))).toBe(4);
-    expect(ranges(panel(seedCalcState(invented("CWS"))))).toBe(3);
+    expect(ranges(panel(seedCalcState(invented("CWS"))))).toBe(4);
   });
   it("has no slider for still boiling: that stays a typed value", () => {
     expect(panel(seedCalcState(invented("HWT")))).not.toMatch(/boil/i);
@@ -105,5 +106,65 @@ describe("the equation stack", () => {
     const html = stack(seedCalcState(invented("HWT")), false);
     expect(html).not.toContain("set on the sliders above");
     expect(html).toContain("QPW_p — litres / person / day");
+  });
+});
+
+describe("what people use and what the system produces, side by side (the maintainer, 1 Dec)", () => {
+  const er = (s: CalcState) => computeScenario(toScenarioInput(s)).result.ER;
+  const need = (s: CalcState) => computeScenario(toScenarioInput(s)).Q_pop;
+  const side = (html: string, which: "use" | "production") => {
+    const at = html.indexOf(`data-side="${which}"`);
+    return html.slice(at, html.indexOf("</section>", at));
+  };
+  it("production is its own slider beside the litres and days, blank until given, and what people use sets the figure", () => {
+    const s = seedCalcState(invented("CWS"));
+    const html = panel(s);
+    expect(html).toContain('data-water-sides=""');
+    expect(ranges(side(html, "use"))).toBe(2);
+    expect(ranges(side(html, "production"))).toBe(1);
+    expect(side(html, "use")).toContain('data-sets-mark=""');
+    expect(side(html, "production")).not.toContain('data-sets-mark=""');
+    expect(side(html, "production")).toContain(WATER_SIDE_WORDS.blank);
+    expect(html).not.toContain('data-waits=""');
+  });
+  it("when the system produces less than people use, production is marked, and the litres and days say why they do not change the figure", () => {
+    const s = { ...seedCalcState(invented("CWS")), meteredVolumeL: 500_000 };
+    expect(need(s)).toBeGreaterThan(500_000);
+    const html = panel(s);
+    expect(limitingSide(s, computeScenario(toScenarioInput(s)))).toBe("production");
+    expect(side(html, "production")).toContain('data-sets-mark=""');
+    expect(side(html, "use")).not.toContain('data-sets-mark=""');
+    expect(side(html, "use")).toContain(WATER_SIDE_WORDS.useWaits);
+    expect(side(html, "production")).not.toContain('data-waits=""');
+    // That is why: the days slider moves, and the engine's figure stays.
+    expect(er(move(s, "days", 300))).toBe(er(s));
+  });
+  it("when it produces at least what people use, what people use is marked, and production says it will not change the figure until it drops below", () => {
+    const s = { ...seedCalcState(invented("CWS")), meteredVolumeL: 5_000_000 };
+    const html = panel(s);
+    expect(side(html, "use")).toContain('data-sets-mark=""');
+    expect(side(html, "production")).toContain(WATER_SIDE_WORDS.productionWaits);
+    expect(side(html, "use")).not.toContain('data-waits=""');
+    expect(er(move(s, "days", 300))).not.toBe(er(s));
+  });
+  it("his view of the screen says which side sets the figure, so he can say why a slider does not change it", () => {
+    const s = { ...seedCalcState(invented("CWS")), meteredVolumeL: 500_000 };
+    const r = computeScenario(toScenarioInput(s));
+    const seen = calculatorPageContext({ projectName: "Invented test project", state: s, fnrbRefusal: null, transition: false, result: r, legacyResult: null, paaResult: r, waterfall: null });
+    expect(seen).toContain("what the system produces (500,000 L a year, given): the system's production sets the figure, so the litres and days sliders do not change it");
+    const blank = seedCalcState(invented("CWS"));
+    const rb = computeScenario(toScenarioInput(blank));
+    expect(calculatorPageContext({ projectName: "Invented test project", state: blank, fnrbRefusal: null, transition: false, result: rb, legacyResult: null, paaResult: rb, waterfall: null })).toContain("Water the system produces in a year: not given, so credits follow what people use");
+  });
+  it("household treatment has no production side", () => {
+    expect(panel(seedCalcState(invented("HWT")))).not.toContain("data-water-sides");
+  });
+  it("with sliders on, the equation row points to the production slider instead of a second box", () => {
+    const s = { ...seedCalcState(invented("CWS")), meteredVolumeL: 500_000 };
+    const on = renderToStaticMarkup(<EquationStack result={computeScenario(toScenarioInput(s))} state={s} patch={noop} sliders />);
+    expect(on).toContain(`${WATER_SIDE_WORDS.productionLabel}, set on the sliders above`);
+    expect(on).not.toContain("How much water will the system produce in a year?");
+    const off = renderToStaticMarkup(<EquationStack result={computeScenario(toScenarioInput(s))} state={s} patch={noop} sliders={false} />);
+    expect(off).toContain("How much water will the system produce in a year?");
   });
 });
