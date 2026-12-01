@@ -14,7 +14,7 @@ import { peopleServed, projectFacts, type CalcState } from "./state";
 import { fmt, fmtExp } from "./format";
 import HelpTip from "./HelpTip";
 import { sdwsRef, citeShort, dafSteps, fnrbTableLabel, FNRB_ORIGIN, type Basis } from "./citations";
-import { creditedValue, shownValue, sliderLabel, sliderSpecs, type SliderKey } from "./exAnte";
+import { WATER_SIDE_WORDS, creditedValue, hasWaterSides, shownValue, sliderLabel, sliderSpecs, type SliderKey } from "./exAnte";
 import { enterMonitoring, monitoringSource } from "./monitoring";
 import { METERED, countWords, daysWords, refuseIn } from "./valueRanges";
 
@@ -1352,6 +1352,16 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
             : `The system ${state.mode === "ex-post" ? "supplied" : "produces"} at least what people need, so credits follow the water people need.`}
         open={open.has("q_y")} onToggle={() => toggle("q_y")} editable cite={citeShort(basis, "qy")}>
         <VarRow label={`Q_pop (Eq.${m2 ? "6" : "5"})`} value={ML(result.Q_pop)} unit="/yr" state="calculated" tip={`Quantity of safe water from Eq.${m2 ? "6" : "5"}.`} />
+        {sliders && hasWaterSides(state) ? (
+          // WITH THE SLIDERS ON, PRODUCTION IS SET ON ITS OWN SLIDER ABOVE (the maintainer, 1 Dec): one control.
+          <div className="py-1" data-production-pointer="">
+            <div className="calvin-row flex items-baseline gap-2">
+              <span className="t-caption min-w-0 flex-1 text-fg-3">{WATER_SIDE_WORDS.productionLabel}, set on the sliders above</span>
+              <span className="t-mono shrink-0 text-fg-1" style={{ fontSize: 14 }}>{state.meteredVolumeL != null ? `${fmt(state.meteredVolumeL, 0)} L/yr` : "not given"}</span>
+              {state.meteredVolumeL != null ? <StateBadge state="entered" tip={WATER_SIDE_WORDS.enteredTip} /> : null}
+            </div>
+          </div>
+        ) : (
         <div className="py-1">
           <div className="calvin-row flex items-baseline gap-2">
             {/* PLANNED PRODUCTION STAYS BLANK UNTIL GIVEN (the maintainer's walk, 2026-11-16, item 11). Blank is no
@@ -1373,6 +1383,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
             Leave blank if you don&rsquo;t know yet. If it {state.mode === "ex-post" ? "supplied" : "produces"} less than people need, credits follow what it {state.mode === "ex-post" ? "supplied" : "produces"}.
           </div>
         </div>
+        )}
       </EqRow>
 
       {v2 ? paaTail(result, open, toggle, xcbParam, mqParam, cbParam, state, patch, slider("usage"), activityRow) : legacyTail(result, open, toggle, cbParam, xcbParam, mqParam, activityRow)}

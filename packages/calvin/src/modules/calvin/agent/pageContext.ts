@@ -1,6 +1,7 @@
 import type { FiledFnrbRefusal, FnrbRefusal, ScenarioResult, TransitionWaterfall } from "../engine";
 import type { CalcState, ProjectFact } from "../screen/state";
 import type { MonitoringValue } from "../screen/monitoring";
+import { limitingSide } from "../screen/exAnte";
 import { hasProjectRecord, type Place } from "@waterbots/core/places";
 import { FACT_LABEL, answerForAgent, type Answer } from "@waterbots/core/projectKinds";
 import type { EntryCheck } from "@waterbots/core/record";
@@ -55,6 +56,21 @@ export interface PageContextInput {
   answerV1?: Answer;
   /** Counts on the record that the fact check refuses, such as people served below zero (W1). */
   recordProblems?: Array<Extract<EntryCheck, { ok: false }>>;
+}
+
+/**
+ * WHICH SIDE SETS THE FIGURE (the maintainer, 1 Dec): for a community system before it runs, what people use or what the
+ * system produces, as the screen marks it, so he can say why a slider does not change the figure. Figures are the engine's.
+ */
+function waterSidesLine(state: CalcState, r: ScenarioResult): string {
+  const sets = limitingSide(state, r);
+  if (sets === null) return "";
+  const use = `what people use (${r.Q_pop.toLocaleString("en", { maximumFractionDigits: 0 })} L a year)`;
+  if (r.Q_m === null) return `Water the system produces in a year: not given, so credits follow ${use}. `;
+  const made = `what the system produces (${r.Q_m.toLocaleString("en", { maximumFractionDigits: 0 })} L a year, given)`;
+  return sets === "production"
+    ? `Credits follow the smaller of ${use} and ${made}: the system's production sets the figure, so the litres and days sliders do not change it until what people use drops below it. `
+    : `Credits follow the smaller of ${use} and ${made}: what people use sets the figure, so the production slider does not change it until it drops below what people use. `;
 }
 
 export function calculatorPageContext({
@@ -171,6 +187,7 @@ export function calculatorPageContext({
       ? `fNRB has no national default for this country: A6.4-AMT-009 Table 2's multi-national value for ${r.fnrbMultiNational.region} is in force, and it carries a condition — ${r.fnrbMultiNational.condition} `
       : "") +
     `Key inputs: ${state.litresPerPersonPerDay} L/person/day, ${state.operationalDays} operational days, fNRB ${r.fNRB}. ` +
+    waterSidesLine(state, r) +
     `If the user asks what changes when an input differs from these, call the calculator tool to recompute.`
   );
 }
