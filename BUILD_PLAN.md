@@ -1,5 +1,8 @@
 # Build plan — the open core modules, steps M1 to M10
 
+**Next free number:** F1.57, F2.5, F3.12, F4.8, F5.1, F6.2, F7.2, F8.3, F9.4 and F10.2; N19 for an open question.
+A pull request that files an item takes its number here and moves this line on.
+
 ## The v1 finish line
 
 v1 is done when both are true:
@@ -561,8 +564,11 @@ the maintainer.
       copied text. This repo's release check has none. A new check needs the maintainer's yes. Seen again at the
       family 1 close: two releases went out on 2026-11-26 without one. After v1 is for an automatic check. Until it
       exists, every release is checked for copied text by hand, as RULINGS section 1 requires.
-- [!] *Family: Security and hygiene.* **Merged branches stay on GitHub** (30 on 1 Dec, besides `main` and #92's).
-      GitHub's setting to delete a branch when its pull request merges would stop new ones.
+- [!] *Family: Security and hygiene.* **Two branches stay on GitHub, not merged as they stand.** The maintainer ruled
+      on 2 Dec that Session C deletes a branch once its pull request merged and its tip matches that pull request's head,
+      and 28 merged branches went that day. Two do not match: `plan-nine-families` holds one plan-and-log commit of 21 Nov
+      made after #33 merged, which never reached `main`, and `pictures-calvin-violet-0.5.1` holds the pictures #38's
+      description points to. They wait for the maintainer's word.
 - [!] *Family: Security and hygiene.* **Three rules wait in `CLAUDE.md`** ("Waiting for the maintainer"): the Grant
       line, the engine does every sum, and the three kinds of value. The maintainer places or drops each.
 - [!] *Family: Calculators and methods.* **F2.4 A value stands in for a missing one.** *v1 (coach, for the maintainer, 26 Nov).* Calvin counts embodied emissions
