@@ -21,6 +21,9 @@ any of these. The masters of the three root pages are in the handoff folder.
   `npm test` and `npm run build` still run one at a time. `npm test` also runs the package, seed, entry and
   paid-code checks in `scripts/`.
 - A docs-only change (lane 1): skip the full local check and run only the name scan. GitHub still runs everything.
+- Locally, run only typecheck, test and build (`npm run check`), and the name scan before anything is posted. Do not run
+  locally the other checks GitHub runs anyway: the lane rule tests and the secret scans (the maintainer, 2 Dec). At a
+  family close, step 5's secret scans are GitHub's latest runs on `main`: start no full-history gitleaks run.
 - Strict typing is on. `tsconfig.base.json` sets `strict` and extra checks, and every package extends it.
   `packages/calvin/tsconfig.json` leaves two of the extra checks off until the seed's code is brought up to them.
 - Every package is marked `private`. Nothing goes to npm yet. `scripts/check-packages.mjs` keeps each package
@@ -60,6 +63,11 @@ The lane label job picks each pull request's lane from its files. The rule is in
 - Push a branch with `git push -q origin <branch>`, as a command of its own.
 - When a force-push would be needed, push a new branch and open a new pull request. Say which one it replaces.
 - A pull request's description starts with a block for the maintainer.
+- Mark your own pull request ready for review (`gh pr ready`) when it is done. The maintainer still does every merge.
+- Delete a branch, on this machine and on GitHub, once its pull request merged and the branch's tip matches that pull
+  request's head. Keep every other branch.
+- `BUILD_PLAN.md` starts with a "Next free number" line. A pull request that files an item takes its number there and
+  moves the line on.
 
 ## Releases
 
