@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.57, F2.5, F3.12, F4.8, F5.1, F6.2, F7.2, F8.3, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.57, F2.5, F3.12, F4.8, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -378,6 +378,14 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 
 - [!] **F8.1** *After v1 (coach, for the maintainer, 26 Nov).* One command to update the block list everywhere it is kept: the local list each session reads, and each
       repo's `NAMES_TO_BLOCK` secret. All three repos share it. It is a new tool, so it needs the maintainer's yes.
+- [ ] **F8.3** *(for the engineer; the maintainer, 3 Dec.)* **How the lane label and the name scan are protected.** Since
+      2 Dec GitHub blocks `pull_request_target` in public repositories, and the maintainer chose not to allow it by
+      policy, so both workflows now start on `pull_request`. With `pull_request`, a pull request runs its own copy of
+      the workflow file, so it can change the very workflow that checks it (the lane rule and the scanner are still
+      read from the base commit, and a pull request from a fork gets no secret, so the name scan fails closed for
+      it). The engineer reviews how these two required checks are protected now: for example a code-owner rule on
+      `.github/`, a second required check that compares the workflow files with `main`'s, or a policy only the owner
+      can set. Fixed here: nothing beyond the trigger.
 
 **Family 9, Experts and partners**
 
