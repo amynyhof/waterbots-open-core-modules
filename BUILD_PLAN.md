@@ -378,14 +378,15 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 
 - [!] **F8.1** *After v1 (coach, for the maintainer, 26 Nov).* One command to update the block list everywhere it is kept: the local list each session reads, and each
       repo's `NAMES_TO_BLOCK` secret. All three repos share it. It is a new tool, so it needs the maintainer's yes.
-- [ ] **F8.3** *(for the engineer; the maintainer, 3 Dec.)* **How the lane label and the name scan are protected.** Since
-      2 Dec GitHub blocks `pull_request_target` in public repositories, and the maintainer chose not to allow it by
-      policy, so both workflows now start on `pull_request`. With `pull_request`, a pull request runs its own copy of
-      the workflow file, so it can change the very workflow that checks it (the lane rule and the scanner are still
-      read from the base commit, and a pull request from a fork gets no secret, so the name scan fails closed for
-      it). The engineer reviews how these two required checks are protected now: for example a code-owner rule on
-      `.github/`, a second required check that compares the workflow files with `main`'s, or a policy only the owner
-      can set. Fixed here: nothing beyond the trigger.
+- [ ] **F8.3** *(for the engineer; the maintainer, 3 Dec.)* **The Actions policy that allows `pull_request_target`, and the two
+      workflows' safe use of it.** Since 2 Dec GitHub blocks `pull_request_target` in public repositories unless the
+      owner allows it by a policy. The maintainer allows it herself, for two workflow files only
+      (`.github/workflows/lanes.yml` and `.github/workflows/names.yml`), and the two checks stay on it (a change to the
+      ordinary `pull_request` trigger was tried and put back: a pull request would run its own copy of the workflow). The
+      engineer reviews that policy (that it covers exactly those two files and every event they start on) and how the
+      two workflows use the trigger safely: the rule and scanner read from `main`, the pull request's files only as
+      data, the least token permission each job needs (the lane label job may not need `issues: write`), and a fork's
+      pull request failing closed.
 
 **Family 9, Experts and partners**
 
