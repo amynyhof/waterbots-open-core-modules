@@ -5,19 +5,22 @@
 # FAILS CLOSED. With no secret, an empty secret, or a list the scan cannot read, the job fails and says so. It never
 # passes without having scanned.
 #
-# Why pull_request_target: it runs the copy of this workflow and of scripts/check-names.mjs that is already on main,
-# so a pull request cannot change the scanner and then be scanned by its own copy. The pull request's files are
-# checked out only as data, into their own folder, and nothing from them runs.
+# Why the pull_request trigger, not the privileged one that runs from the base: since 2 Dec 2026 GitHub blocks that one in public repositories
+# unless the owner allows it by policy, and the maintainer decided (3 Dec) not to allow it. The scanner is still taken
+# from the pull request's BASE commit, and the pull request's own files are checked out only as data, into their own
+# folder, and nothing from them runs. The workflow file itself is now the pull request's copy, so a pull request can
+# change this file (filed for the engineer, BUILD_PLAN.md).
 #
-# A pull request from a fork fails rather than runs. Otherwise a stranger could send guessed names in a pull request
-# and learn from the result which ones are on the list.
+# A pull request from a fork fails rather than runs. A fork's pull request gets no secret, so the scan could not read
+# the list; it says so in plain words and fails. It never passes without having scanned, and a stranger learns nothing
+# about the list from the result.
 #
 # Changing this file is a lane 3 change.
 
 name: names
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
@@ -35,15 +38,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Refuse a pull request from a fork
-        if: github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name != github.repository
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         run: |
-          echo "::error::The name scan runs only on branches of this repository. A pull request from a fork cannot be scanned here."
+          echo "::error::This pull request comes from a fork, and GitHub gives a fork's pull request no secret. The name scan cannot read the list, so it cannot run, and this check fails. The maintainer can scan it by pushing the branch into this repository."
           exit 1
 
-      # The scanner: main's copy, never the pull request's.
+      # The scanner: the base commit's copy, never the pull request's.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: base
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
 
       # The files to scan: the pull request's head, or main on a push. Data only; nothing in it runs.
