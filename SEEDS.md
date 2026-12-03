@@ -83,3 +83,16 @@ pin. Each release gets one row. Rows are only ever added. Never rewrite a row.
 Calvin 0.1.0 holds both views: the ex-ante view with sliders, and the full ex-post view. The engine is version
 0.19.0, and every made-up test case gives the same answer as when the seed landed. The release carries the two packed
 files, `SHA256SUMS.txt` and its release notes. The release notes say what was checked before release.
+
+### Release of 2026-12-03 (the console's second pass, slice 1; #92 and #95)
+
+All six on commit `31648df`, packed twice with the same result, every file of every package scanned for names.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.7.0 | `core-v0.7.0` | `baacc9f5c53f49da7b2bbe14806f4a0b126dbc3310b59f570e0c09e067d1f606` |
+| Calvin 0.12.0 | `calvin-v0.12.0` | `4c08e5a05f992dbeb07df3c54fc2b392b770e7c062957bda158acff6c02d9fb2` |
+| Phoebe 0.6.0 | `phoebe-v0.6.0` | `ae74d35c8044502c2d31d051854421c3814d00a26d9847558c08be9269599a8e` |
+| Violet 0.12.3 | `violet-v0.12.3` | `28c5974cd363696173de165f13d47d0e0abff8c62359ea79d71d05c5897402d3` |
+| Bridget 0.4.3 | `bridget-v0.4.3` | `23a3a840b035af97ca8d1c35f40eb0993b801edf7fff125a9de82a118c5def28` |
+| Wellington 0.3.2 | `wellington-v0.3.2` | `49570b69dd4a8b302c4535cd3eca1791427c2e6d5b2a0d16dd94346ebe594cfe` |
