@@ -138,7 +138,7 @@ function Group({ phase, which, group, onOpen }: { phase: RailPhase; which: "outp
 
 /**
  * THE LEFT RAIL (B3, B4, B5). Above the project's name is the way back, Home. Under it is the project record, as "Project
- * record and settings" on the paid site. Then the journey, up to the picked phase: the picked phase open, with its items
+ * record" on both sites. Then the journey, up to the picked phase: the picked phase open, with its items
  * in two groups (formal outputs first); every phase before it above it, greyed, with its items still listed and each
  * item's state. Later phases are not listed. Nothing in it appears in two places.
  */

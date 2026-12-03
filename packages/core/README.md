@@ -71,7 +71,7 @@ What is in `src/`:
     three states, the tabs and place names, the shape of a standard's list, `railView`, and the phase bar and the left
     rail drawn once for both sites. See version 0.7.0.
   - `consoleWords.ts`: the console's words: the six steps, the hand-off button ("Meet" during a screening, "Open" on a
-    saved project, numbered as on the step bar), `JOURNEY_WORDS` (Home, "Project record and settings", "after sign-up",
+    saved project, numbered as on the step bar), `JOURNEY_WORDS` (Home, "Project record", "after sign-up",
     "coming soon" and the rest), the beta note and the scope sentence, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
     the paid site's words (`leaveWarning`, `workOn`, `SAVE_WORDS`).
   - `commons.ts`: the Agent Commons reader. It takes each installed package's card and lists the installed agents,

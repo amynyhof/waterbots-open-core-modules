@@ -48,8 +48,7 @@ describe("the phases", () => {
   });
   it("the words are the maintainer's, one copy", () => {
     expect(JOURNEY_WORDS.home).toBe("Home");
-    expect(JOURNEY_WORDS.projectRecordPaid).toBe("Project record and settings");
-    expect(JOURNEY_WORDS.projectRecordFree).toBe("Project record");
+    expect(JOURNEY_WORDS.projectRecord).toBe("Project record");
     expect(JOURNEY_WORDS.afterSignUp).toBe("after sign-up");
     expect(JOURNEY_WORDS.notOpenYet).toBe("coming soon");
   });
@@ -177,7 +176,7 @@ describe("railView (B3, B6, B8, B13)", () => {
     expect(v.bar.map((b) => b.afterSignUp)).toEqual([false, false, false, true, true, true]);
     expect(v.rail.map((p) => p.id)).toEqual(["eligibility", "partners", "quantify"]);
     expect(v.recordWords).toBe("Project record");
-    expect(railView(project(), "quantify").recordWords).toBe("Project record and settings");
+    expect(railView(project(), "quantify").recordWords).toBe("Project record");
   });
   it("a project's standards pick the lists, and an item two standards share is shown once (B13)", () => {
     const keep = { carbon: PHASE_LISTS.carbon, vwba: PHASE_LISTS.vwba, wqba: PHASE_LISTS.wqba };
@@ -231,8 +230,8 @@ describe("the left rail draws the view and returns the clicks (B3, B4, B5)", () 
   it("has Home above the project's name, and the record under it (B4, B5)", () => {
     const html = rail("quantify");
     expect(html.indexOf("Home")).toBeLessThan(html.indexOf("A made-up project"));
-    expect(html.indexOf("A made-up project")).toBeLessThan(html.indexOf("Project record and settings"));
-    expect(html.indexOf("Project record and settings")).toBeLessThan(html.indexOf('data-phase="eligibility"'));
+    expect(html.indexOf("A made-up project")).toBeLessThan(html.indexOf("Project record"));
+    expect(html.indexOf("Project record")).toBeLessThan(html.indexOf('data-phase="eligibility"'));
   });
   it("lists the phases up to the picked one, the earlier ones marked as before, and none after", () => {
     const html = rail("partners");

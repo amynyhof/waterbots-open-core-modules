@@ -380,7 +380,7 @@ export function railView(record: ProjectRecord, picked: PhaseId, options: RailOp
   });
   return {
     door, picked: shown, bar, rail, standards,
-    recordWords: door === "paid-site" ? JOURNEY_WORDS.projectRecordPaid : JOURNEY_WORDS.projectRecordFree,
+    recordWords: JOURNEY_WORDS.projectRecord,
   };
 }
 

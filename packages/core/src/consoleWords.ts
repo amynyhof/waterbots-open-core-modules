@@ -163,10 +163,8 @@ export const UNSAVED_WARNING = UNSAVED_WORDS.unsaved.body(UNSAVED_WORDS.noWhat);
 export const JOURNEY_WORDS = {
   /** The way back to all the person's projects (B4), above the project's name in the rail. */
   home: "Home",
-  /** The project record's one place in the rail, under the project's name (B5): the paid site's words. */
-  projectRecordPaid: "Project record and settings",
-  /** The same place on the free site, where there are no settings. */
-  projectRecordFree: "Project record",
+  /** The project record's one place in the rail, under the project's name (B5): one word for both sites. A project has no settings of its own. */
+  projectRecord: "Project record",
   /** A phase the free site does not open yet (B15). */
   afterSignUp: "after sign-up",
   /** A shelf with nothing in it yet (B13): never made-up items. */
