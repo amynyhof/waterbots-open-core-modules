@@ -9,7 +9,7 @@
 //   `carbonShowsBeside` and `WATER_ALWAYS_SHOWS` are kept for the same reason. Nothing in this package uses them.
 //
 // Water and carbon sit side by side and are never added together, until open item N14 is ruled
-// (ruling 2026-11-12). Nothing in this package adds a water benefit to a carbon figure.
+// (ruling 2026-11-12). Nothing in this package adds a volumetric water benefit to a carbon figure.
 
 import type { AgentCall, AgentMap } from "@waterbots/core/agentMap";
 import { hasProjectRecord, type Place } from "@waterbots/core/places";

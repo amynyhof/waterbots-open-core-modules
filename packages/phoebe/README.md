@@ -1,7 +1,7 @@
 # @waterbots/phoebe
 
-Phoebe is the eligibility and feasibility agent. She finds which funding paths might suit a water project: water
-benefits, carbon credits, both or neither, and what would change a "no". She works one question at a time on her
+Phoebe is the eligibility and feasibility agent. She finds which funding paths might suit a water project: volumetric
+water benefits, carbon credits, both or neither, and what would change a "no". She works one question at a time on her
 eligibility worksheet, from her two knowledge packs.
 
 **Built here, not seeded.** This first package (0.1.0, J5) is built here from the open site's own Phoebe, at commit 0f16957,
@@ -58,6 +58,9 @@ markers. A site that wants one hands it in `siteLines`.
 
 ## Versions
 
+- 0.5.1 (family 4, core's next round): it still needs `@waterbots/core` 0.6.5 or later (pin `~0.6.5`). **Her
+  eligibility progress** has no text under 14 pixels: the line "N of M criteria met" and each criterion are 14 pixels,
+  like the pathway's name. This README names the first funding path volumetric water benefits.
 - 0.5.0 (family 4, core's next change): it needs `@waterbots/core` 0.6.5 or later (pin `~0.6.5`). **Her eligibility
   progress for the rail** (rules 54 and 59): `eligibilityProgress(sheet, packs)` and `recordEligibilityProgress(record)`
   give each pathway its name, "N of M criteria met", and each criterion she will ask about, by name, marked met, open or

@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.57, F2.5, F3.12, F4.8, F5.1, F6.2, F7.2, F8.3, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.57, F2.5, F3.12, F4.8, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -378,6 +378,15 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 
 - [!] **F8.1** *After v1 (coach, for the maintainer, 26 Nov).* One command to update the block list everywhere it is kept: the local list each session reads, and each
       repo's `NAMES_TO_BLOCK` secret. All three repos share it. It is a new tool, so it needs the maintainer's yes.
+- [ ] **F8.3** *(for the engineer; the maintainer, 3 Dec.)* **The Actions policy that allows `pull_request_target`, and the two
+      workflows' safe use of it.** Since 2 Dec GitHub blocks `pull_request_target` in public repositories unless the
+      owner allows it by a policy. The maintainer allows it herself, for two workflow files only
+      (`.github/workflows/lanes.yml` and `.github/workflows/names.yml`), and the two checks stay on it (a change to the
+      ordinary `pull_request` trigger was tried and put back: a pull request would run its own copy of the workflow). The
+      engineer reviews that policy (that it covers exactly those two files and every event they start on) and how the
+      two workflows use the trigger safely: the rule and scanner read from `main`, the pull request's files only as
+      data, the least token permission each job needs (the lane label job may not need `issues: write`), and a fork's
+      pull request failing closed.
 
 **Family 9, Experts and partners**
 

@@ -1,5 +1,5 @@
-// Violet's calculator tools. The model never works out a water benefit, and never types a value the person did not
-// give (one calculator run, the maintainer, 29 Nov 2026). Her chat reads the same run as her screen:
+// Violet's calculator tools. The model never works out a volumetric water benefit, and never types a value the person
+// did not give (one calculator run, the maintainer, 29 Nov 2026). Her chat reads the same run as her screen:
 // - on a site with her screen, the site hands her chat the screen's run: `violetRunTools(() => d3.run)`;
 // - with a project record and no screen open: `violetRecordTools(record)`, the run her screen would start from;
 // - with no record (the Agent Commons, MCP): `violetFactsTool` puts only what the person gave onto the input her

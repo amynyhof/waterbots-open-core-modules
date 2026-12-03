@@ -173,8 +173,8 @@ describe("her worksheet and her readings", () => {
 describe("her reply, measured and read while it is written", () => {
   test("her limit is four sentences and 400 characters, counted and never refused", () => {
     expect(PHOEBE_REPLY_LIMIT).toEqual({ sentences: 4, chars: 400 });
-    expect(isLongPhoebeReply("Solar is good news for carbon. For water benefits, you'd count how much water the borehole gives people each year. Next: how do the villagers get drinking water today, and do they boil it?")).toBe(false);
-    expect(isLongPhoebeReply("The project is planned. Planned is normal. A well is a new source. Water benefits count the new water. Carbon credits count the fuel saved. Who will use the water?")).toBe(true);
+    expect(isLongPhoebeReply("Solar is good news for carbon. For volumetric water benefits, you'd count how much water the borehole gives people each year. Next: how do the villagers get drinking water today, and do they boil it?")).toBe(false);
+    expect(isLongPhoebeReply("The project is planned. Planned is normal. A well is a new source. Volumetric water benefits count the new water. Carbon credits count the fuel saved. Who will use the water?")).toBe(true);
   });
   test("card words are caught, and plain words pass", () => {
     for (const said of ["Your borehole is water stewardship work with a volume behind it.", "There is a mapped way to count that.", "That puts it in the community supply kind.", "This criterion is about additionality.", "We need the baseline first.", "It is a CWS project on the carbon pathway."]) {
