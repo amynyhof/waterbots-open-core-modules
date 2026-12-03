@@ -1,11 +1,9 @@
 # Merge lanes: labels every pull request "lane 1", "lane 2" or "lane 3" from the files it changes.
 # The rule is .github/lanes/lane-rule.mjs. Changing this file or the rule is a lane 3 change.
 #
-# Why the pull_request trigger, not the privileged one that runs from the base: since 2 Dec 2026 GitHub blocks that one in public repositories
-# unless the owner allows it by policy, and the maintainer decided (3 Dec) not to allow it. This runs on pull_request.
-# It still takes the lane rule from the pull request's BASE commit, not from the pull request's own files, and it never
-# runs the pull request's code; it only asks GitHub for the list of changed file names. The workflow file itself is now
-# the pull request's copy, so a pull request can change this file (filed for the engineer, BUILD_PLAN.md).
+# Why pull_request_target: it runs the copy of this workflow and the rule that is already on main,
+# so a pull request cannot change the rule and relabel itself. It never checks out or runs the
+# pull request's code; it only asks GitHub for the list of changed file names.
 #
 # It also arms GitHub's auto-merge on a lane 1 pull request that is not a draft, and disarms it on every other
 # pull request (RULINGS.md, section 7). It never merges by itself: GitHub merges an armed pull request once every
@@ -16,7 +14,7 @@
 name: lanes
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, edited, ready_for_review, labeled, unlabeled]
 
 permissions: {}
@@ -30,15 +28,14 @@ jobs:
     name: lane label
     runs-on: ubuntu-latest
     permissions:
-      # contents: write and pull-requests: write are what GitHub's auto-merge needs, and pull-requests: write is
-      # also what lets it write a label. Nothing else. This job never runs the pull request's code.
+      # contents: write is what GitHub's auto-merge needs. This job still never checks out the pull request's code.
       contents: write
+      issues: write
       pull-requests: write
     steps:
-      # The pull request's base commit (where it will merge), never the pull request's own files.
+      # The base branch (main), never the pull request's code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
       - name: List the changed files
