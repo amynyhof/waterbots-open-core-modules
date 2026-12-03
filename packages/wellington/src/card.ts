@@ -4,7 +4,7 @@
 // The places: his place lines in `config.yaml`: the Free site, the Paid site and the lobby chat.
 import type { AgentCard } from "@waterbots/core/commons";
 
-export const VERSION = "0.3.1";
+export const VERSION = "0.3.2";
 
 export const AGENT_CARD: AgentCard = {
   id: "wellington",

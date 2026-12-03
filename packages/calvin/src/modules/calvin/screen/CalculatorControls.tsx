@@ -10,31 +10,27 @@ import { ExportControl } from "@waterbots/core/report";
 import type { CalculatorState } from "./useCalculatorState";
 
 /**
- * CalculatorLens — the calculator's LENS zone (OPEN #72 step 2).
+ * CalculatorControls — the calculator's controls: the host's own header, and the Save and Export affordances.
  *
- * The project facts and regime controls, plus the save/export affordances pinned
- * beneath them. In the single console this renders in the rail's **leaf lens**
- * slot: UI_REFERENCE §2 describes the rail as "a navigation tree whose LEAF
- * carries the lens", and the Analysis Basis toggle is exactly that.
+ * THE CENTRE, NOT THE RAIL (the console's second pass, B2 and B9; the maintainer, 3 Dec). The left rail is the journey,
+ * and a tool is the work, in the centre. Until Calvin 0.12.0 these controls were their own part, which
+ * a site mounted in a slot of the rail. They are now part of `CalculatorWork`, the one centre screen, which draws
+ * them after the work on every tab. A site mounts one part, and passes `header` and `readOnlyReason` to it.
  *
- * Markup is unchanged from the standalone calculator that preceded it — the zones
- * were extracted, never restyled. It is mounted in the console rail (step 4); the
- * standalone page it came from is retired (step 5).
+ * Markup is unchanged from the standalone calculator that preceded it — the zones were extracted, never restyled.
  *
- * CONTRACT. A lens consumes from the state hook:
- * `state`, `patch`, `dirty`, `saving`, `save`, `exportReport` — inputs and the
- * affordances that persist them. It never touches engine results; showing a
- * computed number is the work surface's job.
+ * CONTRACT. It consumes from the state hook: `dirty`, `saving`, `save`, `exportReport` — the affordances that
+ * persist the inputs. It never touches engine results; showing a computed number is the work surface's job.
  *
  * The analysis-state tag lives HERE, with the Save affordance, and never on the
  * canonical record card (Working Surface Standard §3).
  *
- * WHAT THE HOST PUTS IN IT (the cut, PR C). `header` is the host's own top of the lens — the
- * paid site puts its project-record card and its forecast/measured switch there (seam S14). The
- * Save button appears only when the host passed `onSave` (S1), and a read-only seat shows the
- * host's `readOnlyReason` in its place (S5); the module never words a role itself.
+ * WHAT THE HOST PUTS IN IT (the cut, PR C). `header` is the host's own top of the controls — the
+ * paid site puts its forecast/measured switch there (seam S14). The Save button appears only when the host passed
+ * `onSave` (S1), and a read-only seat shows the host's `readOnlyReason` in its place (S5); the module never words a
+ * role itself.
  */
-export default function CalculatorLens({
+export default function CalculatorControls({
   calc,
   header,
   readOnlyReason,

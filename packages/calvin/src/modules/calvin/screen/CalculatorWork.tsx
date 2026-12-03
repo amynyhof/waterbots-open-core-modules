@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import CalculatorControls from "./CalculatorControls";
 import CalvinSeat from "./CalvinSeat";
 import { ExportControl } from "@waterbots/core/report";
 import { ValueNotesProvider } from "@waterbots/core/notes";
@@ -145,6 +146,10 @@ interface CalculatorWorkProps {
   tab: string;
   otherTab?: ReactNode;
   report?: ReportSlots;
+  /** The host's own top of the controls, drawn after the work (the paid site's forecast/measured switch, seam S14). */
+  header?: ReactNode;
+  /** The host's sentence for why this seat is read-only; it takes the place of the Save button (S5). */
+  readOnlyReason?: string;
 }
 
 /**
@@ -152,17 +157,18 @@ interface CalculatorWorkProps {
  * V2.0 on its own, under a short label for the V1.0 side (2026-11-25: each version's figure stands on its own conditions).
  */
 export default function CalculatorWork(props: CalculatorWorkProps) {
-  const { project } = props;
+  const { project, calc, header, readOnlyReason } = props;
   const v1 = project.creditedUnderV1 === true && project.answerV1 !== undefined ? answerLabel(project.answerV1) : null;
-  return v1 !== null ? (
+  return (
     <>
-      <p className="t-caption text-fg-3" role="status" data-v1-waits="" style={{ fontSize: 14 }}>
-        V1.0 figure: {v1}
-      </p>
+      {v1 !== null ? (
+        <p className="t-caption text-fg-3" role="status" data-v1-waits="" style={{ fontSize: 14 }}>
+          V1.0 figure: {v1}
+        </p>
+      ) : null}
       <WorkSurface {...props} />
+      <CalculatorControls calc={calc} {...(header !== undefined ? { header } : {})} {...(readOnlyReason !== undefined ? { readOnlyReason } : {})} />
     </>
-  ) : (
-    <WorkSurface {...props} />
   );
 }
 

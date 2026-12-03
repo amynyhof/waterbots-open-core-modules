@@ -537,6 +537,11 @@ The maintainer's safety passes cover all three repos. This repo's own parts are 
   - `peopleFromHouseholds` in `packages/calvin/src/calculators/gs4gg-carbon/quantity.ts`. It is on the engine entry.
   - `moduleName` in `core`, `calvin` and `violet` (`src/index.ts`), with the "empty stub" tests in
     `src/index.test.ts`. Without it, the package's `"."` entry is empty.
+  - Marked `@deprecated` in the code and not console work (the maintainer, 3 Dec: left for the engineer, not removed in the
+    console's second pass). Confirm that no site imports each, then delete it with its test: core's old report frame
+    (`report.tsx`, replaced by `ScreeningReport` in 0.6.4); Calvin's old chat tool (`agent/tools.ts`), `analysis.ts`'s
+    deprecated field and `buildCheck.ts`'s check (no report shows it); Violet's `doors.ts` (the old two doors and the old
+    "water always shows") and her old chat tools (`agent/tools.ts`).
 
 ---
 

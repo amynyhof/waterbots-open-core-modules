@@ -64,16 +64,43 @@ What is in `src/`:
     portrait's antenna only), and Bridget Surf (`#14C8D9`, ring, keyline and wash only; her name in ink).
   - `live.ts`: which agents are live, at each door: the one source both sites read (`AGENT_LIVE`, `isLive`,
     `liveAgents`).
-  - `tap.ts`: the tap size, 44 pixels at every width, also the `--wb-tap` token.
+  - `tap.ts`: the tap size, 44 pixels at every width, also the `--wb-tap` token; and the two widths the console's
+    rules turn on, `PHONE_WIDTH_PX` (600) and `THREE_COLUMNS_PX` (1280), also the `--wb-width-phone` and
+    `--wb-width-columns` tokens.
+  - `journey.ts` and `PhaseBarAndRail.tsx`: the console's journey (the second pass, 2 Dec): the six phases, a phase's
+    three states, the tabs and place names, the shape of a standard's list, `railView`, and the phase bar and the left
+    rail drawn once for both sites. See version 0.7.0.
   - `consoleWords.ts`: the console's words: the six steps, the hand-off button ("Meet" during a screening, "Open" on a
-    saved project, numbered as on the step bar), the beta note and the scope sentence, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
+    saved project, numbered as on the step bar), `JOURNEY_WORDS` (Home, "Project record and settings", "after sign-up",
+    "not open yet" and the rest), the beta note and the scope sentence, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
     the paid site's words (`leaveWarning`, `workOn`, `SAVE_WORDS`).
   - `commons.ts`: the Agent Commons reader. It takes each installed package's card and lists the installed agents,
     then every other seat as coming. An agent opens there only where the live list says it is live.
 
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
-- React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
+- React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `PhaseBarAndRail.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
+- Version 0.7.0 (family 4, the console's second pass, slice 1; the maintainer, 2 and 3 Dec): **the journey.** Core now
+  draws, once for both sites, the two parts that must not drift: the phase bar and the left rail. **What a site
+  uses.** `railView(record, picked, options?)` (`@waterbots/core/journey`) is the one source for the bar, the rail
+  and both shelves: the Library is each phase's `outputs`, the Workspace its `others` (`shelfOf`). `<PhaseBar>` and
+  `<JourneyRail>` (`@waterbots/core/PhaseBarAndRail`, they need React) draw it and return the clicks; they do no
+  routing and never touch the agent in the right rail. The site passes `record`, `picked` and `openItem` (and
+  `options`: `door`, `saved`, `lines`, `states`, `year`); it gets `onPick`, `onHome`, `onRecord` and `onOpen` back. The rail
+  builds: the picked phase is open, every earlier phase stays above it, greyed, with its items and their states, and
+  later phases are not listed. The bar carries each phase's state (nothing yet, in progress, items due) and one apart
+  "you are looking at this" mark. The free site's later three read "after sign-up" and cannot be picked.
+  **The lists.** `PHASE_LISTS` has one list for each standard and every one is empty in this slice. The shape
+  (`ListItem`) carries the item's own `phase`, `standardStage` and `repeats`, and a source document and page; `listProblems`
+  refuses any item without both, and a test runs it. Slice 1's only items are the tools, which come from the crew
+  list (`toolFor`, `TOOL_NAMES`); formal outputs read "not open yet". Item states are one open list
+  (`ITEM_STATES`): not started, in progress, submitted, archived. **The words** are in `consoleWords` (`JOURNEY_WORDS`).
+  **The widths** are `PHONE_WIDTH_PX` and `THREE_COLUMNS_PX`, beside the tap size. **Agent rule 19** says what Dispatches
+  shows, in the maintainer's new words (`agent-rules.md`, and the root page). **Removed:** the older form of
+  `handoffLabel` (`(step, number, of, agentName)`); a site calls `handoffLabel(step, agentName, door?)`. **What a site
+  should change:** draw the left rail and the phase bar from these parts and delete its own; stop mounting a tool's
+  controls in the rail (Calvin 0.12.0); stop drawing Phoebe's progress as a rail block (Phoebe 0.6.0); and pin core
+  `~0.7.0`. The peer range of all five agent packages moves to it.
 - Version 0.6.6 (family 4, core's next change): **the pathway's name is "Volumetric water benefits"** wherever core
   writes it (rule 53): the one report's water section and its working in the appendix ("Volumetric water benefits
   estimate"), the beta scope sentence, the accuracy line and the saved figure's line. Nothing is removed, and no sum

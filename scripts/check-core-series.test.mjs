@@ -2,7 +2,9 @@
 // maintainer on 2026-11-23). Calvin, Violet, Phoebe and Bridget need the parts a later core added (0.6.4: the one
 // report, the chips, the open tab; 0.6.5: the short forms; 0.6.6, Violet only: the water section's name in the one
 // report), so their pin says the lowest core they need, still within the series (the coach, 29 Nov 2026): "~0.6.5"
-// takes 0.6.5 and every later 0.6, and nothing older or newer. Wellington keeps the plain series. Run by `npm test`. It reads the real files.
+// takes 0.6.5 and every later 0.6, and nothing older or newer. Core 0.7.0 (the console's second pass) moved all five to
+// the 0.7 series (the maintainer, 3 Dec 2026): Phoebe needs its journey part, and the rest move with it. Wellington keeps
+// the plain series. Run by `npm test`. It reads the real files.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,7 +15,7 @@ const core = pkg("core").version;
 const [major, minor] = core.split(".");
 
 /** The lowest core each agent needs, within the series. Absent: any core in the series. */
-const LOWEST = { calvin: "0.6.5", violet: "0.6.6", phoebe: "0.6.5", bridget: "0.6.5" };
+const LOWEST = { calvin: "0.7.0", violet: "0.7.0", phoebe: "0.7.0", bridget: "0.7.0" };
 
 /** True when a core of this version is in the range: "a.b.x", or "~a.b.c" (c or later, in the series a.b). */
 const accepts = (range, version) => {

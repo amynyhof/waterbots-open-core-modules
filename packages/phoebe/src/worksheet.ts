@@ -165,7 +165,7 @@ export function applyUpdates(sheet: Sheet, updates: Verdicts): Sheet {
 /**
  * THE PATHWAY'S NAME ON EVERY LABEL (shared console page, family 4, rule 53): "Volumetric water benefits", never "the
  * water pathway" or "water benefits" alone. Her tool file's section name ("The water pathway") is the sealed pack's own
- * word; what she writes on a screen, the record or the rail is this one.
+ * word; what she writes on a screen or in the record is this one.
  */
 export const PATHWAY_NAME: Readonly<Record<string, string>> = {
   "vwba-2.0": "Volumetric water benefits",
@@ -190,9 +190,9 @@ export interface TallyLine {
 }
 
 /**
- * HER TALLY, AS DATA FOR THE LEFT RAIL (F4.1; shared console page, family 4, rule 2). Progress sits in the left rail,
- * not in the chat, so the tally is never a line under her turn: a site draws these lines in its rail. They are drawn
- * from her verdicts, never her prose. A pathway with no row looked at yet is left out.
+ * HER TALLY, AS DATA (F4.1): each pathway with the states it holds, their counts, words and colours, and how many rows
+ * she has looked at. It is never a line under her turn. It is drawn from her verdicts, never her prose. A pathway with no
+ * row looked at yet is left out.
  */
 export function worksheetTally(sheet: Sheet, packs: { pack: string; context?: RowContext }[]): TallyLine[] {
   const lines: TallyLine[] = [];
@@ -208,15 +208,14 @@ export function worksheetTally(sheet: Sheet, packs: { pack: string; context?: Ro
   return lines;
 }
 
-// ── Eligibility progress, for the rail (rules 54 and 59) ──────────────────────────────────────────────────────────
+// ── Eligibility progress (rules 54 and 59) ──────────────────────────────────────────────────────────
 
-/** The words of her progress in the rail. A site draws these, never its own. */
+/** The words of her progress. A site draws these, never its own. */
 export const PROGRESS_WORDS = {
-  heading: "Eligibility progress",
   marks: { met: "met", open: "open", "not-met": "not met" },
 } as const;
 
-/** How a criterion stands, in the rail's three words: met, open, or not met. */
+/** How a criterion stands, in three words: met, open, or not met. */
 export type CriterionMark = keyof typeof PROGRESS_WORDS.marks;
 
 /**
@@ -261,10 +260,11 @@ export function criteriaMetLine(met: number, of: number): string {
 }
 
 /**
- * HER ELIGIBILITY PROGRESS, AS DATA FOR THE RAIL (shared console page, family 4, rules 54 and 59). For each pathway:
- * its name, "N of M criteria met", and under it each criterion she will ask about, by name, marked met, open or not met,
- * so the person sees what is coming. Every pathway is listed from the start, before any row is looked at. Drawn from
- * her verdicts, never her prose. The criteria are the rows she asks on this project; the tests that say whether a
+ * HER ELIGIBILITY PROGRESS, AS DATA (shared console page, family 4, rules 54 and 59). For each pathway: its name,
+ * "N of M criteria met", and each criterion she will ask about, by name, marked met, open or not met. The criteria by
+ * name show in her worksheet in the centre, never in the rail: the rail's Eligibility item shows one state line,
+ * `eligibilityLine`. Every pathway is listed from the start, before any row is looked at. Drawn from her verdicts, never
+ * her prose. The criteria are the rows she asks on this project; the tests that say whether a
  * pathway is in play at all are not criteria.
  */
 export function eligibilityProgress(sheet: Sheet, packs: { pack: string; context?: RowContext }[]): PathwayProgress[] {
@@ -277,6 +277,16 @@ export function eligibilityProgress(sheet: Sheet, packs: { pack: string; context
     const met = criteria.filter((c) => c.mark === "met").length;
     return { pack, name: pathwayName(pack), met, of: criteria.length, line: criteriaMetLine(met, criteria.length), criteria };
   });
+}
+
+/**
+ * THE ONE STATE LINE of the left rail's Eligibility item (the second pass of the console, B3; the maintainer, 3 Dec):
+ * "N of M criteria met", counted over every pathway she reads on the project. Null when she has no criterion to ask yet.
+ * The criteria by name are in her worksheet in the centre.
+ */
+export function eligibilityLine(progress: readonly PathwayProgress[]): string | null {
+  const of = progress.reduce((n, p) => n + p.of, 0);
+  return of === 0 ? null : criteriaMetLine(progress.reduce((n, p) => n + p.met, 0), of);
 }
 
 // ── When her part is done ───────────────────────────────────────────────────────────────────────────────────────────

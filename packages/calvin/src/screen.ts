@@ -7,8 +7,8 @@
 //
 // What a site mounts:
 // - `useCalculatorState`: the state hook. Every number on the screens comes from the engine through it.
-// - `CalculatorLens`: the controls panel (the project facts, Save and Export).
-// - `CalculatorWork`: the work surface (the equations, the ex-ante sliders when on, and the report tab).
+// - `CalculatorWork`: the one centre screen (the equations, the ex-ante sliders when on, and the report tab), with the
+//   host's own header, Save and Export after the work. A tool is the centre, never a rail slot (the console's second pass).
 // - `ReportView`: the report on its own, with `ReportHeading` and `ReportRow` for a site's own sections.
 // - `calvinReportPart`: his part of core's one report (`ScreeningReport`), for a site's screening report.
 // - `VersionTabs`: the V1.0 / V2.0 tabs.
@@ -19,7 +19,6 @@
 // The built types are checked the way a site's bundler reads them, in that same check.
 export { useCalculatorState } from "./modules/calvin/screen/useCalculatorState.js";
 export type { CalculatorOptions, CalculatorState } from "./modules/calvin/screen/useCalculatorState.js";
-export { default as CalculatorLens } from "./modules/calvin/screen/CalculatorLens.js";
 export { default as CalculatorWork } from "./modules/calvin/screen/CalculatorWork.js";
 export { default as ReportView, ReportHeading, ReportRow } from "./modules/calvin/screen/ReportView.js";
 export type { ReportSlots } from "./modules/calvin/screen/ReportView.js";

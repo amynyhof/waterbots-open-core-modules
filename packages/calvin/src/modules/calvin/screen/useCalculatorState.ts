@@ -47,12 +47,10 @@ import { outOfRange, type OutOfRange } from "./valueRanges";
  * The GS4GG carbon calculator's state, lifted out of the standalone calculator page
  * that has since been retired (OPEN #72 step 5).
  *
- * WHY A HOOK (OPEN #72, step 1). The calculator was decomposed so the single
- * console could place its zones: its inputs are the console rail's leaf lens, its
- * work surface is a tab at project depth, and its chat is the console's one chat
- * panel hosted by Calvin. Those three zones sit in different parts of the console
- * tree, so the state they share cannot live in any one of them — the same reason
- * `useJourneyState` exists, and the same shape.
+ * WHY A HOOK (OPEN #72, step 1). The calculator was decomposed so the console could place its parts: its work
+ * and its Save and Export controls are one screen in the centre (the console's second pass, B2 and B9), and its chat is
+ * the console's one chat, in the right rail. Those parts sit in different parts of the console tree, so the state they
+ * share cannot live in any one of them — the same reason `useJourneyState` exists, and the same shape.
  *
  * WHAT THE HOST HANDS IN (the cut, PR C). The project's facts as a plain `ModuleProject`
  * (seam S3), and the plug points as options: `onSave` (S1), `onDirtyChange` (S2), `readOnly`

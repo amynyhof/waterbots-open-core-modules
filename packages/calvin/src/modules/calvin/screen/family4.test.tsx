@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { EXPORT_WORDS } from "@waterbots/core/consoleWords";
 import { REPORT_SECTIONS } from "@waterbots/core/report";
-import CalculatorLens from "./CalculatorLens";
+import CalculatorControls from "./CalculatorControls";
 import CalculatorWork from "./CalculatorWork";
 import { useCalculatorState, type CalculatorOptions, type CalculatorState } from "./useCalculatorState";
 import { seedCalcState, type CalvinProject } from "./state";
@@ -26,7 +26,8 @@ function mount(p: CalvinProject, options: CalculatorOptions = {}, tab = "calcula
     return <CalculatorWork calc={calc} project={p} appVersion="0.0.0" tab={tab} />;
   }
   const html = renderToStaticMarkup(<Seat />);
-  const lens = renderToStaticMarkup(<CalculatorLens calc={calc!} />);
+  // The controls are drawn by the centre screen now (the console's second pass, B2). Alone, they are the old lens's markup.
+  const lens = renderToStaticMarkup(<CalculatorControls calc={calc!} />);
   return { calc: calc!, html, lens };
 }
 const here = new URL(".", import.meta.url);
@@ -210,5 +211,37 @@ describe("the built stylesheet carries core's frame first", () => {
     const core = readFileSync(new URL("../../../../../core/src/report.css", here), "utf8").replace(/\r\n/g, "\n");
     expect(css.startsWith(core)).toBe(true);
     expect(css).toContain("/* Calvin's stylesheet");
+  });
+});
+
+// The console's second pass (B2 and B9): a tool is the centre, never a rail slot. The controls are part of the one centre
+// screen, and there is no separate lens for a site to mount in the rail.
+describe("the controls are in the centre screen (the console's second pass)", () => {
+  it("the centre screen draws the Export control after the work, on the calculator tab and on the report tab", () => {
+    for (const tab of ["calculator", "report"]) {
+      const html = mount(project(), {}, tab).html;
+      expect(html).toContain(EXPORT_WORDS.button);
+    }
+    const html = mount(project()).html;
+    expect(html.lastIndexOf(EXPORT_WORDS.button)).toBeGreaterThan(html.indexOf("data-figure-block"));
+  });
+  it("draws the host's own header and the read-only reason, and leaves Export out when the site hides it", () => {
+    let calc: CalculatorState | undefined;
+    function Seat() {
+      calc = useCalculatorState(project(), { readOnly: true });
+      return <CalculatorWork calc={calc} project={project()} appVersion="0.0.0" tab="calculator" header={<p>The host&apos;s own header</p>} readOnlyReason="Made-up reason this seat cannot save." />;
+    }
+    const html = renderToStaticMarkup(<Seat />);
+    expect(html).toContain("The host&#x27;s own header");
+    expect(html).toContain("Made-up reason this seat cannot save.");
+    expect(mount(project(), { hideExportButton: true }, "calculator").html).not.toContain(EXPORT_WORDS.button);
+  });
+  it("the screen entry no longer offers a lens, and no source file says the rail holds one", () => {
+    const entry = readFileSync(new URL("../../../screen.ts", import.meta.url), "utf8");
+    expect(entry).not.toContain("CalculatorLens");
+    expect(existsSync(new URL("./CalculatorLens.tsx", import.meta.url))).toBe(false);
+    const here = new URL("./", import.meta.url);
+    const stale = readdirSync(here).filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".test.tsx") && /leaf lens|rail's leaf|CalculatorLens/.test(readFileSync(new URL(f, here), "utf8")));
+    expect(stale).toEqual([]);
   });
 });

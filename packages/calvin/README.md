@@ -30,20 +30,17 @@ Two checks run on every `npm test`. `test/engine-entry.test.mjs` checks that the
 
 ## The screens
 
-`@waterbots/calvin/screen` is what a site needs to mount Calvin's screens: the state hook, the controls panel, the work surface, the report and the version tabs, with their types.
+`@waterbots/calvin/screen` is what a site needs to mount Calvin's screens: the state hook, the centre screen (the work, with its Save and Export), the report and the version tabs, with their types.
 
 ```jsx
-import { useCalculatorState, CalculatorLens, CalculatorWork } from "@waterbots/calvin/screen";
+import { useCalculatorState, CalculatorWork } from "@waterbots/calvin/screen";
 import "@waterbots/calvin/styles.css"; // every site: the report's print rules
 import "@waterbots/core/base.css"; // only a site without a design system of its own
 
 function Seat({ project }) {
   const calc = useCalculatorState(project, { exAnteOnly: true });
   return (
-    <>
-      <CalculatorLens calc={calc} />
-      <CalculatorWork calc={calc} project={project} appVersion="0.4.0" tab="calculator" />
-    </>
+    <CalculatorWork calc={calc} project={project} appVersion="0.4.0" tab="calculator" />
   );
 }
 ```
@@ -85,6 +82,18 @@ A site tells the screens where Calvin is working with `place` (`"free-site"`, `"
 
 The build bundles the entry into `dist/agent.js`, beside the screen. The two share one copy of the engine and its data, in `dist/chunks/`. `@waterbots/core` stays outside them.
 `scripts/check-screen-entry.mjs` loads it from the packed files and runs his tool there.
+
+## Changes in 0.12.0
+
+Family 4, the console's second pass, slice 1 (the maintainer, 2 and 3 Dec). It needs core 0.7.0 (pin `~0.7.0`). No sum
+changed, and his engine is unchanged (0.19.0).
+
+- **A tool is the centre, never a rail slot** (the shared page's B2 and B9). `CalculatorLens`, the part a site mounted
+  in the left rail, is **removed**. Its controls (the host's own header, Save, the "modified · unsaved" tag, the save
+  notice and Export) are now drawn by `CalculatorWork`, the one centre screen, after the work on every tab.
+- **What a site should change:** mount `CalculatorWork` alone, and pass it `header` and `readOnlyReason` where it
+  passed them to `CalculatorLens`. Delete the rail slot. The left rail is the journey, drawn by core's `JourneyRail`.
+- Nothing else is removed. Violet's screen was already one centre screen and needed no change.
 
 ## Changes in 0.11.2
 

@@ -4,7 +4,7 @@
 // The places: she has a block for each of the four doors, and her worksheet is a screen.
 import type { AgentCard } from "@waterbots/core/commons";
 
-export const VERSION = "0.5.1";
+export const VERSION = "0.6.0";
 
 export const AGENT_CARD: AgentCard = {
   id: "phoebe",

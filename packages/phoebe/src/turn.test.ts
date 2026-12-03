@@ -139,7 +139,7 @@ describe("her worksheet and her readings", () => {
     expect(sheet.sorts[C]).toEqual(["transitioning"]);
     expect(applyUpdates(EMPTY_SHEET, { sorts: [{ pack: C, value: "cws" }, { pack: C, value: "hwt" }, { pack: C, value: "unknown" }] }).sorts[C]).toEqual(["hwt", "unknown"]);
     expect(creditedUnderV1(sheet)).toBe(true);
-    // Her tally is data for the left rail now, never a line under her turn (family 4, F4.1).
+    // Her tally is data, never a line under her turn (family 4, F4.1).
     expect(worksheetTally(sheet, [{ pack: W }]).map((l) => [l.name, l.states.map((s) => `${s.count} ${s.label}`)])).toEqual([["Volumetric water benefits", ["1 Met"]]]);
   });
   test("likely once every row she asks is met; unlikely once a path is closed; nothing while she is still on it", () => {
