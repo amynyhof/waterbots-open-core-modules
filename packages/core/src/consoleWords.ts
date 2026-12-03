@@ -170,7 +170,7 @@ export const JOURNEY_WORDS = {
   /** A phase the free site does not open yet (B15). */
   afterSignUp: "after sign-up",
   /** A shelf with nothing in it yet (B13): never made-up items. */
-  notOpenYet: "not open yet",
+  notOpenYet: "coming soon",
   /** The rail's two groups in a phase, in this order (B3). */
   groups: { outputs: "Formal outputs", others: "Activities, inputs and tools" },
   /** The phase bar's and the rail's label for the journey. */

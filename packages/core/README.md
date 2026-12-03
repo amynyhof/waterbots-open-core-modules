@@ -72,7 +72,7 @@ What is in `src/`:
     rail drawn once for both sites. See version 0.7.0.
   - `consoleWords.ts`: the console's words: the six steps, the hand-off button ("Meet" during a screening, "Open" on a
     saved project, numbered as on the step bar), `JOURNEY_WORDS` (Home, "Project record and settings", "after sign-up",
-    "not open yet" and the rest), the beta note and the scope sentence, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
+    "coming soon" and the rest), the beta note and the scope sentence, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
     the paid site's words (`leaveWarning`, `workOn`, `SAVE_WORDS`).
   - `commons.ts`: the Agent Commons reader. It takes each installed package's card and lists the installed agents,
     then every other seat as coming. An agent opens there only where the live list says it is live.
@@ -93,7 +93,7 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
   **The lists.** `PHASE_LISTS` has one list for each standard and every one is empty in this slice. The shape
   (`ListItem`) carries the item's own `phase`, `standardStage` and `repeats`, and a source document and page; `listProblems`
   refuses any item without both, and a test runs it. Slice 1's only items are the tools, which come from the crew
-  list (`toolFor`, `TOOL_NAMES`); formal outputs read "not open yet". Item states are one open list
+  list (`toolFor`, `TOOL_NAMES`); formal outputs read "coming soon". Item states are one open list
   (`ITEM_STATES`): not started, in progress, submitted, archived. **The words** are in `consoleWords` (`JOURNEY_WORDS`).
   **The widths** are `PHONE_WIDTH_PX` and `THREE_COLUMNS_PX`, beside the tap size. **Agent rule 19** says what Dispatches
   shows, in the maintainer's new words (`agent-rules.md`, and the root page). **Removed:** the older form of

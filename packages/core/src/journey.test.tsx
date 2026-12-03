@@ -51,7 +51,7 @@ describe("the phases", () => {
     expect(JOURNEY_WORDS.projectRecordPaid).toBe("Project record and settings");
     expect(JOURNEY_WORDS.projectRecordFree).toBe("Project record");
     expect(JOURNEY_WORDS.afterSignUp).toBe("after sign-up");
-    expect(JOURNEY_WORDS.notOpenYet).toBe("not open yet");
+    expect(JOURNEY_WORDS.notOpenYet).toBe("coming soon");
   });
 });
 
@@ -125,7 +125,7 @@ describe("railView (B3, B6, B8, B13)", () => {
     expect(v.rail[1]!.others.items.map((i) => i.id)).toEqual(["partners-map"]);
     expect(v.rail[2]!.others.items.map((i) => i.id)).toEqual(["carbon-calculator", "water-benefits-calculator"]);
   });
-  it("the only items are the tools, and formal outputs read 'not open yet' everywhere", () => {
+  it("the only items are the tools, and formal outputs read 'coming soon' everywhere", () => {
     const v = railView(project(), "communicate");
     for (const p of v.rail) {
       expect(p.outputs).toEqual({ items: [], notOpenYet: true });
@@ -241,10 +241,10 @@ describe("the left rail draws the view and returns the clicks (B3, B4, B5)", () 
     expect(html).toMatch(/data-phase="partners"[^>]*data-picked=""/);
     expect(html).not.toContain('data-phase="quantify"');
   });
-  it("shows two groups in each phase, formal outputs first, and 'not open yet' for an empty one", () => {
+  it("shows two groups in each phase, formal outputs first, and 'coming soon' for an empty one", () => {
     const html = rail("quantify");
     expect(html.indexOf("Formal outputs")).toBeLessThan(html.indexOf("Activities, inputs and tools"));
-    expect(html).toContain("not open yet");
+    expect(html).toContain("coming soon");
     expect(html).toContain("Carbon credits calculator");
     expect(html).toContain("Volumetric water benefits calculator");
   });

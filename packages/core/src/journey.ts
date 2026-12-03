@@ -8,12 +8,12 @@
  * - the project tabs and the place names (B4, B5, B7);
  * - the SHAPE of a standard's list (B13) and the test that refuses any item with no source document and page. In slice 1
  *   every standard's list is empty: nothing in a list is written from memory, and a phase with no list shows
- *   "not open yet", never made-up items;
+ *   "coming soon", never made-up items;
  * - `railView`: from the record, the picked phase and the open item, what the rail and both shelves show. It does no
  *   sums. It reads what the agent map and the record already say.
  *
  * In slice 1 the only items are the TOOLS, and they come from the crew list: an agent that is live at the door, with a
- * phase in the roster, has its tool in that phase (B9). Formal outputs have no list yet and read "not open yet".
+ * phase in the roster, has its tool in that phase (B9). Formal outputs have no list yet and read "coming soon".
  */
 import { agentMap } from "./agentMap.js";
 import { CONSOLE_STEPS, JOURNEY_WORDS, type ConsoleStep } from "./consoleWords.js";
@@ -243,7 +243,7 @@ export interface RailItem {
   open: boolean;
 }
 
-/** One of a phase's two groups. `notOpenYet`: nothing to list, which reads "not open yet" (B13). */
+/** One of a phase's two groups. `notOpenYet`: nothing to list, which reads "coming soon" (B13). */
 export interface RailGroup {
   items: RailItem[];
   notOpenYet: boolean;
@@ -307,7 +307,7 @@ function toolState(record: ProjectRecord, agent: AgentId, finishedByReadings: bo
  * - The phases BEFORE it stay above it, greyed, with their items still listed and each item's state. Phases after it are
  *   not listed. A phase is never swapped out for another.
  * - A project's standards (the pathways the agent map has in play) choose which lists fill the shelves. An item two
- *   standards share is one item. A standard with an empty list adds nothing: that group reads "not open yet".
+ *   standards share is one item. A standard with an empty list adds nothing: that group reads "coming soon".
  * - A phase's state is its own (B6a): `due` when an agent the map calls has work for the person in it, `in-progress` when
  *   something in it has begun, `nothing-yet` otherwise. Documents are not counted as due until family 10 gives them
  *   states.
