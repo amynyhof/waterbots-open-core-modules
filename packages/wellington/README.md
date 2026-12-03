@@ -49,6 +49,7 @@ the step notes and the route guards; any question for a class, and the class fie
 
 ## Versions
 
+- 0.3.2 (family 4, the console's second pass, slice 1): nothing he does changed. Only the pin moved: he needs `@waterbots/core` 0.7.x.
 - 0.3.1 (family 4, core's next change): **the pathway's name** in his map lines and in his route field's description
   is "Volumetric water benefits" (rule 53), as it is now in his prompt and his primer (the maintainer, 1 Dec). It
   still needs `@waterbots/core` in the 0.6 series.

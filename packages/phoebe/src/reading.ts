@@ -8,6 +8,7 @@
  * She never writes the project's kind or technology. Under today's rules core works the kind out from the source and the
  * treatment (2026-11-25), and her class sort only sorts her own rows.
  */
+import { TOOL_NAMES } from "@waterbots/core/journey";
 import { kindFactsOf, workOutKind } from "@waterbots/core/projectKinds";
 import { addGivenFacts, setAgentResults, underTodaysRules, type PathwayReading, type ProjectRecord, type Source } from "@waterbots/core/record";
 import type { StandardId } from "@waterbots/core/standards";
@@ -15,6 +16,7 @@ import { cardFor, routeFor } from "./cards.js";
 import { HER_PACKS, pathwayRows, section, verdictRows } from "./generated/worksheet.generated.js";
 import {
   contextFor,
+  eligibilityLine,
   eligibilityProgress,
   nothingLeftToAsk,
   packDone,
@@ -164,9 +166,9 @@ export function addPhoebeResults(record: ProjectRecord, sheet: Sheet, options: {
 }
 
 /**
- * HER ELIGIBILITY PROGRESS FROM THE RECORD, for a site's rail (rules 54 and 59): every pathway she reads, in her order,
- * each with "N of M criteria met" and its criteria by name, marked met, open or not met. The rows are sorted by the class
- * the record gives, as her turn sorts them.
+ * HER ELIGIBILITY PROGRESS FROM THE RECORD (rules 54 and 59): every pathway she reads, in her order, each with
+ * "N of M criteria met" and its criteria by name, marked met, open or not met. The rows are sorted by the class the
+ * record gives, as her turn sorts them.
  */
 export function recordEligibilityProgress(record: Pick<ProjectRecord, "facts" | "eligibility">): PathwayProgress[] {
   const sheet = sheetFromRecord(record);
@@ -175,4 +177,14 @@ export function recordEligibilityProgress(record: Pick<ProjectRecord, "facts" | 
     sheet,
     HER_PACKS.filter((pack) => section(pack) !== undefined).map((pack) => ({ pack, context: contextFor(sheet, pack, gsClass) })),
   );
+}
+
+/**
+ * THE LINES FOR THE LEFT RAIL (the second pass of the console, B3): the one state line of her Eligibility item, "N of M
+ * criteria met", keyed by the item's id from core's `journey`, ready to hand to `railView` (and to the rail and phase
+ * bar parts) as `options.lines`. Empty when she has no criterion to ask yet. The criteria by name are in her worksheet.
+ */
+export function recordEligibilityLines(record: Pick<ProjectRecord, "facts" | "eligibility">): Record<string, string> {
+  const line = eligibilityLine(recordEligibilityProgress(record));
+  return line === null ? {} : { [TOOL_NAMES.phoebe!.id]: line };
 }

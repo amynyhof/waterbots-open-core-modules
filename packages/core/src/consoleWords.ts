@@ -41,23 +41,8 @@ function handoffVerb(door?: Pick<DoorFacts, "savedProject"> | null): string {
  * "Step 2: Partners. Open Bridget & Ally". There is no "of 3": the step bar shows six steps, and the number is the
  * step's place among them (`stepNumber`). The door's facts choose the verb (`savedProject`); with none given, it is a
  * screening.
- *
- * The older form, `handoffLabel(step, number, of, agentName, door?)`, still builds and gives the same words: the number
- * and the count it is handed are left out, so the step number always matches the step bar.
  */
-export function handoffLabel(step: ConsoleStep, agentName: string, door?: Pick<DoorFacts, "savedProject"> | null): string;
-/** @deprecated The number and the count are left out (rule 30). Use `handoffLabel(step, agentName, door?)`. */
-export function handoffLabel(step: ConsoleStep, number: number, of: number, agentName: string, door?: Pick<DoorFacts, "savedProject"> | null): string;
-export function handoffLabel(
-  step: ConsoleStep,
-  second: string | number,
-  third?: number | Pick<DoorFacts, "savedProject"> | null,
-  fourth?: string,
-  fifth?: Pick<DoorFacts, "savedProject"> | null,
-): string {
-  const older = typeof second === "number";
-  const agentName = older ? (fourth ?? "") : second;
-  const door = older ? fifth : (third as Pick<DoorFacts, "savedProject"> | null | undefined);
+export function handoffLabel(step: ConsoleStep, agentName: string, door?: Pick<DoorFacts, "savedProject"> | null): string {
   return `Step ${stepNumber(step)}: ${step}. ${handoffVerb(door)} ${agentName}`;
 }
 
@@ -170,3 +155,29 @@ export function leaveWarning(state: { unsaved: boolean; saving: boolean; on?: re
  * page. A site that can say what the work is on shows `leaveWarning` instead.
  */
 export const UNSAVED_WARNING = UNSAVED_WORDS.unsaved.body(UNSAVED_WORDS.noWhat);
+
+/**
+ * THE JOURNEY'S WORDS (shared console page of 2 Dec, B3 to B6 and B15; the maintainer checks them live). One copy, which
+ * both sites show. The page's own words for the left rail, the phase bar and the shelves.
+ */
+export const JOURNEY_WORDS = {
+  /** The way back to all the person's projects (B4), above the project's name in the rail. */
+  home: "Home",
+  /** The project record's one place in the rail, under the project's name (B5): one word for both sites. A project has no settings of its own. */
+  projectRecord: "Project record",
+  /** A phase the free site does not open yet (B15). */
+  afterSignUp: "after sign-up",
+  /** A shelf with nothing in it yet (B13): never made-up items. */
+  notOpenYet: "coming soon",
+  /** The rail's two groups in a phase, in this order (B3). */
+  groups: { outputs: "Formal outputs", others: "Activities, inputs and tools" },
+  /** The phase bar's and the rail's label for the journey. */
+  barLabel: "Phases of the project",
+  railLabel: "The project's journey",
+  /** A phase's state on the bar (B6a). */
+  phaseStates: { "nothing-yet": "Nothing yet", "in-progress": "In progress", due: "Items due" },
+  /** The one mark for the phase the person is looking at (B6b), as words for a screen reader. */
+  looking: "You are looking at this phase",
+  /** An item's state, from the open list in `journey.ts`. A state this list does not know shows as it is written. */
+  itemStates: { "not started": "Not started", "in progress": "In progress", submitted: "Submitted", archived: "Archived" },
+} as const;

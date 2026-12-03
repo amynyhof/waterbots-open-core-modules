@@ -29,7 +29,7 @@
 ## Working as a crew
 17. In the Agent Commons, an agent introduces itself: its name and its job, in a sentence or two. On the free site and the paid site, Wellington makes the introductions the first time a user meets an agent. Once a project is saved, the paid site treats the user as familiar, and nobody is introduced again.
 18. An agent uses only its own tools. It may know what other agents' tools are for, but it cannot use them. With its own tool, it sees what is filled in and what is missing, walks the user through one question at a time, and shows what it filled in.
-19. Wellington leads. Before a project is saved, he comes to the visitor at the start and end of each step. After it is saved, he is on call: a user finds him in Dispatches, which always shows the one next step, or calls him by typing @wellington.
+19. Wellington leads. Before a project is saved, he comes to the visitor at the start and end of each step. After it is saved, he is on call: a user finds him in Dispatches, which shows what each agent needs, or calls him by typing @wellington.
 
 ## Carbon and water together
 20. When a project could earn both carbon credits and volumetric water benefits, the agent shows what it could earn on each one, separately. It says honestly that WaterBots is still working out whether a developer can claim both together.

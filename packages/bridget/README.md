@@ -44,6 +44,8 @@ data, and saving.
 
 ## Notes
 
+- Version 0.4.3 (family 4, the console's second pass, slice 1): nothing she does changed. Only the pin moved: she needs
+  `@waterbots/core` 0.7.0 (pin `~0.7.0`).
 - Version 0.4.2 (family 4, core's next change): nothing she does changed. The words "(not released yet)" are out of
   this README and her `config.yaml`.
 - Version 0.4.1 (family 4, after Session A's export of core 0.6.4): **her report part reads the pin

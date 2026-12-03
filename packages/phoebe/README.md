@@ -58,6 +58,15 @@ markers. A site that wants one hands it in `siteLines`.
 
 ## Versions
 
+- 0.6.0 (family 4, the console's second pass, slice 1; the maintainer, 2 and 3 Dec): it needs `@waterbots/core` 0.7.0
+  (pin `~0.7.0`). **Her progress is no longer a block for the left rail.** The rail is the journey, and her Eligibility
+  item shows one state line, "N of M criteria met" (`eligibilityLine(progress)`, counted over every pathway she reads;
+  `recordEligibilityLines(record)` gives it keyed by core's item id, ready for core's `railView` as `options.lines`). The
+  criteria by name show only in her worksheet, in the centre (`EligibilityWorksheet`). **Removed:** the
+  `EligibilityProgress` part (from `/screen`) and the heading word `PROGRESS_WORDS.heading`, "Eligibility progress".
+  The data stays: `eligibilityProgress`, `recordEligibilityProgress`, `worksheetTally`, `PROGRESS_WORDS.marks`,
+  `CRITERION_MARK`. **What a site should change:** stop drawing her progress in the rail, pass
+  `recordEligibilityLines(record)` to core's rail, and keep her worksheet in the centre.
 - 0.5.1 (family 4, core's next round): it still needs `@waterbots/core` 0.6.5 or later (pin `~0.6.5`). **Her
   eligibility progress** has no text under 14 pixels: the line "N of M criteria met" and each criterion are 14 pixels,
   like the pathway's name. This README names the first funding path volumetric water benefits.
@@ -65,7 +74,7 @@ markers. A site that wants one hands it in `siteLines`.
   progress for the rail** (rules 54 and 59): `eligibilityProgress(sheet, packs)` and `recordEligibilityProgress(record)`
   give each pathway its name, "N of M criteria met", and each criterion she will ask about, by name, marked met, open or
   not met (`PROGRESS_WORDS`, `CRITERION_MARK`). `EligibilityProgress`, from `/screen`, draws them under the heading
-  "Eligibility progress". **The pathway's name** (rule 53): `pathwayName` gives "Volumetric water benefits" and
+  "Eligibility progress" (removed in 0.6.0). **The pathway's name** (rule 53): `pathwayName` gives "Volumetric water benefits" and
   "Carbon credits" on her worksheet, her tally, her record note, her turn's block, her card set titles and the report's
   funding path. Her prompt names her two funding paths "volumetric water benefits" and "carbon credits" too (the
   maintainer, 1 Dec). Nothing is removed.
@@ -83,8 +92,8 @@ markers. A site that wants one hands it in `siteLines`.
 - 0.3.0 (family 4): it needs `@waterbots/core` in the 0.6 series. **Her tally is data for the left rail**
   (`worksheetTally`): each pathway with the states it holds, their counts, words and colours, and how many rows she has
   looked at. Progress sits in the rail, never in the chat, so `worksheetCaption`, the line a site showed under her
-  turn, is gone. **What a site should change:** draw `worksheetTally(sheet, packs)` in the left rail, and stop showing a
-  line under her turns. Her card for the Agent Commons is `AGENT_CARD` and `VERSION`; her `config.yaml` version is
+  turn, is gone. **What a site should change:** stop showing a line under her turns. (0.6.0: the left rail is the
+  journey and shows one state line; it does not draw her tally.) Her card for the Agent Commons is `AGENT_CARD` and `VERSION`; her `config.yaml` version is
   the package's own now.
 - 0.2.0: it needs `@waterbots/core` in the 0.5 series. When a fact her readings rest on changes, such as the source or
   the treatment, core takes the readings off and calls her again, and her turn tells her to work every reading out

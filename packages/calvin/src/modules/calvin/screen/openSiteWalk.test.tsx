@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { computeScenario } from "../engine";
-import CalculatorLens from "./CalculatorLens";
+import CalculatorControls from "./CalculatorControls";
 import CalculatorWork from "./CalculatorWork";
 import EquationStack, { proveLaterLine, TagKey, WithEqNums } from "./EquationStack";
 import ExAntePanel from "./ExAntePanel";
@@ -28,7 +28,8 @@ function mount(p: CalvinProject, options: CalculatorOptions = {}, tab = "calcula
     return <CalculatorWork calc={calc} project={p} appVersion="0.0.0" tab={tab} />;
   }
   const html = renderToStaticMarkup(<Seat />);
-  const lens = renderToStaticMarkup(<CalculatorLens calc={calc!} />);
+  // The controls are drawn by the centre screen now (the console's second pass, B2). Alone, they are the old lens's markup.
+  const lens = renderToStaticMarkup(<CalculatorControls calc={calc!} />);
   return { calc: calc!, html, lens };
 }
 

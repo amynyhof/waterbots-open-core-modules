@@ -12,7 +12,7 @@ import { CREW } from "./crew";
 import { PRINTING_ATTRIBUTE, PRINT_ROOT_CLASS, PRINT_WAIT_MS, SMALL_SCREEN_PX, SMALL_SCREEN_QUERY, exportMode, printReport } from "./print";
 import { ExportControl, LABEL_TEXT_PX, REPORT_FRAME_WORDS, REPORT_SECTIONS, ReportFrame, exportModeStore, reportFooterLine, reportStamp } from "./report";
 import { CELL_LABEL, labelReportTables, labelTable } from "./reportLabels";
-import { TAP_MIN, TAP_MIN_PX } from "./tap";
+import { PHONE_WIDTH_PX, TAP_MIN, TAP_MIN_PX, THREE_COLUMNS_PX } from "./tap";
 import type { NoteLine } from "./noteFacts";
 
 const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -58,6 +58,18 @@ describe("one tap size (rule 8)", () => {
   });
 });
 
+describe("the two widths", () => {
+  it("are 600 and 1280, named beside the tap size, and the tokens in base.css say the same", () => {
+    expect(PHONE_WIDTH_PX).toBe(600);
+    expect(THREE_COLUMNS_PX).toBe(1280);
+    expect(read("./base.css")).toContain("--wb-width-phone: 600px;");
+    expect(read("./base.css")).toContain("--wb-width-columns: 1280px;");
+  });
+  it("the print code's small screen is the phone width: one number, not two", () => {
+    expect(SMALL_SCREEN_PX).toBe(PHONE_WIDTH_PX);
+  });
+});
+
 describe("the console's words", () => {
   it("the six steps are the crew list's six phases, the shared page's three first", () => {
     expect(CONSOLE_STEPS.slice(0, 3)).toEqual(["Eligibility", "Partners", "Quantify"]);
@@ -75,10 +87,6 @@ describe("the console's words", () => {
     expect(handoffLabel("Partners", "Bridget & Ally")).toBe("Step 2: Partners. Meet Bridget & Ally");
     expect(handoffLabel("Quantify", "Calvin", null)).toBe("Step 3: Quantify. Meet Calvin");
     expect(HANDOFF_WORDS).toEqual({ meet: "Meet", open: "Open" });
-  });
-  it("the older form still builds, and gives the same words, its number and count left out", () => {
-    expect(handoffLabel("Partners", 2, 3, "Bridget & Ally", { savedProject: true })).toBe("Step 2: Partners. Open Bridget & Ally");
-    expect(handoffLabel("Quantify", 1, 1, "Calvin")).toBe("Step 3: Quantify. Meet Calvin");
   });
   // Rule 27: one short line under the typing box; the scope sentence is its own, for the menu.
   it("the beta note is one short line, and the scope sentence is apart from it", () => {

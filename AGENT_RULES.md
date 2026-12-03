@@ -33,7 +33,7 @@ In force from 22 Nov 2026. Rules 20 and 21 added, and rules 4, 6, 8, 9, 11 and 1
 ## Working as a crew
 17. In the Agent Commons, an agent introduces itself: its name and its job, in a sentence or two. On the free site and the paid site, Wellington makes the introductions the first time a user meets an agent. Once a project is saved, the paid site treats the user as familiar, and nobody is introduced again.
 18. An agent uses only its own tools. It may know what other agents' tools are for, but it cannot use them. With its own tool, it sees what is filled in and what is missing, walks the user through one question at a time, and shows what it filled in.
-19. Wellington leads. Before a project is saved, he comes to the visitor at the start and end of each step. After it is saved, he is on call: a user finds him in Dispatches, which always shows the one next step, or calls him by typing @wellington.
+19. Wellington leads. Before a project is saved, he comes to the visitor at the start and end of each step. After it is saved, he is on call: a user finds him in Dispatches, which shows what each agent needs, or calls him by typing @wellington.
 
 ## Carbon and water together
 20. When a project could earn both carbon credits and volumetric water benefits, the agent shows what it could earn on each one, separately. It says honestly that WaterBots is still working out whether a developer can claim both together.
@@ -52,4 +52,4 @@ In force from 22 Nov 2026. Rules 20 and 21 added, and rules 4, 6, 8, 9, 11 and 1
 - The reading-level count stays (grade 6 average; no reply above grade 8) and moves into the shared library so both sites have it.
 - Not agent rules, because code must guarantee them: one organization's data never mixes with another's; every agent run is recorded. Session A shows how each is enforced today.
 - The six step names live in the shared console spec, not here.
-- Build items these rules create: the paid site remembers which agents a user has met (rule 17); @wellington on the paid site, and Dispatches always showing the one next step (rule 19); each agent adds its facts and results to the project record (rule 10); the link to the consulting page and a way to reach the WaterBots team on each site (rule 13); a build rule for needed and blank project facts (rule 11).
+- Build items these rules create: the paid site remembers which agents a user has met (rule 17); @wellington on the paid site, and Dispatches showing what each agent needs (rule 19); each agent adds its facts and results to the project record (rule 10); the link to the consulting page and a way to reach the WaterBots team on each site (rule 13); a build rule for needed and blank project facts (rule 11).

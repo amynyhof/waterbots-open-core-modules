@@ -59,6 +59,9 @@
   --duration-base: 200ms;
   /* The tap size: everything a visitor taps is at least this big on a phone (family 4, rule 8). */
   --wb-tap: 44px;
+  /* The two widths the console's rules turn on (named in tap.ts; a media query writes the number). */
+  --wb-width-phone: 600px;
+  --wb-width-columns: 1280px;
 }
 
 /* Type */

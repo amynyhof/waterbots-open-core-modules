@@ -30,6 +30,12 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
+## Changes in 0.12.3
+
+Family 4, the console's second pass, slice 1 (the maintainer, 3 Dec). It needs core 0.7.0 (pin `~0.7.0`). Only the pin
+moved: no sum, no screen and no prompt changed. **Checked for a rail part and found none**: her `D3Screen` is one centre
+screen, so the move of Calvin's controls out of the rail (Calvin 0.12.0) has no match here.
+
 ## Changes in 0.12.2
 
 Family 4, core's next round (the maintainer, 1 Dec). Words only: no sum, no screen and no prompt changed. It still

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import CalculatorLens from "./CalculatorLens";
+import CalculatorControls from "./CalculatorControls";
 import CalculatorWork from "./CalculatorWork";
 import type { CalvinProject } from "./state";
 import { useCalculatorState, type CalculatorOptions, type CalculatorState } from "./useCalculatorState";
@@ -20,10 +20,11 @@ function mount(p: CalvinProject, options: CalculatorOptions = {}, tab = "calcula
   let calc: CalculatorState | undefined;
   function Seat() {
     calc = useCalculatorState(p, options);
-    return <CalculatorWork calc={calc} project={p} appVersion="0.0.0" tab={tab} referenceCaseCount={44} />;
+    return <CalculatorWork calc={calc} project={p} appVersion="0.0.0" tab={tab} referenceCaseCount={44} {...(header ? { header: <p>{header}</p> } : {})} />;
   }
   const html = renderToStaticMarkup(<Seat />);
-  const lens = renderToStaticMarkup(<CalculatorLens calc={calc!} header={header ? <p>{header}</p> : undefined} />);
+  // The controls are drawn by the centre screen now (the console's second pass, B2). Alone, they are the old lens's markup.
+  const lens = renderToStaticMarkup(<CalculatorControls calc={calc!} header={header ? <p>{header}</p> : undefined} />);
   return { calc: calc!, html, lens };
 }
 

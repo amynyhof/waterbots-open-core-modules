@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.57, F2.5, F3.12, F4.8, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.57, F2.5, F3.12, F4.9, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -363,6 +363,11 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       lower case is fine inside a sentence. A source document's own title stays as it is, and so do quotes of a fault.
       **From now on, any "water benefits" without "volumetric" found anywhere is fixed without asking.** Phoebe's
       carried carbon pack README is F3.11.
+- [ ] **F4.8 (a sprint after the console's second pass; the maintainer, 3 Dec)** Check each standard's list of
+      documents and activities against its source, with page numbers, so that each kind of project fills its rail,
+      Library and Workspace properly: carbon and volumetric water benefits first, the others later. Until then every
+      standard's list stays empty and no list name reaches a visitor; an empty shelf says "coming soon". The list
+      shape and the test that refuses an item with no source document and page are already in core (slice 1, #95).
 
 **Family 6, Data and map**
 
@@ -550,6 +555,11 @@ The maintainer's safety passes cover all three repos. This repo's own parts are 
   - `peopleFromHouseholds` in `packages/calvin/src/calculators/gs4gg-carbon/quantity.ts`. It is on the engine entry.
   - `moduleName` in `core`, `calvin` and `violet` (`src/index.ts`), with the "empty stub" tests in
     `src/index.test.ts`. Without it, the package's `"."` entry is empty.
+  - Marked `@deprecated` in the code and not console work (the maintainer, 3 Dec: left for the engineer, not removed in the
+    console's second pass). Confirm that no site imports each, then delete it with its test: core's old report frame
+    (`report.tsx`, replaced by `ScreeningReport` in 0.6.4); Calvin's old chat tool (`agent/tools.ts`), `analysis.ts`'s
+    deprecated field and `buildCheck.ts`'s check (no report shows it); Violet's `doors.ts` (the old two doors and the old
+    "water always shows") and her old chat tools (`agent/tools.ts`).
 
 ---
 

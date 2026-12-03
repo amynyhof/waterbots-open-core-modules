@@ -1,12 +1,13 @@
-// Her eligibility progress in the rail, and the pathway's one name (shared console page, family 4, rules 53, 54 and 59;
+// Her eligibility progress, its one line for the rail, and the pathway's one name (shared console page, family 4, rules 53, 54 and 59;
 // F4.5 and F4.6). Every project is made up.
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { addGivenFacts, newProjectRecord } from "@waterbots/core/record";
-import { EligibilityProgress, EligibilityWorksheet } from "./screen.js";
-import { addPhoebeResults, recordEligibilityProgress } from "./reading.js";
+import { TOOL_NAMES } from "@waterbots/core/journey";
+import { EligibilityWorksheet } from "./screen.js";
+import { addPhoebeResults, recordEligibilityLines, recordEligibilityProgress } from "./reading.js";
 import { verdictRows } from "./generated/worksheet.generated.js";
-import { EMPTY_SHEET, PROGRESS_WORDS, applyUpdates, criteriaMetLine, eligibilityProgress, pathwayName, worksheetTally } from "./worksheet.js";
+import { EMPTY_SHEET, applyUpdates, criteriaMetLine, eligibilityLine, eligibilityProgress, pathwayName, worksheetTally } from "./worksheet.js";
 
 const W = "vwba-2.0";
 const C = "gs-paa-v2.0";
@@ -53,26 +54,30 @@ describe("eligibility progress (rules 54 and 59)", () => {
     expect(water.met).toBe(1);
     expect(water.line).toBe(`1 of ${water.of} criteria met`);
   });
-  it("reads the record for a site's rail", () => {
+  it("reads the record for a site", () => {
     let record = addGivenFacts(newProjectRecord(), "wellington", { name: "Made-up village borehole", does: "A new borehole for a made-up village" }).record;
     record = addPhoebeResults(record, applyUpdates(EMPTY_SHEET, { rows: [{ pack: W, id: "1", state: "met" }] }));
     const progress = recordEligibilityProgress(record);
     expect(progress.map((p) => p.pack)).toEqual([W, C]);
     expect(progress[0]!.met).toBe(1);
   });
-  it("her screen part draws the heading, the line and the criteria, in her words", () => {
+  it("gives the rail's Eligibility item one state line, counted over every pathway, and no criteria by name", () => {
     const sheet = applyUpdates(EMPTY_SHEET, { rows: [{ pack: W, id: "1", state: "met" }] });
-    const html = renderToStaticMarkup(<EligibilityProgress progress={eligibilityProgress(sheet, [{ pack: W }])} />);
-    expect(html).toContain(`<h2 style="margin:0 0 8px;font-size:15px;font-weight:600">${PROGRESS_WORDS.heading}</h2>`);
-    expect(PROGRESS_WORDS.heading).toBe("Eligibility progress");
-    expect(html).toContain("Volumetric water benefits</h3>");
-    expect(html).toContain(`<p data-progress-line="" style="margin:2px 0 6px;font-size:14px">${criteriaMetLine(1, verdictRows(W).length)}</p>`);
-    expect(html).toContain('data-criterion="1" data-mark="met"');
-    expect(html).toContain('<span data-mark-words="">open</span>');
-    expect(html).not.toMatch(/\b\d+ met\b/);
-    // No text in it is under the 14-pixel floor (the maintainer, 1 Dec).
-    const sizes = [...html.matchAll(/font-size:(\d+)px/g)].map((m) => Number(m[1]));
-    expect(sizes.length).toBeGreaterThan(0);
-    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(14);
+    const progress = eligibilityProgress(sheet, [{ pack: W }, { pack: C }]);
+    const of = progress.reduce((n, p) => n + p.of, 0);
+    expect(eligibilityLine(progress)).toBe(criteriaMetLine(1, of));
+    expect(eligibilityLine(progress)).not.toMatch(/Volumetric|Carbon|Eligibility progress/);
+    expect(eligibilityLine([])).toBeNull();
+  });
+  it("the record's lines are keyed by core's item id, ready for the rail", () => {
+    let record = addGivenFacts(newProjectRecord(), "wellington", { name: "Made-up village borehole", does: "A new borehole for a made-up village" }).record;
+    record = addPhoebeResults(record, applyUpdates(EMPTY_SHEET, { rows: [{ pack: W, id: "1", state: "met" }] }));
+    const lines = recordEligibilityLines(record);
+    expect(Object.keys(lines)).toEqual([TOOL_NAMES.phoebe!.id]);
+    expect(Object.values(lines)[0]).toMatch(/^1 of [0-9]+ criteria met$/);
+  });
+  it("is gone as a rail block: her screen part is the worksheet alone", async () => {
+    const screen = await import("./screen.js");
+    expect(Object.keys(screen).sort()).toEqual(["EligibilityWorksheet", "FundingPaths", "citationSource", "fundingSources", "phoebeReportPart"]);
   });
 });

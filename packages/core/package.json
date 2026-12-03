@@ -1,6 +1,6 @@
 {
   "name": "@waterbots/core",
-  "version": "0.6.6",
+  "version": "0.7.0",
   "private": true,
   "description": "WaterBots open core module: core (what every module shares: the project shape, standards list, save outcome, agent contract). Arrived with the Calvin seed. Not published.",
   "license": "Apache-2.0",

@@ -58,7 +58,8 @@ const project = (analysis) => ({
 });
 function Seat({ project, options, tab }) {
   const calc = S.useCalculatorState(project, options);
-  return h("div", null, h(S.CalculatorLens, { calc }), h(S.CalculatorWork, { calc, project, appVersion: "0.0.0", tab }));
+  // One centre screen: the controls are drawn by CalculatorWork (Calvin 0.12.0; no rail part).
+  return h("div", null, h(S.CalculatorWork, { calc, project, appVersion: "0.0.0", tab }));
 }
 const render = (p, options, tab = "calculator") => renderToStaticMarkup(h(Seat, { project: p, options, tab }));
 // An ex-post run shows figures only once its monitoring values are entered (ruling 2026-11-21). Invented values.
@@ -92,10 +93,10 @@ process.stdout.write(JSON.stringify({
 }));
 `;
 
-const TYPES = `import { useCalculatorState, CalculatorLens, CalculatorWork, ReportView, VersionTabs, type CalculatorOptions, type CalvinProject, type SiteTables } from "@waterbots/calvin/screen";
+const TYPES = `import { useCalculatorState, CalculatorWork, ReportView, VersionTabs, type CalculatorOptions, type CalvinProject, type SiteTables } from "@waterbots/calvin/screen";
 const tables: SiteTables = { daf: { source: "invented", countries: { LSO: { name: "Lesotho", daf_2026_2030: 0.03, basis: "invented" } } } };
 const options: CalculatorOptions = { exAnteOnly: true, tables };
-export const parts = [useCalculatorState, CalculatorLens, CalculatorWork, ReportView, VersionTabs] as const;
+export const parts = [useCalculatorState, CalculatorWork, ReportView, VersionTabs] as const;
 export const project: CalvinProject | null = null;
 export const transitioning: CalvinProject = { name: "invented", standards: [], creditedUnderV1: true };
 export { options };
@@ -125,7 +126,7 @@ export const EXPECT = {
   transitionReport: { has: ["Emission reductions under version 1.0", "Difference (version 2.0 less version 1.0)", "What changed — methodology transition"], lacks: [V2_ONLY] },
   transitionNeedsFiling: { has: [FILED_ASK], lacks: [V2_ONLY, ...TRANSITION] },
 };
-export const NAMES = ["useCalculatorState", "CalculatorLens", "CalculatorWork", "ReportView", "VersionTabs"];
+export const NAMES = ["useCalculatorState", "CalculatorWork", "ReportView", "VersionTabs"];
 /** What the agent entry must export, and the tool it registers where there is no record. */
 export const AGENT_NAMES = ["GS4GG_CARBON_TOOLS", "calvinFactsTool", "calvinRunTools", "calvinRecordTools", "projectRun", "calvinProjectFromRecord", "addCalvinFacts", "addCalvinResults", "CALVIN_COMMONS_CHOICES"];
 export const AGENT_TOOLS = ["calc/gs4gg-carbon.runFromFacts"];
