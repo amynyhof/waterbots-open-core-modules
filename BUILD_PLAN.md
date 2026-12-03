@@ -359,6 +359,11 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       headings say "Volumetric water benefits"; lower case is fine inside a sentence. A source document's own title
       stays as it is, and so do quotes of a fault. **From now on, any "water benefits" without "volumetric" found
       anywhere is fixed without asking.** Phoebe's carried carbon pack README is F3.11.
+- [ ] **F4.8 (a sprint after the console's second pass; the maintainer, 3 Dec)** Check each standard's list of
+      documents and activities against its source, with page numbers, so that each kind of project fills its rail,
+      Library and Workspace properly: carbon and volumetric water benefits first, the others later. Until then every
+      standard's list stays empty and no list name reaches a visitor; an empty shelf says "coming soon". The list
+      shape and the test that refuses an item with no source document and page are already in core (slice 1, #95).
 
 **Family 6, Data and map**
 
