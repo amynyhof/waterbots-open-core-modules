@@ -19,7 +19,7 @@ import { TAP_MIN } from "./tap.js";
  *   "YOU ARE HERE". The open item sits on a white pill with a small blue dot. A later phase is pale, and still folds open.
  * - The separate journey bar across the top is retired from the console: the journey shows once, here.
  * - A click never changes the agent in the right rail. That is the site's, and this part never touches it.
- * - Every control is at least `TAP_MIN` high (rules 8 and 20). The small spaced labels are 11 pixels (new look, rule 6);
+ * - Every control is at least `TAP_MIN` high (rules 8 and 20). The small spaced labels are 12 pixels (new look, rule 6, as ruled on 3 Dec);
  *   every other word is 14 or more. A state is never shown by colour alone.
  */
 

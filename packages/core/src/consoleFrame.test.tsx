@@ -164,6 +164,8 @@ describe("the look's tokens", () => {
     expect([value("blue"), value("white"), value("rail"), value("page"), value("line"), value("ink"), value("quiet"), value("pale")]).toEqual(
       [c.blue, c.white, c.rail, c.page, c.line, c.ink, c.quiet, c.pale].map((x) => x.toLowerCase()),
     );
+    expect(css).toContain(`--wb-label: ${LOOK.labelPx}px;`);
+    expect(css).toContain(".eyebrow { font-family: var(--font-sans); font-size: var(--wb-label, 12px);");
     expect(css).toContain(`--wb-bar-height: ${LOOK.barHeight}px;`);
     expect(css).toContain(`--wb-left-rail: ${LOOK.leftRail}px;`);
   });

@@ -74,6 +74,8 @@
   --wb-ink: #14212b;
   --wb-quiet: #5e6b86;
   --wb-pale: #657280;
+  /* The small spaced labels (DM Mono or sans, capitals): 12 px, the one exception to the 14 px rule (`LOOK.labelPx`). */
+  --wb-label: 12px;
 }
 
 /* Type */
@@ -83,7 +85,7 @@
 .t-h4 { font-family: var(--font-sans); font-size: 15px; line-height: 1.35; font-weight: 600; }
 .t-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .text-caption { font-size: 12px; line-height: 1.45; }
-.eyebrow { font-family: var(--font-sans); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.eyebrow { font-family: var(--font-sans); font-size: var(--wb-label, 12px); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 .eyebrow.solo { display: block; }
 .eyebrow.tinted { color: var(--tide); }
 .eyebrow.warn { color: var(--warn-text); }

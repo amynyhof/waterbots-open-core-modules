@@ -14,7 +14,7 @@ import { TAP_MIN } from "./tap.js";
  * three kinds, the agent's tile and slim head, the center's frame, the team lead's hero and the dispatch chip. They take the
  * site's own links, buttons, pictures and words as inputs and do no routing; core ships no sample content in any of them.
  *
- * - Every control is at least `TAP_MIN` high (rules 8 and 20). The small spaced labels are 11 pixels (rule 6); every other
+ * - Every control is at least `TAP_MIN` high (rules 8 and 20). The small spaced labels are 12 pixels (rule 6, as ruled on 3 Dec); every other
  *   word is 14 or more. Colour is never the only sign of a state.
  * - The numbers and colours come from `LOOK` (`look.ts`), as defaults of `--wb-*` tokens a site may set.
  */
