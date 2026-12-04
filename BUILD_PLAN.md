@@ -371,7 +371,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       now declares what it brings, and core filters it by the project's methods (core 0.7.1, F4.9); the old shared
       list and its source-and-page test are gone, so the sprint adds the checked names to each package's declaration,
       and brings the source-and-page test back for them.
-- [~] **F4.9** (In the open pull request for core's new-look round, which releases only on the maintainer's word.) *The new
+- [~] **F4.9** (Core's part released on 2026-12-04, #97. The sites' own pieces are still to build.) *The new
       look, core's round (the maintainer, 3 Dec, from the pictures and `NEW_LOOK_RULES.md`).* Core ships the shared
       pieces both sites build the new look from: the left rail that follows the tab (Library lists formal outputs,
       Workspace lists activities, inputs and tools, any other tab lists the phases only), with the head, the check,
