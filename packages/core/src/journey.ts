@@ -211,9 +211,6 @@ export function gatherBrings(byAgent: Readonly<Partial<Record<AgentId, AgentBrin
 
 // ── railView ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** What the rail lists under each phase: the Library's formal outputs, the Workspace's activities, inputs and tools, or nothing. */
-export type RailList = Shelf | "none";
-
 const NONE = gatherBrings({});
 
 /** What a site passes beside the record and the current phase. Every part is optional. */
@@ -238,8 +235,6 @@ export interface RailOptions {
    * reads "not started".
    */
   states?: Readonly<Record<string, string>>;
-  /** What the rail lists. Default `none`: the phases and their states, no items (every tab but Library and Workspace). */
-  list?: RailList;
   /** A short note on each later phase. On the free site a phase the door does not open reads "after sign-up" when none is given. */
   laterNote?: string;
 }
@@ -254,11 +249,13 @@ export interface RailItem {
   stateWords: string;
   /** The agent that brought it. */
   agent: AgentId;
+  /** The shelf it belongs to, so the site can take the person there: the Library or the Workspace. */
+  shelf: Shelf;
   /** It is the item open in the centre. */
   open: boolean;
 }
 
-/** One shelf's things in a phase. `notOpenYet`: nothing to list, which reads "coming soon", once, in the current phase. */
+/** Some of a phase's things. `notOpenYet`: nothing to list, which reads "coming soon" when the phase is opened. */
 export interface RailGroup {
   items: RailItem[];
   notOpenYet: boolean;
@@ -281,7 +278,7 @@ export interface RailPhase extends JourneyPhase {
   outputs: RailGroup;
   /** Activities, inputs and tools: the Workspace's side. */
   others: RailGroup;
-  /** What the rail lists under it, for `list`: `outputs`, `others`, or an empty group for `none`. */
+  /** What the rail lists under it, on every tab: the Workspace's things first, then the Library's documents. */
   listed: RailGroup;
 }
 
@@ -289,7 +286,6 @@ export interface RailViewData {
   door: JourneyDoor;
   /** The current phase, or null when no phase is current. A phase the door does not open cannot be current; the last open one is. */
   current: PhaseId | null;
-  list: RailList;
   /** All six phases, in order. */
   rail: RailPhase[];
   /** The project record's words (B5). */
@@ -360,10 +356,11 @@ export function loadedFor(record: ProjectRecord, declared: GatheredBrings, optio
 
 /**
  * WHAT THE RAIL AND BOTH SHELVES SHOW. One source: the Library is every phase's `outputs`, the Workspace is every phase's
- * `others`, and the rail lists the one the open tab is about (`options.list`).
+ * `others`, and the rail lists both, under every phase, on every tab (the maintainer's walk of 4 Dec).
  *
- * - All six phases are listed, always. The current phase is open and carries the one "YOU ARE HERE". Later phases are
- *   pale, and still fold open. A phase shows `finished` only when it has real things and every one is submitted.
+ * - All six phases are listed, always, and every one folds open on every tab. The current phase starts open and carries the
+ *   one "YOU ARE HERE". Later phases are pale ("not yet due", never "locked"). A phase with nothing real in it reads
+ *   "coming soon" when opened. A phase shows `finished` only when it has real things and every one is submitted.
  * - What fills the phases comes from the agents' packages (`options.brings`), filtered by `loadedFor`.
  * - A phase's state is its own: `due` when an agent the map calls has work for the person in it, `in-progress` when
  *   something in it has begun, `nothing-yet` otherwise.
@@ -386,7 +383,7 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
     for (const b of brings) {
       const state = b.kind === "tool" ? toolStated : (options.states?.[b.id] ?? "not started");
       if (b.kind === "tool" && call?.called === true && state !== "submitted") due.add(b.phase);
-      items.push({ id: b.id, name: b.name, kind: b.kind, phase: b.phase, state, stateWords: itemStateWords(state), agent, open: options.openItem === b.id });
+      items.push({ id: b.id, name: b.name, kind: b.kind, phase: b.phase, state, stateWords: itemStateWords(state), agent, shelf: shelfOfKind(b.kind), open: options.openItem === b.id });
     }
   }
   const group = (phase: PhaseId, wanted: (k: ItemKind) => boolean): RailGroup => {
@@ -397,7 +394,6 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
     if (due.has(phase)) return "due";
     return items.some((i) => i.phase === phase && i.state !== "not started") ? "in-progress" : "nothing-yet";
   };
-  const list = options.list ?? "none";
   const currentNumber = shown === null ? null : phaseOf(shown).number;
   const rail: RailPhase[] = PHASES.map((p) => {
     const state = open.includes(p.id) ? stateOf(p.id) : "nothing-yet";
@@ -406,16 +402,17 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
     const later = currentNumber !== null && p.number > currentNumber;
     const outputs = group(p.id, (k) => k === "output");
     const others = group(p.id, (k) => k !== "output");
+    const both = items.filter((i) => i.phase === p.id).sort((a, b) => Number(a.shelf === "library") - Number(b.shelf === "library") || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
     return {
       ...p, state, stateWords: JOURNEY_WORDS.phaseStates[state], current: p.id === shown,
       finished: mine.length > 0 && mine.every((i) => i.state === "submitted"),
       later, afterSignUp,
       note: later ? (options.laterNote ?? (afterSignUp ? JOURNEY_WORDS.afterSignUp : null)) : afterSignUp ? JOURNEY_WORDS.afterSignUp : null,
       outputs, others,
-      listed: list === "library" ? outputs : list === "workspace" ? others : { items: [], notOpenYet: false },
+      listed: { items: both, notOpenYet: both.length === 0 },
     };
   });
-  return { door, current: shown, list, rail, recordWords: JOURNEY_WORDS.projectRecord, standards: loaded.standards, methods: loaded.methods, agents: loaded.agents.map((a) => a.agent) };
+  return { door, current: shown, rail, recordWords: JOURNEY_WORDS.projectRecord, standards: loaded.standards, methods: loaded.methods, agents: loaded.agents.map((a) => a.agent) };
 }
 
 /**

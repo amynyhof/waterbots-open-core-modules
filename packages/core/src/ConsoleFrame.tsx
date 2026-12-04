@@ -156,7 +156,7 @@ export function TopBar({ kind, logo, onBrand, nav, open, tabs, right }: TopBarPr
           })}
         </nav>
       ) : null}
-      <div data-bar-right="" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16 }}>{right}</div>
+      <div data-bar-right="" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16, color: l.text }}>{right}</div>
     </header>
   );
 }
@@ -321,23 +321,39 @@ export type DispatchChipProps = AgentChoice & {
  */
 export function DispatchChip({ agent, look, picture, project, sentence, onOpen, openLabel = FRAME_WORDS.open }: DispatchChipProps) {
   const { name, colour } = resolveAgent("DispatchChip", { agent, look });
+  // One control, not two: the whole chip is the button, so a click anywhere opens the item, and a keyboard or a screen reader
+  // finds one control. "Open" is a word inside it, kept for the eye.
   return (
-    <li
-      data-chip=""
-      data-agent={agent ?? ""}
-      style={{ listStyle: "none", display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", background: LOOK.colours.white, border: `1px solid ${line}`, borderLeft: `4px solid ${colour}`, borderRadius: 12, boxShadow: LOOK.shadow }}
-    >
-      <AgentTile colour={colour} picture={picture} size={40} />
-      <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
-        <span data-chip-project="" style={{ fontSize: 15, fontWeight: 600, color: ink }}>{project}</span>
-        <span data-chip-sentence="" style={{ fontSize: 14, color: quiet }}>{sentence}</span>
-        <span data-chip-from="" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{name}</span>
-      </span>
-      <button type="button" data-chip-open="" onClick={onOpen} style={{ ...reset, minHeight: TAP_MIN, fontSize: 14, color: blue, fontWeight: 500, whiteSpace: "nowrap" }}>
-        {openLabel} <span aria-hidden="true">›</span>
+    <li data-chip="" data-agent={agent ?? ""} style={{ listStyle: "none", display: "inline-flex", maxWidth: 380 }}>
+      <button
+        type="button"
+        data-chip-button=""
+        aria-label={FRAME_WORDS.chipName(openLabel, project, sentence, name)}
+        onClick={onOpen}
+        style={{
+          ...reset, display: "inline-flex", alignItems: "center", gap: 10, minHeight: TAP_MIN, padding: "6px 14px 6px 8px", background: LOOK.colours.white,
+          border: `1px solid ${line}`, borderRadius: 999, boxShadow: LOOK.shadow, fontFamily: LOOK.fonts.sans,
+        }}
+      >
+        <AgentTile colour={colour} picture={picture} size={28} />
+        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <span data-chip-project="" style={{ fontSize: 14, fontWeight: 600, color: ink }}>{project}</span>
+          <span data-chip-sentence="" style={{ fontSize: 14, color: quiet }}>{sentence}</span>
+        </span>
+        <span data-chip-open="" style={{ fontSize: 14, color: blue, fontWeight: 500, whiteSpace: "nowrap" }}>
+          {openLabel} <span aria-hidden="true">›</span>
+        </span>
       </button>
     </li>
   );
+}
+
+/**
+ * THE BETA NOTE: the one short grey line under a typing box, centred under it (the walk of 4 Dec). Core draws it under the
+ * hero's typing box; a site puts it under the right rail's typing box too, so it is centred the same everywhere.
+ */
+export function BetaNote() {
+  return <p data-beta-note="" style={{ margin: "8px 0 0", fontSize: 14, color: quiet, textAlign: "center" }}>{BETA_NOTE}</p>;
 }
 
 /**
@@ -357,13 +373,14 @@ export type HeroFrameProps = AgentChoice & {
 
 /**
  * THE HERO FRAME (rule 8): when the team lead is the agent, he is drawn in the center and the screen has no right rail.
- * His tile, his welcome, a row of chips, and an optional typing box with the beta note under it.
+ * Top to bottom: his tile and welcome, then the row of chips, then the typing box, which sits at the bottom centre of the
+ * screen with the beta note centred under it (the walk of 4 Dec).
  */
 export function HeroFrame({ agent, look, picture, welcome, chips, typing }: HeroFrameProps) {
   const { name, role, colour } = resolveAgent("HeroFrame", { agent, look });
   return (
-    <main data-hero="" style={{ boxSizing: "border-box", flex: 1, minWidth: 0, padding: "32px 40px", background: token("page", LOOK.colours.page), fontFamily: LOOK.fonts.sans }}>
-      <div style={{ maxWidth: 760, margin: "0 auto" }}>
+    <main data-hero="" style={{ boxSizing: "border-box", flex: 1, minWidth: 0, minHeight: "100%", display: "flex", flexDirection: "column", padding: "32px 40px 0", background: token("page", LOOK.colours.page), fontFamily: LOOK.fonts.sans }}>
+      <div data-hero-content="" style={{ maxWidth: 760, width: "100%", margin: "0 auto", flex: 1, paddingBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <AgentTile colour={colour} picture={picture} size={56} />
           <span style={{ display: "flex", flexDirection: "column" }}>
@@ -372,14 +389,14 @@ export function HeroFrame({ agent, look, picture, welcome, chips, typing }: Hero
           </span>
         </div>
         <div data-welcome="" style={{ margin: "16px 0", padding: "18px 22px", fontSize: 18, lineHeight: 1.5, color: ink, background: agentTint(colour), borderRadius: 14 }}>{welcome}</div>
-        {chips === undefined ? null : <ul data-chips="" style={{ display: "grid", gap: 10, margin: "0 0 20px", padding: 0 }}>{chips}</ul>}
-        {typing === undefined ? null : (
-          <div data-typing="">
-            {typing}
-            <p data-beta-note="" style={{ margin: "8px 0 0", fontSize: 14, color: quiet }}>{BETA_NOTE}</p>
-          </div>
-        )}
+        {chips === undefined ? null : <ul data-chips="" style={{ display: "flex", flexWrap: "wrap", gap: 10, margin: "0 0 20px", padding: 0 }}>{chips}</ul>}
       </div>
+      {typing === undefined ? null : (
+        <div data-typing="" style={{ position: "sticky", bottom: 0, maxWidth: 760, width: "100%", margin: "0 auto", padding: "12px 0 16px", background: token("page", LOOK.colours.page) }}>
+          {typing}
+          <BetaNote />
+        </div>
+      )}
     </main>
   );
 }

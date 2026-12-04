@@ -1,6 +1,7 @@
 // The journey: the phases, what the packages bring, and the left rail (shared console page of 2 Dec; the new look of 3 Dec,
 // rules 2, 4, 9 and 10). Every project and every thing brought here is made up.
 import { describe, expect, it } from "vitest";
+import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CONSOLE_STEPS, JOURNEY_WORDS } from "./consoleWords";
 import { JourneyRail } from "./JourneyRail";
@@ -91,7 +92,7 @@ describe("what a package brings (rule 9)", () => {
     expect(bringsProblems([{ agent: "reggie" as never, brings: [] }])).toEqual(['"reggie" is not an agent.']);
   });
   it("core keeps no list of its own: with nothing declared, nothing is listed", () => {
-    const v = railView(project({ pathways: readings({ carbon: "likely" }) }), "quantify", { list: "workspace" });
+    const v = railView(project({ pathways: readings({ carbon: "likely" }) }), "quantify");
     expect(v.rail.flatMap((p) => [...p.outputs.items, ...p.others.items])).toEqual([]);
     expect(v.agents).toEqual([]);
   });
@@ -189,9 +190,9 @@ describe("railView (rules 4, 9 and 10)", () => {
     }
   });
   it("a later phase is pale and still has its things; an earlier one is not pale", () => {
-    const v = railView(carbon(), "partners", { brings: declared, list: "workspace" });
+    const v = railView(carbon(), "partners", { brings: declared });
     expect(v.rail.map((p) => p.later)).toEqual([false, false, true, true, true, true]);
-    expect(v.rail.find((p) => p.id === "quantify")!.listed.items.map((i) => i.id)).toEqual(["made-up-carbon-tool"]);
+    expect(v.rail.find((p) => p.id === "quantify")!.listed.items.map((i) => i.id)).toEqual(["made-up-carbon-tool", "made-up-carbon-output"]);
   });
   it("no phase is current on a screen with none: nothing is pale and nothing says 'you are here'", () => {
     const v = railView(carbon(), null, { brings: declared });
@@ -199,15 +200,23 @@ describe("railView (rules 4, 9 and 10)", () => {
     expect(v.rail.some((p) => p.current || p.later)).toBe(false);
     expect(shelfOf(v, "library")).toEqual({ items: [], notOpenYet: true });
   });
-  it("the rail follows the tab: the Library lists outputs, the Workspace the rest, any other tab lists nothing", () => {
-    const at = (list: "library" | "workspace" | "none") => railView(carbon(), "quantify", { brings: declared, list }).rail.find((p) => p.id === "quantify")!;
-    expect(at("library").listed.items.map((i) => i.id)).toEqual(["made-up-carbon-output"]);
-    expect(at("workspace").listed.items.map((i) => i.id)).toEqual(["made-up-carbon-tool"]);
-    expect(at("none").listed.items).toEqual([]);
-    expect(at("none").outputs.items).toHaveLength(1);
+  it("the rail is the same on every tab: every phase lists both its tools and its documents, tools first, each with its shelf", () => {
+    const phase = (id: string) => railView(carbon(), "quantify", { brings: declared }).rail.find((p) => p.id === id)!;
+    expect(phase("quantify").listed.items.map((i) => [i.id, i.shelf])).toEqual([["made-up-carbon-tool", "workspace"], ["made-up-carbon-output", "library"]]);
+    expect(phase("eligibility").listed.items.map((i) => [i.id, i.shelf])).toEqual([["made-up-check", "workspace"]]);
+    expect(phase("partners").listed.items.map((i) => [i.id, i.shelf])).toEqual([["made-up-activity", "workspace"]]);
+    expect(phase("quantify").outputs.items).toHaveLength(1);
+    expect(phase("quantify").others.items).toHaveLength(1);
+  });
+  it("a phase with nothing real in it says so, whatever the current phase is (no dead end)", () => {
+    for (const current of ["eligibility", "partners", "quantify", "plan", "monitor", "communicate", null] as const) {
+      const v = railView(carbon(), current, { brings: declared });
+      for (const id of ["plan", "monitor", "communicate"]) expect(v.rail.find((p) => p.id === id)!.listed).toEqual({ items: [], notOpenYet: true });
+      expect(v.rail.find((p) => p.id === "quantify")!.listed.notOpenYet).toBe(false);
+    }
   });
   it("the Library and the Workspace are the same lists as the rail's (B8)", () => {
-    const v = railView(carbon(), "quantify", { brings: declared, list: "library" });
+    const v = railView(carbon(), "quantify", { brings: declared });
     expect(shelfOf(v, "library")).toBe(v.rail[2]!.outputs);
     expect(shelfOf(v, "workspace")).toBe(v.rail[2]!.others);
   });
@@ -256,6 +265,29 @@ describe("railView (rules 4, 9 and 10)", () => {
   });
 });
 
+type Node = { type: unknown; props: Record<string, unknown> };
+/** Expands the function components in a tree (the rail uses no hooks), so a test can find a control and press it. */
+const internals = (React as unknown as Record<string, { H: unknown }>)["__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE"]!;
+/** Runs a function with a hooks dispatcher that only holds the first value of each state, for a one-pass expansion. */
+function withHooks<T>(run: () => T): T {
+  const before = internals.H;
+  internals.H = { useState: (v: unknown) => [typeof v === "function" ? (v as () => unknown)() : v, () => {}] };
+  try { return run(); } finally { internals.H = before; }
+}
+function expandAll(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(expandAll);
+  if (node === null || typeof node !== "object" || !("type" in node)) return node;
+  const n = node as Node;
+  if (typeof n.type === "function") return expandAll(withHooks(() => (n.type as (p: unknown) => unknown)(n.props)));
+  return { ...n, props: { ...n.props, children: expandAll(n.props["children"]) } };
+}
+function findAll(node: unknown, test: (n: Node) => boolean): Node[] {
+  if (Array.isArray(node)) return node.flatMap((c) => findAll(c, test));
+  if (node === null || typeof node !== "object" || !("type" in node)) return [];
+  const n = node as Node;
+  return [...(test(n) ? [n] : []), ...findAll(n.props["children"], test)];
+}
+
 describe("the left rail draws the view and returns the clicks (rules 2 and 4)", () => {
   const rail = (current: Parameters<typeof JourneyRail>[0]["current"], record = project({ pathways: readings({ carbon: "likely" }) }), options: Parameters<typeof JourneyRail>[0]["options"] = {}, openItem?: string) =>
     renderToStaticMarkup(
@@ -269,53 +301,73 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     expect(html.indexOf("Project record")).toBeLessThan(html.indexOf('data-phase="eligibility"'));
     expect((html.match(/A made-up project/g) ?? []).length).toBe(1);
   });
-  it("on the Library it lists outputs, and says so above the journey's title; on the Workspace the rest", () => {
-    const lib = rail("quantify", undefined, { list: "library" });
-    expect(lib).toContain("Formal outputs");
-    expect(lib).toContain("A made-up carbon output");
-    expect(lib).not.toContain("A made-up carbon tool");
-    expect(lib.indexOf("Formal outputs")).toBeLessThan(lib.indexOf("Your journey, phase by phase"));
-    const work = rail("quantify", undefined, { list: "workspace" });
-    expect(work).toContain("Activities, inputs and tools");
-    expect(work).toContain("A made-up carbon tool");
-    expect(work).not.toContain("A made-up carbon output");
-  });
-  it("on any other tab it lists the phases and their states with no items", () => {
+  it("lists tools and documents together, on every tab, under one label above the journey's title", () => {
     const html = rail("quantify");
-    expect(html).not.toContain("A made-up carbon");
-    expect(html).not.toContain("<details");
-    expect(html).not.toContain("Formal outputs");
+    expect(html).toContain("Tools and documents");
+    expect(html).toContain("A made-up carbon tool");
+    expect(html).toContain("A made-up carbon output");
+    expect(html.indexOf("A made-up carbon tool")).toBeLessThan(html.indexOf("A made-up carbon output"));
+    expect(html.indexOf("Tools and documents")).toBeLessThan(html.indexOf("Your journey, phase by phase"));
     for (const name of CONSOLE_STEPS) expect(html).toContain(name);
   });
+  it("every phase is a fold that opens, on every current phase: none is a plain row, whatever its state", () => {
+    for (const current of [null, "eligibility", "partners", "quantify", "plan", "communicate"] as const) {
+      const html = rail(current);
+      expect((html.match(/<details/g) ?? []).length).toBe(6);
+      expect(html).not.toContain("<section");
+      expect((html.match(/<summary/g) ?? []).length).toBe(6);
+    }
+  });
+  it("each item says, for a screen reader, which shelf it opens in", () => {
+    const html = rail("quantify");
+    expect(html).toMatch(/data-item="made-up-carbon-tool"[^>]*data-shelf="workspace"/);
+    expect(html).toMatch(/data-item="made-up-carbon-output"[^>]*data-shelf="library"/);
+    expect(html).toContain("Opens in the Library");
+    expect(html).toContain("Opens in the Workspace");
+  });
+  it("choosing an item gives the site its id and its shelf; the record gives none", () => {
+    const got: [string, string][] = [];
+    let recordClicks = 0;
+    const tree = expandAll(<JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="eligibility" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => { recordClicks += 1; }} onOpen={(id, shelf) => got.push([id, shelf])} />);
+    const buttons = findAll(tree, (n) => n.type === "button" && typeof n.props.onClick === "function");
+    const items = buttons.filter((b) => b.props["data-record"] === undefined && b.props["data-back"] === undefined);
+    for (const b of items) (b.props.onClick as () => void)();
+    // Every item in every phase is reachable from the current one: a later phase's tool opens on the Workspace, its document on the Library.
+    expect(got).toEqual([["made-up-check", "workspace"], ["made-up-activity", "workspace"], ["made-up-carbon-tool", "workspace"], ["made-up-carbon-output", "library"]]);
+    for (const b of buttons.filter((x) => x.props["data-record"] !== undefined)) (b.props.onClick as () => void)();
+    expect(recordClicks).toBe(1);
+  });
   it("shows YOU ARE HERE once, on the current phase only; a folded-open phase has none", () => {
-    const html = rail("plan", undefined, { list: "workspace" });
+    const html = rail("plan");
     expect((html.match(/YOU ARE HERE/g) ?? []).length).toBe(1);
     expect(html).toMatch(/data-phase="plan"[^>]*data-current=""/);
     expect(html).not.toMatch(/data-phase="quantify"[^>]*data-current=""/);
-    expect(rail(null, undefined, { list: "workspace" })).not.toContain("YOU ARE HERE");
+    expect(rail(null)).not.toContain("YOU ARE HERE");
   });
   it("opens the current phase, folds the others, and still lets a later phase fold open", () => {
-    const html = rail("quantify", undefined, { list: "workspace" });
+    const html = rail("quantify");
     expect(html).toMatch(/<details[^>]*open=""[^>]*data-phase="quantify"|<details[^>]*data-phase="quantify"[^>]*open=""/);
     expect(html).not.toMatch(/<details[^>]*data-phase="eligibility"[^>]*open=""/);
-    const early = rail("eligibility", undefined, { list: "workspace" });
+    const early = rail("eligibility");
     expect(early).toMatch(/<details[^>]*data-phase="quantify"/);
     expect(early).toMatch(/data-phase="quantify"[^>]*data-later=""/);
   });
   it("shows a quiet check only on a finished phase, and a note on a later phase", () => {
     const done = project({ pathways: readings({ carbon: "likely" }), agents: { phoebe: { done: true } } });
-    const html = rail("quantify", done, { list: "workspace" });
+    const html = rail("quantify", done);
     expect((html.match(/data-finished-mark/g) ?? []).length).toBe(1);
     expect(rail("eligibility", undefined, { laterNote: "made-up note" })).toContain("made-up note");
     expect(rail("eligibility", undefined, { door: "free-site" })).toContain("after sign-up");
   });
-  it("says 'coming soon' once, in the current phase, when it has nothing", () => {
-    const html = rail("plan", undefined, { list: "library" });
-    expect((html.match(/coming soon/g) ?? []).length).toBe(1);
-    expect(rail("plan", undefined, { list: "none" })).not.toContain("coming soon");
+  it("opening a phase never says YOU ARE HERE: the mark is on the current phase only, and a phase with nothing says coming soon when opened", () => {
+    const html = rail("eligibility");
+    expect((html.match(/YOU ARE HERE/g) ?? []).length).toBe(1);
+    // Plan, Monitor and Communicate hold nothing real: each says so inside its own fold, on this tab and every other.
+    expect((html.match(/coming soon/g) ?? []).length).toBe(3);
+    for (const id of ["plan", "monitor", "communicate"]) expect(html).toMatch(new RegExp('data-phase="' + id + '"[\\s\\S]*?coming soon'));
   });
   it("marks the open item with aria-current, and no second line of state under it", () => {
-    const html = rail("quantify", undefined, { list: "workspace" }, "made-up-carbon-tool");
+    const html = rail("quantify", undefined, {}, "made-up-carbon-tool");
     expect(html).toMatch(/data-item="made-up-carbon-tool"[^>]*data-open=""/);
     expect((html.match(/aria-current="true"/g) ?? []).length).toBe(1);
   });
@@ -327,14 +379,42 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
   });
   it("draws the foot where the site puts it, and never shows anything twice: each item once", () => {
     const html = renderToStaticMarkup(
-      <JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="quantify" options={{ brings: declared, list: "workspace" }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} foot="made-up foot" />,
+      <JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="quantify" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} foot="made-up foot" />,
     );
     expect(html.indexOf("made-up foot")).toBeGreaterThan(html.indexOf('data-phase="communicate"'));
     for (const id of ["made-up-check", "made-up-activity", "made-up-carbon-tool"]) expect((html.match(new RegExp(`data-item="${id}"`, "g")) ?? []).length).toBe(1);
   });
   it("every control takes the tap size, and only the small spaced labels are under 14 pixels, at 12", () => {
-    const html = rail("quantify", undefined, { list: "workspace" });
+    const html = rail("quantify");
     expect(html).toContain("min-height:var(--wb-tap, 44px)");
     for (const m of html.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)) expect([12, ...Array.from({ length: 30 }, (_, i) => i + 14)]).toContain(Number(m[1]));
+  });
+});
+
+describe("an item that does not apply to the project's pathways never shows, on any tab or in any phase", () => {
+  const phases = ["eligibility", "partners", "quantify", "plan", "monitor", "communicate", null] as const;
+  const carbonOnly = project({ pathways: readings({ carbon: "likely" }) });
+  const waterOnly = project({ pathways: readings({ vwba: "likely" }) });
+  const neither = project({ pathways: readings({}) });
+  const both = project({ pathways: readings({ carbon: "likely", vwba: "likely" }) });
+  const CARBON = ["made-up-carbon-tool", "made-up-carbon-output"];
+  const WATER = ["made-up-water-tool"];
+  const table: [string, ProjectRecord, string[], string[]][] = [
+    ["a carbon-only project", carbonOnly, CARBON, WATER],
+    ["a water-benefits-only project", waterOnly, WATER, CARBON],
+    ["a project on neither", neither, [], [...CARBON, ...WATER]],
+    ["a project on both", both, [...CARBON, ...WATER], []],
+  ];
+  it.each(table)("%s", (_name, record, shown, hidden) => {
+    for (const current of phases) {
+      const v = railView(record, current, { brings: declared });
+      const listed = v.rail.flatMap((p) => p.listed.items.map((i) => i.id));
+      const shelves = [...v.rail.flatMap((p) => [...p.outputs.items, ...p.others.items].map((i) => i.id))];
+      for (const id of hidden) { expect(listed, `${id} in the rail at ${String(current)}`).not.toContain(id); expect(shelves).not.toContain(id); }
+      for (const id of shown) expect(listed, `${id} at ${String(current)}`).toContain(id);
+      const html = renderToStaticMarkup(<JourneyRail record={record} current={current} options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
+      for (const id of hidden) expect(html).not.toContain(`data-item="${id}"`);
+      for (const shelf of ["library", "workspace"] as const) for (const i of shelfOf(v, shelf).items) expect(hidden).not.toContain(i.id);
+    }
   });
 });

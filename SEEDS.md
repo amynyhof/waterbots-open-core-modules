@@ -107,3 +107,11 @@ Four packages on commit `aec5365`, packed twice with the same result, every file
 | Calvin 0.13.0 | `calvin-v0.13.0` | `29c63bd34d0e6665dc64fcbc2d66b2677ead1e21cd8174be6bdaf9a9506ab25f` |
 | Phoebe 0.7.0 | `phoebe-v0.7.0` | `aae6d532c1be63d9d9965aa73a8ee661d67ba2a6c20b7abc2d6234ab327c6acf` |
 | Violet 0.13.0 | `violet-v0.13.0` | `1db14af8c71b2548cd02bcd232d1fac62031bf90c18ffb9c4e9b5145984c928e` |
+
+### Release of 2026-12-04, later (the new look, core's second round; #99)
+
+One package on commit `bbd55e3`, packed twice with the same result, every file scanned for names. Calvin, Violet, Phoebe, Bridget and Wellington are unchanged and were not released again.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.7.2 | `core-v0.7.2` | `b63942bab2d55f0eb033ca469ed7b2692d4d485c40079366e989c71d611878a6` |

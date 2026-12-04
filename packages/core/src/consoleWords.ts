@@ -169,8 +169,10 @@ export const JOURNEY_WORDS = {
   afterSignUp: "after sign-up",
   /** A shelf with nothing in it yet (B13): never made-up items. */
   notOpenYet: "coming soon",
-  /** What the rail lists on each tab, as the small spaced label above the journey (new look, rule 4). */
-  lists: { library: "Formal outputs", workspace: "Activities, inputs and tools" },
+  /** What the rail lists, as the small spaced label above the journey (new look, rule 4): both shelves, on every tab. */
+  listLabel: "Tools and documents",
+  /** Where an item opens, for a screen reader (the item's shelf). */
+  opensIn: { workspace: "Opens in the Workspace", library: "Opens in the Library" },
   /** The title of the journey in the rail, under that label. */
   journeyTitle: "Your journey, phase by phase",
   /** The one mark on the current phase (new look, rule 2). Never on a phase the person only folded open. */
@@ -200,6 +202,8 @@ export const FRAME_WORDS = {
   about: "About",
   /** The place to open on a chip (new look, rule 8). */
   open: "Open",
+  /** A chip's accessible name: what it opens, the project, what it says, and the agent it is from. The visible "Open" leads it. */
+  chipName: (open: string, project: string, sentence: string, from: string) => `${open} ${project}: ${sentence} (from ${from})`,
   /** The label of the top bar's project tabs, for a screen reader. */
   tabsLabel: "Project tabs",
   /** The label of the top bar's links, for a screen reader. */

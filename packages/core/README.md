@@ -70,7 +70,7 @@ What is in `src/`:
   - `journey.ts`, `JourneyRail.tsx`, `ConsoleFrame.tsx` and `look.ts`: the console's journey and frame (the second pass, 2 Dec, and
     the new look, 3 Dec): the six phases, a phase's three states, the tabs and place names, what a package brings
     (`Brings`, `loadedFor`), `railView`, the left rail, the top bar, the agent head, the center's frame, the team lead's
-    hero and the dispatch chip, drawn once for both sites. See version 0.7.1.
+    hero and the dispatch chip, drawn once for both sites. See versions 0.7.1 and 0.7.2.
   - `consoleWords.ts`: the console's words: the six steps, the hand-off button ("Meet" during a screening, "Open" on a
     saved project, numbered as on the step bar), `JOURNEY_WORDS` (Home, "Project record", "after sign-up",
     "coming soon" and the rest), the beta note and the scope sentence, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
@@ -81,12 +81,40 @@ What is in `src/`:
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
 - React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `JourneyRail.tsx`, `ConsoleFrame.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
+- Version 0.7.2 (family 4, the new look, core's second round; the maintainer's walk of 4 Dec): **every phase opens, on every
+  tab.**
+  **What a site must change (core 0.7.2 breaks a site's code; there is no shim, both sites move in the same round):**
+  - Gone, so a site that uses them stops compiling: `options.list` (pass nothing), the type `RailList`, `RailViewData.list`, and `JOURNEY_WORDS.lists` (now `JOURNEY_WORDS.listLabel`, "Tools and documents").
+  - `onOpen` on `JourneyRail` now gets a second argument: `onOpen(itemId, shelf)`, `shelf` being `"workspace"` or `"library"`. The site takes the person to that shelf and opens the item.
+  - "Coming soon" shows in every phase with nothing real in it, when that phase is opened, on every tab. Before, it showed once, in the current phase only, and only on the Library or Workspace tab.
+  - Every phase folds open on every tab and lists both its tools and its documents; the person's own opening and closing stand through a redraw. Give the rail a new `key` when the person moves to another project, so the folds start afresh.
+  - `HeroFrame`'s beta line is built in, centred under its typing box: stop drawing your own. Under the right rail's typing box, draw `<BetaNote />`.
+  - `DispatchChip` is one button for the whole chip; do not draw a second "Open" beside it.
+
+  The cause of the blocked phases was in core: the rail made a phase a plain row (not a fold) unless the tab listed
+  something (`options.list`) and the phase held items or was current, so on the Dispatches tab, and on a shelf where a phase
+  had nothing, a later phase could not be opened. A site could not have fixed it from its side.
+  - `JourneyRail`: all six phases are always a fold, on every tab. Pale means "not yet due", never "locked". Each phase
+    lists both its tools and its documents, tools first. `onOpen` is now `onOpen(itemId, shelf)`, `shelf` being
+    `"workspace"` or `"library"`, so the site takes the person there. A phase with nothing real in it says "coming soon" when
+    opened. Opening a phase never shows "YOU ARE HERE". The label above the journey is one: "Tools and documents". A phase's fold is given only a starting state (the current phase, and the one holding the open item, start open); after that the person's own opening and closing stand.
+  - `railView`: `options.list`, `RailList` and `RailViewData.list` are gone; `RailPhase.listed` is both shelves on every
+    tab; each `RailItem` has a `shelf`. `outputs`, `others` and `shelfOf` (the Library and the Workspace pages) are as before.
+  - `HeroFrame`: the welcome, then the chips, then the typing box, which sits at the bottom centre of the screen (sticky to
+    the bottom, in the flow after the content, so the content can always scroll fully clear of it) with the beta note centred under it. `BetaNote` is new and exported: a site puts it under the right rail's typing
+    box so the line is centred there too.
+  - `DispatchChip`: small, about a prompt chip, not a full-width card. The whole chip is one button: a click anywhere opens
+    its item, and "Open" is a word inside it, so a keyboard or a screen reader finds one control, not two. Its accessible name
+    leads with the visible word and names the project and the agent: "Open A project: its sentence (from Phoebe)".
+  - `TopBar`: the right end takes the bar's text colour (and `base.css` makes a button or link in it inherit it), so an account
+    name reads on the navy bar.
+  - Words: `JOURNEY_WORDS.lists` is replaced by `listLabel`; `opensIn` is new.
 - Version 0.7.1 (family 4, the new look, core's round; the maintainer, 3 Dec): **the new look's shared pieces.** A
   site builds from these; each takes the site's own links, buttons, pictures and words, does no routing, and ships no
   sample content.
   - `railView(record, current, options?)` and `<JourneyRail>` (`@waterbots/core/journey`, `@waterbots/core/JourneyRail`).
     `current` is the phase the project is in, or `null` where none is. **The rail follows the tab:**
-    `options.list` is `"library"` (formal outputs), `"workspace"` (activities, inputs and tools) or `"none"` (default:
+    `options.list` (removed in 0.7.2) is `"library"` (formal outputs), `"workspace"` (activities, inputs and tools) or `"none"` (default:
     the phases and their states, no items). All six phases always list. The head (`RailHead`: back link, level tag
     HOME, PROJECT or MANAGE, the name once, one line) comes first; the rail takes `foot` for "Manage" (or the free
     site's "Sign up to manage projects" and menu links) and `laterNote` for the note on later phases ("after sign-up" is
