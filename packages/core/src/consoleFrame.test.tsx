@@ -166,6 +166,25 @@ describe("the hero and the dispatch chip (rule 8)", () => {
     expect(html).toMatch(/data-typing="" style="[^"]*position:sticky;bottom:0;[^"]*margin:0 auto/);
     expect(html).toMatch(/data-beta-note="" style="[^"]*text-align:center/);
   });
+  it("the typing box keeps its own room, so nothing sits under it: it is in the flow after the content, never fixed or absolute", () => {
+    const html = renderToStaticMarkup(<HeroFrame agent="wellington" welcome="W" chips={chip()} typing={<input aria-label="made-up" />} />);
+    // After the content in the document, so the page is always tall enough to scroll the last chip clear of the box.
+    expect(html.indexOf("data-hero-content")).toBeLessThan(html.indexOf("data-typing"));
+    expect(html.indexOf("data-chips")).toBeLessThan(html.indexOf("data-typing"));
+    const typing = html.slice(html.indexOf("data-typing"));
+    expect(typing).toContain("position:sticky");
+    expect(typing).not.toMatch(/position:(fixed|absolute)/);
+    // The content closes before the box opens, and carries its own bottom padding.
+    expect(html.slice(html.indexOf("data-hero-content"), html.indexOf("data-typing"))).toMatch(/padding-bottom:16px/);
+    expect(html).toMatch(/data-hero="" style="[^"]*display:flex;flex-direction:column/);
+  });
+  it("a chip's accessible name names its project and what it opens, leads with the visible Open, and the chip stays one control", () => {
+    const html = renderToStaticMarkup(<ul>{chip()}</ul>);
+    expect(html).toContain('aria-label="Open A made-up project: A made-up sentence. (from Phoebe)"');
+    expect(html).toMatch(/data-chip-open[^>]*>Open /);
+    expect((html.match(/<button/g) ?? []).length).toBe(1);
+    expect(renderToStaticMarkup(<ul>{chip({ openLabel: "Meet" })}</ul>)).toContain('aria-label="Meet A made-up project:');
+  });
   it("BetaNote is the one line, centred, for a site to put under the right rail's typing box", () => {
     const html = renderToStaticMarkup(<BetaNote />);
     expect(html).toContain(BETA_NOTE);

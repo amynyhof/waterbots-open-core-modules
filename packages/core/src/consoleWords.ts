@@ -202,6 +202,8 @@ export const FRAME_WORDS = {
   about: "About",
   /** The place to open on a chip (new look, rule 8). */
   open: "Open",
+  /** A chip's accessible name: what it opens, the project, what it says, and the agent it is from. The visible "Open" leads it. */
+  chipName: (open: string, project: string, sentence: string, from: string) => `${open} ${project}: ${sentence} (from ${from})`,
   /** The label of the top bar's project tabs, for a screen reader. */
   tabsLabel: "Project tabs",
   /** The label of the top bar's links, for a screen reader. */

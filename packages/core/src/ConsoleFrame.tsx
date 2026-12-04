@@ -328,6 +328,7 @@ export function DispatchChip({ agent, look, picture, project, sentence, onOpen, 
       <button
         type="button"
         data-chip-button=""
+        aria-label={FRAME_WORDS.chipName(openLabel, project, sentence, name)}
         onClick={onOpen}
         style={{
           ...reset, display: "inline-flex", alignItems: "center", gap: 10, minHeight: TAP_MIN, padding: "6px 14px 6px 8px", background: LOOK.colours.white,
@@ -339,7 +340,6 @@ export function DispatchChip({ agent, look, picture, project, sentence, onOpen, 
           <span data-chip-project="" style={{ fontSize: 14, fontWeight: 600, color: ink }}>{project}</span>
           <span data-chip-sentence="" style={{ fontSize: 14, color: quiet }}>{sentence}</span>
         </span>
-        <span data-chip-from="" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{name}</span>
         <span data-chip-open="" style={{ fontSize: 14, color: blue, fontWeight: 500, whiteSpace: "nowrap" }}>
           {openLabel} <span aria-hidden="true">›</span>
         </span>
@@ -380,7 +380,7 @@ export function HeroFrame({ agent, look, picture, welcome, chips, typing }: Hero
   const { name, role, colour } = resolveAgent("HeroFrame", { agent, look });
   return (
     <main data-hero="" style={{ boxSizing: "border-box", flex: 1, minWidth: 0, minHeight: "100%", display: "flex", flexDirection: "column", padding: "32px 40px 0", background: token("page", LOOK.colours.page), fontFamily: LOOK.fonts.sans }}>
-      <div style={{ maxWidth: 760, width: "100%", margin: "0 auto", flex: 1 }}>
+      <div data-hero-content="" style={{ maxWidth: 760, width: "100%", margin: "0 auto", flex: 1, paddingBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <AgentTile colour={colour} picture={picture} size={56} />
           <span style={{ display: "flex", flexDirection: "column" }}>

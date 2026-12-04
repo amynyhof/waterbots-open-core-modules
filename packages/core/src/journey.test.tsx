@@ -1,6 +1,7 @@
 // The journey: the phases, what the packages bring, and the left rail (shared console page of 2 Dec; the new look of 3 Dec,
 // rules 2, 4, 9 and 10). Every project and every thing brought here is made up.
 import { describe, expect, it } from "vitest";
+import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CONSOLE_STEPS, JOURNEY_WORDS } from "./consoleWords";
 import { JourneyRail } from "./JourneyRail";
@@ -266,11 +267,18 @@ describe("railView (rules 4, 9 and 10)", () => {
 
 type Node = { type: unknown; props: Record<string, unknown> };
 /** Expands the function components in a tree (the rail uses no hooks), so a test can find a control and press it. */
+const internals = (React as unknown as Record<string, { H: unknown }>)["__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE"]!;
+/** Runs a function with a hooks dispatcher that only holds the first value of each state, for a one-pass expansion. */
+function withHooks<T>(run: () => T): T {
+  const before = internals.H;
+  internals.H = { useState: (v: unknown) => [typeof v === "function" ? (v as () => unknown)() : v, () => {}] };
+  try { return run(); } finally { internals.H = before; }
+}
 function expandAll(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(expandAll);
   if (node === null || typeof node !== "object" || !("type" in node)) return node;
   const n = node as Node;
-  if (typeof n.type === "function") return expandAll((n.type as (p: unknown) => unknown)(n.props));
+  if (typeof n.type === "function") return expandAll(withHooks(() => (n.type as (p: unknown) => unknown)(n.props)));
   return { ...n, props: { ...n.props, children: expandAll(n.props["children"]) } };
 }
 function findAll(node: unknown, test: (n: Node) => boolean): Node[] {
@@ -380,5 +388,33 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     const html = rail("quantify");
     expect(html).toContain("min-height:var(--wb-tap, 44px)");
     for (const m of html.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)) expect([12, ...Array.from({ length: 30 }, (_, i) => i + 14)]).toContain(Number(m[1]));
+  });
+});
+
+describe("an item that does not apply to the project's pathways never shows, on any tab or in any phase", () => {
+  const phases = ["eligibility", "partners", "quantify", "plan", "monitor", "communicate", null] as const;
+  const carbonOnly = project({ pathways: readings({ carbon: "likely" }) });
+  const waterOnly = project({ pathways: readings({ vwba: "likely" }) });
+  const neither = project({ pathways: readings({}) });
+  const both = project({ pathways: readings({ carbon: "likely", vwba: "likely" }) });
+  const CARBON = ["made-up-carbon-tool", "made-up-carbon-output"];
+  const WATER = ["made-up-water-tool"];
+  const table: [string, ProjectRecord, string[], string[]][] = [
+    ["a carbon-only project", carbonOnly, CARBON, WATER],
+    ["a water-benefits-only project", waterOnly, WATER, CARBON],
+    ["a project on neither", neither, [], [...CARBON, ...WATER]],
+    ["a project on both", both, [...CARBON, ...WATER], []],
+  ];
+  it.each(table)("%s", (_name, record, shown, hidden) => {
+    for (const current of phases) {
+      const v = railView(record, current, { brings: declared });
+      const listed = v.rail.flatMap((p) => p.listed.items.map((i) => i.id));
+      const shelves = [...v.rail.flatMap((p) => [...p.outputs.items, ...p.others.items].map((i) => i.id))];
+      for (const id of hidden) { expect(listed, `${id} in the rail at ${String(current)}`).not.toContain(id); expect(shelves).not.toContain(id); }
+      for (const id of shown) expect(listed, `${id} at ${String(current)}`).toContain(id);
+      const html = renderToStaticMarkup(<JourneyRail record={record} current={current} options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
+      for (const id of hidden) expect(html).not.toContain(`data-item="${id}"`);
+      for (const shelf of ["library", "workspace"] as const) for (const i of shelfOf(v, shelf).items) expect(hidden).not.toContain(i.id);
+    }
   });
 });

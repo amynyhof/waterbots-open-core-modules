@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { JOURNEY_WORDS } from "./consoleWords.js";
 import { LOOK, labelStyle, token } from "./look.js";
 import { RECORD_ITEM, railView, type PhaseId, type RailItem, type RailOptions, type RailPhase, type Shelf } from "./journey.js";
@@ -73,7 +73,7 @@ export interface JourneyRailProps {
   /** The item open in the centre: an item's id, or `RECORD_ITEM`. */
   openItem?: string | undefined;
   /**
-   * The door, the saved flag, what the packages bring, what the tab lists (`list`), the note on later phases and the rest
+   * The door, the saved flag, what the packages bring, the note on later phases and the rest
    * (`RailOptions`). `openItem` is set from the prop above.
    */
   options?: Omit<RailOptions, "openItem">;
@@ -164,8 +164,24 @@ function PhaseRow({ phase }: { phase: RailPhase }) {
 }
 
 /**
+ * ONE PHASE'S FOLD. The person's own opening and closing stand: `open` is only the starting state (the current phase, and the
+ * phase holding the open item, start open), held from the first draw and never forced again, so a re-render (typing, opening
+ * an item) cannot shut a phase the person opened or open one they closed. A site that moves the person to another project
+ * gives the rail a new `key`, which starts every fold afresh.
+ */
+function PhaseFold({ phase, startOpen, attrs, onOpen }: { phase: RailPhase; startOpen: boolean; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf) => void }) {
+  const [start] = useState(startOpen);
+  return (
+    <details open={start} aria-label={phase.name} {...attrs}>
+      <summary style={{ cursor: "pointer", display: "list-item", listStylePosition: "inside" }}><PhaseRow phase={phase} /></summary>
+      <Items phase={phase} onOpen={onOpen} />
+    </details>
+  );
+}
+
+/**
  * THE LEFT RAIL. The head, then (inside a project) a small spaced label naming what the rail lists, the journey's title, and
- * the six phases. Every phase folds open and shut (a native fold, so it needs no script); the current one starts open.
+ * the six phases. Every phase folds open and shut (a native fold, so it needs no script); the current one, and the one holding the open item, start open, and after that the person's own opening and closing stand.
  */
 export function JourneyRail({ record, current, openItem, options, projectName, onHome, homeLabel, onRecord, onOpen, foot }: JourneyRailProps) {
   const view = railView(record, current, openItem === undefined ? { ...options } : { ...options, openItem });
@@ -203,12 +219,7 @@ export function JourneyRail({ record, current, openItem, options, projectName, o
             "data-phase": p.id, "data-state": p.state, "data-current": p.current ? "" : undefined, "data-later": p.later ? "" : undefined,
             "data-finished": p.finished ? "" : undefined, "data-after-sign-up": p.afterSignUp ? "" : undefined,
           };
-          return (
-            <details key={p.id} open={p.current} aria-label={p.name} {...attrs}>
-              <summary style={{ cursor: "pointer", display: "list-item", listStylePosition: "inside" }}><PhaseRow phase={p} /></summary>
-              <Items phase={p} onOpen={onOpen} />
-            </details>
-          );
+          return <PhaseFold key={p.id} phase={p} startOpen={p.current || p.listed.items.some((i) => i.open)} attrs={attrs} onOpen={onOpen} />;
         })}
       </div>
       {foot === undefined ? null : <footer data-rail-foot="" style={{ borderTop: `1px solid ${token("line", LOOK.colours.line)}`, padding: "8px 24px", fontSize: 14 }}>{foot}</footer>}
