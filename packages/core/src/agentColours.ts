@@ -47,3 +47,24 @@ export function agentStyle(id: AgentId): Readonly<Record<string, string>> {
   const c = AGENT_COLOURS[id];
   return c === null ? {} : { "--agent": c.hex };
 }
+
+// ── The new look's pieces of colour (rule 5): the tile, the line, the bubble ────────────────────────────────────────
+
+/**
+ * An agent's SOFT TINT: the colour at a low strength over white. It sits behind the agent's picture (the tile) and fills
+ * the agent's chat bubbles. A tint is drawn by the browser (`color-mix`), so no site types its own. The person's own
+ * bubbles are not tinted: they are bright blue with white words (`PERSON_BUBBLE`).
+ */
+export function agentTint(hex: string, strength: number = 12): string {
+  return `color-mix(in oklab, ${hex} ${strength}%, #ffffff)`;
+}
+
+/** The person's own chat bubble (rule 5): bright blue with white words. */
+export const PERSON_BUBBLE = { background: "#2B5BFF", color: "#FFFFFF" } as const;
+
+/**
+ * The Library's keeper is plum (rule 10 of the new look). The brand's own value for plum is not in this repository and
+ * is never guessed here, so it is null until the maintainer gives it. `AgentHead` and `DispatchChip` take any colour a
+ * site passes, so the keeper draws in the meantime from the site's own token.
+ */
+export const KEEPER_COLOUR: AgentColour | null = null;

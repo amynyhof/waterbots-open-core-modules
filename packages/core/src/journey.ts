@@ -1,23 +1,21 @@
 /**
- * THE JOURNEY: the console's one source for the phase bar, the left rail and the two shelves (shared console page of
- * 2 Dec, "Console bones, second pass", rules B3, B6 to B9, B13 to B15). Both sites read it, so they cannot drift.
+ * THE JOURNEY: the console's one source for the left rail and the two shelves (shared console page of 2 Dec, "Console
+ * bones, second pass", rules B3 to B9; the new look of 3 Dec, rules 4, 9 and 10). Both sites read it, so they cannot drift.
  *
  * What it holds:
- * - the phases, their order, and which of them a door opens (the free site opens three; B15);
+ * - the six phases, their order, and which of them a door opens (the free site opens three; B15);
  * - a phase's three states (nothing yet, in progress, has items due; B6a) and an item's open list of states (B14);
  * - the project tabs and the place names (B4, B5, B7);
- * - the SHAPE of a standard's list (B13) and the test that refuses any item with no source document and page. In slice 1
- *   every standard's list is empty: nothing in a list is written from memory, and a phase with no list shows
- *   "coming soon", never made-up items;
- * - `railView`: from the record, the picked phase and the open item, what the rail and both shelves show. It does no
- *   sums. It reads what the agent map and the record already say.
+ * - the SHAPE of what an agent's package brings (`Brings`, `AgentBrings`). Core keeps no list of documents, activities or
+ *   tools: each package declares its own, and `loadedFor` says, for one project, which agents load and what each brings;
+ * - `railView`: from the record, the current phase and what the open tab lists, what the rail and both shelves show. It
+ *   does no sums. It reads what the agent map and the record already say.
  *
- * In slice 1 the only items are the TOOLS, and they come from the crew list: an agent that is live at the door, with a
- * phase in the roster, has its tool in that phase (B9). Formal outputs have no list yet and read "coming soon".
+ * Only real things are declared: the eligibility check, the two calculators, and the carbon checklist and report.
+ * An empty spot says "coming soon" once, never made-up items.
  */
-import { agentMap } from "./agentMap.js";
+import { agentMap, type MethodId } from "./agentMap.js";
 import { CONSOLE_STEPS, JOURNEY_WORDS, type ConsoleStep } from "./consoleWords.js";
-import { crewSeat } from "./crew.js";
 import { isLive } from "./live.js";
 import type { Place } from "./places.js";
 import { AGENTS, type AgentId, type ProjectRecord } from "./record.js";
@@ -106,98 +104,66 @@ export type ProjectTab = (typeof PROJECT_TABS)[number]["id"];
 /** What `onOpen` is given for the project record, which is not a journey item (B5). */
 export const RECORD_ITEM = "record" as const;
 
-// ── A standard's list: the shape, and the rule that guards it (B13) ──────────────────────────────────────────────
-
-/** Where a name comes from: the source document and the page. No item without both. */
-export interface ItemSource {
-  document: string;
-  page: string;
-}
+// ── What each agent's package brings (rules 9 and 10 of the new look) ────────────────────────────────────────────
 
 /**
- * ONE ITEM OF A STANDARD'S LIST. THE LISTS ARE DATA, NOT SCREEN: the screen is the same for every standard.
- * - `id`: the same id in two standards' lists is one item, written once; the rail shows it once and notes both standards.
- * - `phase`: the item's own phase (the coach's table of today's six against the earlier six puts items from more than
- *   one earlier phase into Plan).
- * - `standardStage`: the standard's own name for that stage, shown as a small label, never a second navigation (O5).
- * - `repeats`: "yearly" for Monitor's items, which come back each year (O5).
- * - `source`: the document and the page the NAME comes from. The maintainer checks every name against it.
+ * ONE THING AN AGENT BRINGS: a tool, an activity or input, or a formal output or export, and the phase it sits under.
+ * The agent's own package declares it (`brings` in that package). Core holds no list of its own: the sites draw only
+ * what arrives, so an agent that is not loaded for a project shows nothing.
+ * - `methods`: it shows only on a project where one of these methods applies (`agentMap`'s `methods`, worked out from the
+ *   facts on the record). `pathways`: the same, by pathway in play. Both left out: it shows on every project. When both
+ *   are given, either one is enough.
+ * - Only real things are declared. A name is never made up for a screen.
  */
-export interface ListItem {
+export interface Brings {
   id: string;
   name: string;
-  kind: Exclude<ItemKind, "tool">;
+  kind: ItemKind;
   phase: PhaseId;
-  standardStage?: string;
-  repeats?: "yearly";
-  source: ItemSource;
+  methods?: readonly MethodId[];
+  pathways?: readonly StandardId[];
+}
+
+/** An agent's whole declaration: what it brings, under which phase. */
+export interface AgentBrings {
+  agent: AgentId;
+  brings: readonly Brings[];
+}
+
+/** The shelf a kind of thing goes to: formal outputs and exports to the Library, the rest to the Workspace. */
+export function shelfOfKind(kind: ItemKind): Shelf {
+  return kind === "output" ? "library" : "workspace";
 }
 
 /**
- * EVERY STANDARD'S LIST, EMPTY IN SLICE 1. Filling each standard's lists is a separate job after this sprint (B13, "not
- * in this sprint"): the names come from the source documents with page numbers, and the maintainer checks them first.
+ * What is wrong with a set of declarations, as plain sentences; empty when they are sound. Refused: a thing with no id or
+ * no name; a phase or kind that does not exist; the same id twice anywhere; a declaration that brings a thing for
+ * another agent's seat (an empty `brings` is fine).
  */
-export const PHASE_LISTS: Readonly<Record<StandardId, readonly ListItem[]>> = {
-  carbon: [],
-  vwba: [],
-  wqba: [],
-  "wash-ba": [],
-};
-
-/**
- * What is wrong with a set of lists, as plain sentences; empty when they are sound. Refused: an item with no source
- * document or no page; an unknown phase or kind; the same id twice in one standard; the same id in two standards with
- * a different name, kind or phase (a shared item is written once, so it must agree with itself).
- */
-export function listProblems(lists: Readonly<Partial<Record<StandardId, readonly ListItem[]>>>): string[] {
+export function bringsProblems(declared: readonly AgentBrings[]): string[] {
   const problems: string[] = [];
-  const seen = new Map<string, { standard: string; item: ListItem }>();
-  for (const [standard, items] of Object.entries(lists)) {
-    const ids = new Set<string>();
-    for (const item of items ?? []) {
-      const at = `${standard}: "${item.id}"`;
-      if (typeof item.source?.document !== "string" || item.source.document.trim() === "") problems.push(`${at} has no source document.`);
-      if (typeof item.source?.page !== "string" || item.source.page.trim() === "") problems.push(`${at} has no page.`);
-      if (!PHASES.some((p) => p.id === item.phase)) problems.push(`${at} is in a phase that does not exist.`);
-      if (!(ITEM_KINDS as readonly string[]).includes(item.kind) || (item.kind as string) === "tool") problems.push(`${at} has a kind a list may not hold.`);
-      if (ids.has(item.id)) problems.push(`${at} is listed twice.`);
-      ids.add(item.id);
-      const first = seen.get(item.id);
-      if (first !== undefined && (first.item.name !== item.name || first.item.kind !== item.kind || first.item.phase !== item.phase)) {
-        problems.push(`${at} is the same item as ${first.standard}'s, but its name, kind or phase differs.`);
-      }
-      if (first === undefined) seen.set(item.id, { standard, item });
+  const seen = new Set<string>();
+  for (const d of declared) {
+    if (!(AGENTS as readonly string[]).includes(d.agent)) problems.push(`"${String(d.agent)}" is not an agent.`);
+    for (const b of d.brings) {
+      const at = `${d.agent}: "${b.id}"`;
+      if (typeof b.id !== "string" || b.id.trim() === "") problems.push(`${d.agent} brings a thing with no id.`);
+      if (typeof b.name !== "string" || b.name.trim() === "") problems.push(`${at} has no name.`);
+      if (!PHASES.some((p) => p.id === b.phase)) problems.push(`${at} is in a phase that does not exist.`);
+      if (!(ITEM_KINDS as readonly string[]).includes(b.kind)) problems.push(`${at} has a kind that does not exist.`);
+      if (seen.has(b.id)) problems.push(`${at} is declared twice.`);
+      seen.add(b.id);
     }
   }
   return problems;
 }
 
-// ── The tools: the only items in slice 1 (B9) ────────────────────────────────────────────────────────────────────
-
-/** The one name of each agent's tool. The phase and whether it is live at a door come from the crew list. */
-export const TOOL_NAMES: Readonly<Partial<Record<AgentId, { id: string; name: string }>>> = {
-  phoebe: { id: "eligibility-check", name: "Eligibility check" },
-  bridget: { id: "partners-map", name: "Map and partners" },
-  calvin: { id: "carbon-calculator", name: "Carbon credits calculator" },
-  violet: { id: "water-benefits-calculator", name: "Volumetric water benefits calculator" },
-};
-
-/** The phase the crew list gives an agent, or null for the team lead, who works every phase and has no tool. */
-function phaseOfAgent(agent: AgentId): PhaseId | null {
-  const phase = crewSeat(agent)?.phase.toLowerCase();
-  return PHASES.find((p) => p.id === phase)?.id ?? null;
-}
-
-/** An agent's tool item at a door: its phase from the crew list, present only when the agent is live there. */
-export function toolFor(agent: AgentId, door: JourneyDoor): { id: string; name: string; agent: AgentId; phase: PhaseId } | null {
-  const tool = TOOL_NAMES[agent];
-  const phase = phaseOfAgent(agent);
-  return tool !== undefined && phase !== null && isLive(agent, door) ? { ...tool, agent, phase } : null;
-}
-
 // ── railView ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** What a site passes beside the record and the picked phase. Every part is optional. */
+/** What the rail lists under each phase: the Library's formal outputs, the Workspace's activities, inputs and tools, or nothing. */
+export type RailList = Shelf | "none";
+
+/** What a site passes beside the record and the current phase. Every part is optional. */
 export interface RailOptions {
   /** The door. Default the paid site. */
   door?: JourneyDoor;
@@ -206,20 +172,23 @@ export interface RailOptions {
   /** The item open in the centre, or `RECORD_ITEM`. It is marked; it changes nothing else. */
   openItem?: string;
   /**
-   * One state line for an item, by its id, from the agent that owns it. Phoebe's is "N of M criteria met"
-   * (`eligibilityLine` in her package, drawn from her progress). Core cannot read her worksheet, so the site passes it.
+   * What the agents' packages bring: each package's `brings`, as the site installed them. Left out, the rail lists no
+   * items. An agent that is not live at the door, or whose things do not apply to the project's methods, brings nothing.
    */
-  lines?: Readonly<Record<string, string>>;
+  brings?: readonly AgentBrings[];
   /**
-   * The year, for the items that repeat each year (O5). Slice 1 builds no year picker; the year is only carried onto
-   * those items.
+   * The year, for a thing that repeats each year. Carried only; no year picker is built.
    */
   year?: number;
   /**
-   * The state of an item that is not a tool, by its id: what family 10 will store for each document. An item with none
+   * The state of a thing that is not a tool, by its id: what family 10 will store for each document. A thing with none
    * reads "not started".
    */
   states?: Readonly<Record<string, string>>;
+  /** What the rail lists. Default `none`: the phases and their states, no items (every tab but Library and Workspace). */
+  list?: RailList;
+  /** A short note on each later phase. On the free site a phase the door does not open reads "after sign-up" when none is given. */
+  laterNote?: string;
 }
 
 export interface RailItem {
@@ -230,20 +199,13 @@ export interface RailItem {
   /** Its state, from the open list. */
   state: string;
   stateWords: string;
-  /** One state line from its agent (such as "2 of 4 criteria met"), or null. */
-  line: string | null;
-  /** The agent whose tool it is, for a tool. */
-  agent?: AgentId;
-  /** The standards whose lists hold it, for a listed item. */
-  standards: StandardId[];
-  standardStage?: string;
-  repeats?: "yearly";
-  year?: number;
+  /** The agent that brought it. */
+  agent: AgentId;
   /** It is the item open in the centre. */
   open: boolean;
 }
 
-/** One of a phase's two groups. `notOpenYet`: nothing to list, which reads "coming soon" (B13). */
+/** One shelf's things in a phase. `notOpenYet`: nothing to list, which reads "coming soon", once, in the current phase. */
 export interface RailGroup {
   items: RailItem[];
   notOpenYet: boolean;
@@ -252,37 +214,39 @@ export interface RailGroup {
 export interface RailPhase extends JourneyPhase {
   state: PhaseState;
   stateWords: string;
-  /** The phase the person is looking at (B6b). */
-  picked: boolean;
-  /** A phase before the picked one: greyed, with its items still listed (B3). */
-  before: boolean;
+  /** The phase the person is in (rule 10): the one "YOU ARE HERE" mark. None when the screen has no current phase. */
+  current: boolean;
+  /** Every real thing in it is done, and there is at least one. An empty phase is never finished. */
+  finished: boolean;
+  /** After the current phase: pale. It still folds open; its things stay reachable. */
+  later: boolean;
+  /** A note on a later phase ("after sign-up"), or null. */
+  note: string | null;
+  /** The door does not open it yet (the free site's later three). */
+  afterSignUp: boolean;
   /** Formal outputs: the Library's side. */
   outputs: RailGroup;
   /** Activities, inputs and tools: the Workspace's side. */
   others: RailGroup;
-}
-
-/** One phase on the bar: its state and the one "you are looking at this" mark, apart (B6). */
-export interface BarPhase extends JourneyPhase {
-  state: PhaseState;
-  stateWords: string;
-  picked: boolean;
-  /** The door does not open it yet (the free site's later three): it reads "after sign-up" and cannot be picked. */
-  afterSignUp: boolean;
+  /** What the rail lists under it, for `list`: `outputs`, `others`, or an empty group for `none`. */
+  listed: RailGroup;
 }
 
 export interface RailViewData {
   door: JourneyDoor;
-  /** The phase shown. A phase the door does not open cannot be picked; the last open one is shown instead. */
-  picked: PhaseId;
-  /** All six phases, for the bar. */
-  bar: BarPhase[];
-  /** The rail's phases: every phase up to and including the picked one, in order. Later phases are not listed (B3). */
+  /** The current phase, or null when no phase is current. A phase the door does not open cannot be current; the last open one is. */
+  current: PhaseId | null;
+  list: RailList;
+  /** All six phases, in order. */
   rail: RailPhase[];
-  /** The project record's words at this door (B5). */
+  /** The project record's words (B5). */
   recordWords: string;
-  /** The standards whose lists were used: the ones the agent map has in play. */
+  /** The pathways in play, from the facts on the record. */
   standards: StandardId[];
+  /** The methods that apply to the project, from the same facts. */
+  methods: MethodId[];
+  /** The agents that load for this project: live at the door, with something that applies. */
+  agents: AgentId[];
 }
 
 const KIND_ORDER: Record<ItemKind, number> = { output: 0, activity: 1, input: 2, tool: 3 };
@@ -299,65 +263,78 @@ function toolState(record: ProjectRecord, agent: AgentId, finishedByReadings: bo
   return started || rows || read ? "in progress" : "not started";
 }
 
+/** The one answer for a project: which agents load, and what each brings to each shelf. */
+export interface LoadedForProject {
+  standards: StandardId[];
+  methods: MethodId[];
+  /** Each loaded agent and what it brings here, in the crew's order. */
+  agents: { agent: AgentId; brings: Brings[] }[];
+  /** Everything brought to the Library, and to the Workspace, in phase order. */
+  library: (Brings & { agent: AgentId })[];
+  workspace: (Brings & { agent: AgentId })[];
+}
+
 /**
- * WHAT THE RAIL, THE PHASE BAR AND BOTH SHELVES SHOW (B3, B6, B8, B13). One source: the Library is every phase's
- * `outputs`, the Workspace is every phase's `others`, and the rail is the same lists for the phases up to the picked one.
+ * WHICH AGENTS LOAD FOR A PROJECT, AND WHAT EACH BRINGS (rule 9). Core works the methods out from the facts on the record
+ * (`agentMap`), never guesses, and keeps no list of its own: it filters what the packages declared. A thing shows when
+ * its agent is live at the door and the project's methods or pathways (or none are named) allow it.
+ */
+export function loadedFor(record: ProjectRecord, declared: readonly AgentBrings[], options: Pick<RailOptions, "door" | "saved"> = {}): LoadedForProject {
+  const door = options.door ?? "paid-site";
+  const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site" });
+  const inPlay = map.pathways.filter((p) => p.inPlay);
+  const standards = inPlay.map((p) => p.pathway);
+  const methods = [...new Set(inPlay.flatMap((p) => p.methods))] as MethodId[];
+  const applies = (b: Brings): boolean => {
+    if (b.methods === undefined && b.pathways === undefined) return true;
+    return (b.methods?.some((m) => methods.includes(m)) ?? false) || (b.pathways?.some((p) => standards.includes(p)) ?? false);
+  };
+  const agents: LoadedForProject["agents"] = [];
+  for (const agent of AGENTS) {
+    if (!isLive(agent, door)) continue;
+    const mine = declared.filter((d) => d.agent === agent).flatMap((d) => d.brings.filter(applies));
+    if (mine.length > 0) agents.push({ agent, brings: mine });
+  }
+  const all = agents.flatMap((a) => a.brings.map((b) => ({ ...b, agent: a.agent })));
+  const order = (x: Brings, y: Brings) => PHASES.findIndex((p) => p.id === x.phase) - PHASES.findIndex((p) => p.id === y.phase) || KIND_ORDER[x.kind] - KIND_ORDER[y.kind];
+  return {
+    standards, methods, agents,
+    library: all.filter((b) => shelfOfKind(b.kind) === "library").sort(order),
+    workspace: all.filter((b) => shelfOfKind(b.kind) === "workspace").sort(order),
+  };
+}
+
+/**
+ * WHAT THE RAIL AND BOTH SHELVES SHOW. One source: the Library is every phase's `outputs`, the Workspace is every phase's
+ * `others`, and the rail lists the one the open tab is about (`options.list`).
  *
- * - The picked phase is open, with its items in two groups: formal outputs first, then activities, inputs and tools.
- * - The phases BEFORE it stay above it, greyed, with their items still listed and each item's state. Phases after it are
- *   not listed. A phase is never swapped out for another.
- * - A project's standards (the pathways the agent map has in play) choose which lists fill the shelves. An item two
- *   standards share is one item. A standard with an empty list adds nothing: that group reads "coming soon".
- * - A phase's state is its own (B6a): `due` when an agent the map calls has work for the person in it, `in-progress` when
- *   something in it has begun, `nothing-yet` otherwise. Documents are not counted as due until family 10 gives them
- *   states.
+ * - All six phases are listed, always. The current phase is open and carries the one "YOU ARE HERE". Later phases are
+ *   pale, and still fold open. A phase shows `finished` only when it has real things and every one is submitted.
+ * - What fills the phases comes from the agents' packages (`options.brings`), filtered by `loadedFor`.
+ * - A phase's state is its own: `due` when an agent the map calls has work for the person in it, `in-progress` when
+ *   something in it has begun, `nothing-yet` otherwise.
+ * - `current` null: no phase is current (Manage, Home), so nothing says "you are here" and nothing is pale.
  * - It does no sums and reads no page. It never changes the agent in the right rail.
  */
-export function railView(record: ProjectRecord, picked: PhaseId, options: RailOptions = {}): RailViewData {
+export function railView(record: ProjectRecord, current: PhaseId | null, options: RailOptions = {}): RailViewData {
   const door = options.door ?? "paid-site";
   const open = openPhases(door);
-  const shown = open.includes(picked) ? picked : open[open.length - 1]!;
+  const shown = current === null ? null : open.includes(current) ? current : open[open.length - 1]!;
   const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site" });
-  const standards = map.pathways.filter((p) => p.inPlay).map((p) => p.pathway);
+  const loaded = loadedFor(record, options.brings ?? [], options);
 
-  // Every item, by phase.
   const items: RailItem[] = [];
   const due = new Set<PhaseId>();
-  for (const agent of AGENTS) {
-    const tool = toolFor(agent, door);
-    if (tool === null) continue;
+  for (const { agent, brings } of loaded.agents) {
     const call = map.agents.find((c) => c.agent === agent);
     const finishedByReadings = call !== undefined && !call.called && call.because === "every pathway has a reading";
-    const state = toolState(record, agent, finishedByReadings);
-    if (call?.called === true && state !== "submitted") due.add(tool.phase);
-    items.push({
-      id: tool.id, name: tool.name, kind: "tool", phase: tool.phase, state, stateWords: itemStateWords(state),
-      line: options.lines?.[tool.id] ?? null, agent, standards: [], open: options.openItem === tool.id,
-    });
-  }
-  const listed = new Map<string, RailItem>();
-  for (const standard of standards) {
-    for (const item of PHASE_LISTS[standard]) {
-      const have = listed.get(item.id);
-      if (have !== undefined) {
-        if (!have.standards.includes(standard)) have.standards.push(standard);
-        continue;
-      }
-      const state = options.states?.[item.id] ?? "not started";
-      const made: RailItem = {
-        id: item.id, name: item.name, kind: item.kind, phase: item.phase, state, stateWords: itemStateWords(state),
-        line: options.lines?.[item.id] ?? null, standards: [standard], open: options.openItem === item.id,
-      };
-      if (item.standardStage !== undefined) made.standardStage = item.standardStage;
-      if (item.repeats !== undefined) {
-        made.repeats = item.repeats;
-        if (options.year !== undefined) made.year = options.year;
-      }
-      listed.set(item.id, made);
-      items.push(made);
+    const toolStated = toolState(record, agent, finishedByReadings);
+    for (const b of brings) {
+      const state = b.kind === "tool" ? toolStated : (options.states?.[b.id] ?? "not started");
+      if (b.kind === "tool" && call?.called === true && state !== "submitted") due.add(b.phase);
+      items.push({ id: b.id, name: b.name, kind: b.kind, phase: b.phase, state, stateWords: itemStateWords(state), agent, open: options.openItem === b.id });
     }
   }
-
   const group = (phase: PhaseId, wanted: (k: ItemKind) => boolean): RailGroup => {
     const mine = items.filter((i) => i.phase === phase && wanted(i.kind)).sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
     return { items: mine, notOpenYet: mine.length === 0 };
@@ -366,29 +343,33 @@ export function railView(record: ProjectRecord, picked: PhaseId, options: RailOp
     if (due.has(phase)) return "due";
     return items.some((i) => i.phase === phase && i.state !== "not started") ? "in-progress" : "nothing-yet";
   };
-  const pickedNumber = phaseOf(shown).number;
-  const bar: BarPhase[] = PHASES.map((p) => {
+  const list = options.list ?? "none";
+  const currentNumber = shown === null ? null : phaseOf(shown).number;
+  const rail: RailPhase[] = PHASES.map((p) => {
     const state = open.includes(p.id) ? stateOf(p.id) : "nothing-yet";
-    return { ...p, state, stateWords: JOURNEY_WORDS.phaseStates[state], picked: p.id === shown, afterSignUp: !open.includes(p.id) };
-  });
-  const rail: RailPhase[] = PHASES.filter((p) => p.number <= pickedNumber).map((p) => {
-    const state = stateOf(p.id);
+    const mine = items.filter((i) => i.phase === p.id);
+    const afterSignUp = !open.includes(p.id);
+    const later = currentNumber !== null && p.number > currentNumber;
+    const outputs = group(p.id, (k) => k === "output");
+    const others = group(p.id, (k) => k !== "output");
     return {
-      ...p, state, stateWords: JOURNEY_WORDS.phaseStates[state], picked: p.id === shown, before: p.number < pickedNumber,
-      outputs: group(p.id, (k) => k === "output"), others: group(p.id, (k) => k !== "output"),
+      ...p, state, stateWords: JOURNEY_WORDS.phaseStates[state], current: p.id === shown,
+      finished: mine.length > 0 && mine.every((i) => i.state === "submitted"),
+      later, afterSignUp,
+      note: later ? (options.laterNote ?? (afterSignUp ? JOURNEY_WORDS.afterSignUp : null)) : afterSignUp ? JOURNEY_WORDS.afterSignUp : null,
+      outputs, others,
+      listed: list === "library" ? outputs : list === "workspace" ? others : { items: [], notOpenYet: false },
     };
   });
-  return {
-    door, picked: shown, bar, rail, standards,
-    recordWords: JOURNEY_WORDS.projectRecord,
-  };
+  return { door, current: shown, list, rail, recordWords: JOURNEY_WORDS.projectRecord, standards: loaded.standards, methods: loaded.methods, agents: loaded.agents.map((a) => a.agent) };
 }
 
 /**
- * ONE SHELF, FOR THE PICKED PHASE (B8): the Library is the picked phase's formal outputs, the Workspace its activities,
- * inputs and tools. The same list as the rail's, so the two cannot disagree.
+ * ONE SHELF, FOR THE CURRENT PHASE (B8): the Library is the current phase's formal outputs, the Workspace its activities,
+ * inputs and tools. The same things as the rail lists, so the two cannot disagree. Empty when no phase is current.
  */
 export function shelfOf(view: RailViewData, shelf: Shelf): RailGroup {
-  const phase = view.rail.find((p) => p.picked)!;
+  const phase = view.rail.find((p) => p.current);
+  if (phase === undefined) return { items: [], notOpenYet: true };
   return shelf === "library" ? phase.outputs : phase.others;
 }

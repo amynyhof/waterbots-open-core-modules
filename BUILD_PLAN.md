@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.57, F2.5, F3.12, F4.9, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.57, F2.5, F3.12, F4.10, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -366,8 +366,20 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [ ] **F4.8 (a sprint after the console's second pass; the maintainer, 3 Dec)** Check each standard's list of
       documents and activities against its source, with page numbers, so that each kind of project fills its rail,
       Library and Workspace properly: carbon and volumetric water benefits first, the others later. Until then every
-      standard's list stays empty and no list name reaches a visitor; an empty shelf says "coming soon". The list
-      shape and the test that refuses an item with no source document and page are already in core (slice 1, #95).
+      list of what a package brings stays limited to the real things (the eligibility check, the two calculators, and the carbon
+      checklist and report) and no list name reaches a visitor; an empty shelf says "coming soon". Each agent's package
+      now declares what it brings, and core filters it by the project's methods (core 0.7.1, F4.9); the old shared
+      list and its source-and-page test are gone, so the sprint adds the checked names to each package's declaration,
+      and brings the source-and-page test back for them.
+- [~] **F4.9** (In the open pull request for core's new-look round, which releases only on the maintainer's word.) *The new
+      look, core's round (the maintainer, 3 Dec, from the pictures and `NEW_LOOK_RULES.md`).* Core ships the shared
+      pieces both sites build the new look from: the left rail that follows the tab (Library lists formal outputs,
+      Workspace lists activities, inputs and tools, any other tab lists the phases only), with the head, the check,
+      "YOU ARE HERE" and the pale phases that still fold open; the top bar in three kinds; the agent head, tile and
+      colours; the center's frame; the team lead's hero and the dispatch chip; and `railView` filled by what each
+      agent's package declares, not by a list in core. The separate phase bar is retired. **Open for the maintainer:**
+      the brand's value for the Library keeper's plum (`KEEPER_COLOUR` is null until given), and rule 21 (rail and
+      label text at least 14 pixels) against the new look's 11 pixel labels (the labels are 11, one token, `LOOK.labelPx`).
 
 **Family 6, Data and map**
 

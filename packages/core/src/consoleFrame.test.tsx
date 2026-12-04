@@ -1,0 +1,164 @@
+// The console's shared frame: top bar, agent head, center, hero and chip (the new look of 3 Dec, rules 1, 3, 5, 8 and 10).
+// Every name, sentence and project here is made up.
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AGENT_COLOURS, KEEPER_COLOUR, PERSON_BUBBLE, agentTint } from "./agentColours";
+import { AgentHead, AgentTile, CenterFrame, DispatchChip, HeroFrame, TOP_BAR_KINDS, TopBar, agentLook } from "./ConsoleFrame";
+import { BETA_NOTE, FRAME_WORDS } from "./consoleWords";
+import { AGENTS } from "./record";
+import { LOOK } from "./look";
+
+const noop = () => {};
+
+/** The contrast ratio of two six-digit hex colours, as the normal contrast test reads it. */
+function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+describe("the look's numbers (rules 1, 3 and 6)", () => {
+  it("are the maintainer's: a 66 px bar, a 316 px left rail, a 352 px right rail, 14 px corners, 11 px labels", () => {
+    expect(LOOK).toMatchObject({ barHeight: 66, leftRail: 316, rightRail: 352, cardRadius: 14, labelPx: 11, titlePx: 26, titleWeight: 600 });
+    expect(LOOK.colours).toMatchObject({ blue: "#2B5BFF", navy: "#0F1B3D", underline: "#9DB6FF", rail: "#FBFBFE", page: "#F5F4FA" });
+  });
+  it("the quiet and pale inks pass the contrast test on the rail", () => {
+    expect(contrast(LOOK.colours.quiet, LOOK.colours.rail)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(LOOK.colours.pale, LOOK.colours.rail)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(LOOK.colours.blue, LOOK.colours.rail)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#FFFFFF", LOOK.colours.blue)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("the top bar, in three kinds (rule 1)", () => {
+  it("is 66 px tall in every kind, with the word mark", () => {
+    for (const kind of TOP_BAR_KINDS) {
+      const html = renderToStaticMarkup(<TopBar kind={kind} />);
+      expect(html).toContain(`data-top-bar="${kind}"`);
+      expect(html).toContain("height:var(--wb-bar-height, 66px)");
+      expect(html).toContain("WaterBots");
+    }
+  });
+  it("public is white and marks the open link; the site's links and buttons are its own", () => {
+    const html = renderToStaticMarkup(
+      <TopBar kind="public" nav={[{ id: "a", label: "A made-up page", href: "/a" }, { id: "b", label: "Another made-up page", href: "/b" }]} open="b" right={<button type="button">Made-up button</button>} />,
+    );
+    expect(html).toContain("background:#FFFFFF");
+    expect(html).toContain('href="/a"');
+    expect(html).toContain("Made-up button");
+    expect(html).not.toContain("Free screening");
+  });
+  it("free is bright blue with white words and the label", () => {
+    const html = renderToStaticMarkup(<TopBar kind="free" />);
+    expect(html).toContain("background:#2B5BFF");
+    expect(html).toContain(FRAME_WORDS.freeScreening);
+  });
+  it("signed in is navy; inside a project it holds the six tabs with one open, at Home it holds none", () => {
+    const inside = renderToStaticMarkup(<TopBar kind="signed-in" logo={<i data-made-up-logo="" />} tabs={{ open: "library", onTab: noop }} />);
+    expect(inside).toContain("background:#0F1B3D");
+    expect((inside.match(/data-tab="/g) ?? []).length).toBe(6);
+    expect(inside).toMatch(/data-tab="library"[^>]*data-open=""/);
+    expect(inside).toContain("border-bottom:3px solid #9DB6FF");
+    expect(inside).toContain("data-made-up-logo");
+    const home = renderToStaticMarkup(<TopBar kind="signed-in" />);
+    expect(home).not.toContain("data-tab=");
+  });
+  it("holds no project name (rule 2): it takes none", () => {
+    expect(renderToStaticMarkup(<TopBar kind="signed-in" tabs={{ open: null, onTab: noop }} />)).not.toMatch(/data-name|data-project-name/);
+  });
+});
+
+describe("agent colours and the agent head (rule 5)", () => {
+  it("each of core's five agents has one colour, and the team lead, eligibility and partners agents are Tide, Anemone and Surf (rule 10)", () => {
+    expect(AGENT_COLOURS.wellington).toMatchObject({ name: "Tide", hex: "#2B5BFF" });
+    expect(AGENT_COLOURS.phoebe).toMatchObject({ name: "Anemone" });
+    expect(AGENT_COLOURS.bridget).toMatchObject({ name: "Surf" });
+    for (const a of AGENTS) expect(AGENT_COLOURS[a]).not.toBeNull();
+    expect(new Set(AGENTS.map((a) => AGENT_COLOURS[a]!.hex)).size).toBe(AGENTS.length);
+  });
+  it("the Library's keeper's brand colour is not in this repository and is not guessed", () => {
+    expect(KEEPER_COLOUR).toBeNull();
+  });
+  it("fills an agent's name and role from the crew list and its colour from the brand", () => {
+    expect(agentLook("wellington")).toEqual({ name: "Wellington", role: "Team Lead", colour: "#2B5BFF" });
+  });
+  it("the head is one slim row: tile, name, role, About; with a 3 px line of the agent's colour along the top", () => {
+    const html = renderToStaticMarkup(<AgentHead agent="phoebe" onAbout={noop} picture={<i data-made-up-face="" />} />);
+    expect(html).toContain(`border-top:3px solid ${AGENT_COLOURS.phoebe!.hex}`);
+    expect(html.indexOf("data-agent-tile")).toBeLessThan(html.indexOf("Phoebe"));
+    expect(html.indexOf("Phoebe")).toBeLessThan(html.indexOf(FRAME_WORDS.about));
+    expect(html).toContain("data-made-up-face");
+    expect(renderToStaticMarkup(<AgentHead agent="phoebe" />)).not.toContain(FRAME_WORDS.about);
+  });
+  it("another agent is drawn from the name, role and colour the site passes", () => {
+    const html = renderToStaticMarkup(<AgentHead look={{ name: "Made-up keeper", role: "A made-up role", colour: "#123456" }} />);
+    expect(html).toContain("border-top:3px solid #123456");
+    expect(html).toContain("Made-up keeper");
+  });
+  it("the tile is a soft tint of the agent's colour; the person's bubble is bright blue with white words", () => {
+    expect(agentTint("#A04E7E")).toBe("color-mix(in oklab, #A04E7E 12%, #ffffff)");
+    expect(renderToStaticMarkup(<AgentTile colour="#A04E7E" />)).toContain("color-mix(in oklab, #A04E7E 12%, #ffffff)");
+    expect(PERSON_BUBBLE).toEqual({ background: "#2B5BFF", color: "#FFFFFF" });
+  });
+});
+
+describe("the center's frame (rule 3)", () => {
+  it("is a page title, one quiet line, then one white card with a title row and one action", () => {
+    const html = renderToStaticMarkup(<CenterFrame title="A made-up page" line="A made-up line." cardTitle="A made-up card" action={<button type="button">Made-up action</button>}>body</CenterFrame>);
+    expect(html.indexOf("A made-up page")).toBeLessThan(html.indexOf("A made-up line."));
+    expect(html.indexOf("A made-up line.")).toBeLessThan(html.indexOf("A made-up card"));
+    expect(html.indexOf("A made-up card")).toBeLessThan(html.indexOf("Made-up action"));
+    expect(html).toContain("font-size:26px;font-weight:600");
+    expect(html).toContain("border-radius:14px");
+    expect((html.match(/<button/g) ?? []).length).toBe(1);
+  });
+  it("with no action, the title row has none (a tool that draws its own Save and Export keeps them)", () => {
+    expect(renderToStaticMarkup(<CenterFrame title="T" cardTitle="C" />)).not.toContain("<button");
+  });
+});
+
+describe("the hero and the dispatch chip (rule 8)", () => {
+  const chip = (extra = {}) => <DispatchChip agent="phoebe" project="A made-up project" sentence="A made-up sentence." onOpen={noop} {...extra} />;
+  it("a chip carries the agent's face and colour, the project's name, one sentence and a place to open", () => {
+    const html = renderToStaticMarkup(<ul>{chip({ picture: <i data-made-up-face="" /> })}</ul>);
+    expect(html).toContain(`border-left:4px solid ${AGENT_COLOURS.phoebe!.hex}`);
+    expect(html).toContain("data-made-up-face");
+    expect(html).toContain("A made-up project");
+    expect(html).toContain("A made-up sentence.");
+    expect(html).toMatch(/data-chip-open[^>]*>Open /);
+  });
+  it("the hero is the agent's tile, his welcome and a row of chips; with no typing box it has none, and no beta note", () => {
+    const html = renderToStaticMarkup(<HeroFrame agent="wellington" welcome="A made-up welcome." chips={chip()} />);
+    expect(html).toContain("A made-up welcome.");
+    expect(html).toContain("data-chips");
+    expect(html).not.toContain("data-typing");
+    expect(html).not.toContain(BETA_NOTE);
+  });
+  it("with a typing box, the beta note shows under it", () => {
+    const html = renderToStaticMarkup(<HeroFrame agent="wellington" welcome="W" typing={<input aria-label="made-up" />} />);
+    expect(html.indexOf("<input")).toBeLessThan(html.indexOf(BETA_NOTE));
+  });
+  it("core ships no sample chip: with no chips passed, no row is drawn", () => {
+    expect(renderToStaticMarkup(<HeroFrame agent="wellington" welcome="W" />)).not.toContain("data-chips");
+  });
+});
+
+describe("the look's tokens", () => {
+  it("base.css sets every --wb token core's pieces read, to the value look.ts gives as its default", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("./base.css", import.meta.url), "utf8");
+    const used = new Set<string>();
+    for (const f of ["JourneyRail.tsx", "ConsoleFrame.tsx"]) for (const m of readFileSync(new URL(`./${f}`, import.meta.url), "utf8").matchAll(/token\("([a-z-]+)", ([^)]*)\)/g)) used.add(m[1]!);
+    for (const name of used) expect(css, name).toContain(`--wb-${name}:`);
+    const c = LOOK.colours;
+    const value = (name: string) => new RegExp(`--wb-${name}: (#[0-9a-f]{6});`, "i").exec(css)?.[1]?.toLowerCase();
+    expect([value("blue"), value("white"), value("rail"), value("page"), value("line"), value("ink"), value("quiet"), value("pale")]).toEqual(
+      [c.blue, c.white, c.rail, c.page, c.line, c.ink, c.quiet, c.pale].map((x) => x.toLowerCase()),
+    );
+    expect(css).toContain(`--wb-bar-height: ${LOOK.barHeight}px;`);
+    expect(css).toContain(`--wb-left-rail: ${LOOK.leftRail}px;`);
+  });
+});

@@ -3,9 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { addGivenFacts, newProjectRecord } from "@waterbots/core/record";
-import { TOOL_NAMES } from "@waterbots/core/journey";
+import { PHOEBE_BRINGS } from "./brings.js";
 import { EligibilityWorksheet } from "./screen.js";
-import { addPhoebeResults, recordEligibilityLines, recordEligibilityProgress } from "./reading.js";
+import { addPhoebeResults, recordEligibilityLine, recordEligibilityProgress } from "./reading.js";
 import { verdictRows } from "./generated/worksheet.generated.js";
 import { EMPTY_SHEET, applyUpdates, criteriaMetLine, eligibilityLine, eligibilityProgress, pathwayName, worksheetTally } from "./worksheet.js";
 
@@ -69,12 +69,11 @@ describe("eligibility progress (rules 54 and 59)", () => {
     expect(eligibilityLine(progress)).not.toMatch(/Volumetric|Carbon|Eligibility progress/);
     expect(eligibilityLine([])).toBeNull();
   });
-  it("the record's lines are keyed by core's item id, ready for the rail", () => {
+  it("the record gives her card its one line, and the rail does not (rule 10)", () => {
     let record = addGivenFacts(newProjectRecord(), "wellington", { name: "Made-up village borehole", does: "A new borehole for a made-up village" }).record;
     record = addPhoebeResults(record, applyUpdates(EMPTY_SHEET, { rows: [{ pack: W, id: "1", state: "met" }] }));
-    const lines = recordEligibilityLines(record);
-    expect(Object.keys(lines)).toEqual([TOOL_NAMES.phoebe!.id]);
-    expect(Object.values(lines)[0]).toMatch(/^1 of [0-9]+ criteria met$/);
+    expect(recordEligibilityLine(record)).toMatch(/^1 of [0-9]+ criteria met$/);
+    expect(PHOEBE_BRINGS.brings.map((b) => b.id)).toEqual(["eligibility-check"]);
   });
   it("is gone as a rail block: her screen part is the worksheet alone", async () => {
     const screen = await import("./screen.js");

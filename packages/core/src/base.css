@@ -62,6 +62,18 @@
   /* The two widths the console's rules turn on (named in tap.ts; a media query writes the number). */
   --wb-width-phone: 600px;
   --wb-width-columns: 1280px;
+  /* The new look (rules 1 to 6): the bar's height, the left rail's width, and the colours core's frame and rail draw with.
+     `look.ts` holds the same values as the defaults. */
+  --wb-bar-height: 66px;
+  --wb-left-rail: 316px;
+  --wb-blue: #2b5bff;
+  --wb-white: #ffffff;
+  --wb-rail: #fbfbfe;
+  --wb-page: #f5f4fa;
+  --wb-line: #e6e7f0;
+  --wb-ink: #14212b;
+  --wb-quiet: #5e6b86;
+  --wb-pale: #657280;
 }
 
 /* Type */
