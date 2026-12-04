@@ -87,6 +87,8 @@
 .text-caption { font-size: 12px; line-height: 1.45; }
 .eyebrow { font-family: var(--font-sans); font-size: var(--wb-label, 12px); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 .eyebrow.solo { display: block; }
+/* The top bar's right end (the account, Sign in): its own words take the bar's colour, never the browser's button colour. */
+[data-bar-right] button, [data-bar-right] a { color: inherit; }
 .eyebrow.tinted { color: var(--tide); }
 .eyebrow.warn { color: var(--warn-text); }
 .font-medium { font-weight: 500; }
