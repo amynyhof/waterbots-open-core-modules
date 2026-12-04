@@ -5,6 +5,7 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-12-04 — **Release** `core-v0.7.1`, `calvin-v0.13.0`, `violet-v0.13.0` and `phoebe-v0.7.0` on `aec5365`, one tag each (#97), on the maintainer's word, the one core release for this walk round. Bridget 0.4.3 and Wellington 0.3.2 were unchanged and not released again. **Carry:** packed to the handoff folder; fingerprints in `SEEDS.md`.
 - 2026-12-03 — **Release** `core-v0.7.0`, `calvin-v0.12.0`, `phoebe-v0.6.0`, `violet-v0.12.3`, `bridget-v0.4.3` and `wellington-v0.3.2` on `31648df`, one tag each (#92 and #95), on the maintainer's word of 3 Dec ("release it"), the one core release for this walk round. **Carry:** packed to the handoff folder; fingerprints in `SEEDS.md`.
 - 2026-12-01 — **Family 4, Console and surfaces, closed.** Core's part was released from core 0.6.0 (#72) to core 0.6.6 (#90). What it left is in the build plan. Core's next round is draft #92.
 - 2026-12-01 — **Release** `core-v0.6.6`, `calvin-v0.11.2`, `violet-v0.12.1`, `phoebe-v0.5.0`, `bridget-v0.4.2` and `wellington-v0.3.1` on `4b1a784`, one tag each (#90), on the maintainer's word of 1 Dec that this substantial work ships now. **Carry:** packed to the handoff folder.

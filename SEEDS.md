@@ -96,3 +96,14 @@ All six on commit `31648df`, packed twice with the same result, every file of ev
 | Violet 0.12.3 | `violet-v0.12.3` | `28c5974cd363696173de165f13d47d0e0abff8c62359ea79d71d05c5897402d3` |
 | Bridget 0.4.3 | `bridget-v0.4.3` | `23a3a840b035af97ca8d1c35f40eb0993b801edf7fff125a9de82a118c5def28` |
 | Wellington 0.3.2 | `wellington-v0.3.2` | `49570b69dd4a8b302c4535cd3eca1791427c2e6d5b2a0d16dd94346ebe594cfe` |
+
+### Release of 2026-12-04 (the new look, core's round; #97)
+
+Four packages on commit `aec5365`, packed twice with the same result, every file of every package scanned for names. Bridget 0.4.3 and Wellington 0.3.2 are unchanged and were not released again.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.7.1 | `core-v0.7.1` | `9105c809052638407165cb9e8de774a214e6650d036e24d7f91d4dca2ed98b56` |
+| Calvin 0.13.0 | `calvin-v0.13.0` | `29c63bd34d0e6665dc64fcbc2d66b2677ead1e21cd8174be6bdaf9a9506ab25f` |
+| Phoebe 0.7.0 | `phoebe-v0.7.0` | `aae6d532c1be63d9d9965aa73a8ee661d67ba2a6c20b7abc2d6234ab327c6acf` |
+| Violet 0.13.0 | `violet-v0.13.0` | `1db14af8c71b2548cd02bcd232d1fac62031bf90c18ffb9c4e9b5145984c928e` |
