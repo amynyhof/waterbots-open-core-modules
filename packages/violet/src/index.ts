@@ -4,6 +4,8 @@
 export const moduleName = "violet" as const;
 // Its card for the Agent Commons (family 4): its own version and the places it works.
 export { AGENT_CARD, VERSION } from "./card.js";
+// What it brings to the console's rails (the new look, rule 9).
+export { VIOLET_BRINGS } from "./brings.js";
 /** Violet's colour, Orchid (ruling 2026-10-31). */
 export const VIOLET_COLOUR = "#A457D4" as const;
 /** The D-n methods Violet hosts. More join as they are built. */

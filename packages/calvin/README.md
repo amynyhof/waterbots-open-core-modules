@@ -83,6 +83,14 @@ A site tells the screens where Calvin is working with `place` (`"free-site"`, `"
 The build bundles the entry into `dist/agent.js`, beside the screen. The two share one copy of the engine and its data, in `dist/chunks/`. `@waterbots/core` stays outside them.
 `scripts/check-screen-entry.mjs` loads it from the packed files and runs his tool there.
 
+## Changes in 0.13.0
+
+Family 4, the new look, core's round (the maintainer, 3 Dec). It needs core 0.7.1 (pin `~0.7.1`). **He declares what he
+brings to the rails:** `CALVIN_BRINGS` (from the package entry): the carbon credits calculator, a tool under Quantify, on a
+project where one of the carbon methods applies; and two formal outputs for the Library, the carbon checklist (the paid
+site's transition checklist) and the carbon report, under Quantify, shown only on a project on the carbon pathway. A site
+gathers it with core's `gatherBrings({ calvin: CALVIN_BRINGS, … })` once and passes the result to `railView` as `options.brings`. No sum, no screen and no prompt changed.
+
 ## Changes in 0.12.0
 
 Family 4, the console's second pass, slice 1 (the maintainer, 2 and 3 Dec). It needs core 0.7.0 (pin `~0.7.0`). No sum

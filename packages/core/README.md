@@ -67,9 +67,10 @@ What is in `src/`:
   - `tap.ts`: the tap size, 44 pixels at every width, also the `--wb-tap` token; and the two widths the console's
     rules turn on, `PHONE_WIDTH_PX` (600) and `THREE_COLUMNS_PX` (1280), also the `--wb-width-phone` and
     `--wb-width-columns` tokens.
-  - `journey.ts` and `PhaseBarAndRail.tsx`: the console's journey (the second pass, 2 Dec): the six phases, a phase's
-    three states, the tabs and place names, the shape of a standard's list, `railView`, and the phase bar and the left
-    rail drawn once for both sites. See version 0.7.0.
+  - `journey.ts`, `JourneyRail.tsx`, `ConsoleFrame.tsx` and `look.ts`: the console's journey and frame (the second pass, 2 Dec, and
+    the new look, 3 Dec): the six phases, a phase's three states, the tabs and place names, what a package brings
+    (`Brings`, `loadedFor`), `railView`, the left rail, the top bar, the agent head, the center's frame, the team lead's
+    hero and the dispatch chip, drawn once for both sites. See version 0.7.1.
   - `consoleWords.ts`: the console's words: the six steps, the hand-off button ("Meet" during a screening, "Open" on a
     saved project, numbered as on the step bar), `JOURNEY_WORDS` (Home, "Project record", "after sign-up",
     "coming soon" and the rest), the beta note and the scope sentence, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
@@ -79,7 +80,41 @@ What is in `src/`:
 
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
-- React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `PhaseBarAndRail.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
+- React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `JourneyRail.tsx`, `ConsoleFrame.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
+- Version 0.7.1 (family 4, the new look, core's round; the maintainer, 3 Dec): **the new look's shared pieces.** A
+  site builds from these; each takes the site's own links, buttons, pictures and words, does no routing, and ships no
+  sample content.
+  - `railView(record, current, options?)` and `<JourneyRail>` (`@waterbots/core/journey`, `@waterbots/core/JourneyRail`).
+    `current` is the phase the project is in, or `null` where none is. **The rail follows the tab:**
+    `options.list` is `"library"` (formal outputs), `"workspace"` (activities, inputs and tools) or `"none"` (default:
+    the phases and their states, no items). All six phases always list. The head (`RailHead`: back link, level tag
+    HOME, PROJECT or MANAGE, the name once, one line) comes first; the rail takes `foot` for "Manage" (or the free
+    site's "Sign up to manage projects" and menu links) and `laterNote` for the note on later phases ("after sign-up" is
+    the default on the free site). A phase shows a quiet check only when it has real things and every one is
+    submitted; "YOU ARE HERE" is on the current phase only; later phases are pale and still fold open.
+  - **The rails fill themselves.** `PHASE_LISTS`, `ListItem`, `listProblems`, `TOOL_NAMES` and `toolFor` are gone.
+    Each agent's package declares what it brings (`AgentBrings`: `{ agent, brings: [{ id, name, kind, phase, methods?,
+    pathways? }] }`; `bringsProblems` checks them). **The site calls `gatherBrings` once:**
+    `gatherBrings({ phoebe: PHOEBE_BRINGS, calvin: CALVIN_BRINGS, violet: VIOLET_BRINGS }, { expect? })` (core never imports a
+    package; the site does). It throws a `BringsError` naming every problem: a list under the wrong agent's id, an unknown
+    method, pathway, phase or kind, a method another agent runs, a repeated id, and (with `expect`) a package left out. What
+    it returns (`GatheredBrings`, frozen) is the only form `options.brings` and `loadedFor` take; a hand-made list does not
+    type-check and is refused at run time. `loadedFor(record, gathered, { door })` gives the one answer for a project: which agents load
+    (live at the door, with something that applies to the methods worked out from the record's facts, never guessed),
+    and what each brings to the `library` and the `workspace`. Calvin, Violet and Phoebe declare the only real
+    things: the eligibility check, the two calculators, and the carbon checklist and report (on the carbon pathway).
+  - **Addresses.** `safeHref(href)` (`@waterbots/core/links`) lets an address onto a link only when it is relative or starts
+    `https:`, `http:` or `#`; `javascript:`, `data:` and the rest, and `//host`, are refused, and the part draws no link. The
+    top bar, the report's sources and Phoebe's citation use it.
+  - **One path to an agent.** `AgentHead`, `DispatchChip` and `HeroFrame` take `agent` (one of core's five, by id) **or** `look`
+    (a whole `AgentLook`, such as `KEEPER_LOOK`), never both: the types and a run-time error refuse a mix. `TopBar` takes only its
+    kind's parts: `public` takes `nav` and `open`; `free` none; `signed-in` takes `logo` and `tabs`.
+  - `<TopBar kind="public" | "free" | "signed-in">`, `<AgentHead>`, `<AgentTile>`, `agentLook`, `agentTint`,
+    `PERSON_BUBBLE`, `<CenterFrame>`, `<HeroFrame>` and `<DispatchChip>` (`@waterbots/core/ConsoleFrame`,
+    `@waterbots/core/agentColours`), and the sizes and colours in `LOOK` (`@waterbots/core/look`). The words are in
+    `JOURNEY_WORDS` and `FRAME_WORDS`. **Retired:** the phase bar (`PhaseBar`, `BarPhase`, `railView().bar`); the
+    rail's own state line (`options.lines`) and its two groups; `PhaseBarAndRail.tsx` is now `JourneyRail.tsx`. The
+    Library keeper is plum, #5848A8 (`KEEPER_COLOUR`), the registrar and librarian (`KEEPER_LOOK`); he is not built and core ships no chat for him. The small spaced labels are 12 px (`LOOK.labelPx`).
 - Version 0.7.0 (family 4, the console's second pass, slice 1; the maintainer, 2 and 3 Dec): **the journey.** Core now
   draws, once for both sites, the two parts that must not drift: the phase bar and the left rail. **What a site
   uses.** `railView(record, picked, options?)` (`@waterbots/core/journey`) is the one source for the bar, the rail

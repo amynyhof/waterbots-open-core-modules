@@ -124,6 +124,13 @@ describe("each thing said once (rule 47)", () => {
     expect(html).toContain('<span class="wb-report-ref" data-source-ref="guide">[2] p.46</span>');
     expect(html).toContain('<li data-source="guide">A made-up guidebook. Made-up publisher, 2025. <a href="https://example.org/guide">https://example.org/guide</a></li>');
   });
+  it("draws a source's address as a link only when it is safe (the second attack): an unsafe one is plain text", () => {
+    for (const bad of ["javascript:alert(1)", "data:text/html,made-up", "//example.test/made-up"]) {
+      const html = renderToStaticMarkup(<ScreeningReport prepared="2026-11-29" carbon={{ ...carbon, sources: [{ ...GUIDE, link: bad }] }} />);
+      expect(html).not.toContain("<a href=\"" + bad);
+      expect(html).toContain(bad);
+    }
+  });
   it("gives no number to a source no part named", () => {
     const html = renderToStaticMarkup(<ScreeningReport prepared="2026-11-29" carbon={{ ...carbon, sources: [] }} />);
     expect(html).toContain('data-source-ref="method">§7.3.8</span>');

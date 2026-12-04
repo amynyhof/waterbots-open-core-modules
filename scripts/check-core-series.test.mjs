@@ -15,7 +15,7 @@ const core = pkg("core").version;
 const [major, minor] = core.split(".");
 
 /** The lowest core each agent needs, within the series. Absent: any core in the series. */
-const LOWEST = { calvin: "0.7.0", violet: "0.7.0", phoebe: "0.7.0", bridget: "0.7.0" };
+const LOWEST = { calvin: "0.7.1", violet: "0.7.1", phoebe: "0.7.1", bridget: "0.7.0" };
 
 /** True when a core of this version is in the range: "a.b.x", or "~a.b.c" (c or later, in the series a.b). */
 const accepts = (range, version) => {
