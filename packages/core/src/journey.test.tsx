@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { CONSOLE_STEPS, JOURNEY_WORDS } from "./consoleWords";
 import { JourneyRail } from "./JourneyRail";
 import {
-  ITEM_STATES, PHASES, PROJECT_TABS, RECORD_ITEM, bringsProblems, itemStateWords, loadedFor, openPhases, phaseOf, railView, shelfOf,
+  BringsError, ITEM_STATES, PHASES, PROJECT_TABS, RECORD_ITEM, bringsProblems, gatherBrings, itemStateWords, loadedFor, openPhases, phaseOf, railView, shelfOf,
   type AgentBrings,
 } from "./journey";
 import { AGENTS, emptyRecord, type PathwayReading, type ProjectRecord, type Reading } from "./record";
@@ -30,7 +30,7 @@ const readings = (named: Partial<Record<StandardId, Reading>>): ProjectRecord["p
 });
 
 /** What made-up packages declare. The real ones are each package's own `brings`, checked in that package. */
-const declared: AgentBrings[] = [
+const declaredList: AgentBrings[] = [
   { agent: "phoebe", brings: [{ id: "made-up-check", name: "A made-up check", kind: "tool", phase: "eligibility" }] },
   {
     agent: "calvin",
@@ -42,6 +42,8 @@ const declared: AgentBrings[] = [
   { agent: "violet", brings: [{ id: "made-up-water-tool", name: "A made-up water tool", kind: "tool", phase: "quantify", pathways: ["vwba"] }] },
   { agent: "bridget", brings: [{ id: "made-up-activity", name: "A made-up activity", kind: "activity", phase: "partners" }] },
 ];
+const byAgent = Object.fromEntries(declaredList.map((d) => [d.agent, d])) as Record<AgentBrings["agent"], AgentBrings>;
+const declared = gatherBrings(byAgent);
 
 describe("the phases", () => {
   it("are the six steps, in order, numbered from 1", () => {
@@ -77,7 +79,7 @@ describe("item states are one open list (B14)", () => {
 
 describe("what a package brings (rule 9)", () => {
   it("is sound when every thing has an id, a name, a real phase and kind, and no id repeats", () => {
-    expect(bringsProblems(declared)).toEqual([]);
+    expect(bringsProblems(declaredList)).toEqual([]);
     expect(bringsProblems([{ agent: "wellington", brings: [] }])).toEqual([]);
   });
   it("refuses a thing with no name, a phase or kind that does not exist, a repeated id, and a seat that is not an agent", () => {
@@ -114,11 +116,66 @@ describe("which agents load for a project, and what each brings (rule 9)", () =>
     expect(commons.agents.map((a) => a.agent)).not.toContain("bridget");
   });
   it("a thing named by a method shows only where that method applies", () => {
-    const byMethod: AgentBrings[] = [{ agent: "calvin", brings: [{ id: "made-up-method-tool", name: "A made-up tool", kind: "tool", phase: "quantify", methods: ["carbon-transition"] }] }];
+    const byMethod = gatherBrings({ calvin: { agent: "calvin", brings: [{ id: "made-up-method-tool", name: "A made-up tool", kind: "tool", phase: "quantify", methods: ["carbon-transition"] }] } });
     expect(loadedFor(project({ pathways: readings({ carbon: "likely" }) }), byMethod).workspace).toEqual([]);
     const withTransition = project({ pathways: readings({ carbon: "likely" }) });
     withTransition.facts.creditedUnderV1 = { value: true, source: by };
     expect(loadedFor(withTransition, byMethod).workspace.map((b) => b.id)).toEqual(["made-up-method-tool"]);
+  });
+});
+
+describe("a declaration that does not match is refused with a clear error (the second attack, findings 2 and 4)", () => {
+  const thing = { id: "made-up", name: "A made-up thing", kind: "tool", phase: "quantify" } as const;
+  it.each([
+    ["a list under the wrong agent's id", { calvin: { agent: "violet", brings: [thing] } }, 'The declaration under "calvin" says it is violet\'s.'],
+    ["a key that is not an agent", { reggie: { agent: "calvin", brings: [thing] } }, '"reggie" is not an agent.'],
+    ["a declaration that is not one", { calvin: {} }, 'The declaration under "calvin" is not a declaration.'],
+    ["an unknown method", { calvin: { agent: "calvin", brings: [{ ...thing, methods: ["carbon-v9.9"] }] } }, 'names a method core does not know: "carbon-v9.9"'],
+    ["a method another agent runs", { violet: { agent: "violet", brings: [{ ...thing, methods: ["carbon-v2.0"] }] } }, 'which calvin runs, not violet'],
+    ["an unknown pathway", { calvin: { agent: "calvin", brings: [{ ...thing, pathways: ["made-up"] }] } }, 'names a pathway core does not know: "made-up"'],
+    ["an unknown phase", { calvin: { agent: "calvin", brings: [{ ...thing, phase: "launch" }] } }, "is in a phase that does not exist"],
+    ["an unknown kind", { calvin: { agent: "calvin", brings: [{ ...thing, kind: "poster" }] } }, "has a kind that does not exist"],
+    ["the same id under two agents", { calvin: { agent: "calvin", brings: [thing] }, violet: { agent: "violet", brings: [thing] } }, '"made-up" is declared twice'],
+  ])("%s", (_what, bad, message) => {
+    expect(() => gatherBrings(bad as never)).toThrow(BringsError);
+    expect(() => gatherBrings(bad as never)).toThrow(message);
+  });
+  it("a package the site meant to pass but forgot is refused when the site says what it expects", () => {
+    expect(() => gatherBrings({ phoebe: byAgent.phoebe }, { expect: ["phoebe", "calvin"] })).toThrow("calvin's declaration was expected and is missing.");
+    expect(gatherBrings({ phoebe: byAgent.phoebe }, { expect: ["phoebe"] })).toHaveLength(1);
+  });
+  it("a hand-made list is refused at run time, even past the types", () => {
+    expect(() => loadedFor(project(), declaredList as never)).toThrow("did not come from gatherBrings");
+    expect(() => railView(project(), "quantify", { brings: declaredList as never })).toThrow(BringsError);
+  });
+  it("the gathered list cannot be changed afterwards", () => {
+    expect(() => (declared as unknown as AgentBrings[]).push({ agent: "calvin", brings: [] })).toThrow();
+    expect(Object.isFrozen(declared[0])).toBe(true);
+  });
+});
+
+describe("which things show on which project, case by case (the second attack, finding 4)", () => {
+  const brings = (b: Partial<AgentBrings["brings"][number]>) => gatherBrings({ calvin: { agent: "calvin", brings: [{ id: "made-up", name: "A made-up thing", kind: "output", phase: "quantify", ...b }] } });
+  const ids = (record: ProjectRecord, g: ReturnType<typeof gatherBrings>) => [...loadedFor(record, g).library, ...loadedFor(record, g).workspace].map((b) => b.id);
+  const on = (...named: StandardId[]) => project({ pathways: readings(Object.fromEntries(named.map((n) => [n, "likely"])) as Partial<Record<StandardId, Reading>>) });
+  it.each([
+    ["only some of the named pathways are in play", { pathways: ["carbon", "vwba"] }, on("vwba"), ["made-up"]],
+    ["none of the named pathways is in play", { pathways: ["carbon", "vwba"] }, on("wqba"), []],
+    ["no pathway is in play at all", { pathways: ["carbon"] }, project(), []],
+    ["a carbon output on a project with no carbon pathway", { pathways: ["carbon"] }, on("vwba"), []],
+    ["a carbon output on a carbon project", { pathways: ["carbon"] }, on("carbon"), ["made-up"]],
+    ["only some of the named methods apply", { methods: ["carbon-transition", "carbon-v2.0"] }, on("carbon"), ["made-up"]],
+    ["none of the named methods applies", { methods: ["carbon-transition"] }, on("carbon"), []],
+    ["a method and a pathway are both named and only the pathway holds", { methods: ["carbon-transition"], pathways: ["carbon"] }, on("carbon"), ["made-up"]],
+    ["neither is named, so every project", {}, project(), ["made-up"]],
+  ])("%s", (_what, named, record, expected) => {
+    expect(ids(record, brings(named as never))).toEqual(expected);
+  });
+  it("a site that passes only some of the packages gets only their things", () => {
+    const some = gatherBrings({ calvin: byAgent.calvin });
+    const v = loadedFor(on("carbon", "vwba"), some);
+    expect(v.agents.map((a) => a.agent)).toEqual(["calvin"]);
+    expect([...v.library, ...v.workspace].map((b) => b.id).sort()).toEqual(["made-up-carbon-output", "made-up-carbon-tool"]);
   });
 });
 

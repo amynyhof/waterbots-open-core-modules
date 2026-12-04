@@ -34,8 +34,8 @@ both is an open question (N14 in `BUILD_PLAN.md`).
 
 Family 4, the new look, core's round (the maintainer, 3 Dec). It needs core 0.7.1 (pin `~0.7.1`). **She declares what she
 brings to the rails:** `VIOLET_BRINGS` (from the package entry): the volumetric water benefits calculator, a tool under
-Quantify, on a project where the D-3 method applies (`methods: ["vwba-d3"]`). A site passes it to core's `railView` as one
-of `options.brings`. No sum, no screen and no prompt changed.
+Quantify, on a project where the D-3 method applies (`methods: ["vwba-d3"]`). A site gathers it with core's `gatherBrings({ violet: VIOLET_BRINGS, … })` once and passes the result to `railView` as
+`options.brings`. No sum, no screen and no prompt changed.
 
 ## Changes in 0.12.3
 

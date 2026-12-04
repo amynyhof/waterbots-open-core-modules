@@ -61,8 +61,8 @@ markers. A site that wants one hands it in `siteLines`.
 - 0.7.0 (family 4, the new look, core's round): it needs `@waterbots/core` 0.7.1 (pin `~0.7.1`). **She declares what she
   brings to the rails:** `PHOEBE_BRINGS` (`./brings`, from the package entry): the eligibility check, a tool under
   Eligibility, on every project. **Removed:** `recordEligibilityLines` (the count left the rail). **Added:**
-  `recordEligibilityLine(record)`, the one line "N of M criteria met" for the eligibility check's own card. A site passes
-  `PHOEBE_BRINGS` to core's `railView` as one of `options.brings`.
+  `recordEligibilityLine(record)`, the one line "N of M criteria met" for the eligibility check's own card. A site gathers it
+  with core's `gatherBrings({ phoebe: PHOEBE_BRINGS, … })` once and passes the result to `railView` as `options.brings`.
 - 0.6.0 (family 4, the console's second pass, slice 1; the maintainer, 2 and 3 Dec): it needs `@waterbots/core` 0.7.0
   (pin `~0.7.0`). **Her progress is no longer a block for the left rail.** The rail is the journey, and her Eligibility
   item shows one state line, "N of M criteria met" (`eligibilityLine(progress)`, counted over every pathway she reads;

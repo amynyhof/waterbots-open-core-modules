@@ -14,7 +14,7 @@
  * Only real things are declared: the eligibility check, the two calculators, and the carbon checklist and report.
  * An empty spot says "coming soon" once, never made-up items.
  */
-import { agentMap, type MethodId } from "./agentMap.js";
+import { METHODS, PATHWAYS, agentMap, type MethodId } from "./agentMap.js";
 import { CONSOLE_STEPS, JOURNEY_WORDS, type ConsoleStep } from "./consoleWords.js";
 import { isLive } from "./live.js";
 import type { Place } from "./places.js";
@@ -137,8 +137,9 @@ export function shelfOfKind(kind: ItemKind): Shelf {
 
 /**
  * What is wrong with a set of declarations, as plain sentences; empty when they are sound. Refused: a thing with no id or
- * no name; a phase or kind that does not exist; the same id twice anywhere; a declaration that brings a thing for
- * another agent's seat (an empty `brings` is fine).
+ * no name; a phase or kind that does not exist; a method or pathway core does not know; a method that another agent runs
+ * (a declaration may only name the methods its own agent runs); the same id twice anywhere; a seat that is not an agent
+ * (an empty `brings` is fine).
  */
 export function bringsProblems(declared: readonly AgentBrings[]): string[] {
   const problems: string[] = [];
@@ -151,6 +152,12 @@ export function bringsProblems(declared: readonly AgentBrings[]): string[] {
       if (typeof b.name !== "string" || b.name.trim() === "") problems.push(`${at} has no name.`);
       if (!PHASES.some((p) => p.id === b.phase)) problems.push(`${at} is in a phase that does not exist.`);
       if (!(ITEM_KINDS as readonly string[]).includes(b.kind)) problems.push(`${at} has a kind that does not exist.`);
+      for (const m of b.methods ?? []) {
+        const entry = METHODS.find((x) => x.id === m);
+        if (entry === undefined) problems.push(`${at} names a method core does not know: "${String(m)}".`);
+        else if (entry.agent !== d.agent) problems.push(`${at} names the method "${m}", which ${entry.agent} runs, not ${d.agent}.`);
+      }
+      for (const p of b.pathways ?? []) if (!(PATHWAYS as readonly string[]).includes(p)) problems.push(`${at} names a pathway core does not know: "${String(p)}".`);
       if (seen.has(b.id)) problems.push(`${at} is declared twice.`);
       seen.add(b.id);
     }
@@ -158,10 +165,56 @@ export function bringsProblems(declared: readonly AgentBrings[]): string[] {
   return problems;
 }
 
+/** The error `gatherBrings` and `loadedFor` throw for a declaration core refuses. Its message names every problem. */
+export class BringsError extends Error {
+  readonly problems: readonly string[];
+  constructor(problems: readonly string[]) {
+    super(`The agents' declarations are refused: ${problems.join(" ")}`);
+    this.name = "BringsError";
+    this.problems = problems;
+  }
+}
+
+declare const gatheredBrand: unique symbol;
+/** What `gatherBrings` gives back, and the only form `railView` and `loadedFor` take. A hand-made list does not type-check. */
+export type GatheredBrings = readonly AgentBrings[] & { readonly [gatheredBrand]: true };
+const gathered = new WeakSet<object>();
+
+/**
+ * GATHER THE PACKAGES' DECLARATIONS, ONCE (the one helper a site calls; the second attack, finding 2). The site names each
+ * installed package's own `brings` under that agent's id:
+ *
+ *     const BRINGS = gatherBrings({ phoebe: PHOEBE_BRINGS, calvin: CALVIN_BRINGS, violet: VIOLET_BRINGS });
+ *
+ * and passes `BRINGS` to `railView` as `options.brings`. Core checks every declaration and throws a `BringsError` that says
+ * what is wrong, rather than hiding or showing an item quietly: a list under the wrong agent's id (its `agent` says another),
+ * a name that is not an agent, an unknown method, pathway, phase or kind, a method that another agent runs, a missing or
+ * repeated id. With `expect`, an agent the site meant to pass but did not is refused too, so a forgotten package is an error.
+ * Core never imports a package; the site imports them, and this is the one place they meet.
+ */
+export function gatherBrings(byAgent: Readonly<Partial<Record<AgentId, AgentBrings>>>, options: { expect?: readonly AgentId[] } = {}): GatheredBrings {
+  const problems: string[] = [];
+  const list: AgentBrings[] = [];
+  for (const [key, d] of Object.entries(byAgent)) {
+    if (!(AGENTS as readonly string[]).includes(key)) problems.push(`"${key}" is not an agent.`);
+    else if (d === undefined || d === null || typeof d !== "object" || !Array.isArray(d.brings)) problems.push(`The declaration under "${key}" is not a declaration.`);
+    else if (d.agent !== key) problems.push(`The declaration under "${key}" says it is ${String(d.agent)}'s.`);
+    else list.push(d);
+  }
+  for (const want of options.expect ?? []) if (byAgent[want] === undefined) problems.push(`${want}'s declaration was expected and is missing.`);
+  problems.push(...bringsProblems(list));
+  if (problems.length > 0) throw new BringsError(problems);
+  const out = Object.freeze(list.map((d) => Object.freeze({ agent: d.agent, brings: Object.freeze([...d.brings]) }))) as unknown as GatheredBrings;
+  gathered.add(out);
+  return out;
+}
+
 // ── railView ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** What the rail lists under each phase: the Library's formal outputs, the Workspace's activities, inputs and tools, or nothing. */
 export type RailList = Shelf | "none";
+
+const NONE = gatherBrings({});
 
 /** What a site passes beside the record and the current phase. Every part is optional. */
 export interface RailOptions {
@@ -172,10 +225,10 @@ export interface RailOptions {
   /** The item open in the centre, or `RECORD_ITEM`. It is marked; it changes nothing else. */
   openItem?: string;
   /**
-   * What the agents' packages bring: each package's `brings`, as the site installed them. Left out, the rail lists no
+   * What the agents' packages bring, from `gatherBrings` (a hand-made list is refused). Left out, the rail lists no
    * items. An agent that is not live at the door, or whose things do not apply to the project's methods, brings nothing.
    */
-  brings?: readonly AgentBrings[];
+  brings?: GatheredBrings;
   /**
    * The year, for a thing that repeats each year. Carried only; no year picker is built.
    */
@@ -279,7 +332,8 @@ export interface LoadedForProject {
  * (`agentMap`), never guesses, and keeps no list of its own: it filters what the packages declared. A thing shows when
  * its agent is live at the door and the project's methods or pathways (or none are named) allow it.
  */
-export function loadedFor(record: ProjectRecord, declared: readonly AgentBrings[], options: Pick<RailOptions, "door" | "saved"> = {}): LoadedForProject {
+export function loadedFor(record: ProjectRecord, declared: GatheredBrings, options: Pick<RailOptions, "door" | "saved"> = {}): LoadedForProject {
+  if (!gathered.has(declared)) throw new BringsError(["The declarations did not come from gatherBrings."]);
   const door = options.door ?? "paid-site";
   const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site" });
   const inPlay = map.pathways.filter((p) => p.inPlay);
@@ -321,7 +375,7 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
   const open = openPhases(door);
   const shown = current === null ? null : open.includes(current) ? current : open[open.length - 1]!;
   const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site" });
-  const loaded = loadedFor(record, options.brings ?? [], options);
+  const loaded = loadedFor(record, options.brings ?? NONE, options);
 
   const items: RailItem[] = [];
   const due = new Set<PhaseId>();

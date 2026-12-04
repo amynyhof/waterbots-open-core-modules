@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { KEEPER_COLOUR, agentColour, agentTint } from "./agentColours.js";
+import { safeHref } from "./links.js";
 import { BETA_NOTE, FRAME_WORDS } from "./consoleWords.js";
 import { CREW } from "./crew.js";
 import { PROJECT_TABS, type ProjectTab } from "./journey.js";
@@ -38,25 +39,42 @@ export interface BarLink {
   onClick?: () => void;
 }
 
-export interface TopBarProps {
-  /**
-   * `public`: white, for the front page and the Agent Commons. `free`: bright blue with the label "Free screening".
-   * `signed-in`: navy, with a logo tile, with or without the project tabs.
-   */
-  kind: TopBarKind;
-  /** The logo tile before the word mark (signed in). The site supplies the picture. */
-  logo?: ReactNode;
-  /** The word mark's link target or click: the front page, or Home. */
+/** The inputs every kind of top bar takes. */
+interface TopBarCommon {
+  /** The word mark's click: the front page, or Home. */
   onBrand?: () => void;
-  /** Public: the menu links. The open one (`open`) sits in a white outlined pill. */
-  nav?: readonly BarLink[];
-  /** The id of the open menu link. */
-  open?: string;
-  /** Signed in, inside a project: the six tabs. Left out at Home and in Manage, where the bar holds no tabs. */
-  tabs?: { open: ProjectTab | null; onTab: (tab: ProjectTab) => void };
   /** The right end: "Sign in" and "Sign up" on the public and free bars, the account on the signed-in one. The site's own. */
   right?: ReactNode;
 }
+
+/**
+ * THE TOP BAR'S INPUTS, by kind. Each kind takes only its own parts, so a part that would be quietly ignored does not
+ * type-check (and a plain-JavaScript site that passes one gets an error):
+ * - `public` (white; the front page and the Agent Commons): `nav` and `open`.
+ * - `free` (bright blue, with the label "Free screening"): none.
+ * - `signed-in` (navy): `logo`, and `tabs` inside a project (leave `tabs` out at Home and in Manage, where the bar holds none).
+ * `onBrand` and `right` go with every kind. A link's `href` is checked by `safeHref`; an unsafe one draws no link.
+ */
+export type TopBarProps =
+  | (TopBarCommon & {
+      kind: "public";
+      /** The menu links. The open one (`open`) sits in a white outlined pill. */
+      nav?: readonly BarLink[];
+      /** The id of the open menu link. */
+      open?: string;
+      logo?: undefined;
+      tabs?: undefined;
+    })
+  | (TopBarCommon & { kind: "free"; nav?: undefined; open?: undefined; logo?: undefined; tabs?: undefined })
+  | (TopBarCommon & {
+      kind: "signed-in";
+      /** The logo tile before the word mark. The site supplies the picture. */
+      logo?: ReactNode;
+      /** Inside a project: the six tabs, with the open one. Left out at Home and in Manage. */
+      tabs?: { open: ProjectTab | null; onTab: (tab: ProjectTab) => void };
+      nav?: undefined;
+      open?: undefined;
+    });
 
 const BAR_LOOK: Record<TopBarKind, { background: string; text: string; quiet: string; border: string }> = {
   public: { background: LOOK.colours.white, text: LOOK.colours.ink, quiet: LOOK.colours.ink, border: LOOK.colours.line },
@@ -64,16 +82,22 @@ const BAR_LOOK: Record<TopBarKind, { background: string; text: string; quiet: st
   "signed-in": { background: LOOK.colours.navy, text: "#FFFFFF", quiet: "rgba(255, 255, 255, 0.72)", border: "transparent" },
 };
 
+/**
+ * A link on the bar. The address goes on the page only after `safeHref` allows it (relative, `https:`, `http:` or `#`).
+ * An unsafe one (`javascript:`, `data:` and the rest) draws no link: a button when the link has an `onClick`, otherwise
+ * plain text.
+ */
 function LinkOrButton({ link, style }: { link: BarLink; style: CSSProperties }) {
-  return link.href !== undefined ? (
-    <a href={link.href} onClick={link.onClick} style={{ ...style, textDecoration: "none" }}>{link.label}</a>
-  ) : (
-    <button type="button" onClick={link.onClick} style={{ ...reset, ...style }}>{link.label}</button>
-  );
+  const href = safeHref(link.href);
+  if (href !== null) return <a href={href} onClick={link.onClick} style={{ ...style, textDecoration: "none" }}>{link.label}</a>;
+  if (link.onClick !== undefined) return <button type="button" onClick={link.onClick} style={{ ...reset, ...style }}>{link.label}</button>;
+  return <span data-no-link="" style={style}>{link.label}</span>;
 }
 
 /** THE TOP BAR, 66 pixels tall on every screen, in three kinds. It holds no project name (rule 2): the rail does. */
 export function TopBar({ kind, logo, onBrand, nav, open, tabs, right }: TopBarProps) {
+  const stray = [["nav", nav, "public"], ["open", open, "public"], ["logo", logo, "signed-in"], ["tabs", tabs, "signed-in"]] as const;
+  for (const [name, value, owner] of stray) if (value !== undefined && kind !== owner) throw new Error(`TopBar: "${name}" belongs to the ${owner} bar, and this is the ${kind} bar.`);
   const l = BAR_LOOK[kind];
   const mark = (
     <button type="button" data-brand="" onClick={onBrand} style={{ ...reset, display: "flex", alignItems: "center", gap: 10, fontWeight: 600, fontSize: 20, color: l.text, minHeight: TAP_MIN }}>
@@ -163,6 +187,26 @@ export function agentLook(id: AgentId): AgentLook | null {
  */
 export const KEEPER_LOOK: AgentLook = { name: CREW.find((s) => s.id === "reggie")!.name, role: "Registrar and librarian", colour: KEEPER_COLOUR.hex };
 
+/**
+ * WHICH AGENT A PIECE DRAWS: one of two paths, never both. Either `agent` (one of core's five, by id: the name and role come
+ * from the crew list and the colour from the brand) or `look` (a whole `AgentLook` for any other agent, such as the Library's
+ * keeper: `KEEPER_LOOK`). The types refuse a mix; at run time a mix, or neither, throws an error naming the piece.
+ */
+export type AgentChoice = { agent: AgentId; look?: undefined } | { agent?: undefined; look: AgentLook };
+
+function resolveAgent(piece: string, choice: { agent?: AgentId | undefined; look?: AgentLook | undefined }): AgentLook {
+  if (choice.agent !== undefined && choice.look !== undefined) throw new Error(`${piece}: pass an agent id or a look, not both.`);
+  if (choice.look !== undefined) {
+    const { name, role, colour } = choice.look;
+    if ([name, role, colour].some((v) => typeof v !== "string" || v === "")) throw new Error(`${piece}: a look needs a name, a role and a colour.`);
+    return choice.look;
+  }
+  if (choice.agent === undefined) throw new Error(`${piece}: pass an agent id or a look.`);
+  const found = agentLook(choice.agent);
+  if (found === null) throw new Error(`${piece}: "${choice.agent}" has no colour ruled yet, so pass a look.`);
+  return found;
+}
+
 export interface AgentTileProps {
   /** The agent's colour. */
   colour: string;
@@ -185,25 +229,21 @@ export function AgentTile({ colour, picture, size = 46 }: AgentTileProps) {
   );
 }
 
-export interface AgentHeadProps {
-  /** One of core's five: its name, role and colour fill in. */
-  agent?: AgentId;
-  /** Any agent's own name, role and colour, or an override of core's. Required when `agent` is left out. */
-  look?: Partial<AgentLook>;
+/**
+ * The head's inputs. **Together:** one agent (`agent` or `look`, see `AgentChoice`), then `picture` (the site's picture for the
+ * tile) and `onAbout` (left out, no About link shows).
+ */
+export type AgentHeadProps = AgentChoice & {
   picture?: ReactNode;
-  /** "About" was clicked. Left out, no About link shows. */
   onAbout?: () => void;
-}
+};
 
 /**
  * THE RIGHT RAIL'S HEAD: slim, one row: the tile, the name, the role on one line and "About" at the right, under a 3-pixel
  * line of the agent's color along the very top (rule 5). It does not grow tall. Put it at the top of the right rail.
  */
 export function AgentHead({ agent, look, picture, onAbout }: AgentHeadProps) {
-  const base = agent === undefined ? null : agentLook(agent);
-  const name = look?.name ?? base?.name ?? "";
-  const role = look?.role ?? base?.role ?? "";
-  const colour = look?.colour ?? base?.colour ?? LOOK.colours.blue;
+  const { name, role, colour } = resolveAgent("AgentHead", { agent, look });
   return (
     <header
       data-agent-head={agent ?? ""}
@@ -258,10 +298,11 @@ export function CenterFrame({ title, line: quietLine, cardTitle, action, childre
 
 // ── The team lead's hero, and the dispatch chip (rule 8) ────────────────────────────────────────────────────────────
 
-export interface DispatchChipProps {
-  /** The agent the dispatch comes from: its face and color mark the chip. */
-  agent?: AgentId;
-  look?: Partial<AgentLook>;
+/**
+ * The chip's inputs. **Together:** the agent it comes from (`agent` or `look`, see `AgentChoice`) and its `picture`; then
+ * `project`, `sentence` and `onOpen` (all three needed); `openLabel` is optional.
+ */
+export type DispatchChipProps = AgentChoice & {
   picture?: ReactNode;
   /** The project it is about, by name. */
   project: string;
@@ -271,7 +312,7 @@ export interface DispatchChipProps {
   onOpen: () => void;
   /** The place to open's words. Default "Open". */
   openLabel?: string;
-}
+};
 
 /**
  * THE DISPATCH CHIP: the face and color of the agent it comes from, the project's name, one sentence, and a place to open
@@ -279,9 +320,7 @@ export interface DispatchChipProps {
  * dispatch and none for an agent that is not built.
  */
 export function DispatchChip({ agent, look, picture, project, sentence, onOpen, openLabel = FRAME_WORDS.open }: DispatchChipProps) {
-  const base = agent === undefined ? null : agentLook(agent);
-  const colour = look?.colour ?? base?.colour ?? LOOK.colours.blue;
-  const name = look?.name ?? base?.name ?? "";
+  const { name, colour } = resolveAgent("DispatchChip", { agent, look });
   return (
     <li
       data-chip=""
@@ -301,10 +340,12 @@ export function DispatchChip({ agent, look, picture, project, sentence, onOpen, 
   );
 }
 
-export interface HeroFrameProps {
-  /** The agent who is the hero: the team lead. */
-  agent?: AgentId;
-  look?: Partial<AgentLook>;
+/**
+ * The hero's inputs. **Together:** the agent who is the hero (`agent` or `look`, see `AgentChoice`; the team lead) and his
+ * `picture`; then `welcome` (needed, in his own words), `chips` (the row of `DispatchChip`s) and `typing` (the site's input; with
+ * it the beta note shows under it). Leave `chips` and `typing` out where there are none.
+ */
+export type HeroFrameProps = AgentChoice & {
   picture?: ReactNode;
   /** His welcome, in his own words. The site passes what he said; core writes none. */
   welcome: ReactNode;
@@ -312,17 +353,14 @@ export interface HeroFrameProps {
   chips?: ReactNode;
   /** The optional typing box (the site's own input). With it, the beta note shows under it. Left out on Home. */
   typing?: ReactNode;
-}
+};
 
 /**
  * THE HERO FRAME (rule 8): when the team lead is the agent, he is drawn in the center and the screen has no right rail.
  * His tile, his welcome, a row of chips, and an optional typing box with the beta note under it.
  */
 export function HeroFrame({ agent, look, picture, welcome, chips, typing }: HeroFrameProps) {
-  const base = agent === undefined ? null : agentLook(agent);
-  const colour = look?.colour ?? base?.colour ?? LOOK.colours.blue;
-  const name = look?.name ?? base?.name ?? "";
-  const role = look?.role ?? base?.role ?? "";
+  const { name, role, colour } = resolveAgent("HeroFrame", { agent, look });
   return (
     <main data-hero="" style={{ boxSizing: "border-box", flex: 1, minWidth: 0, padding: "32px 40px", background: token("page", LOOK.colours.page), fontFamily: LOOK.fonts.sans }}>
       <div style={{ maxWidth: 760, margin: "0 auto" }}>

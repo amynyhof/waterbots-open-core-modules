@@ -94,11 +94,21 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
     submitted; "YOU ARE HERE" is on the current phase only; later phases are pale and still fold open.
   - **The rails fill themselves.** `PHASE_LISTS`, `ListItem`, `listProblems`, `TOOL_NAMES` and `toolFor` are gone.
     Each agent's package declares what it brings (`AgentBrings`: `{ agent, brings: [{ id, name, kind, phase, methods?,
-    pathways? }] }`; `bringsProblems` checks one). The site passes the declarations it installed as
-    `options.brings`; `loadedFor(record, declared, { door })` gives the one answer for a project: which agents load
+    pathways? }] }`; `bringsProblems` checks them). **The site calls `gatherBrings` once:**
+    `gatherBrings({ phoebe: PHOEBE_BRINGS, calvin: CALVIN_BRINGS, violet: VIOLET_BRINGS }, { expect? })` (core never imports a
+    package; the site does). It throws a `BringsError` naming every problem: a list under the wrong agent's id, an unknown
+    method, pathway, phase or kind, a method another agent runs, a repeated id, and (with `expect`) a package left out. What
+    it returns (`GatheredBrings`, frozen) is the only form `options.brings` and `loadedFor` take; a hand-made list does not
+    type-check and is refused at run time. `loadedFor(record, gathered, { door })` gives the one answer for a project: which agents load
     (live at the door, with something that applies to the methods worked out from the record's facts, never guessed),
     and what each brings to the `library` and the `workspace`. Calvin, Violet and Phoebe declare the only real
     things: the eligibility check, the two calculators, and the carbon checklist and report (on the carbon pathway).
+  - **Addresses.** `safeHref(href)` (`@waterbots/core/links`) lets an address onto a link only when it is relative or starts
+    `https:`, `http:` or `#`; `javascript:`, `data:` and the rest, and `//host`, are refused, and the part draws no link. The
+    top bar, the report's sources and Phoebe's citation use it.
+  - **One path to an agent.** `AgentHead`, `DispatchChip` and `HeroFrame` take `agent` (one of core's five, by id) **or** `look`
+    (a whole `AgentLook`, such as `KEEPER_LOOK`), never both: the types and a run-time error refuse a mix. `TopBar` takes only its
+    kind's parts: `public` takes `nav` and `open`; `free` none; `signed-in` takes `logo` and `tabs`.
   - `<TopBar kind="public" | "free" | "signed-in">`, `<AgentHead>`, `<AgentTile>`, `agentLook`, `agentTint`,
     `PERSON_BUBBLE`, `<CenterFrame>`, `<HeroFrame>` and `<DispatchChip>` (`@waterbots/core/ConsoleFrame`,
     `@waterbots/core/agentColours`), and the sizes and colours in `LOOK` (`@waterbots/core/look`). The words are in

@@ -89,7 +89,7 @@ Family 4, the new look, core's round (the maintainer, 3 Dec). It needs core 0.7.
 brings to the rails:** `CALVIN_BRINGS` (from the package entry): the carbon credits calculator, a tool under Quantify, on a
 project where one of the carbon methods applies; and two formal outputs for the Library, the carbon checklist (the paid
 site's transition checklist) and the carbon report, under Quantify, shown only on a project on the carbon pathway. A site
-passes it to core's `railView` as one of `options.brings`. No sum, no screen and no prompt changed.
+gathers it with core's `gatherBrings({ calvin: CALVIN_BRINGS, … })` once and passes the result to `railView` as `options.brings`. No sum, no screen and no prompt changed.
 
 ## Changes in 0.12.0
 

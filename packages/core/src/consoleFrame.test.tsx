@@ -170,3 +170,61 @@ describe("the look's tokens", () => {
     expect(css).toContain(`--wb-left-rail: ${LOOK.leftRail}px;`);
   });
 });
+
+describe("unsafe link addresses draw no link (the second attack, finding 1)", () => {
+  it.each(["javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,made-up", "vbscript:made-up", "//example.test/made-up", "java\nscript:alert(1)"])(
+    "the top bar refuses %j",
+    (bad) => {
+      const html = renderToStaticMarkup(<TopBar kind="public" nav={[{ id: "a", label: "A made-up page", href: bad }]} />);
+      expect(html).not.toContain("<a ");
+      expect(html).not.toContain("href=");
+      expect(html).toContain("A made-up page");
+    },
+  );
+  it("a refused address with a click handler is a button; without one, plain text", () => {
+    expect(renderToStaticMarkup(<TopBar kind="public" nav={[{ id: "a", label: "Made-up", href: "javascript:x", onClick: noop }]} />)).toContain("<button");
+    expect(renderToStaticMarkup(<TopBar kind="public" nav={[{ id: "a", label: "Made-up", href: "javascript:x" }]} />)).toContain("data-no-link");
+  });
+  it.each(["/made-up", "https://example.test/a", "http://example.test/a", "#made-up", "made-up/page"])("the top bar draws %j as a link", (good) => {
+    expect(renderToStaticMarkup(<TopBar kind="public" nav={[{ id: "a", label: "Made-up", href: good }]} />)).toContain(`href="${good}"`);
+  });
+});
+
+describe("one path to an agent, and one set of inputs to a bar (the second attack, finding 3)", () => {
+  const look = { name: "Made-up agent", role: "A made-up role", colour: "#123456" };
+  it("the types refuse an agent id with a look, and neither", () => {
+    // @ts-expect-error an agent id and a look together
+    const both = () => renderToStaticMarkup(<AgentHead agent="phoebe" look={look} />);
+    // @ts-expect-error neither
+    const neither = () => renderToStaticMarkup(<AgentHead />);
+    // @ts-expect-error a partial look
+    const partial = () => renderToStaticMarkup(<AgentHead look={{ name: "Made-up" }} />);
+    // @ts-expect-error both, on the chip
+    const chip = () => renderToStaticMarkup(<ul><DispatchChip agent="phoebe" look={look} project="P" sentence="S" onOpen={noop} /></ul>);
+    // @ts-expect-error both, on the hero
+    const hero = () => renderToStaticMarkup(<HeroFrame agent="wellington" look={look} welcome="W" />);
+    for (const f of [both, neither, chip, hero]) expect(f).toThrow(/pass an agent id or a look/);
+    expect(partial).toThrow();
+  });
+  it("each piece names itself in the error", () => {
+    // @ts-expect-error
+    expect(() => renderToStaticMarkup(<HeroFrame welcome="W" />)).toThrow(/^HeroFrame:/);
+    // @ts-expect-error
+    expect(() => renderToStaticMarkup(<DispatchChip project="P" sentence="S" onOpen={noop} />)).toThrow(/^DispatchChip:/);
+  });
+  it("either path alone draws", () => {
+    expect(renderToStaticMarkup(<AgentHead agent="phoebe" />)).toContain("Phoebe");
+    expect(renderToStaticMarkup(<AgentHead look={look} />)).toContain("Made-up agent");
+  });
+  it("a bar takes only its own kind's parts: the types refuse the rest, and so does a plain-JavaScript site", () => {
+    // @ts-expect-error tabs belong to the signed-in bar
+    const a = () => renderToStaticMarkup(<TopBar kind="public" tabs={{ open: null, onTab: noop }} />);
+    // @ts-expect-error nav belongs to the public bar
+    const b = () => renderToStaticMarkup(<TopBar kind="signed-in" nav={[{ id: "a", label: "A" }]} />);
+    // @ts-expect-error the free bar takes no logo
+    const c = () => renderToStaticMarkup(<TopBar kind="free" logo={<i />} />);
+    expect(a).toThrow('TopBar: "tabs" belongs to the signed-in bar, and this is the public bar.');
+    expect(b).toThrow('TopBar: "nav" belongs to the public bar, and this is the signed-in bar.');
+    expect(c).toThrow('TopBar: "logo" belongs to the signed-in bar, and this is the free bar.');
+  });
+});
