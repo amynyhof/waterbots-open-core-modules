@@ -1,12 +1,12 @@
-// The console's shared frame: top bar, agent head, center, hero and chip (the new look of 3 Dec, rules 1, 3, 5, 8 and 10).
+// The console's shared frame: the width rule, top bar, agent head and panel, center, hero chat and dispatches (the new look of 3 and 4 Dec).
 // Every name, sentence and project here is made up.
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AGENT_COLOURS, KEEPER_COLOUR, PERSON_BUBBLE, agentTint } from "./agentColours";
-import { AgentHead, AgentTile, BetaNote, CenterFrame, DispatchChip, HeroFrame, KEEPER_LOOK, TOP_BAR_KINDS, TopBar, agentLook } from "./ConsoleFrame";
-import { BETA_NOTE, FRAME_WORDS } from "./consoleWords";
+import { AgentHead, AgentPanel, AgentTile, BetaNote, CenterFrame, ConsoleShell, Dispatch, DispatchList, HeroChat, KEEPER_LOOK, TOP_BAR_KINDS, TopBar, agentLook, dedupeDispatches, type DispatchItem } from "./ConsoleFrame";
+import { BETA_NOTE, CHAT_WORDS, FRAME_WORDS } from "./consoleWords";
 import { AGENTS } from "./record";
-import { LOOK } from "./look";
+import { LOOK, centerPx, rightRailPx, rightRailWidth } from "./look";
 
 const noop = () => {};
 
@@ -21,8 +21,8 @@ function contrast(a: string, b: string): number {
 }
 
 describe("the look's numbers (rules 1, 3 and 6)", () => {
-  it("are the maintainer's: a 66 px bar, a 316 px left rail, a 352 px right rail, 14 px corners, 12 px labels", () => {
-    expect(LOOK).toMatchObject({ barHeight: 66, leftRail: 316, rightRail: 352, cardRadius: 14, labelPx: 12, titlePx: 26, titleWeight: 600 });
+  it("are the maintainer's: a 66 px bar, a 316 px left rail, a right rail of 352 px and up (see the width rule), 14 px corners, 12 px labels", () => {
+    expect(LOOK).toMatchObject({ barHeight: 66, leftRail: 316, rightRailMin: 352, rightRailMax: 450, measure: 960, cardRadius: 14, labelPx: 12, titlePx: 26, titleWeight: 600 });
     expect(LOOK.colours).toMatchObject({ blue: "#2B5BFF", navy: "#0F1B3D", underline: "#9DB6FF", rail: "#FBFBFE", page: "#F5F4FA" });
   });
   it("the quiet and pale inks pass the contrast test on the rail", () => {
@@ -126,66 +126,207 @@ describe("the center's frame (rule 3)", () => {
   });
 });
 
-describe("the hero and the dispatch chip (rule 8)", () => {
-  const chip = (extra = {}) => <DispatchChip agent="phoebe" project="A made-up project" sentence="A made-up sentence." onOpen={noop} {...extra} />;
-  it("a chip carries the agent's face and colour, the project's name, one sentence and a place to open", () => {
-    const html = renderToStaticMarkup(<ul>{chip({ picture: <i data-made-up-face="" /> })}</ul>);
-    expect(html).toContain(AGENT_COLOURS.phoebe!.hex);
-    expect(html).toContain("data-made-up-face");
-    expect(html).toContain("A made-up project");
-    expect(html).toContain("A made-up sentence.");
-    expect(html).toMatch(/data-chip-open[^>]*>Open /);
+describe("one width rule, set once in the frame (rulings section 12)", () => {
+  const shell = (props: Record<string, unknown> = {}) =>
+    renderToStaticMarkup(<ConsoleShell top={<i data-made-up-top="" />} left={<i data-made-up-left="" />} right={<i data-made-up-right="" />} {...props}><p data-made-up-page="">Made-up page</p></ConsoleShell>);
+  // The four screens the maintainer's walk named: a laptop, a desktop, a large one and her 2,560 px one.
+  const table: [number, number, number, number][] = [
+    // [viewport, right rail, center column, center content]
+    [1280, 352, 612, 612],
+    [1440, 364, 760, 760],
+    [1920, 401, 1203, 960],
+    [2560, 450, 1794, 960],
+  ];
+  it.each(table)("at %i px the right rail is %i px, the center column %i px and its content %i px", (viewport, rail, column, content) => {
+    expect(rightRailPx(viewport)).toBe(rail);
+    expect(centerPx(viewport)).toEqual({ column, content });
+    expect(LOOK.leftRail + rightRailPx(viewport) + centerPx(viewport).column).toBe(viewport);
   });
-  it("a chip is small and one control: the whole chip is the only button, and \"Open\" sits inside it", () => {
-    const html = renderToStaticMarkup(<ul>{chip()}</ul>);
+  it("the right rail grows with the screen, never below 352 px nor above 450 px, and the center has one measure for every page", () => {
+    const widths = [800, 1280, 1440, 1600, 1920, 2240, 2560, 3840].map(rightRailPx);
+    expect(widths).toEqual([...widths].sort((a, b) => a - b));
+    expect(Math.min(...widths)).toBe(352);
+    expect(Math.max(...widths)).toBe(450);
+    expect(LOOK.measure).toBe(960);
+  });
+  it("base.css gives the same rule as look.ts, so the CSS and the numbers cannot drift", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("./base.css", import.meta.url), "utf8");
+    expect(css).toContain(`--wb-right-rail: ${rightRailWidth};`);
+    expect(css).toContain(`--wb-measure: ${LOOK.measure}px;`);
+    expect(css).toMatch(/@media \(min-width: 1280px\) \{\s*\[data-shell-body\] \{ grid-template-columns: var\(--shell-cols\); \}/);
+    expect(css).toMatch(/\[data-shell-left\], \[data-shell-right\] \{ position: sticky;/);
+  });
+  it("the shell draws the bar, the rails and the center, the page inside the one measure, and sets no width of its own for a page", () => {
+    const html = shell();
+    expect(html.indexOf("data-made-up-top")).toBeLessThan(html.indexOf("data-shell-body"));
+    expect(html.indexOf("data-shell-left")).toBeLessThan(html.indexOf("data-shell-center"));
+    expect(html.indexOf("data-shell-center")).toBeLessThan(html.indexOf("data-shell-right"));
+    expect(html).toContain("--shell-cols:var(--wb-left-rail, 316px) minmax(0, 1fr) var(--wb-right-rail, clamp(352px");
+    expect(html).toMatch(/data-measure="" style="max-width:var\(--wb-measure, 960px\);width:100%;margin:0 auto"/);
+    expect(html.indexOf("data-measure")).toBeLessThan(html.indexOf("data-made-up-page"));
+  });
+  it("with no left or no right rail, that column is not drawn", () => {
+    expect(shell({ left: undefined })).not.toContain("data-shell-left");
+    expect(shell({ left: undefined })).toContain("--shell-cols:minmax(0, 1fr) var(--wb-right-rail");
+    expect(shell({ right: undefined })).not.toContain("data-shell-right");
+    expect(shell({ left: undefined, right: undefined })).toContain("--shell-cols:minmax(0, 1fr)");
+  });
+  it("a page sets no width of its own: the centre frame and the hero chat are full width inside the measure, with no max-width and no side padding", () => {
+    const frame = renderToStaticMarkup(<CenterFrame title="T" cardTitle="C" />);
+    const hero = renderToStaticMarkup(<HeroChat agent="wellington" messages={[]} onSend={noop} />);
+    for (const html of [frame, hero]) {
+      const root = /^<[^>]*>/.exec(html)![0];
+      expect(root).not.toMatch(/max-width|padding|margin:0 auto/);
+      expect(root).toMatch(/style="[^"]*width:100%/);
+    }
+  });
+});
+
+describe("the team lead's hero chat (rulings section 12)", () => {
+  const messages = [
+    { id: "1", from: "agent", body: "A made-up greeting." },
+    { id: "2", from: "person", body: "A made-up question." },
+  ] as const;
+  const item = (extra = {}) => ({ agent: "phoebe", project: "A made-up project", message: "A made-up ask.", onOpen: noop, ...extra }) as const;
+  const hero = (extra = {}) => renderToStaticMarkup(<HeroChat agent="wellington" messages={messages} onSend={noop} {...extra} />);
+  it("is his face and name once, then his greeting as his own message and the conversation, then the typing box with the beta note, then the dispatches", () => {
+    const html = hero({ dispatches: [item()] });
+    const at = (s: string) => html.indexOf(s);
+    expect(at("data-agent-name")).toBeLessThan(at("A made-up greeting."));
+    expect(at("A made-up greeting.")).toBeLessThan(at("A made-up question."));
+    expect(at("A made-up question.")).toBeLessThan(at("<textarea"));
+    expect(at("<textarea")).toBeLessThan(at(BETA_NOTE));
+    expect(at(BETA_NOTE)).toBeLessThan(at("data-dispatches"));
+    expect(html).toContain('data-message="agent"');
+    expect((html.match(/data-agent-name/g) ?? []).length).toBe(1);
+    expect(html).not.toContain("data-agent-head");
+  });
+  it("has no place for a bar, a banner or a count above his greeting, and no welcome slot: the types refuse them", () => {
+    // @ts-expect-error there is no slot above his greeting
+    renderToStaticMarkup(<HeroChat agent="wellington" messages={messages} onSend={noop} banner="A made-up bar" />);
+    // @ts-expect-error the old welcome slot is gone
+    renderToStaticMarkup(<HeroChat agent="wellington" messages={messages} onSend={noop} welcome="x" />);
+    // @ts-expect-error nor a typing slot: core draws the typing box
+    renderToStaticMarkup(<HeroChat agent="wellington" messages={messages} onSend={noop} typing={<input />} />);
+    expect(hero()).not.toMatch(/data-banner|data-count/);
+  });
+  it("draws the typing box itself, so a site does not build its own: a labelled box and a send button that waits while he answers", () => {
+    const html = hero();
+    expect(html).toContain(`aria-label="${CHAT_WORDS.typingLabel}"`);
+    expect(html).toContain(`>${CHAT_WORDS.send}<`);
+    expect(html).toMatch(/<textarea[^>]*style="[^"]*font-size:16px/);
+    expect(html).toMatch(/<button type="submit" disabled=""/);
+    expect(hero({ placeholder: "A made-up hint" })).toContain('placeholder="A made-up hint"');
+  });
+  it("his messages and the dispatches share one left edge and one width: both are full width, in one column", () => {
+    const html = hero({ dispatches: [item()] });
+    expect(html).toMatch(/data-message="agent" style="[^"]*width:100%/);
+    expect(html).toMatch(/data-dispatches="" style="[^"]*width:100%/);
+    expect(html).toMatch(/<section data-hero="" aria-label="Wellington" style="[^"]*width:100%/);
+  });
+  it("the tiny answer buttons are the only chips: they need an answer handler, and say so", () => {
+    const html = hero({ answers: ["A made-up answer"], onAnswer: noop });
+    expect(html).toContain("data-answer-chip");
+    expect(html).toContain("A made-up answer");
+    expect(() => hero({ answers: ["A made-up answer"] })).toThrow(/needs onAnswer/);
+  });
+  it("one path to the agent: an id or a look, never both, and it names itself", () => {
+    const look = { name: "Made-up agent", role: "A made-up role", colour: "#123456" };
+    // @ts-expect-error both
+    expect(() => renderToStaticMarkup(<HeroChat agent="wellington" look={look} messages={[]} onSend={noop} />)).toThrow(/^HeroChat: pass an agent id or a look/);
+    expect(renderToStaticMarkup(<HeroChat look={look} messages={[]} onSend={noop} />)).toContain("Made-up agent");
+  });
+});
+
+describe("the agent panel (rulings section 12)", () => {
+  const messages = [{ id: "1", from: "agent", body: "A made-up reply." }, { id: "2", from: "person", body: "A made-up note." }] as const;
+  const panel = (extra = {}) => renderToStaticMarkup(<AgentPanel agent="phoebe" messages={messages} onSend={noop} onAbout={noop} {...extra} />);
+  it("names the agent once, in the header, with no name label above its messages", () => {
+    const html = panel();
+    expect((html.match(/Phoebe/g) ?? []).length).toBe(1);
+    expect((html.match(/data-agent-name/g) ?? []).length).toBe(1);
+    expect(html.indexOf("data-agent-head")).toBeLessThan(html.indexOf("data-thread"));
+    const thread = html.slice(html.indexOf("data-thread"), html.indexOf("data-panel-foot"));
+    expect(thread).not.toMatch(/data-agent-name|data-message-name|Phoebe/);
+  });
+  it("has plain full-width messages, the typing box at the bottom, and the beta line centred under it and never cut off", () => {
+    const html = panel();
+    expect(html).toMatch(/data-message="agent" style="[^"]*width:100%/);
+    expect(html.indexOf("data-thread")).toBeLessThan(html.indexOf("data-panel-foot"));
+    expect(html.indexOf("data-panel-foot")).toBeLessThan(html.indexOf("<textarea"));
+    expect(html.indexOf("<textarea")).toBeLessThan(html.indexOf(BETA_NOTE));
+    const beta = html.slice(html.indexOf("data-beta-note"));
+    expect(beta).toContain("text-align:center");
+    expect(beta).toContain("overflow-wrap:anywhere");
+    expect(beta).not.toMatch(/white-space:nowrap|text-overflow|overflow:hidden/);
+    expect(html).toMatch(/data-panel-thread="" style="[^"]*overflow-y:auto/);
+    expect(html).toMatch(/data-agent-panel="" style="[^"]*height:100%/);
+  });
+  it("the person's message is bright blue with white words, the agent's a tint of its colour", () => {
+    const html = panel();
+    expect(html).toContain(`background:${PERSON_BUBBLE.background};color:${PERSON_BUBBLE.color}`);
+    expect(html).toContain(agentTint(AGENT_COLOURS.phoebe!.hex));
+  });
+  it("takes a look for another agent, and refuses both paths", () => {
+    const look = { name: "Made-up agent", role: "A made-up role", colour: "#123456" };
+    expect(renderToStaticMarkup(<AgentPanel look={look} messages={[]} onSend={noop} />)).toContain("Made-up agent");
+    // @ts-expect-error both
+    expect(() => renderToStaticMarkup(<AgentPanel agent="phoebe" look={look} messages={[]} onSend={noop} />)).toThrow(/^AgentPanel: pass an agent id or a look/);
+  });
+});
+
+describe("a dispatch is a message, not a chip (rulings section 12)", () => {
+  const item = (extra = {}): DispatchItem => ({ agent: "phoebe", project: "A made-up project", message: "A made-up ask.", onOpen: noop, ...extra }) as DispatchItem;
+  const one = (extra = {}) => renderToStaticMarkup(<ul><Dispatch {...item(extra)} /></ul>);
+  it("carries the sending agent's face and name, the project and what needs to happen, and a place to open", () => {
+    const html = one({ picture: <i data-made-up-face="" /> });
+    expect(html).toContain("data-made-up-face");
+    expect(html).toMatch(/data-dispatch-from="[^>]*>Phoebe</);
+    expect(html).toContain("A made-up project");
+    expect(html).toContain("A made-up ask.");
+    expect(html).toMatch(/data-dispatch-open[^>]*>Open /);
+  });
+  it("is one control as wide as the chat: the whole message is the only button, a click anywhere opens it, and its name names the project and what it opens", () => {
+    const html = one();
     expect((html.match(/<button/g) ?? []).length).toBe(1);
     expect((html.match(/<a /g) ?? []).length).toBe(0);
-    expect(html.indexOf("<button")).toBeLessThan(html.indexOf("data-chip-open"));
-    expect(html.indexOf("data-chip-open")).toBeLessThan(html.indexOf("</button>"));
-    expect(html).toContain("max-width:380px");
-    expect(html).toMatch(/border-radius:999px/);
-    expect(html).not.toMatch(/width:100%/);
+    expect(html.indexOf("<button")).toBeLessThan(html.indexOf("data-dispatch-open"));
+    expect(html.indexOf("data-dispatch-open")).toBeLessThan(html.indexOf("</button>"));
+    expect(html).toContain('aria-label="Open A made-up project: A made-up ask. (from Phoebe)"');
+    expect(html).toMatch(/data-dispatch-button="" [^>]*style="[^"]*width:100%/);
+    expect(one({ openLabel: "Meet" })).toContain('aria-label="Meet A made-up project:');
   });
-  it("the hero is the agent's tile, his welcome and a row of chips; with no typing box it has none, and no beta note", () => {
-    const html = renderToStaticMarkup(<HeroFrame agent="wellington" welcome="A made-up welcome." chips={chip()} />);
-    expect(html).toContain("A made-up welcome.");
-    expect(html).toContain("data-chips");
-    expect(html).not.toContain("data-typing");
-    expect(html).not.toContain(BETA_NOTE);
+  it("is in no way called a chip: no name, word, attribute or test in core's frame says so; only the answer button is", async () => {
+    const frame = await import("./ConsoleFrame");
+    expect(Object.keys(frame).filter((k) => /chip/i.test(k))).toEqual([]);
+    expect(Object.keys(FRAME_WORDS).filter((k) => /chip/i.test(k))).toEqual([]);
+    expect(one()).not.toMatch(/chip/i);
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(new URL("./ConsoleFrame.tsx", import.meta.url), "utf8");
+    const named = source.split("\n").filter((l) => /chip/i.test(l));
+    for (const l of named) expect(l, l).toMatch(/answer/i);
   });
-  it("the hero's order is the welcome, then the dispatches, then the typing box, with the beta note under it", () => {
-    const html = renderToStaticMarkup(<HeroFrame agent="wellington" welcome="A made-up welcome." chips={chip()} typing={<input aria-label="made-up" />} />);
-    const at = (s: string) => html.indexOf(s);
-    expect(at("A made-up welcome.")).toBeGreaterThan(-1);
-    expect(at("A made-up welcome.")).toBeLessThan(at("data-chips"));
-    expect(at("data-chips")).toBeLessThan(at("<input"));
-    expect(at("<input")).toBeLessThan(at(BETA_NOTE));
+  // The same dispatch never shows twice: same agent, same project, same ask (words are compared by their letters, not spacing or case).
+  const repeats: [string, DispatchItem[], string[]][] = [
+    ["an exact repeat", [item(), item()], ["A made-up ask."]],
+    ["a repeat in other case and spacing", [item(), item({ project: "  a MADE-UP   project ", message: "a made-up ask." })], ["A made-up ask."]],
+    ["another agent is kept", [item(), item({ agent: "calvin" })], ["A made-up ask.", "A made-up ask."]],
+    ["another project is kept", [item(), item({ project: "Another made-up project" })], ["A made-up ask.", "A made-up ask."]],
+    ["another ask is kept", [item(), item({ message: "Another made-up ask." })], ["A made-up ask.", "Another made-up ask."]],
+    ["a look and an id are told apart", [item(), item({ agent: undefined, look: { name: "Phoebe", role: "x", colour: "#123456" } })], ["A made-up ask."]],
+    ["the first of three stays, in order", [item({ message: "First." }), item({ message: "Second." }), item({ message: "First." })], ["First.", "Second."]],
+  ];
+  it.each(repeats)("drops a repeat: %s", (_name, list, asks) => {
+    expect(dedupeDispatches(list).map((d) => d.message)).toEqual(asks);
+    const html = renderToStaticMarkup(<DispatchList items={list} />);
+    expect((html.match(/data-dispatch=""/g) ?? []).length).toBe(asks.length);
   });
-  it("the typing box sits at the bottom centre: sticky to the bottom, centred, with the beta note centred under it", () => {
-    const html = renderToStaticMarkup(<HeroFrame agent="wellington" welcome="W" typing={<input aria-label="made-up" />} />);
-    expect(html).toMatch(/data-typing="" style="[^"]*position:sticky;bottom:0;[^"]*margin:0 auto/);
-    expect(html).toMatch(/data-beta-note="" style="[^"]*text-align:center/);
+  it("the list is one column, and no list is drawn when there is none", () => {
+    expect(renderToStaticMarkup(<DispatchList items={[item()]} />)).toMatch(/data-dispatches="" style="[^"]*display:grid/);
+    expect(renderToStaticMarkup(<DispatchList items={[]} />)).toBe("");
   });
-  it("the typing box keeps its own room, so nothing sits under it: it is in the flow after the content, never fixed or absolute", () => {
-    const html = renderToStaticMarkup(<HeroFrame agent="wellington" welcome="W" chips={chip()} typing={<input aria-label="made-up" />} />);
-    // After the content in the document, so the page is always tall enough to scroll the last chip clear of the box.
-    expect(html.indexOf("data-hero-content")).toBeLessThan(html.indexOf("data-typing"));
-    expect(html.indexOf("data-chips")).toBeLessThan(html.indexOf("data-typing"));
-    const typing = html.slice(html.indexOf("data-typing"));
-    expect(typing).toContain("position:sticky");
-    expect(typing).not.toMatch(/position:(fixed|absolute)/);
-    // The content closes before the box opens, and carries its own bottom padding.
-    expect(html.slice(html.indexOf("data-hero-content"), html.indexOf("data-typing"))).toMatch(/padding-bottom:16px/);
-    expect(html).toMatch(/data-hero="" style="[^"]*display:flex;flex-direction:column/);
-  });
-  it("a chip's accessible name names its project and what it opens, leads with the visible Open, and the chip stays one control", () => {
-    const html = renderToStaticMarkup(<ul>{chip()}</ul>);
-    expect(html).toContain('aria-label="Open A made-up project: A made-up sentence. (from Phoebe)"');
-    expect(html).toMatch(/data-chip-open[^>]*>Open /);
-    expect((html.match(/<button/g) ?? []).length).toBe(1);
-    expect(renderToStaticMarkup(<ul>{chip({ openLabel: "Meet" })}</ul>)).toContain('aria-label="Meet A made-up project:');
-  });
-  it("BetaNote is the one line, centred, for a site to put under the right rail's typing box", () => {
+  it("BetaNote is the one line, centred, for a site to put under any other typing box", () => {
     const html = renderToStaticMarkup(<BetaNote />);
     expect(html).toContain(BETA_NOTE);
     expect(html).toContain("text-align:center");
@@ -193,9 +334,6 @@ describe("the hero and the dispatch chip (rule 8)", () => {
   it("the bar's right end takes the bar's text colour, so an account name reads on the navy bar", () => {
     const html = renderToStaticMarkup(<TopBar kind="signed-in" logo="L" right={<button type="button">made-up account</button>} />);
     expect(html).toMatch(/data-bar-right="" style="[^"]*color:#FFFFFF/i);
-  });
-  it("core ships no sample chip: with no chips passed, no row is drawn", () => {
-    expect(renderToStaticMarkup(<HeroFrame agent="wellington" welcome="W" />)).not.toContain("data-chips");
   });
 });
 
@@ -246,18 +384,18 @@ describe("one path to an agent, and one set of inputs to a bar (the second attac
     const neither = () => renderToStaticMarkup(<AgentHead />);
     // @ts-expect-error a partial look
     const partial = () => renderToStaticMarkup(<AgentHead look={{ name: "Made-up" }} />);
-    // @ts-expect-error both, on the chip
-    const chip = () => renderToStaticMarkup(<ul><DispatchChip agent="phoebe" look={look} project="P" sentence="S" onOpen={noop} /></ul>);
-    // @ts-expect-error both, on the hero
-    const hero = () => renderToStaticMarkup(<HeroFrame agent="wellington" look={look} welcome="W" />);
-    for (const f of [both, neither, chip, hero]) expect(f).toThrow(/pass an agent id or a look/);
+    // @ts-expect-error both, on a dispatch
+    const dispatch = () => renderToStaticMarkup(<ul><Dispatch agent="phoebe" look={look} project="P" message="S" onOpen={noop} /></ul>);
+    // @ts-expect-error both, on the hero chat
+    const hero = () => renderToStaticMarkup(<HeroChat agent="wellington" look={look} messages={[]} onSend={noop} />);
+    for (const f of [both, neither, dispatch, hero]) expect(f).toThrow(/pass an agent id or a look/);
     expect(partial).toThrow();
   });
   it("each piece names itself in the error", () => {
     // @ts-expect-error
-    expect(() => renderToStaticMarkup(<HeroFrame welcome="W" />)).toThrow(/^HeroFrame:/);
+    expect(() => renderToStaticMarkup(<HeroChat messages={[]} onSend={noop} />)).toThrow(/^HeroChat:/);
     // @ts-expect-error
-    expect(() => renderToStaticMarkup(<DispatchChip project="P" sentence="S" onOpen={noop} />)).toThrow(/^DispatchChip:/);
+    expect(() => renderToStaticMarkup(<Dispatch project="P" message="S" onOpen={noop} />)).toThrow(/^Dispatch:/);
   });
   it("either path alone draws", () => {
     expect(renderToStaticMarkup(<AgentHead agent="phoebe" />)).toContain("Phoebe");

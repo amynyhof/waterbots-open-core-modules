@@ -416,6 +416,20 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
 }
 
 /**
+ * THE ONE WAY TO OPEN A PHASE'S FIRST REAL ITEM IN THE CENTER BY ITSELF (the maintainer, 4 Dec), so no tab opens on a blank
+ * center. A site calls it when a tab opens or the phase changes, and opens what it returns (`onOpen`'s `id` and `shelf`).
+ * `phase` defaults to the current phase, or, where no phase is current, the first phase that has anything. `shelf` narrows
+ * it to one shelf (the Library tab wants the first document, the Workspace tab the first tool). The first is the first listed:
+ * tools and activities before documents. Null when the phase holds nothing real: the site then says "coming soon"
+ * (`JOURNEY_WORDS.notOpenYet`) in its center, and never draws a blank one.
+ */
+export function firstItem(view: RailViewData, options: { phase?: PhaseId; shelf?: Shelf } = {}): RailItem | null {
+  const phase = options.phase ?? view.current ?? view.rail.find((p) => p.listed.items.length > 0)?.id;
+  const found = view.rail.find((p) => p.id === phase);
+  return found?.listed.items.find((i) => options.shelf === undefined || i.shelf === options.shelf) ?? null;
+}
+
+/**
  * ONE SHELF, FOR THE CURRENT PHASE (B8): the Library is the current phase's formal outputs, the Workspace its activities,
  * inputs and tools. The same things as the rail lists, so the two cannot disagree. Empty when no phase is current.
  */

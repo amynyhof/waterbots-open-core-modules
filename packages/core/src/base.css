@@ -66,6 +66,8 @@
      `look.ts` holds the same values as the defaults. */
   --wb-bar-height: 66px;
   --wb-left-rail: 316px;
+  --wb-right-rail: clamp(352px, calc(352px + (100vw - 1280px) * 0.07656), 450px);
+  --wb-measure: 960px;
   --wb-blue: #2b5bff;
   --wb-white: #ffffff;
   --wb-rail: #fbfbfe;
@@ -204,3 +206,18 @@
 /* Controls */
 .btn-primary { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: var(--radius-md); background-color: var(--tide); color: #ffffff; font-family: var(--font-sans); font-size: 13px; font-weight: 600; padding: 6px 12px; cursor: pointer; }
 .btn-primary:disabled { opacity: 0.5; cursor: default; }
+
+/* The console's one width rule (`look.ts`): three columns on a screen 1280 px or wider, one column below. The frame sets the
+   columns in --shell-cols from what it is given; no page sets a width. */
+[data-shell-body] { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* On three columns the bar and both rails stay in view while the center scrolls: the rails are as tall as what is left of the screen
+   and scroll inside themselves when they hold more. */
+@media (min-width: 1280px) {
+  [data-shell-body] { grid-template-columns: var(--shell-cols); }
+  [data-shell] > [data-top-bar] { position: sticky; top: 0; z-index: 20; }
+  [data-shell-left], [data-shell-right] { position: sticky; top: var(--wb-bar-height, 66px); align-self: start; height: calc(100vh - var(--wb-bar-height, 66px)); overflow-y: auto; }
+}
+/* A rail item looks like something to click: blue words, a white lift on hover, a clear ring on focus. */
+[data-journey-rail] [data-item] button:hover { background: var(--wb-white, #ffffff); }
+[data-journey-rail] [data-item] button:focus-visible, [data-dispatch-button]:focus-visible { outline: 2px solid var(--wb-blue, #2b5bff); outline-offset: 2px; }
+[data-dispatch-button]:hover { border-color: var(--wb-blue, #2b5bff); }

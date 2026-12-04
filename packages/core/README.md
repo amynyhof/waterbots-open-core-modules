@@ -70,7 +70,7 @@ What is in `src/`:
   - `journey.ts`, `JourneyRail.tsx`, `ConsoleFrame.tsx` and `look.ts`: the console's journey and frame (the second pass, 2 Dec, and
     the new look, 3 Dec): the six phases, a phase's three states, the tabs and place names, what a package brings
     (`Brings`, `loadedFor`), `railView`, the left rail, the top bar, the agent head, the center's frame, the team lead's
-    hero and the dispatch chip, drawn once for both sites. See versions 0.7.1 and 0.7.2.
+    hero chat and the dispatches, drawn once for both sites. See versions 0.7.1 to 0.7.3.
   - `consoleWords.ts`: the console's words: the six steps, the hand-off button ("Meet" during a screening, "Open" on a
     saved project, numbered as on the step bar), `JOURNEY_WORDS` (Home, "Project record", "after sign-up",
     "coming soon" and the rest), the beta note and the scope sentence, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
@@ -81,6 +81,37 @@ What is in `src/`:
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
 - React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `JourneyRail.tsx`, `ConsoleFrame.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
+- Version 0.7.3 (family 4, the new look, core's third round; the maintainer's second walk of 4 Dec): **one width rule, the team
+  lead's hero chat as one piece, and a dispatch is a message, not a chip.**
+  **What a site must change (core 0.7.3 breaks a site's code; there is no shim, both sites move in the same round):**
+  - Gone, so a site that uses them stops compiling: `HeroFrame` and `DispatchChip` (use `HeroChat`, or `Dispatch` and `DispatchList`),
+    and `LOOK.rightRail` (use `rightRailPx(viewportPx)`, or the `--wb-right-rail` token). A dispatch's prop `sentence` is now `message`.
+    `FRAME_WORDS.chipName` is now `FRAME_WORDS.dispatchName`.
+  - Draw the screen with `ConsoleShell` (`top`, `left`, `right`, children). It owns every width; a page sets none. Stop setting a width,
+    a max-width or a padding for the center, and stop drawing your own chat, typing box or beta line. The right rail is 352 px at 1280 px
+    wide and grows to 450 px at 2560 px.
+  - The team lead's screens: `<HeroChat agent="wellington" messages={...} onSend={...} dispatches={...} />`. His greeting is the first
+    message in `messages`. Do not put the chat in the dispatches' row, and draw no bar or count above his greeting. The frame drops a
+    dispatch that repeats one already shown (same agent, project and message).
+  - An agent's right rail: `<AgentPanel agent="calvin" messages={...} onSend={...} />`. It names the agent once, in its header; draw no
+    name label above its messages. Its beta line is built in.
+  - The rail: `import { firstItem } from "@waterbots/core/journey"`. When a person opens a tab or phase, call `firstItem(view, { phase, shelf })`
+    and open that item in the center, so no tab opens on a blank center; it returns null when the phase has nothing real in it.
+  - Pass the partners agent's map to the rail: `gatherBrings({ ..., bridget: BRIDGET_BRINGS })` (bridget 0.5.0). Her map screen is
+    not in her package: the site passes its own screen and shows it when `onOpen` gets `basin-map`.
+  - Install core 0.7.3 first. Calvin, Violet and Phoebe pin core `~0.7.1`, which takes 0.7.3; Bridget 0.5.0 pins `~0.7.1`.
+
+  - `look.ts`: `rightRailPx`, `rightRailWidth`, `centerPx` and `LOOK.measure` (960 px) are the one rule; `base.css` has `--wb-right-rail` and
+    `--wb-measure`, and keeps the bar and both rails in view while the center scrolls.
+  - `ConsoleFrame.tsx`: `ConsoleShell`, `HeroChat`, `AgentPanel`, `BetaNote` (centred, never cut off), `Dispatch`, `DispatchList` and
+    `dedupeDispatches`. "Chip" now names only the tiny answer buttons in a conversation (`ChatProps.answers`).
+  - `JourneyRail`: an item looks like something to click (blue, a chevron, a lift on hover, a ring on focus). Every phase starts open. The
+    folded start the maintainer saw was core's: the 0.7.2 fix froze each fold's start state at the first draw, so a rail first drawn before
+    its phase was known stayed shut. A fold now carries a constant `open`, so the person's own opening and closing stand.
+  - `consoleWords.ts`: `CHAT_WORDS` is new; `FRAME_WORDS.dispatchName` replaces `chipName`.
+
+  Removed: `HeroFrame`, `DispatchChip`, `LOOK.rightRail`, `FRAME_WORDS.chipName`, and the fold's frozen start state.
+
 - Version 0.7.2 (family 4, the new look, core's second round; the maintainer's walk of 4 Dec): **every phase opens, on every
   tab.**
   **What a site must change (core 0.7.2 breaks a site's code; there is no shim, both sites move in the same round):**

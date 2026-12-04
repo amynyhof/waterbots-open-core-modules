@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.57, F2.5, F3.12, F4.12, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.57, F2.5, F3.12, F4.13, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -387,8 +387,18 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       documents, and tells the site which shelf an item belongs to (`onOpen(itemId, shelf)`); a phase with nothing real
       says "coming soon" when opened. The hero is the welcome, the dispatches, then the typing box at the bottom centre,
       with the beta note centred under it (`BetaNote`, for the right rail's box too). The dispatch chip is small and one
-      control. The bar's right end takes the bar's colour. Not done, on purpose: the partners agent's map is not in her
-      package (her map and its data wait for the rights check), so Partners stays "coming soon" until it is.
+      control. The bar's right end takes the bar's colour. Not done in that round: the partners agent's map was not
+      declared in her package, so Partners stayed "coming soon" (F4.12 declares it; the rights check was finished on 26 Nov).
+
+- [~] **F4.12** (In the open pull request for core's third new-look round, which releases only on the maintainer's word.)
+      *The maintainer's second walk of the paid preview (4 Dec; rules, section 12).* One width rule in the frame: the
+      right rail grows from 352 to 450 px on a wide screen, the centre has one measure for every page, and no page sets a
+      width. The team lead's hero chat is one piece (his greeting, his conversation, the typing box, the dispatches
+      under it). A dispatch is a message, not a chip, and the frame drops one that repeats another. The agent panel
+      names its agent once; the beta line is centred and never cut off. A rail item looks like something to click; every
+      phase starts open (the folded start was core's own, from a start state frozen at first draw); `firstItem` opens a
+      phase's first real item. The partners agent's map is declared as her tool (`BRIDGET_BRINGS`, bridget 0.5.0). Her
+      map screen and its data files are still not in her package. The loading rule is written down in the report.
 
 **Family 6, Data and map**
 

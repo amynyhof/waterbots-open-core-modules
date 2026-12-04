@@ -5,6 +5,27 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-12-04 — Family 4, the new look, core's third round (core 0.7.3, bridget 0.5.0; open pull request, released only on the maintainer's word): the maintainer's second walk. One width rule in the frame; the team lead's hero chat as one piece; a dispatch is a message, not a chip; the agent panel names its agent once; a rail item looks like something to click; the partners agent's map is declared as her tool.
+  **What a site must change (core 0.7.3 breaks a site's code; there is no shim):**
+  - Gone, so a site that uses them stops compiling: `HeroFrame` and `DispatchChip` (use `HeroChat`, or `Dispatch` and `DispatchList`),
+    and `LOOK.rightRail` (use `rightRailPx(viewportPx)`, or the `--wb-right-rail` token). A dispatch's prop `sentence` is now `message`.
+    `FRAME_WORDS.chipName` is now `FRAME_WORDS.dispatchName`.
+  - Draw the screen with `ConsoleShell` (`top`, `left`, `right`, children). It owns every width; a page sets none. Stop setting a width,
+    a max-width or a padding for the center, and stop drawing your own chat, typing box or beta line. The right rail is 352 px at 1280 px
+    wide and grows to 450 px at 2560 px.
+  - The team lead's screens: `<HeroChat agent="wellington" messages={...} onSend={...} dispatches={...} />`. His greeting is the first
+    message in `messages`. Do not put the chat in the dispatches' row, and draw no bar or count above his greeting. The frame drops a
+    dispatch that repeats one already shown (same agent, project and message).
+  - An agent's right rail: `<AgentPanel agent="calvin" messages={...} onSend={...} />`. It names the agent once, in its header; draw no
+    name label above its messages. Its beta line is built in.
+  - The rail: `import { firstItem } from "@waterbots/core/journey"`. When a person opens a tab or phase, call `firstItem(view, { phase, shelf })`
+    and open that item in the center, so no tab opens on a blank center; it returns null when the phase has nothing real in it.
+  - Pass the partners agent's map to the rail: `gatherBrings({ ..., bridget: BRIDGET_BRINGS })` (bridget 0.5.0). Her map screen is
+    not in her package: the site passes its own screen and shows it when `onOpen` gets `basin-map`.
+  - Install core 0.7.3 first. Calvin, Violet and Phoebe pin core `~0.7.1`, which takes 0.7.3; Bridget 0.5.0 pins `~0.7.1`.
+  - Every phase starts open. The folded start the maintainer saw was core's (a start state frozen at the first draw), now fixed.
+  - Removed: `HeroFrame`, `DispatchChip`, `LOOK.rightRail`, `FRAME_WORDS.chipName`, and the fold's frozen start state.
+
 - 2026-12-04 — Family 4, the new look, core's second round (core 0.7.2; #99): the maintainer's walk of the paid preview. Every phase opens on every tab and lists tools and documents; the hero's order and its bottom typing box; the small one-control chip; the bar's account colour. Not released until the maintainer says the walk round is closed. Calvin, Violet, Phoebe, Bridget and Wellington do not change.
   **What a site must change (core 0.7.2 breaks a site's code; there is no shim):**
   - Removed: `options.list`, the type `RailList`, `RailViewData.list`, `JOURNEY_WORDS.lists` (now `JOURNEY_WORDS.listLabel`, "Tools and documents").

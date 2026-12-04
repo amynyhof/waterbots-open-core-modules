@@ -11,8 +11,17 @@ export const LOOK = {
   barHeight: 66,
   /** The left rail's width (rule 3). */
   leftRail: 316,
-  /** The right rail's width, where an agent belongs (rule 3). */
-  rightRail: 352,
+  /**
+   * ONE WIDTH RULE (the maintainer, 4 Dec; rulings section 12). The frame gives the three columns their widths, and no page or
+   * site sets its own. The left rail is fixed. The right rail, where an agent belongs, is `rightRailMin` on a screen
+   * `widthFrom` wide or less, grows in a straight line to `rightRailMax` at `widthTo`, and stays there. The center is what is
+   * left, and its content has one measure, `measure`, for every page, centred in the center.
+   */
+  rightRailMin: 352,
+  rightRailMax: 450,
+  widthFrom: 1280,
+  widthTo: 2560,
+  measure: 960,
   /** The page's corner radius for the one white card (rule 3). */
   cardRadius: 14,
   /** The small spaced labels (DM Mono, capitals) are this many pixels (rule 6, as ruled 12 on 3 Dec). The one exception to the 14 px rule: every other word is 14 or more. */
@@ -54,3 +63,18 @@ export const token = (name: string, fallback: string): string => `var(${"--wb-" 
 export const labelStyle = {
   fontFamily: LOOK.fonts.mono, fontSize: LOOK.labelPx, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 500,
 } as const;
+
+/** The right rail's width on a screen `viewport` pixels wide: the number the CSS in `rightRailWidth` works out. */
+export function rightRailPx(viewport: number): number {
+  const { rightRailMin: lo, rightRailMax: hi, widthFrom, widthTo } = LOOK;
+  return Math.round(Math.min(hi, Math.max(lo, lo + ((viewport - widthFrom) * (hi - lo)) / (widthTo - widthFrom))));
+}
+
+/** The same rule as a CSS length, for the `--wb-right-rail` token: it follows the screen's width with no script. */
+export const rightRailWidth = `clamp(${LOOK.rightRailMin}px, calc(${LOOK.rightRailMin}px + (100vw - ${LOOK.widthFrom}px) * ${((LOOK.rightRailMax - LOOK.rightRailMin) / (LOOK.widthTo - LOOK.widthFrom)).toFixed(5)}), ${LOOK.rightRailMax}px)`;
+
+/** What the center is on a screen `viewport` wide with a left rail and a right rail: its column, and the measure its content takes. */
+export function centerPx(viewport: number): { column: number; content: number } {
+  const column = viewport - LOOK.leftRail - rightRailPx(viewport);
+  return { column, content: Math.min(column, LOOK.measure) };
+}

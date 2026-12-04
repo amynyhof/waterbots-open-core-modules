@@ -3,8 +3,10 @@
 Bridget looks after the basin map. She helps a visitor give a more exact place for their project, and says the water
 stress reading where it is pinned. Built here, not seeded: from the open site's files of 25 November 2026 (J5, step 4).
 
-**Her map is empty for now.** The map screen and its data (the basin outlines, the water-stress readings and the country
-boxes) wait for the rights check. Until then the site keeps its own map, and hands her the basin and its reading.
+**Her map is her tool under Partners** (`BRIDGET_BRINGS`, `src/brings.ts`): the rail lists "Map and basin" there. The rights
+check on her data files is done (the maintainer, 26 Nov), but the map screen itself, and the files it draws (the basin
+outlines, the water-stress readings and the country boxes), are not in this package yet. The site keeps its own map screen
+and its data files, opens its screen when the person chooses "Map and basin", and hands her the basin and its reading.
 
 ## What it holds
 
@@ -44,6 +46,13 @@ data, and saving.
 
 ## Notes
 
+- Version 0.5.0 (family 4, core's third round; the maintainer, 4 Dec): **her map is declared as her tool under Partners**
+  (`BRIDGET_BRINGS`, one tool, "Map and basin", `basin-map`), so the console's rail lists it and Partners is no longer
+  empty. A site gathers it with `gatherBrings({ ..., bridget: BRIDGET_BRINGS })`. The notes that said her map waited for the
+  rights check are out: the check was finished on 26 Nov. What is still not in this package: the map screen itself, and the
+  files it draws (the basin outlines, the water-stress readings and the country boxes). A site passes its own screen, opens
+  it when the person chooses `basin-map`, and gives `basinContaining` the basins it holds. She needs `@waterbots/core`
+  0.7.1 (pin `~0.7.1`) for the shape of `AgentBrings`.
 - Version 0.4.3 (family 4, the console's second pass, slice 1): nothing she does changed. Only the pin moved: she needs
   `@waterbots/core` 0.7.0 (pin `~0.7.0`).
 - Version 0.4.2 (family 4, core's next change): nothing she does changed. The words "(not released yet)" are out of

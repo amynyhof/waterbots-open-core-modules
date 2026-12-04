@@ -10,7 +10,7 @@
 /**
  * The stress labels a pin may carry: the published categories of WRI Aqueduct 4.0, baseline annual water stress
  * (https://doi.org/10.46830/writn.23.00061), as the open site's map data carries them, and the map's own label for a basin
- * with no reading. A closed list. The map data itself waits for the rights check.
+ * with no reading. A closed list. The map data itself stays with each site.
  */
 export const STRESS_LABELS: readonly string[] = [
   "Low (<10%)",

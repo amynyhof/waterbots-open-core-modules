@@ -200,12 +200,27 @@ export const FRAME_WORDS = {
   freeScreening: "Free screening",
   /** The link at the right of an agent's head. */
   about: "About",
-  /** The place to open on a chip (new look, rule 8). */
+  /** The place to open on a dispatch (new look, rule 8). */
   open: "Open",
-  /** A chip's accessible name: what it opens, the project, what it says, and the agent it is from. The visible "Open" leads it. */
-  chipName: (open: string, project: string, sentence: string, from: string) => `${open} ${project}: ${sentence} (from ${from})`,
+  /** A dispatch's accessible name: what it opens, the project, what it says, and the agent it is from. The visible "Open" leads it. */
+  dispatchName: (open: string, project: string, message: string, from: string) => `${open} ${project}: ${message} (from ${from})`,
   /** The label of the top bar's project tabs, for a screen reader. */
   tabsLabel: "Project tabs",
   /** The label of the top bar's links, for a screen reader. */
   navLabel: "Main menu",
+} as const;
+
+/**
+ * THE CONVERSATION'S WORDS (the hero chat and the agent panel, 4 Dec): only what the typing box and the answer buttons need. The
+ * agent's own words, and the person's, are the site's; core writes none of them.
+ */
+export const CHAT_WORDS = {
+  /** The typing box's name, for a screen reader. */
+  typingLabel: "Message",
+  /** The typing box's hint, when the site gives none. */
+  placeholder: "Type a message",
+  /** The send button. */
+  send: "Send",
+  /** The label of the row of tiny answer buttons, for a screen reader. */
+  answersLabel: "Quick answers",
 } as const;
