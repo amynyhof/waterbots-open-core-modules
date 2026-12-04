@@ -24,6 +24,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { accuracyLine, type AccuracyCheck } from "./accuracy.js";
 import { agentStyle } from "./agentColours.js";
+import { safeHref } from "./links.js";
 import { typeWords } from "./projectWords.js";
 import type { AgentId, ProjectRecord, ProjectStage } from "./record.js";
 import { labelReportTables } from "./reportLabels.js";
@@ -419,7 +420,7 @@ export function ScreeningReport(props: ScreeningReportProps) {
                   {s.link ? (
                     <>
                       {". "}
-                      <a href={s.link}>{s.link}</a>
+                      {safeHref(s.link) !== null ? <a href={safeHref(s.link)!}>{s.link}</a> : s.link}
                     </>
                   ) : null}
                 </li>

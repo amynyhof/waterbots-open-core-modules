@@ -169,15 +169,39 @@ export const JOURNEY_WORDS = {
   afterSignUp: "after sign-up",
   /** A shelf with nothing in it yet (B13): never made-up items. */
   notOpenYet: "coming soon",
-  /** The rail's two groups in a phase, in this order (B3). */
-  groups: { outputs: "Formal outputs", others: "Activities, inputs and tools" },
-  /** The phase bar's and the rail's label for the journey. */
-  barLabel: "Phases of the project",
+  /** What the rail lists on each tab, as the small spaced label above the journey (new look, rule 4). */
+  lists: { library: "Formal outputs", workspace: "Activities, inputs and tools" },
+  /** The title of the journey in the rail, under that label. */
+  journeyTitle: "Your journey, phase by phase",
+  /** The one mark on the current phase (new look, rule 2). Never on a phase the person only folded open. */
+  youAreHere: "YOU ARE HERE",
+  /** The small outlined tag in the rail head that names the level (new look, rule 4). */
+  levels: { home: "HOME", project: "PROJECT", manage: "MANAGE" },
+  /** A finished phase quiet check, as words for a screen reader. */
+  finished: "Finished",
+  /** The rail label for the journey. */
   railLabel: "The project's journey",
-  /** A phase's state on the bar (B6a). */
+  /** A phase's state, in words (B6a). */
   phaseStates: { "nothing-yet": "Nothing yet", "in-progress": "In progress", due: "Items due" },
-  /** The one mark for the phase the person is looking at (B6b), as words for a screen reader. */
-  looking: "You are looking at this phase",
   /** An item's state, from the open list in `journey.ts`. A state this list does not know shows as it is written. */
   itemStates: { "not started": "Not started", "in progress": "In progress", submitted: "Submitted", archived: "Archived" },
+} as const;
+
+/**
+ * THE FRAME'S WORDS (the new look of 3 Dec, rules 1 and 5): the word mark and the small labels the shared top bar and the
+ * agent head show. The sites pass their own links and buttons; these are only what core itself draws.
+ */
+export const FRAME_WORDS = {
+  /** The word mark: the name, then the suffix in the accent colour. */
+  brand: { name: "WaterBots", suffix: ".AI" },
+  /** The small label beside the word mark on the free screening's bar. */
+  freeScreening: "Free screening",
+  /** The link at the right of an agent's head. */
+  about: "About",
+  /** The place to open on a chip (new look, rule 8). */
+  open: "Open",
+  /** The label of the top bar's project tabs, for a screen reader. */
+  tabsLabel: "Project tabs",
+  /** The label of the top bar's links, for a screen reader. */
+  navLabel: "Main menu",
 } as const;

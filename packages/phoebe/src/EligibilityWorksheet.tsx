@@ -12,6 +12,7 @@
  * visits, and the screen says so.
  */
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { safeHref } from "@waterbots/core/links";
 import { CONSIDERATIONS, CONSIDERATION_GROUPS, cardFor, routeFor, type Citation, type Consideration, type RowCard } from "./cards.js";
 import { PATHWAY_STATE_LABEL, READINESS_LABEL, TOOL_SECTIONS, askedRows, isPathwayRow, shownGroups, type ToolRow, type ToolSection } from "./generated/worksheet.generated.js";
 import { STATE_LABEL, contextFor, pathwayName, pathwayState, readiness, stateColour, stateOf, type RowStateId, type RowStatus, type Sheet } from "./worksheet.js";
@@ -362,7 +363,7 @@ function CitationTags({ citation }: { citation: Citation }) {
       <span style={tag} title={`${citation.version} · ${citation.page}`}>
         {citation.page}
       </span>
-      <a href={citation.href} target="_blank" rel="noopener noreferrer" className="t-caption" style={{ fontSize: 11.5, color: "var(--tide)" }}>
+      <a href={safeHref(citation.href) ?? undefined} target="_blank" rel="noopener noreferrer" className="t-caption" style={{ fontSize: 11.5, color: "var(--tide)" }}>
         Source document
       </a>
     </div>

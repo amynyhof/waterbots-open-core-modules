@@ -62,6 +62,20 @@
   /* The two widths the console's rules turn on (named in tap.ts; a media query writes the number). */
   --wb-width-phone: 600px;
   --wb-width-columns: 1280px;
+  /* The new look (rules 1 to 6): the bar's height, the left rail's width, and the colours core's frame and rail draw with.
+     `look.ts` holds the same values as the defaults. */
+  --wb-bar-height: 66px;
+  --wb-left-rail: 316px;
+  --wb-blue: #2b5bff;
+  --wb-white: #ffffff;
+  --wb-rail: #fbfbfe;
+  --wb-page: #f5f4fa;
+  --wb-line: #e6e7f0;
+  --wb-ink: #14212b;
+  --wb-quiet: #5e6b86;
+  --wb-pale: #657280;
+  /* The small spaced labels (DM Mono or sans, capitals): 12 px, the one exception to the 14 px rule (`LOOK.labelPx`). */
+  --wb-label: 12px;
 }
 
 /* Type */
@@ -71,7 +85,7 @@
 .t-h4 { font-family: var(--font-sans); font-size: 15px; line-height: 1.35; font-weight: 600; }
 .t-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .text-caption { font-size: 12px; line-height: 1.45; }
-.eyebrow { font-family: var(--font-sans); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.eyebrow { font-family: var(--font-sans); font-size: var(--wb-label, 12px); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 .eyebrow.solo { display: block; }
 .eyebrow.tinted { color: var(--tide); }
 .eyebrow.warn { color: var(--warn-text); }

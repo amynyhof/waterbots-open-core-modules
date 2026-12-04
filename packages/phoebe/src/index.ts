@@ -7,6 +7,8 @@
 export const moduleName = "phoebe" as const;
 // Its card for the Agent Commons (family 4): its own version and the places it works.
 export { AGENT_CARD, VERSION } from "./card.js";
+// What it brings to the console's rails (the new look, rule 9).
+export { PHOEBE_BRINGS } from "./brings.js";
 
 export * from "./instructions.js";
 export * from "./turn.js";

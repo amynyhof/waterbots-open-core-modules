@@ -8,7 +8,6 @@
  * She never writes the project's kind or technology. Under today's rules core works the kind out from the source and the
  * treatment (2026-11-25), and her class sort only sorts her own rows.
  */
-import { TOOL_NAMES } from "@waterbots/core/journey";
 import { kindFactsOf, workOutKind } from "@waterbots/core/projectKinds";
 import { addGivenFacts, setAgentResults, underTodaysRules, type PathwayReading, type ProjectRecord, type Source } from "@waterbots/core/record";
 import type { StandardId } from "@waterbots/core/standards";
@@ -180,11 +179,10 @@ export function recordEligibilityProgress(record: Pick<ProjectRecord, "facts" | 
 }
 
 /**
- * THE LINES FOR THE LEFT RAIL (the second pass of the console, B3): the one state line of her Eligibility item, "N of M
- * criteria met", keyed by the item's id from core's `journey`, ready to hand to `railView` (and to the rail and phase
- * bar parts) as `options.lines`. Empty when she has no criterion to ask yet. The criteria by name are in her worksheet.
+ * THE ONE LINE FOR HER CARD (the new look, rule 10): "N of M criteria met", counted over every pathway. It leaves the
+ * left rail and sits on the eligibility check's own card. Null when she has no criterion to ask yet. The criteria by name
+ * are in her worksheet.
  */
-export function recordEligibilityLines(record: Pick<ProjectRecord, "facts" | "eligibility">): Record<string, string> {
-  const line = eligibilityLine(recordEligibilityProgress(record));
-  return line === null ? {} : { [TOOL_NAMES.phoebe!.id]: line };
+export function recordEligibilityLine(record: Pick<ProjectRecord, "facts" | "eligibility">): string | null {
+  return eligibilityLine(recordEligibilityProgress(record));
 }
