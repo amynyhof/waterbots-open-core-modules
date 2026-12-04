@@ -63,8 +63,8 @@ export function agentTint(hex: string, strength: number = 12): string {
 export const PERSON_BUBBLE = { background: "#2B5BFF", color: "#FFFFFF" } as const;
 
 /**
- * The Library's keeper is plum (rule 10 of the new look). The brand's own value for plum is not in this repository and
- * is never guessed here, so it is null until the maintainer gives it. `AgentHead` and `DispatchChip` take any colour a
- * site passes, so the keeper draws in the meantime from the site's own token.
+ * The Library's keeper is plum, #5848A8, from the brand design system (the maintainer, 3 Dec, new look section 11). He is the
+ * registrar and the librarian, he sits in the right rail beside every Library document whichever package brought it, and
+ * he is not built: core ships no chat for him. `KEEPER_LOOK` (`ConsoleFrame`) gives `AgentHead` his name, role and colour.
  */
-export const KEEPER_COLOUR: AgentColour | null = null;
+export const KEEPER_COLOUR: AgentColour = { name: "Plum", hex: "#5848A8", nameIn: "colour" };

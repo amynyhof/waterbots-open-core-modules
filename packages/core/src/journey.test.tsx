@@ -275,9 +275,9 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     expect(html.indexOf("made-up foot")).toBeGreaterThan(html.indexOf('data-phase="communicate"'));
     for (const id of ["made-up-check", "made-up-activity", "made-up-carbon-tool"]) expect((html.match(new RegExp(`data-item="${id}"`, "g")) ?? []).length).toBe(1);
   });
-  it("every control takes the tap size, and only the small spaced labels are under 14 pixels, at 11", () => {
+  it("every control takes the tap size, and only the small spaced labels are under 14 pixels, at 12", () => {
     const html = rail("quantify", undefined, { list: "workspace" });
     expect(html).toContain("min-height:var(--wb-tap, 44px)");
-    for (const m of html.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)) expect([11, ...Array.from({ length: 30 }, (_, i) => i + 14)]).toContain(Number(m[1]));
+    for (const m of html.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)) expect([12, ...Array.from({ length: 30 }, (_, i) => i + 14)]).toContain(Number(m[1]));
   });
 });

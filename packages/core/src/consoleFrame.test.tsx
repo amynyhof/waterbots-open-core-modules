@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AGENT_COLOURS, KEEPER_COLOUR, PERSON_BUBBLE, agentTint } from "./agentColours";
-import { AgentHead, AgentTile, CenterFrame, DispatchChip, HeroFrame, TOP_BAR_KINDS, TopBar, agentLook } from "./ConsoleFrame";
+import { AgentHead, AgentTile, CenterFrame, DispatchChip, HeroFrame, KEEPER_LOOK, TOP_BAR_KINDS, TopBar, agentLook } from "./ConsoleFrame";
 import { BETA_NOTE, FRAME_WORDS } from "./consoleWords";
 import { AGENTS } from "./record";
 import { LOOK } from "./look";
@@ -21,8 +21,8 @@ function contrast(a: string, b: string): number {
 }
 
 describe("the look's numbers (rules 1, 3 and 6)", () => {
-  it("are the maintainer's: a 66 px bar, a 316 px left rail, a 352 px right rail, 14 px corners, 11 px labels", () => {
-    expect(LOOK).toMatchObject({ barHeight: 66, leftRail: 316, rightRail: 352, cardRadius: 14, labelPx: 11, titlePx: 26, titleWeight: 600 });
+  it("are the maintainer's: a 66 px bar, a 316 px left rail, a 352 px right rail, 14 px corners, 12 px labels", () => {
+    expect(LOOK).toMatchObject({ barHeight: 66, leftRail: 316, rightRail: 352, cardRadius: 14, labelPx: 12, titlePx: 26, titleWeight: 600 });
     expect(LOOK.colours).toMatchObject({ blue: "#2B5BFF", navy: "#0F1B3D", underline: "#9DB6FF", rail: "#FBFBFE", page: "#F5F4FA" });
   });
   it("the quiet and pale inks pass the contrast test on the rail", () => {
@@ -79,8 +79,14 @@ describe("agent colours and the agent head (rule 5)", () => {
     for (const a of AGENTS) expect(AGENT_COLOURS[a]).not.toBeNull();
     expect(new Set(AGENTS.map((a) => AGENT_COLOURS[a]!.hex)).size).toBe(AGENTS.length);
   });
-  it("the Library's keeper's brand colour is not in this repository and is not guessed", () => {
-    expect(KEEPER_COLOUR).toBeNull();
+  it("the Library's keeper is plum, #5848A8, the registrar and librarian, and ships no chat", () => {
+    expect(KEEPER_COLOUR).toMatchObject({ name: "Plum", hex: "#5848A8" });
+    expect(contrast(KEEPER_COLOUR.hex, "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+    expect(KEEPER_LOOK).toEqual({ name: "Reggie", role: "Registrar and librarian", colour: "#5848A8" });
+    const html = renderToStaticMarkup(<AgentHead look={KEEPER_LOOK} />);
+    expect(html).toContain("border-top:3px solid #5848A8");
+    expect(html).toContain("Registrar and librarian");
+    expect(html).not.toMatch(/<input|<textarea/);
   });
   it("fills an agent's name and role from the crew list and its colour from the brand", () => {
     expect(agentLook("wellington")).toEqual({ name: "Wellington", role: "Team Lead", colour: "#2B5BFF" });

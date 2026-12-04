@@ -15,8 +15,8 @@ export const LOOK = {
   rightRail: 352,
   /** The page's corner radius for the one white card (rule 3). */
   cardRadius: 14,
-  /** The small spaced labels (DM Mono, capitals) are this many pixels (rule 6). Every other word is 14 or more. */
-  labelPx: 11,
+  /** The small spaced labels (DM Mono, capitals) are this many pixels (rule 6, as ruled 12 on 3 Dec). The one exception to the 14 px rule: every other word is 14 or more. */
+  labelPx: 12,
   /** The page title's size and weight (rule 3). */
   titlePx: 26,
   titleWeight: 600,
@@ -50,7 +50,7 @@ export const LOOK = {
 /** A CSS variable `--wb-<name>`, with this look's value as its default. `base.css` sets every one of them. */
 export const token = (name: string, fallback: string): string => `var(${"--wb-" + name}, ${fallback})`;
 
-/** The small spaced label's style (DM Mono, 11 px, wide spacing, capitals; rule 6). */
+/** The small spaced label's style (DM Mono, 12 px, wide spacing, capitals; rule 6). */
 export const labelStyle = {
   fontFamily: LOOK.fonts.mono, fontSize: LOOK.labelPx, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 500,
 } as const;

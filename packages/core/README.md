@@ -104,7 +104,7 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
     `@waterbots/core/agentColours`), and the sizes and colours in `LOOK` (`@waterbots/core/look`). The words are in
     `JOURNEY_WORDS` and `FRAME_WORDS`. **Retired:** the phase bar (`PhaseBar`, `BarPhase`, `railView().bar`); the
     rail's own state line (`options.lines`) and its two groups; `PhaseBarAndRail.tsx` is now `JourneyRail.tsx`. The
-    Library keeper's colour (plum) is `KEEPER_COLOUR`, null until the brand's value is given.
+    Library keeper is plum, #5848A8 (`KEEPER_COLOUR`), the registrar and librarian (`KEEPER_LOOK`); he is not built and core ships no chat for him. The small spaced labels are 12 px (`LOOK.labelPx`).
 - Version 0.7.0 (family 4, the console's second pass, slice 1; the maintainer, 2 and 3 Dec): **the journey.** Core now
   draws, once for both sites, the two parts that must not drift: the phase bar and the left rail. **What a site
   uses.** `railView(record, picked, options?)` (`@waterbots/core/journey`) is the one source for the bar, the rail

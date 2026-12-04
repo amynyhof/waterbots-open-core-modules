@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { agentColour, agentTint } from "./agentColours.js";
+import { KEEPER_COLOUR, agentColour, agentTint } from "./agentColours.js";
 import { BETA_NOTE, FRAME_WORDS } from "./consoleWords.js";
 import { CREW } from "./crew.js";
 import { PROJECT_TABS, type ProjectTab } from "./journey.js";
@@ -156,6 +156,12 @@ export function agentLook(id: AgentId): AgentLook | null {
   const seat = CREW.find((s) => s.id === id);
   return c === null || seat === undefined ? null : { name: seat.name, role: seat.seat, colour: c.hex };
 }
+
+/**
+ * THE LIBRARY'S KEEPER, as `AgentHead`, `HeroFrame` and `DispatchChip` take him (`look={KEEPER_LOOK}`): the registrar and the
+ * librarian, in plum. His name is the crew list's. He is not built, so this is a look and nothing more: no chat, no tool.
+ */
+export const KEEPER_LOOK: AgentLook = { name: CREW.find((s) => s.id === "reggie")!.name, role: "Registrar and librarian", colour: KEEPER_COLOUR.hex };
 
 export interface AgentTileProps {
   /** The agent's colour. */

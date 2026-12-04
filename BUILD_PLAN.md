@@ -377,9 +377,8 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       Workspace lists activities, inputs and tools, any other tab lists the phases only), with the head, the check,
       "YOU ARE HERE" and the pale phases that still fold open; the top bar in three kinds; the agent head, tile and
       colours; the center's frame; the team lead's hero and the dispatch chip; and `railView` filled by what each
-      agent's package declares, not by a list in core. The separate phase bar is retired. **Open for the maintainer:**
-      the brand's value for the Library keeper's plum (`KEEPER_COLOUR` is null until given), and rule 21 (rail and
-      label text at least 14 pixels) against the new look's 11 pixel labels (the labels are 11, one token, `LOOK.labelPx`).
+      agent's package declares, not by a list in core. The separate phase bar is retired. The small spaced labels are 12 px, the one exception to the 14 px rule, and
+      the Library keeper is plum, #5848A8, registrar and librarian (the maintainer, 3 Dec, section 11); he is not built.
 
 **Family 6, Data and map**
 
