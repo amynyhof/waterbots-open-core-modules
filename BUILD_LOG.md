@@ -5,6 +5,12 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-12-04 — Family 4, the new look, core's second round (core 0.7.2; #99): the maintainer's walk of the paid preview. Every phase opens on every tab and lists tools and documents; the hero's order and its bottom typing box; the small one-control chip; the bar's account colour. Not released until the maintainer says the walk round is closed. Calvin, Violet, Phoebe, Bridget and Wellington do not change.
+  **What a site must change (core 0.7.2 breaks a site's code; there is no shim):**
+  - Removed: `options.list`, the type `RailList`, `RailViewData.list`, `JOURNEY_WORDS.lists` (now `JOURNEY_WORDS.listLabel`, "Tools and documents").
+  - `onOpen` on `JourneyRail` gets a second argument: `onOpen(itemId, shelf)`, `shelf` being `"workspace"` or `"library"`.
+  - "Coming soon" now shows in every phase with nothing real in it, when that phase is opened, on every tab. Before: once, in the current phase only, on the Library or Workspace tab only.
+  - Draw `<BetaNote />` under the right rail's typing box; stop drawing a beta line under the hero's (built in). Do not draw a second "Open" beside a `DispatchChip`. Give the rail a new `key` when the person moves to another project.
 - 2026-12-01 — **Family 4, Console and surfaces, closed.** Core's part was released from core 0.6.0 (#72) to core 0.6.6 (#90). What it left is in the build plan. Core's next round is draft #92.
 - 2026-12-01 — **Release** `core-v0.6.6`, `calvin-v0.11.2`, `violet-v0.12.1`, `phoebe-v0.5.0`, `bridget-v0.4.2` and `wellington-v0.3.1` on `4b1a784`, one tag each (#90), on the maintainer's word of 1 Dec that this substantial work ships now. **Carry:** packed to the handoff folder.
 - 2026-12-01 — Family 4, core's next change: the pathway named volumetric water benefits in every label and in the agents' own words, rule 20, Phoebe's eligibility progress for the rail, Calvin's DAF floor row and PAA sentence, his two sides for what people use and what the system produces, and the water produced filled only when the person gives it (#90, rebase-merged).

@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.57, F2.5, F3.12, F4.11, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.57, F2.5, F3.12, F4.12, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -374,12 +374,21 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [~] **F4.9** (In the open pull request for core's new-look round, which releases only on the maintainer's word.) *The new
       look, core's round (the maintainer, 3 Dec, from the pictures and `NEW_LOOK_RULES.md`).* Core ships the shared
       pieces both sites build the new look from: the left rail that follows the tab (Library lists formal outputs,
-      Workspace lists activities, inputs and tools, any other tab lists the phases only), with the head, the check,
+      Workspace lists activities, inputs and tools, any other tab lists the phases only; the second round, F4.11, makes every phase list both on every tab), with the head, the check,
       "YOU ARE HERE" and the pale phases that still fold open; the top bar in three kinds; the agent head, tile and
       colours; the center's frame; the team lead's hero and the dispatch chip; and `railView` filled by what each
       agent's package declares, not by a list in core. The separate phase bar is retired. The small spaced labels are 12 px, the one exception to the 14 px rule, and
       the Library keeper is plum, #5848A8, registrar and librarian (the maintainer, 3 Dec, section 11); he is not built.
 - [ ] **F4.10 (found by the outside attack on #97; the maintainer's rule: the small spaced labels are 12 px, every other word 14 px or more)** Text still under 14 px that this round did not change, because changing it would alter a calculator, a report or an export the maintainer has already checked, or it is not rail or label text. `.eyebrow` is now 12 px (`--wb-label`); Calvin's screens already set `.t-caption`, `.text-caption` and `.eyebrow` to 14 px (`calvin/styles.css`). Still to decide: (1) Phoebe's `EligibilityWorksheet.tsx`: its `.t-caption` lines (12 px from `base.css`) and inline 11.5, 12 and 13 px sizes (lines 56, 138, 281, 365); (2) Calvin's `ReportView.tsx`: inline 9, 9.5, 10 and 11 px notes and section labels in the checked report; (3) Calvin's `FallbackDial.tsx`: 9, 10 and 11 px; (4) core's `report.css`: 11 px in the one report's kicker, intro, prepared and directional lines. `.t-caption` and `.text-caption` in `base.css` stay 12 px until the maintainer decides these.
+
+- [~] **F4.11** (In the open pull request for core's second new-look round, which releases only on the maintainer's word.)
+      *What the maintainer's walk of the paid preview found that is core's (4 Dec).* Every phase folds open on every tab
+      (the rail's old `list` option made a phase a plain row where the tab listed nothing), lists both its tools and its
+      documents, and tells the site which shelf an item belongs to (`onOpen(itemId, shelf)`); a phase with nothing real
+      says "coming soon" when opened. The hero is the welcome, the dispatches, then the typing box at the bottom centre,
+      with the beta note centred under it (`BetaNote`, for the right rail's box too). The dispatch chip is small and one
+      control. The bar's right end takes the bar's colour. Not done, on purpose: the partners agent's map is not in her
+      package (her map and its data wait for the rights check), so Partners stays "coming soon" until it is.
 
 **Family 6, Data and map**
 

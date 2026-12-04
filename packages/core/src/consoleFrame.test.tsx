@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AGENT_COLOURS, KEEPER_COLOUR, PERSON_BUBBLE, agentTint } from "./agentColours";
-import { AgentHead, AgentTile, CenterFrame, DispatchChip, HeroFrame, KEEPER_LOOK, TOP_BAR_KINDS, TopBar, agentLook } from "./ConsoleFrame";
+import { AgentHead, AgentTile, BetaNote, CenterFrame, DispatchChip, HeroFrame, KEEPER_LOOK, TOP_BAR_KINDS, TopBar, agentLook } from "./ConsoleFrame";
 import { BETA_NOTE, FRAME_WORDS } from "./consoleWords";
 import { AGENTS } from "./record";
 import { LOOK } from "./look";
@@ -130,11 +130,21 @@ describe("the hero and the dispatch chip (rule 8)", () => {
   const chip = (extra = {}) => <DispatchChip agent="phoebe" project="A made-up project" sentence="A made-up sentence." onOpen={noop} {...extra} />;
   it("a chip carries the agent's face and colour, the project's name, one sentence and a place to open", () => {
     const html = renderToStaticMarkup(<ul>{chip({ picture: <i data-made-up-face="" /> })}</ul>);
-    expect(html).toContain(`border-left:4px solid ${AGENT_COLOURS.phoebe!.hex}`);
+    expect(html).toContain(AGENT_COLOURS.phoebe!.hex);
     expect(html).toContain("data-made-up-face");
     expect(html).toContain("A made-up project");
     expect(html).toContain("A made-up sentence.");
     expect(html).toMatch(/data-chip-open[^>]*>Open /);
+  });
+  it("a chip is small and one control: the whole chip is the only button, and \"Open\" sits inside it", () => {
+    const html = renderToStaticMarkup(<ul>{chip()}</ul>);
+    expect((html.match(/<button/g) ?? []).length).toBe(1);
+    expect((html.match(/<a /g) ?? []).length).toBe(0);
+    expect(html.indexOf("<button")).toBeLessThan(html.indexOf("data-chip-open"));
+    expect(html.indexOf("data-chip-open")).toBeLessThan(html.indexOf("</button>"));
+    expect(html).toContain("max-width:380px");
+    expect(html).toMatch(/border-radius:999px/);
+    expect(html).not.toMatch(/width:100%/);
   });
   it("the hero is the agent's tile, his welcome and a row of chips; with no typing box it has none, and no beta note", () => {
     const html = renderToStaticMarkup(<HeroFrame agent="wellington" welcome="A made-up welcome." chips={chip()} />);
@@ -143,9 +153,46 @@ describe("the hero and the dispatch chip (rule 8)", () => {
     expect(html).not.toContain("data-typing");
     expect(html).not.toContain(BETA_NOTE);
   });
-  it("with a typing box, the beta note shows under it", () => {
+  it("the hero's order is the welcome, then the dispatches, then the typing box, with the beta note under it", () => {
+    const html = renderToStaticMarkup(<HeroFrame agent="wellington" welcome="A made-up welcome." chips={chip()} typing={<input aria-label="made-up" />} />);
+    const at = (s: string) => html.indexOf(s);
+    expect(at("A made-up welcome.")).toBeGreaterThan(-1);
+    expect(at("A made-up welcome.")).toBeLessThan(at("data-chips"));
+    expect(at("data-chips")).toBeLessThan(at("<input"));
+    expect(at("<input")).toBeLessThan(at(BETA_NOTE));
+  });
+  it("the typing box sits at the bottom centre: sticky to the bottom, centred, with the beta note centred under it", () => {
     const html = renderToStaticMarkup(<HeroFrame agent="wellington" welcome="W" typing={<input aria-label="made-up" />} />);
-    expect(html.indexOf("<input")).toBeLessThan(html.indexOf(BETA_NOTE));
+    expect(html).toMatch(/data-typing="" style="[^"]*position:sticky;bottom:0;[^"]*margin:0 auto/);
+    expect(html).toMatch(/data-beta-note="" style="[^"]*text-align:center/);
+  });
+  it("the typing box keeps its own room, so nothing sits under it: it is in the flow after the content, never fixed or absolute", () => {
+    const html = renderToStaticMarkup(<HeroFrame agent="wellington" welcome="W" chips={chip()} typing={<input aria-label="made-up" />} />);
+    // After the content in the document, so the page is always tall enough to scroll the last chip clear of the box.
+    expect(html.indexOf("data-hero-content")).toBeLessThan(html.indexOf("data-typing"));
+    expect(html.indexOf("data-chips")).toBeLessThan(html.indexOf("data-typing"));
+    const typing = html.slice(html.indexOf("data-typing"));
+    expect(typing).toContain("position:sticky");
+    expect(typing).not.toMatch(/position:(fixed|absolute)/);
+    // The content closes before the box opens, and carries its own bottom padding.
+    expect(html.slice(html.indexOf("data-hero-content"), html.indexOf("data-typing"))).toMatch(/padding-bottom:16px/);
+    expect(html).toMatch(/data-hero="" style="[^"]*display:flex;flex-direction:column/);
+  });
+  it("a chip's accessible name names its project and what it opens, leads with the visible Open, and the chip stays one control", () => {
+    const html = renderToStaticMarkup(<ul>{chip()}</ul>);
+    expect(html).toContain('aria-label="Open A made-up project: A made-up sentence. (from Phoebe)"');
+    expect(html).toMatch(/data-chip-open[^>]*>Open /);
+    expect((html.match(/<button/g) ?? []).length).toBe(1);
+    expect(renderToStaticMarkup(<ul>{chip({ openLabel: "Meet" })}</ul>)).toContain('aria-label="Meet A made-up project:');
+  });
+  it("BetaNote is the one line, centred, for a site to put under the right rail's typing box", () => {
+    const html = renderToStaticMarkup(<BetaNote />);
+    expect(html).toContain(BETA_NOTE);
+    expect(html).toContain("text-align:center");
+  });
+  it("the bar's right end takes the bar's text colour, so an account name reads on the navy bar", () => {
+    const html = renderToStaticMarkup(<TopBar kind="signed-in" logo="L" right={<button type="button">made-up account</button>} />);
+    expect(html).toMatch(/data-bar-right="" style="[^"]*color:#FFFFFF/i);
   });
   it("core ships no sample chip: with no chips passed, no row is drawn", () => {
     expect(renderToStaticMarkup(<HeroFrame agent="wellington" welcome="W" />)).not.toContain("data-chips");
