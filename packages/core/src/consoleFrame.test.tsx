@@ -2,9 +2,10 @@
 // Every name, sentence and project here is made up.
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AGENT_COLOURS, KEEPER_COLOUR, PERSON_BUBBLE, agentTint } from "./agentColours";
-import { AgentHead, AgentPanel, AgentTile, BetaNote, CenterFrame, ConsoleShell, Dispatch, DispatchList, HeroChat, KEEPER_LOOK, TOP_BAR_KINDS, TopBar, agentLook, dedupeDispatches, type DispatchItem } from "./ConsoleFrame";
-import { BETA_NOTE, CHAT_WORDS, FRAME_WORDS } from "./consoleWords";
+import { AGENT_COLOURS, KEEPER_COLOUR, agentTint } from "./agentColours";
+import { AgentHead, AgentPanel, AgentTile, CenterFrame, ConsoleShell, Dispatch, DispatchList, HeroChat, KEEPER_LOOK, TOP_BAR_KINDS, TopBar, agentLook, dedupeDispatches, type AgentPanelProps, type DispatchItem, type HeroChatProps } from "./ConsoleFrame";
+import { BETA_NOTE, FRAME_WORDS, KEEP_CHATTING } from "./consoleWords";
+import type { AgentHost, Conversation } from "./ConsoleFrame";
 import { AGENTS } from "./record";
 import { LOOK, centerPx, rightRailPx, rightRailWidth } from "./look";
 
@@ -104,10 +105,9 @@ describe("agent colours and the agent head (rule 5)", () => {
     expect(html).toContain("border-top:3px solid #123456");
     expect(html).toContain("Made-up keeper");
   });
-  it("the tile is a soft tint of the agent's colour; the person's bubble is bright blue with white words", () => {
+  it("the tile is a soft tint of the agent's colour", () => {
     expect(agentTint("#A04E7E")).toBe("color-mix(in oklab, #A04E7E 12%, #ffffff)");
     expect(renderToStaticMarkup(<AgentTile colour="#A04E7E" />)).toContain("color-mix(in oklab, #A04E7E 12%, #ffffff)");
-    expect(PERSON_BUBBLE).toEqual({ background: "#2B5BFF", color: "#FFFFFF" });
   });
 });
 
@@ -172,107 +172,107 @@ describe("one width rule, set once in the frame (rulings section 12)", () => {
     expect(shell({ right: undefined })).not.toContain("data-shell-right");
     expect(shell({ left: undefined, right: undefined })).toContain("--shell-cols:minmax(0, 1fr)");
   });
-  it("a page sets no width of its own: the centre frame and the hero chat are full width inside the measure, with no max-width and no side padding", () => {
-    const frame = renderToStaticMarkup(<CenterFrame title="T" cardTitle="C" />);
-    const hero = renderToStaticMarkup(<HeroChat agent="wellington" messages={[]} onSend={noop} />);
-    for (const html of [frame, hero]) {
-      const root = /^<[^>]*>/.exec(html)![0];
-      expect(root).not.toMatch(/max-width|padding|margin:0 auto/);
-      expect(root).toMatch(/style="[^"]*width:100%/);
-    }
-  });
 });
 
-describe("the team lead's hero chat (rulings section 12)", () => {
-  const messages = [
-    { id: "1", from: "agent", body: "A made-up greeting." },
-    { id: "2", from: "person", body: "A made-up question." },
-  ] as const;
-  const item = (extra = {}) => ({ agent: "phoebe", project: "A made-up project", message: "A made-up ask.", onOpen: noop, ...extra }) as const;
-  const hero = (extra = {}) => renderToStaticMarkup(<HeroChat agent="wellington" messages={messages} onSend={noop} {...extra} />);
-  it("is his face and name once, then his greeting as his own message and the conversation, then the typing box with the beta note, then the dispatches", () => {
-    const html = hero({ dispatches: [item()] });
+const noopAsync = async () => {};
+const host: AgentHost = { name: "Made-up lead", role: "A made-up role", portrait: "made-up-face.png", colourToken: "--bot-made-up", composerPlaceholder: "A made-up hint", thinkingLine: "Made-up lead is thinking…" };
+const conversation = (extra: Partial<Conversation> = {}): Conversation => ({
+  turns: [
+    { role: "agent", text: "A made-up greeting.", evidence: [] },
+    { role: "user", text: "A made-up question." },
+  ],
+  draft: "", setDraft: noop, pending: false, live: null, error: null, retry: null,
+  send: noopAsync, sendText: async () => null, seed: noop, append: noop, askOpened: async () => null,
+  ...extra,
+});
+const dispatch = (extra = {}): DispatchItem => ({ agent: "phoebe", project: "A made-up project", message: "A made-up ask.", onOpen: noop, ...extra }) as DispatchItem;
+
+describe("the team lead's hero chat is the open site's own (rulings section 12)", () => {
+  const hero = (props: Partial<HeroChatProps> = {}, chat: Conversation = conversation()) =>
+    renderToStaticMarkup(<HeroChat host={host} chat={chat} composerId="made-up-chat" {...props} />);
+  it("is his face and name once in the header, his first message, the conversation, the typing box, then the beta note", () => {
+    const html = hero();
     const at = (s: string) => html.indexOf(s);
-    expect(at("data-agent-name")).toBeLessThan(at("A made-up greeting."));
+    expect((html.match(/<h1/g) ?? []).length).toBe(1);
+    expect(at("Made-up lead")).toBeLessThan(at("A made-up greeting."));
     expect(at("A made-up greeting.")).toBeLessThan(at("A made-up question."));
     expect(at("A made-up question.")).toBeLessThan(at("<textarea"));
     expect(at("<textarea")).toBeLessThan(at(BETA_NOTE));
-    expect(at(BETA_NOTE)).toBeLessThan(at("data-dispatches"));
-    expect(html).toContain('data-message="agent"');
-    expect((html.match(/data-agent-name/g) ?? []).length).toBe(1);
-    expect(html).not.toContain("data-agent-head");
+    expect(html).toContain('placeholder="A made-up hint"');
+    expect(html).toContain('aria-label="Message Made-up lead"');
+    expect(html).toContain('class="wb-turn wb-turn-host"');
+    expect(html).toContain('class="wb-turn wb-turn-me"');
   });
-  it("has no place for a bar, a banner or a count above his greeting, and no welcome slot: the types refuse them", () => {
-    // @ts-expect-error there is no slot above his greeting
-    renderToStaticMarkup(<HeroChat agent="wellington" messages={messages} onSend={noop} banner="A made-up bar" />);
-    // @ts-expect-error the old welcome slot is gone
-    renderToStaticMarkup(<HeroChat agent="wellington" messages={messages} onSend={noop} welcome="x" />);
-    // @ts-expect-error nor a typing slot: core draws the typing box
-    renderToStaticMarkup(<HeroChat agent="wellington" messages={messages} onSend={noop} typing={<input />} />);
-    expect(hero()).not.toMatch(/data-banner|data-count/);
+  it("files his note about the dispatches right under his first message, in the same format, then the dispatches", () => {
+    const html = hero({ dispatches: [dispatch()] });
+    const at = (s: string) => html.indexOf(s);
+    expect(at("A made-up greeting.")).toBeLessThan(at(FRAME_WORDS.dispatchesNote));
+    expect(at(FRAME_WORDS.dispatchesNote)).toBeLessThan(at("data-dispatches"));
+    expect(at("data-dispatches")).toBeLessThan(at("A made-up question."));
+    expect((html.match(/wb-turn wb-turn-host/g) ?? []).length).toBe(2);
+    expect(hero({ dispatches: [dispatch()], dispatchesNote: "A made-up note." })).toContain("A made-up note.");
   });
-  it("draws the typing box itself, so a site does not build its own: a labelled box and a send button that waits while he answers", () => {
-    const html = hero();
-    expect(html).toContain(`aria-label="${CHAT_WORDS.typingLabel}"`);
-    expect(html).toContain(`>${CHAT_WORDS.send}<`);
-    expect(html).toMatch(/<textarea[^>]*style="[^"]*font-size:16px/);
-    expect(html).toMatch(/<button type="submit" disabled=""/);
-    expect(hero({ placeholder: "A made-up hint" })).toContain('placeholder="A made-up hint"');
+  it("shows neither a note nor a dispatch when there are none, and drops a repeat", () => {
+    expect(hero()).not.toContain(FRAME_WORDS.dispatchesNote);
+    expect(hero({ dispatches: [] })).not.toContain("data-dispatches");
+    expect((hero({ dispatches: [dispatch(), dispatch()] }).match(/data-dispatch=""/g) ?? []).length).toBe(1);
   });
-  it("his messages and the dispatches share one left edge and one width: both are full width, in one column", () => {
-    const html = hero({ dispatches: [item()] });
-    expect(html).toMatch(/data-message="agent" style="[^"]*width:100%/);
-    expect(html).toMatch(/data-dispatches="" style="[^"]*width:100%/);
-    expect(html).toMatch(/<section data-hero="" aria-label="Wellington" style="[^"]*width:100%/);
+  it("draws the answer chips under his latest message, and the hand-off button beside them", () => {
+    const chat = conversation({
+      turns: [{ role: "agent", text: "A made-up question?", evidence: [], buttons: [
+        { label: "A made-up answer", go: noop },
+        { label: KEEP_CHATTING, go: noop },
+        { label: "Step 2: A made-up hand-off", go: noop, handoff: { token: "--bot-made-up", portrait: "made-up-face.png", name: "Made-up lead" } },
+      ] }],
+    });
+    const html = hero({}, chat);
+    expect(html).toContain('class="wb-chip">A made-up answer<');
+    expect(html).toContain("wb-chip wb-chip-keep");
+    expect(html).toContain("wb-handoff");
   });
-  it("the tiny answer buttons are the only chips: they need an answer handler, and say so", () => {
-    const html = hero({ answers: ["A made-up answer"], onAnswer: noop });
-    expect(html).toContain("data-answer-chip");
-    expect(html).toContain("A made-up answer");
-    expect(() => hero({ answers: ["A made-up answer"] })).toThrow(/needs onAnswer/);
+  it("shows the thinking line with his face while an answer is on its way, and the box waits", () => {
+    const html = hero({}, conversation({ pending: true }));
+    expect(html).toContain("wb-thinking");
+    expect(html).toContain("Made-up lead is thinking…");
+    expect(html).toMatch(/<textarea[^>]*disabled=""/);
+    expect(html).toContain("Sending…");
   });
-  it("one path to the agent: an id or a look, never both, and it names itself", () => {
-    const look = { name: "Made-up agent", role: "A made-up role", colour: "#123456" };
-    // @ts-expect-error both
-    expect(() => renderToStaticMarkup(<HeroChat agent="wellington" look={look} messages={[]} onSend={noop} />)).toThrow(/^HeroChat: pass an agent id or a look/);
-    expect(renderToStaticMarkup(<HeroChat look={look} messages={[]} onSend={noop} />)).toContain("Made-up agent");
+  it("names a failure in plain words and offers to try again", () => {
+    const html = hero({}, conversation({ error: "A made-up failure.", retry: noop }));
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("A made-up failure.");
+    expect(html).toContain("Try again");
+  });
+  it("shows the way to his other tabs only when the site gives one", () => {
+    expect(hero({ onAbout: noop })).toContain("About Made-up lead");
+    expect(hero()).not.toContain("About Made-up lead");
   });
 });
 
-describe("the agent panel (rulings section 12)", () => {
-  const messages = [{ id: "1", from: "agent", body: "A made-up reply." }, { id: "2", from: "person", body: "A made-up note." }] as const;
-  const panel = (extra = {}) => renderToStaticMarkup(<AgentPanel agent="phoebe" messages={messages} onSend={noop} onAbout={noop} {...extra} />);
-  it("names the agent once, in the header, with no name label above its messages", () => {
+describe("the agent panel is the same chat in the right rail (rulings section 12)", () => {
+  const panel = (props: Partial<AgentPanelProps> = {}, chat: Conversation = conversation()) =>
+    renderToStaticMarkup(<AgentPanel host={host} chat={chat} composerId="made-up-panel" {...props} />);
+  it("names the agent once, in the header, with no name label above its own messages", () => {
     const html = panel();
-    expect((html.match(/Phoebe/g) ?? []).length).toBe(1);
-    expect((html.match(/data-agent-name/g) ?? []).length).toBe(1);
-    expect(html.indexOf("data-agent-head")).toBeLessThan(html.indexOf("data-thread"));
-    const thread = html.slice(html.indexOf("data-thread"), html.indexOf("data-panel-foot"));
-    expect(thread).not.toMatch(/data-agent-name|data-message-name|Phoebe/);
+    expect((html.match(/<h1/g) ?? []).length).toBe(1);
+    expect(html).not.toContain("wb-turn-who\">Made-up lead");
+    expect(html).not.toMatch(/Made-up lead ·/);
   });
-  it("has plain full-width messages, the typing box at the bottom, and the beta line centred under it and never cut off", () => {
+  it("has the conversation, then the typing box at the bottom with the beta note under it", () => {
     const html = panel();
-    expect(html).toMatch(/data-message="agent" style="[^"]*width:100%/);
-    expect(html.indexOf("data-thread")).toBeLessThan(html.indexOf("data-panel-foot"));
-    expect(html.indexOf("data-panel-foot")).toBeLessThan(html.indexOf("<textarea"));
-    expect(html.indexOf("<textarea")).toBeLessThan(html.indexOf(BETA_NOTE));
-    const beta = html.slice(html.indexOf("data-beta-note"));
-    expect(beta).toContain("text-align:center");
-    expect(beta).toContain("overflow-wrap:anywhere");
-    expect(beta).not.toMatch(/white-space:nowrap|text-overflow|overflow:hidden/);
-    expect(html).toMatch(/data-panel-thread="" style="[^"]*overflow-y:auto/);
-    expect(html).toMatch(/data-agent-panel="" style="[^"]*height:100%/);
+    const at = (s: string) => html.indexOf(s);
+    expect(at("A made-up greeting.")).toBeLessThan(at("<textarea"));
+    expect(at("<textarea")).toBeLessThan(at(BETA_NOTE));
+    expect(html).toMatch(/data-agent-panel="" aria-label="Made-up lead" class="wb-hero-chat" style="[^"]*height:100%/);
+    expect(html).toContain('class="wb-beta-note"');
   });
-  it("the person's message is bright blue with white words, the agent's a tint of its colour", () => {
-    const html = panel();
-    expect(html).toContain(`background:${PERSON_BUBBLE.background};color:${PERSON_BUBBLE.color}`);
-    expect(html).toContain(agentTint(AGENT_COLOURS.phoebe!.hex));
+  it("shows the way to the agent's other tabs only when the site gives one", () => {
+    expect(panel({ onAbout: noop })).toContain("About Made-up lead");
+    expect(panel()).not.toContain("About Made-up lead");
   });
-  it("takes a look for another agent, and refuses both paths", () => {
-    const look = { name: "Made-up agent", role: "A made-up role", colour: "#123456" };
-    expect(renderToStaticMarkup(<AgentPanel look={look} messages={[]} onSend={noop} />)).toContain("Made-up agent");
-    // @ts-expect-error both
-    expect(() => renderToStaticMarkup(<AgentPanel agent="phoebe" look={look} messages={[]} onSend={noop} />)).toThrow(/^AgentPanel: pass an agent id or a look/);
+  it("joins: after a hand-off the wait reads that the agent is joining, until she has spoken", () => {
+    const html = panel({ waitingFor: { ...host, name: "Made-up other", thinkingLine: "Made-up other is thinking…" } }, conversation({ turns: [] }));
+    expect(html).toContain("Made-up lead is joining…");
   });
 });
 
@@ -297,16 +297,6 @@ describe("a dispatch is a message, not a chip (rulings section 12)", () => {
     expect(html).toMatch(/data-dispatch-button="" [^>]*style="[^"]*width:100%/);
     expect(one({ openLabel: "Meet" })).toContain('aria-label="Meet A made-up project:');
   });
-  it("is in no way called a chip: no name, word, attribute or test in core's frame says so; only the answer button is", async () => {
-    const frame = await import("./ConsoleFrame");
-    expect(Object.keys(frame).filter((k) => /chip/i.test(k))).toEqual([]);
-    expect(Object.keys(FRAME_WORDS).filter((k) => /chip/i.test(k))).toEqual([]);
-    expect(one()).not.toMatch(/chip/i);
-    const { readFileSync } = await import("node:fs");
-    const source = readFileSync(new URL("./ConsoleFrame.tsx", import.meta.url), "utf8");
-    const named = source.split("\n").filter((l) => /chip/i.test(l));
-    for (const l of named) expect(l, l).toMatch(/answer/i);
-  });
   // The same dispatch never shows twice: same agent, same project, same ask (words are compared by their letters, not spacing or case).
   const repeats: [string, DispatchItem[], string[]][] = [
     ["an exact repeat", [item(), item()], ["A made-up ask."]],
@@ -325,11 +315,6 @@ describe("a dispatch is a message, not a chip (rulings section 12)", () => {
   it("the list is one column, and no list is drawn when there is none", () => {
     expect(renderToStaticMarkup(<DispatchList items={[item()]} />)).toMatch(/data-dispatches="" style="[^"]*display:grid/);
     expect(renderToStaticMarkup(<DispatchList items={[]} />)).toBe("");
-  });
-  it("BetaNote is the one line, centred, for a site to put under any other typing box", () => {
-    const html = renderToStaticMarkup(<BetaNote />);
-    expect(html).toContain(BETA_NOTE);
-    expect(html).toContain("text-align:center");
   });
   it("the bar's right end takes the bar's text colour, so an account name reads on the navy bar", () => {
     const html = renderToStaticMarkup(<TopBar kind="signed-in" logo="L" right={<button type="button">made-up account</button>} />);
@@ -386,14 +371,10 @@ describe("one path to an agent, and one set of inputs to a bar (the second attac
     const partial = () => renderToStaticMarkup(<AgentHead look={{ name: "Made-up" }} />);
     // @ts-expect-error both, on a dispatch
     const dispatch = () => renderToStaticMarkup(<ul><Dispatch agent="phoebe" look={look} project="P" message="S" onOpen={noop} /></ul>);
-    // @ts-expect-error both, on the hero chat
-    const hero = () => renderToStaticMarkup(<HeroChat agent="wellington" look={look} messages={[]} onSend={noop} />);
-    for (const f of [both, neither, dispatch, hero]) expect(f).toThrow(/pass an agent id or a look/);
+    for (const f of [both, neither, dispatch]) expect(f).toThrow(/pass an agent id or a look/);
     expect(partial).toThrow();
   });
   it("each piece names itself in the error", () => {
-    // @ts-expect-error
-    expect(() => renderToStaticMarkup(<HeroChat messages={[]} onSend={noop} />)).toThrow(/^HeroChat:/);
     // @ts-expect-error
     expect(() => renderToStaticMarkup(<Dispatch project="P" message="S" onOpen={noop} />)).toThrow(/^Dispatch:/);
   });

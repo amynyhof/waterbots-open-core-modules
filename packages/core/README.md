@@ -96,16 +96,26 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
     (`RailViewData`), words in `JOURNEY_WORDS.rulingChanged`. The ruling is kept as it was; nothing here rules again. Her watching the
     record is version 2, filed and not built. The map's version is now 4.
   - Gone, so a site that uses them stops compiling: `HeroFrame` and `DispatchChip` (use `HeroChat`, or `Dispatch` and `DispatchList`),
-    and `LOOK.rightRail` (use `rightRailPx(viewportPx)`, or the `--wb-right-rail` token). A dispatch's prop `sentence` is now `message`.
+    `LOOK.rightRail` (use `rightRailPx(viewportPx)`, or the `--wb-right-rail` token), `BetaNote`, `ChatMessage`, `ChatProps`,
+    `CHAT_WORDS` and `PERSON_BUBBLE` (the chat is drawn whole now; see below). A dispatch's prop `sentence` is now `message`.
     `FRAME_WORDS.chipName` is now `FRAME_WORDS.dispatchName`.
   - Draw the screen with `ConsoleShell` (`top`, `left`, `right`, children). It owns every width; a page sets none. Stop setting a width,
     a max-width or a padding for the center, and stop drawing your own chat, typing box or beta line. The right rail is 352 px at 1280 px
     wide and grows to 450 px at 2560 px.
-  - The team lead's screens: `<HeroChat agent="wellington" messages={...} onSend={...} dispatches={...} />`. His greeting is the first
-    message in `messages`. Do not put the chat in the dispatches' row, and draw no bar or count above his greeting. The frame drops a
-    dispatch that repeats one already shown (same agent, project and message).
-  - An agent's right rail: `<AgentPanel agent="calvin" messages={...} onSend={...} />`. It names the agent once, in its header; draw no
-    name label above its messages. Its beta line is built in.
+  - **The chat is the open site's own, carried whole into core (`src/heroChat/`).** Import its look once:
+    `import "@waterbots/core/heroChat.css"`. Every rule in it starts with `.wb-hero-chat`, so it reaches nothing else on the page, and the
+    tokens it reads are set on that class, so it looks the same on both sites. A site that drew its own chat deletes it.
+  - **The conversation is fed in, not drawn by the site.** Hold one with `useConversation(ask, hostName)` (from `@waterbots/core/ConsoleFrame`;
+    it gives `turns`, `draft`, `pending`, `live`, `error`, `retry`, `send`) and describe who talks with an `AgentHost` (`name`, `role`,
+    `portrait`, `colourToken`, `composerPlaceholder`, `thinkingLine`). The site installs each agent's `--bot-*` colour, as the open site
+    does. The agent's own first message is the model's; core writes none of it. Answer chips come from the turn's `buttons`, and the
+    hand-off button's words are core's `handoffLabel`.
+  - The team lead's screens: `<HeroChat host={...} chat={...} composerId="..." dispatches={...} onAbout={...} />`. His note about the
+    dispatches (`FRAME_WORDS.dispatchesNote`, or your `dispatchesNote`) comes right under his first message, in the same format, and the
+    dispatches are filed under it. Draw no bar or count above his greeting. The frame drops a dispatch that repeats one already shown (same
+    agent, project and message). Inside `ConsoleShell`; the chat sets no width.
+  - An agent's right rail: `<AgentPanel host={...} chat={...} composerId="..." onAbout={...} />`. It is the same chat: the agent named once, in
+    its header, and the beta line under the typing box.
   - The rail: `import { firstItem } from "@waterbots/core/journey"`. When a person opens a tab or phase, call `firstItem(view, { phase, shelf })`
     and open that item in the center, so no tab opens on a blank center; it returns null when the phase has nothing real in it.
   - Pass the partners agent's map to the rail: `gatherBrings({ ..., bridget: BRIDGET_BRINGS })` (bridget 0.5.0). Her map screen is
@@ -114,14 +124,18 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
 
   - `look.ts`: `rightRailPx`, `rightRailWidth`, `centerPx` and `LOOK.measure` (960 px) are the one rule; `base.css` has `--wb-right-rail` and
     `--wb-measure`, and keeps the bar and both rails in view while the center scrolls.
-  - `ConsoleFrame.tsx`: `ConsoleShell`, `HeroChat`, `AgentPanel`, `BetaNote` (centred, never cut off), `Dispatch`, `DispatchList` and
-    `dedupeDispatches`. "Chip" now names only the tiny answer buttons in a conversation (`ChatProps.answers`).
+  - `ConsoleFrame.tsx`: `ConsoleShell`, `HeroChat`, `AgentPanel`, `Dispatch`, `DispatchList` and `dedupeDispatches`.
+  - `heroChat/`: the carried chat (`ScreenChat`, `Transcript`, `AnswerBody`, `CiteLine`, `AgentFace`, `evidence`, `chips`, `useConversation`, the
+    hand-off and reached contexts), as the open site draws it, with its look in `heroChat.css`. Changed from the carried files: relative
+    imports, type-only changes for core's stricter checks, the way to a screen's other tabs in its own small file, a slot under the first
+    message for the dispatches, and the team lead's screen told to `ScreenChat` as a prop where the site had looked his name up.
   - `JourneyRail`: an item looks like something to click (blue, a chevron, a lift on hover, a ring on focus). Every phase starts open. The
     folded start the maintainer saw was core's: the 0.7.2 fix froze each fold's start state at the first draw, so a rail first drawn before
     its phase was known stayed shut. A fold now carries a constant `open`, so the person's own opening and closing stand.
-  - `consoleWords.ts`: `CHAT_WORDS` is new; `FRAME_WORDS.dispatchName` replaces `chipName`.
+  - `consoleWords.ts`: `FRAME_WORDS.dispatchName` replaces `chipName`; `FRAME_WORDS.dispatchesNote` is new.
 
-  Removed: `HeroFrame`, `DispatchChip`, `LOOK.rightRail`, `FRAME_WORDS.chipName`, and the fold's frozen start state.
+  Removed: `HeroFrame`, `DispatchChip`, `LOOK.rightRail`, `FRAME_WORDS.chipName`, the first drawing of the hero chat and the panel's
+  chat (the tinted message boxes, `BetaNote`, `ChatMessage`, `ChatProps`, `CHAT_WORDS`, `PERSON_BUBBLE`), and the fold's frozen start state.
 
 - Version 0.7.2 (family 4, the new look, core's second round; the maintainer's walk of 4 Dec): **every phase opens, on every
   tab.**

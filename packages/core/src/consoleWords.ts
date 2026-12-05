@@ -206,6 +206,8 @@ export const FRAME_WORDS = {
   freeScreening: "Free screening",
   /** The link at the right of an agent's head. */
   about: "About",
+  /** The team lead's note about the dispatches, under his first message and above them (the maintainer, 4 Dec). */
+  dispatchesNote: "These are waiting for you.",
   /** The place to open on a dispatch (new look, rule 8). */
   open: "Open",
   /** A dispatch's accessible name: what it opens, the project, what it says, and the agent it is from. The visible "Open" leads it. */
@@ -216,17 +218,3 @@ export const FRAME_WORDS = {
   navLabel: "Main menu",
 } as const;
 
-/**
- * THE CONVERSATION'S WORDS (the hero chat and the agent panel, 4 Dec): only what the typing box and the answer buttons need. The
- * agent's own words, and the person's, are the site's; core writes none of them.
- */
-export const CHAT_WORDS = {
-  /** The typing box's name, for a screen reader. */
-  typingLabel: "Message",
-  /** The typing box's hint, when the site gives none. */
-  placeholder: "Type a message",
-  /** The send button. */
-  send: "Send",
-  /** The label of the row of tiny answer buttons, for a screen reader. */
-  answersLabel: "Quick answers",
-} as const;

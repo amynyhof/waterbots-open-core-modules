@@ -1,9 +1,14 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
-import { KEEPER_COLOUR, PERSON_BUBBLE, agentColour, agentTint } from "./agentColours.js";
+import type { CSSProperties, ReactNode } from "react";
+import { KEEPER_COLOUR, agentColour, agentTint } from "./agentColours.js";
 import { safeHref } from "./links.js";
-import { BETA_NOTE, CHAT_WORDS, FRAME_WORDS } from "./consoleWords.js";
+import { FRAME_WORDS } from "./consoleWords.js";
+import { ScreenMore } from "./heroChat/screenMore.js";
+import ScreenChat from "./heroChat/ScreenChat.js";
+import { HostBubble } from "./heroChat/Transcript.js";
+import type { AgentHost } from "./heroChat/evidence.js";
+import type { Conversation } from "./heroChat/useConversation.js";
 import { CREW } from "./crew.js";
 import { PROJECT_TABS, type ProjectTab } from "./journey.js";
 import { LOOK, labelStyle, rightRailWidth, token } from "./look.js";
@@ -336,123 +341,45 @@ export function ConsoleShell({ top, left, right, children }: ConsoleShellProps) 
   );
 }
 
-// ── A conversation: the thread, the typing box and the beta line, drawn once ────────────────────────────────────────
+// ── The conversation: the carried hero chat, drawn once ─────────────────────────────────────────────────────────────
 
-/** One message in a conversation. The site holds the conversation and passes it; core draws it and writes none of it. */
-export interface ChatMessage {
-  id: string;
-  from: "agent" | "person";
-  body: ReactNode;
-}
+/**
+ * THE CONVERSATION a site feeds the chat (the hook that holds it is `useConversation`): turns, the draft, pending, an error, the
+ * reply so far, send and retry. Core draws what it returns and writes none of the agent's words.
+ */
+export type { Conversation } from "./heroChat/useConversation.js";
+export { useConversation } from "./heroChat/useConversation.js";
+export type { AgentHost, AgentTurn, Ask, AskMeta, Turn, TurnButton } from "./heroChat/evidence.js";
 
-/** The inputs a conversation takes, in the team lead's hero and in an agent's panel. */
-export interface ChatProps {
-  /** The conversation, oldest first. The agent's greeting is its first message. */
-  messages: readonly ChatMessage[];
-  /** The person sent a message (Enter, or the send button). Empty text is never sent. */
-  onSend: (text: string) => void;
-  /** The agent is answering: sending waits. */
-  busy?: boolean;
-  /** The tiny answer buttons under the newest message ("Yes, let's start"): the only things core calls chips. */
-  answers?: readonly string[];
-  /** An answer button was pressed. Needed with `answers`. */
-  onAnswer?: (answer: string) => void;
-  /** The typing box's hint. Default `CHAT_WORDS.placeholder`. */
-  placeholder?: string;
-}
-
-/** THE BETA NOTE: the one short grey line under a typing box, centred under it and never cut off, at any width. */
-export function BetaNote() {
-  return (
-    <p data-beta-note="" style={{ margin: "8px 0 0", width: "100%", boxSizing: "border-box", fontSize: 14, color: quiet, textAlign: "center", overflowWrap: "anywhere" }}>{BETA_NOTE}</p>
-  );
-}
-
-function Thread({ colour, messages, answers, onAnswer }: Pick<ChatProps, "messages" | "answers" | "onAnswer"> & { colour: string }) {
-  if (answers !== undefined && answers.length > 0 && onAnswer === undefined) throw new Error("A conversation with answer buttons needs onAnswer.");
-  const bubble: CSSProperties = { padding: "12px 16px", borderRadius: 14, fontSize: 16, lineHeight: 1.5, boxSizing: "border-box", overflowWrap: "anywhere" };
-  return (
-    <>
-      <ol data-thread="" aria-live="polite" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-        {messages.map((m) =>
-          m.from === "agent" ? (
-            <li key={m.id} data-message="agent" style={{ ...bubble, width: "100%", background: agentTint(colour), color: ink }}>{m.body}</li>
-          ) : (
-            <li key={m.id} data-message="person" style={{ ...bubble, alignSelf: "flex-end", maxWidth: "100%", background: PERSON_BUBBLE.background, color: PERSON_BUBBLE.color }}>{m.body}</li>
-          ),
-        )}
-      </ol>
-      {answers === undefined || answers.length === 0 ? null : (
-        <ul data-answers="" aria-label={CHAT_WORDS.answersLabel} style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {answers.map((a) => (
-            <li key={a}>
-              <button type="button" data-answer-chip="" onClick={() => onAnswer?.(a)} style={{ ...reset, minHeight: TAP_MIN, padding: "0 16px", fontSize: 14, color: blue, background: LOOK.colours.white, border: `1px solid ${blue}`, borderRadius: 999 }}>{a}</button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
-}
-
-function TypingBox({ onSend, busy = false, placeholder = CHAT_WORDS.placeholder }: Pick<ChatProps, "onSend" | "busy" | "placeholder">) {
-  const [text, setText] = useState("");
-  const send = (): void => {
-    const t = text.trim();
-    if (t === "" || busy) return;
-    onSend(t);
-    setText("");
-  };
-  return (
-    <form data-typing-box="" onSubmit={(e) => { e.preventDefault(); send(); }} style={{ display: "flex", gap: 8, alignItems: "flex-end", width: "100%" }}>
-      <textarea
-        aria-label={CHAT_WORDS.typingLabel}
-        value={text}
-        rows={2}
-        placeholder={placeholder}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-        style={{ flex: 1, minWidth: 0, boxSizing: "border-box", resize: "none", padding: "10px 12px", fontFamily: "inherit", fontSize: 16, color: ink, border: `1px solid ${line}`, borderRadius: 12 }}
-      />
-      <button
-        type="submit"
-        disabled={busy || text.trim() === ""}
-        style={{ ...reset, minHeight: TAP_MIN, padding: "0 18px", fontSize: 15, fontWeight: 600, color: LOOK.colours.white, background: blue, borderRadius: 12, opacity: busy || text.trim() === "" ? 0.5 : 1 }}
-      >
-        {CHAT_WORDS.send}
-      </button>
-    </form>
-  );
-}
+/** The one class every drawn chat sits inside: the stylesheet `@waterbots/core/heroChat.css` is written against it. */
+const CHAT_CLASS = "wb-hero-chat";
 
 // ── The agent panel (the right rail) ────────────────────────────────────────────────────────────────────────────────
 
-/** The panel's inputs. **Together:** one agent (`agent` or `look`, see `AgentChoice`), its `picture`, `onAbout`, and the conversation (`ChatProps`). */
-export type AgentPanelProps = AgentChoice & ChatProps & {
-  picture?: ReactNode;
+/** The panel's inputs. **Together:** the agent's `host` and its `chat` (the conversation), and `composerId`, unique on the page. */
+export interface AgentPanelProps {
+  host: AgentHost;
+  chat: Conversation;
+  /** Unique per mounted chat, so two on one page keep valid label ids. */
+  composerId: string;
+  /** Who is about to speak here first, writing a hand-off line; the typing box waits for them. */
+  waitingFor?: AgentHost;
+  /** The way to the agent's other tabs: shows "About [name]" beside the name. Left out: no link. */
   onAbout?: () => void;
-};
+}
 
 /**
- * THE AGENT PANEL, for the right rail (the maintainer, 4 Dec; the utility worked example): the header names the agent ONCE, then
- * plain full-width messages (no name label above them), the typing box at the bottom and the beta line centred under it, never
- * cut off. It fills the rail, and the rail grows on a wide screen, so a message uses the rail's full width.
+ * THE AGENT PANEL, for the right rail: the same chat as the team lead's, as the open site draws it: the agent's face and name once
+ * in the header, then the conversation's messages the rail's full width, the typing box at the bottom and the beta line under it.
+ * It fills the rail, and the rail grows on a wide screen, so a message uses the rail's full width.
  */
-export function AgentPanel(props: AgentPanelProps) {
-  const { picture, onAbout, messages, onSend, busy, answers, onAnswer, placeholder } = props;
-  const choice = props as AgentChoice;
-  const { colour } = resolveAgent("AgentPanel", choice);
+export function AgentPanel({ host, chat, composerId, waitingFor, onAbout }: AgentPanelProps) {
   return (
-    <section data-agent-panel="" style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, background: LOOK.colours.white, fontFamily: LOOK.fonts.sans }}>
-      <AgentHead {...choice} {...(picture === undefined ? {} : { picture })} {...(onAbout === undefined ? {} : { onAbout })} />
-      <div data-panel-thread="" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "16px 20px" }}>
-        <Thread colour={colour} messages={messages} {...(answers === undefined ? {} : { answers })} {...(onAnswer === undefined ? {} : { onAnswer })} />
-      </div>
-      <div data-panel-foot="" style={{ padding: "12px 20px 16px", borderTop: `1px solid ${line}` }}>
-        <TypingBox onSend={onSend} {...(busy === undefined ? {} : { busy })} {...(placeholder === undefined ? {} : { placeholder })} />
-        <BetaNote />
-      </div>
-    </section>
+    <ScreenMore.Provider value={onAbout ?? null}>
+      <section data-agent-panel="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, background: LOOK.colours.white, fontFamily: LOOK.fonts.sans }}>
+        <ScreenChat host={host} chat={chat} composerId={composerId} {...(waitingFor === undefined ? {} : { waitingFor })} />
+      </section>
+    </ScreenMore.Provider>
   );
 }
 
@@ -537,41 +464,47 @@ export function DispatchList({ items }: { items: readonly DispatchItem[] }) {
 // ── The team lead's hero chat ───────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * The hero chat's inputs. **Together:** the agent who is the hero (`agent` or `look`, see `AgentChoice`; the team lead) and his
- * `picture`; the conversation (`ChatProps`: his greeting is its first message); and `dispatches` under it. There is no slot for
- * a bar, a banner or a count above his greeting, and no site builds its own chat for him.
+ * The hero chat's inputs. **Together:** the team lead's `host` and the `chat` (the conversation: his first message is the model's, and
+ * core writes none of it), `composerId`, and the `dispatches` that follow his note about them. There is no slot for a bar, a
+ * banner or a count above his greeting, and no site builds its own chat for him.
  */
-export type HeroChatProps = AgentChoice & ChatProps & {
-  picture?: ReactNode;
-  /** The dispatches under the chat. The frame drops a repeat. Left out: none. */
+export interface HeroChatProps {
+  host: AgentHost;
+  chat: Conversation;
+  /** Unique per mounted chat, so two on one page keep valid label ids. */
+  composerId: string;
+  /** Who is about to speak here first, writing a hand-off line; the typing box waits for them. */
+  waitingFor?: AgentHost;
+  /** The dispatches, filed under his note about them. The frame drops a repeat. Left out or empty: no note and none. */
   dispatches?: readonly DispatchItem[];
-};
+  /** The words of his note about the dispatches. Default `FRAME_WORDS.dispatchesNote`. */
+  dispatchesNote?: string;
+  /** The way to his other tabs: shows "About [name]" beside the name. Left out: no link. */
+  onAbout?: () => void;
+}
 
 /**
  * THE TEAM LEAD'S HERO CHAT (rulings section 12), the one both sites use as it is, and the same one on the front page and the
- * free screening: his face and name once at the top, his greeting as his own message and his conversation, the typing box with the
- * beta line centred under it, and under the chat his dispatches. Everything on one left edge and one width: the center's one measure.
+ * free screening: the open site's own chat, carried whole (`heroChat/`): his face and name once in the header, his first message
+ * as his own, the bubbles, the answer chips, the thinking line, the typing box and the beta line under it. His note about the
+ * dispatches comes right under his first message, in the same format, and the dispatches are filed under that note. It draws
+ * inside the center's one measure; it sets no width of its own.
  */
-export function HeroChat(props: HeroChatProps) {
-  const { picture, messages, onSend, busy, answers, onAnswer, placeholder, dispatches } = props;
-  const { name, role, colour } = resolveAgent("HeroChat", props as AgentChoice);
+export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout }: HeroChatProps) {
+  const shown = dispatches === undefined ? [] : dedupeDispatches(dispatches);
+  const filed = shown.length === 0 ? undefined : (
+    <>
+      <HostBubble host={host} turn={{ role: "agent", text: dispatchesNote, evidence: [] }} />
+      <div style={{ margin: "0 0 14px" }}>
+        <DispatchList items={shown} />
+      </div>
+    </>
+  );
   return (
-    <section data-hero="" aria-label={name} style={{ display: "flex", flexDirection: "column", gap: 16, width: "100%", fontFamily: LOOK.fonts.sans }}>
-      <header style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <AgentTile colour={colour} picture={picture} size={56} />
-        <span style={{ display: "flex", flexDirection: "column" }}>
-          <span data-agent-name="" style={{ fontSize: 18, fontWeight: 600, color: ink }}>{name}</span>
-          <span data-agent-role="" style={{ fontSize: 14, color: quiet }}>{role}</span>
-        </span>
-      </header>
-      <div data-chat="">
-        <Thread colour={colour} messages={messages} {...(answers === undefined ? {} : { answers })} {...(onAnswer === undefined ? {} : { onAnswer })} />
-      </div>
-      <div data-typing="">
-        <TypingBox onSend={onSend} {...(busy === undefined ? {} : { busy })} {...(placeholder === undefined ? {} : { placeholder })} />
-        <BetaNote />
-      </div>
-      {dispatches === undefined ? null : <DispatchList items={dispatches} />}
-    </section>
+    <ScreenMore.Provider value={onAbout ?? null}>
+      <section data-hero="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", width: "100%", height: "calc(100vh - 160px)", minHeight: 480, fontFamily: LOOK.fonts.sans }}>
+        <ScreenChat host={host} chat={chat} composerId={composerId} teamLead {...(waitingFor === undefined ? {} : { waitingFor })} {...(filed === undefined ? {} : { afterFirst: filed })} />
+      </section>
+    </ScreenMore.Provider>
   );
 }

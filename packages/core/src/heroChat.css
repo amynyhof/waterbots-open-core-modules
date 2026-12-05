@@ -1,0 +1,519 @@
+/* THE TEAM LEAD'S HERO CHAT AND THE AGENT PANEL'S CHAT, the look as the open site draws it today (carried from that site's main, 4 Dec 2026).
+   Import it once: import "@waterbots/core/heroChat.css". Every rule below is the site's own rule, copied as it stands, with one
+   change: its selector starts with .wb-hero-chat, the one class the pieces draw around the chat, so none of it reaches the rest of the page.
+   The tokens it reads are set on that class too, with the site's own values, so the chat looks the same on every site. */
+
+.wb-hero-chat {
+  --ink: #0b1428;
+  --ink-2: #2a3146;
+  --ink-3: #5b6478;
+  --ink-4: #98a0b2;
+  --paper: #f6f5fa;
+  --card: #ffffff;
+  --frame: #fbfbfe;
+  --line: rgba(11, 20, 40, 0.1);
+  --tide: #2b5bff;
+  --tide-text: var(--tide);
+  --tide-ui: var(--tide);
+  --tide-hover: #2750e0;
+  --state-warn: #e25858;
+  --state-pending: #e8a12b;
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --fs-body: 15px;
+  --fs-caption: 13px;
+  --fs-h3: clamp(20px, 2.2vw, 26px);
+  --track-eyebrow: 0.22em;
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 12px;
+  --r-pill: 999px;
+  --dur: 220ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --wb-tap: 44px;
+}
+
+/* THE STYLE RULES THE TEAM LEAD'S FIRST SCREEN USES, from src/styles/base.css on main (4a6a0b5), each copied exactly as it stands.
+   A rule is here when its selector names a class that one of the copied files uses. Rules that sit inside a media query are
+   wrapped in that query's header, indented; their text is unchanged. Nothing is tidied, renamed or improved. */
+.wb-hero-chat .t-body {
+  font-size: var(--fs-body);
+}
+.wb-hero-chat .t-caption {
+  font-size: var(--fs-caption);
+  color: var(--ink-3);
+}
+/* Mono is for values: IDs, units, counts, currency, timestamps, citations. */
+.wb-hero-chat .t-mono {
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+/* Chrome recedes, content rises. Navigation sits BELOW the canvas, flush and
+   square — never as a card. */
+.wb-hero-chat .chrome {
+  background: var(--frame);
+  border: 0;
+  border-radius: 0;
+}
+/* The frame sits one step lighter than the content canvas, so the fill does
+   part of the separating and this 1px --line rule finishes it. Still flush and
+   square: chrome is never a card.
+
+   THIS COMMENT HAS BEEN WRONG TWICE AND IS ON ITS THIRD SUBJECT — it has
+   described --chrome aliasing --paper, then a derived fourth plane, then the
+   canvas, and now --frame. Every version was true when written. The record of
+   all of it lives once, in item S9 in the old items archive (in GitHub's history since #192). */
+.wb-hero-chat .chrome {
+  border-bottom: 1px solid var(--line);
+}
+/* The inline marker — Level 2's trigger.
+
+   A .tag by the test from CITATIONS.md (retired in #192): "ref1" is a value, it changes when the
+   record changes, and it carries no state. It is a <button> rather than a link
+   because it discloses something already on the page; the link out to the
+   publisher lives inside the line it opens.
+
+   Sized down from a standing tag so it sits inside a sentence without pushing
+   the line height around, and given baseline alignment for the same reason. */
+.wb-hero-chat .wb-cite-marker {
+  font-size: 10px;
+  padding: 1px 5px;
+  margin: 0 2px;
+  vertical-align: baseline;
+  cursor: pointer;
+  color: var(--tide-text);
+  border-color: color-mix(in oklab, var(--tide-ui) 40%, var(--line));
+  background: transparent;
+  transition:
+    background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+.wb-hero-chat .wb-cite-marker:hover {
+  background: color-mix(in oklab, var(--tide-ui) 10%, transparent);
+}
+.wb-hero-chat .wb-cite-marker[aria-expanded='true'] {
+  background: color-mix(in oklab, var(--tide-ui) 14%, transparent);
+  border-color: var(--tide-ui);
+}
+.wb-hero-chat .wb-cite-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: var(--r-xs);
+  /* FLAT SINCE 29 Aug 2026. It painted var(--card) with a hairline, which was
+     right while the dock was chrome. Now the dock is a panel, and a card inside
+     a card breaks §2.3, so the fill goes and a top divider carries the
+     separation. Nothing about the citation's content, order or link changes —
+     CITATIONS.md (retired in #192) is untouched. */
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.wb-hero-chat .wb-cite-link {
+  color: var(--tide-text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  margin-left: auto;
+  transition: color var(--dur) var(--ease);
+}
+.wb-hero-chat .wb-cite-link:hover {
+  color: var(--tide-hover);
+  text-decoration-thickness: 2px;
+}
+.wb-hero-chat .wb-cite-ext {
+  font-size: 9px;
+  margin-left: 3px;
+  text-decoration: none;
+  display: inline-block;
+}
+/* ---------------------------------------------------------------------------
+   Buttons — --r-sm, never a pill.
+--------------------------------------------------------------------------- */
+.wb-hero-chat .btn {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+.wb-hero-chat .btn-primary {
+  background: var(--tide-ui);
+  border-color: transparent;
+  color: #ffffff;
+}
+.wb-hero-chat .btn-primary:hover {
+  background: var(--tide-hover);
+}
+.wb-hero-chat .btn:active {
+  transform: scale(0.98); /* no colour shift on press */
+}
+.wb-hero-chat .btn:disabled {
+  color: var(--ink-4);
+  cursor: not-allowed;
+}
+.wb-hero-chat .btn:disabled:active {
+  transform: none;
+}
+/* The composer is disabled, and looks it. A control that appears usable but
+   does nothing is a false success state. */
+.wb-hero-chat .wb-composer {
+  width: 100%;
+  resize: none;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 9px 11px;
+}
+.wb-hero-chat .wb-composer:disabled {
+  color: var(--ink-4);
+  background: color-mix(in srgb, var(--paper) 60%, transparent);
+  cursor: not-allowed;
+}
+.wb-hero-chat .wb-composer::placeholder {
+  color: var(--ink-4);
+}
+/* THE DESK'S COMPOSER — shared chat language, carried 13 Sep 2026:
+   outlined field + Send, 10px corner (chat inner radius). One line, 13px
+   on 1.5, 8px by 12px inside, the card plane, the hairline, Tide ring on
+   focus. Send: 13px medium on Tide, faded to 45% while it cannot send. */
+.wb-hero-chat .wb-composer-desk {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--card);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.wb-hero-chat .wb-composer-desk:focus-visible {
+  outline: 2px solid var(--tide-ui);
+  outline-offset: 0;
+}
+.wb-hero-chat .wb-send-desk {
+  flex: none;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tide-ui);
+  color: #ffffff;
+  cursor: pointer;
+  transition: opacity var(--dur) var(--ease);
+}
+.wb-hero-chat .wb-send-desk:hover:not(:disabled) {
+  background: var(--tide-hover);
+}
+.wb-hero-chat .wb-send-desk:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.wb-hero-chat .wb-row-action {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--tide-text);
+  cursor: pointer;
+  text-decoration: none;
+}
+.wb-hero-chat .wb-row-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* A quiet chip under a chat message — the maintainer's word of 14 Nov 2026
+   (P24): small text, a plain outline, no fill. Blue is kept for the main next
+   step alone (Meet Phoebe, Save). */
+.wb-hero-chat .wb-chip {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.3;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+/* A hand-off to the next step, in the next agent's colour — the maintainer's ruling
+   of 24 Nov 2026 (src/lib/steps.ts). The colour is a keyline and an edge, as the book
+   allows an identity (§2.6), never text and never behind a number; the label is ink. */
+.wb-hero-chat .wb-handoff {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 10px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--handoff);
+  border-left-width: 4px;
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.wb-hero-chat .wb-handoff:hover {
+  background: var(--paper);
+}
+/* Rule 28: it never reads as a title. An arrow after the words says it goes on; it is quiet ink, like the label. */
+.wb-hero-chat .wb-handoff-arrow {
+  flex: none;
+  margin-left: 2px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.wb-hero-chat .wb-handoff:hover .wb-handoff-arrow {
+  color: var(--ink);
+}
+.wb-hero-chat .wb-tabs-next .wb-handoff {
+  min-width: 0;
+}
+/* The hand-off shows once below 1280 pixels (the coach, 29 Nov 2026): in the tab row, not again in the chat. A button,
+   a turn's row of buttons, or a band that holds only the row's own hand-off is marked in-row (deskHandOff.ts). The
+   mark wins over the inline display a turn's buttons are drawn with. */
+@media (max-width: 1279px) {
+  .wb-hero-chat .wb-in-row {
+      display: none !important;
+    }
+}
+.wb-hero-chat .wb-chip:hover {
+  color: var(--ink);
+  border-color: var(--ink-4);
+}
+/* Bubbles — shared chat language (src/chat/Transcript.tsx), carried 13 Sep 2026
+   from paid docs/chat/SHARED_CHAT.md. Visitor right, hairline; host left, tint,
+   35px face with no box, Name · Role above. Chat radii 10 / 14. --turn-accent
+   is set per turn from the host's token. */
+.wb-hero-chat .wb-turn {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 14px;
+}
+.wb-hero-chat .wb-turn-me {
+  justify-content: flex-end;
+}
+.wb-hero-chat .wb-turn-me > .wb-turn-body {
+  max-width: 78%;
+}
+.wb-hero-chat .wb-turn-host > .wb-turn-body {
+  flex: 1;
+  min-width: 0;
+}
+.wb-hero-chat .wb-bubble {
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.wb-hero-chat .wb-turn-me .wb-bubble {
+  background: var(--card);
+  border: 1px solid var(--line);
+  white-space: pre-wrap;
+}
+.wb-hero-chat .wb-turn-host .wb-bubble {
+  max-width: 84%;
+  background: color-mix(in oklab, var(--turn-accent) 5%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--turn-accent) 25%, transparent);
+}
+.wb-hero-chat .wb-bubble p {
+  margin: 0 0 8px;
+}
+.wb-hero-chat .wb-bubble p:last-child {
+  margin-bottom: 0;
+}
+.wb-hero-chat .wb-bubble > *:first-child {
+  margin-top: 0;
+}
+.wb-hero-chat .wb-turn-face {
+  width: 35px;
+  height: 35px;
+  flex: none;
+  display: block;
+  overflow: hidden;
+}
+.wb-hero-chat .wb-turn-face img {
+  display: block;
+  width: 35px;
+  height: 35px;
+}
+.wb-hero-chat .wb-turn-who {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  margin: 0 0 5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--turn-name, var(--turn-accent));
+}
+/* Rule 36: the host's own bubble has no name line, so its empty row takes no room. */
+.wb-hero-chat .wb-turn-who:empty {
+  display: none;
+}
+/* Thinking — face + three opacity-pulse dots + the host's line. Never flush-left
+   text. Only the thinking face floats, gently (4px, 2.4s, the live-dot duration
+   so a duration is not invented). Dots fade in turn by opacity; nothing bounces.
+   Item S14, landed on live chats by the shared-chat contract of 13 Sep 2026. */
+.wb-hero-chat .wb-thinking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.wb-hero-chat .wb-turn-face-thinking {
+  animation: wb-face-float 2.4s ease-in-out infinite;
+}
+.wb-hero-chat .wb-thinking-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.wb-hero-chat .wb-thinking-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--ink-3);
+  opacity: 0.28;
+  animation: wb-dot-pulse 1.2s ease-in-out infinite;
+}
+.wb-hero-chat .wb-thinking-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.wb-hero-chat .wb-thinking-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.wb-hero-chat .wb-thinking-line {
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  color: var(--ink-3);
+  line-height: 1.4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-hero-chat .wb-turn-face-thinking,
+  .wb-hero-chat .wb-thinking-dots span {
+      animation: none;
+    }
+  .wb-hero-chat .wb-thinking-dots span {
+      opacity: 0.45;
+    }
+}
+.wb-hero-chat .wb-pack-open .wb-cite-line {
+  padding-left: 0;
+}
+/* THE PHONE PASS, 21 Nov 2026. On a phone the map's credits wrap to two lines,
+   and the water-stress legend sat half behind them: it rises above them. The
+   small chips under a reply and on Calvin's screen were 24px tall, too small
+   for a finger: they grow to about 32px. */
+@media (max-width: 900px) {
+  .wb-hero-chat .wb-chip {
+      padding: 7px 12px;
+    }
+}
+/* "About Wellington" beside his name on the desk, which opens on Chat alone
+   (21 Nov 2026): quiet, and the way to his Knowledge pack and Credentials. */
+.wb-hero-chat .wb-about-link {
+  margin-left: 6px;
+  font-size: 12px;
+}
+/* Rule 27 (replaces rule 3): one short grey line under the typing box at every width (ScreenChat.tsx). */
+.wb-hero-chat .wb-beta-note {
+  margin: 6px 0 0;
+  /* Rule 34 (the walk of 29 Nov 2026): the only beta note, centered under the typing box. */
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+/* Rule 4: "Keep chatting" wears a blue outline; every other chip stays as it is. */
+.wb-hero-chat .wb-chip.wb-chip-keep {
+  border-color: var(--tide);
+}
+/* Rules 8 and 20: everything a visitor taps is at least 44 pixels (core's --wb-tap), at every width, not only on a
+   phone (the walk of 27 Nov 2026), the map's + and − included. From core 0.6.1 (28 Nov 2026) Calvin's and Violet's
+   own screens (.wb-calvin, .wb-water) meet rule 20 themselves, so this site's rule stops at their edge. */
+.wb-hero-chat a.btn:not(:is(.wb-calvin, .wb-water) *) {
+    min-height: var(--wb-tap, 44px);
+  }
+.wb-hero-chat .wb-chip,
+.wb-hero-chat .wb-handoff {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--wb-tap, 44px);
+  }
+/* Rule 6: every chat shows lists. The same size and ink as a reply's prose. */
+.wb-hero-chat .wb-answer-list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.wb-hero-chat .wb-answer-list li + li {
+  margin-top: 3px;
+}
+/* RULE 21, TEXT IS READABLE (the shared console page, from the walk of 27 Nov 2026): body text at least 16 pixels; rail
+   and label text at least 14 pixels. These classes and the step bar's words carry the site's small text, so they take
+   the floor; an inline size beneath them gives way. Colour stays as it is; the one label that failed the contrast test
+   ("After you save", --ink-4) takes --ink-3 in JourneyBar.tsx. The (i) mark's glyph is an icon with its own label.
+   From core 0.6.1 (28 Nov 2026) Calvin's and Violet's own screens (.wb-calvin, .wb-water) meet rule 21 themselves, so
+   the floor stops at their edge and their sizes are theirs. */
+.wb-hero-chat :is(.t-caption, .eyebrow, .t-mono, .tag, .wb-report-button, .wb-report-how, .wb-report-said, .wb-interest-cta,
+  .wb-rail-link, .wb-row-action, .wb-beta-note, .wb-send-desk, .wb-rail-tally-row, .wb-rail-tally-states, .wb-rail-tally-name, .wb-rail-criterion, .wb-chip,
+  .wb-handoff, .wb-record-toggle, .wb-rail-name-label, .wb-menu-bar-name, .wb-drawer-close,
+  .wb-commons-asked, .wb-tab, .wb-thinking-line):not(:is(.wb-calvin, .wb-water) *) {
+  font-size: 14px !important;
+}
+.wb-hero-chat :is(.wb-bubble, .wb-bubble p, .wb-bubble li, .wb-answer-list, .t-body):not(:is(.wb-calvin, .wb-water) *),
+.wb-hero-chat .wb-composer {
+  font-size: 16px !important;
+}
+
+@keyframes wb-face-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes wb-dot-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.28;
+  }
+  40% {
+    opacity: 1;
+  }
+}

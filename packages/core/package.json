@@ -20,6 +20,7 @@
     "./agent-rules.md": "./dist/agent-rules.md",
     "./roster.yaml": "./dist/roster.yaml",
     "./report.css": "./dist/report.css",
+    "./heroChat.css": "./dist/heroChat.css",
     "./*": {
       "types": "./dist/*.d.ts",
       "default": "./dist/*.js"
@@ -34,7 +35,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "build": "tsc -p tsconfig.build.json && npm run build:css && npm run build:rules && npm run build:roster",
-    "build:css": "node -e \"for (const f of ['base.css', 'report.css']) require('node:fs').copyFileSync('src/' + f, 'dist/' + f)\"",
+    "build:css": "node -e \"for (const f of ['base.css', 'report.css', 'heroChat.css']) require('node:fs').copyFileSync('src/' + f, 'dist/' + f)\"",
     "build:rules": "node -e \"require('node:fs').copyFileSync('src/agent-rules.md', 'dist/agent-rules.md')\"",
     "build:roster": "node -e \"require('node:fs').copyFileSync('src/roster.yaml', 'dist/roster.yaml')\""
   },

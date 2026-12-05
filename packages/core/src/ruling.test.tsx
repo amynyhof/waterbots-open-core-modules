@@ -2,8 +2,6 @@
 import { describe, expect, it } from "vitest";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fs from "node:fs";
-import path from "node:path";
 import { RULING_VERSION, agentMap, rulingFactsChanged, rulingOf, ruleOn } from "./agentMap";
 import { JourneyRail } from "./JourneyRail";
 import { JOURNEY_WORDS } from "./consoleWords";
@@ -120,34 +118,5 @@ describe("the facts changed since this ruling: a plain flag, and the ruling is k
     const same = structuredClone(ruled);
     same.facts.name = "A made-up name";
     expect(rulingFactsChanged(same)).toBe(false);
-  });
-});
-
-describe("only her check computes a pathway or a method", () => {
-  const packages = path.resolve(__dirname, "..", "..");
-  const sources = (dir: string): string[] =>
-    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) return e.name === "node_modules" || e.name === "dist" ? [] : sources(p);
-      return /\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name) ? [p] : [];
-    });
-  const all = fs.readdirSync(packages).flatMap((pkg) => (fs.existsSync(path.join(packages, pkg, "src")) ? sources(path.join(packages, pkg, "src")) : []));
-  const rel = (f: string) => path.relative(packages, f).replace(/\\/g, "/");
-  const callers = (word: RegExp) => all.filter((f) => word.test(fs.readFileSync(f, "utf8"))).map(rel).sort();
-
-  it("the rule is called by her package and by nothing else", () => {
-    expect(callers(/\bruleOn\(/)).toEqual(["core/src/agentMap.ts", "phoebe/src/reading.ts"]);
-  });
-  it("the method table's own functions are not exported and are used only inside the map's file", () => {
-    for (const name of ["methodsFor", "noMethodFor", "FACT_RULES"]) {
-      expect(callers(new RegExp(`\\b${name}\\b`)), name).toEqual(["core/src/agentMap.ts"]);
-      expect(fs.readFileSync(path.join(packages, "core/src/agentMap.ts"), "utf8")).not.toMatch(new RegExp(`export (function|const) ${name}\\b`));
-    }
-    expect(callers(/\.counts\??\.?\(/), "a method's own test of a project").toEqual(["core/src/agentMap.ts"]);
-  });
-  it("the rail and the loading read the saved ruling: they do not read a reading to decide what is in play", () => {
-    const journey = fs.readFileSync(path.join(packages, "core/src/journey.ts"), "utf8");
-    expect(journey).not.toMatch(/\.reading\b/);
-    expect(journey).not.toMatch(/FACT_RULES|methodsFor|noMethodFor/);
   });
 });

@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.57, F2.5, F3.12, F4.14, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.58, F2.5, F3.12, F4.14, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -107,6 +107,9 @@ left is below. `[!]` waits on the maintainer.
 
 **Left open, marked v1** (the maintainer: it must be fixed before v1):
 
+- [ ] **(Check first when this family reopens) F1.57** The eligibility agent’s saved ruling is the one source for
+      pathways and method (maintainer, 4 Dec). When family 1 reopens, audit every reader in core and in each agent
+      package. List any that still decides a pathway or a method for itself.
 - [ ] **(V1) F1.1** An agent may tell the visitor it wrote a fact down when the guard refused it. Seen on the open
       site's first walk on 2026-11-26. The visitor sees no line about the refusal; the agent asks again in its own
       words.
