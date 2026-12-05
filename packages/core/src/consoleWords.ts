@@ -206,6 +206,8 @@ export const FRAME_WORDS = {
   freeScreening: "Free screening",
   /** The link at the right of an agent's head. */
   about: "About",
+  /** The small control on a citation line that asks the host to show the source passage (the host draws the pop-out). */
+  seePassage: "See the passage",
   /** The team lead's note about the dispatches, under his first message and above them (the maintainer, 4 Dec). */
   dispatchesNote: "These are waiting for you.",
   /** The place to open on a dispatch (new look, rule 8). */

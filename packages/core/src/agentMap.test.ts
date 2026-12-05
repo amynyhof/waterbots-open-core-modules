@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { AGENT_MAP_VERSION, METHODS, agentMap, ruleOn, stepOf, type AgentCall, type AgentMap, type MapInput } from "./agentMap";
 import { emptyRecord, type AgentId, type PathwayReading, type ProjectRecord, type Reading } from "./record";
 import type { StandardId } from "./standards";
+import { HOME, PLACES, TEAM_LEAD_PLACES, doorBlock, hasProjectRecord } from "./places";
 
 const by = { by: "person", note: "made up for a test" } as const;
 const phoebe = { by: "phoebe", note: "made up for a test" } as const;
@@ -391,5 +392,25 @@ describe("the steps this project has", () => {
   });
   test("where one agent works alone, and in the lobby chat, there are none", () => {
     for (const input of [{ place: "agent-commons", opened: "calvin" }, { place: "mcp", opened: "violet" }, { place: "lobby-chat" }] as const) expect(agentMap(input).steps).toEqual([]);
+  });
+});
+
+describe("the signed-in Home", () => {
+  test("is a place for the team lead only, with the facts he reads: directs and answers, gathers nothing, keeps nothing", () => {
+    expect(PLACES).not.toContain(HOME);
+    expect(TEAM_LEAD_PLACES).toContain(HOME);
+    expect(hasProjectRecord(HOME)).toBe(false);
+    const block = doorBlock(HOME) ?? "";
+    expect(block).toMatch(/^# Home/);
+    expect(block).toContain("direct and answer questions only");
+    expect(block).toContain("Nothing from this chat is kept");
+    expect(block).toContain("only from the eligibility agent and the calculators inside the project");
+  });
+  test("its map calls only the team lead, has nothing to calculate and no door to point to", () => {
+    const map = agentMap({ place: HOME });
+    expect(map.agents.filter((a) => a.called).map((a) => a.agent)).toEqual(["wellington"]);
+    expect(map.steps).toEqual([]);
+    expect(map.pathways).toEqual([]);
+    expect(map.next).toEqual({ step: "answer questions", doors: [] });
   });
 });

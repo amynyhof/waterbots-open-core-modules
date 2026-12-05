@@ -10,6 +10,8 @@
  * - MCP: the user's own AI calls the agent's tool. No project record; the user confirms each fact.
  * - Lobby chat: Wellington's open chat on the paid site's front page. No record, and nothing is calculated. He
  *   answers questions from what he has sources for, and points the visitor to a door when that helps.
+ * - Home: Wellington's chat on the paid site's signed-in Home. A person is signed in, no project is open and nothing is
+ *   saved. He directs and answers only, writes no fact to any record, and the chat is tied to no project.
  */
 
 /** The four doors (agent rule 21). */
@@ -23,13 +25,23 @@ export const LOBBY_CHAT = "lobby-chat" as const;
 export type Place = Door | typeof LOBBY_CHAT;
 export const PLACES: readonly Place[] = [...DOORS, LOBBY_CHAT];
 
+/**
+ * The signed-in Home. Not a door and not a `Place` the other agents are called at: only the team lead speaks here. A person is
+ * signed in, no project is open and nothing is saved.
+ */
+export const HOME = "home" as const;
+
+/** Where the team lead can speak: any `Place`, and Home. The other agents' places stay `Place`, so Home reaches none of them. */
+export type TeamLeadPlace = Place | typeof HOME;
+export const TEAM_LEAD_PLACES: readonly TeamLeadPlace[] = [...PLACES, HOME];
+
 /** True for the four doors, false for the lobby chat. */
 export function isDoor(place: Place): place is Door {
   return (DOORS as readonly string[]).includes(place);
 }
 
 /** True where the host keeps a project record: the two sites. */
-export function hasProjectRecord(place: Place): boolean {
+export function hasProjectRecord(place: TeamLeadPlace): boolean {
   return place === "free-site" || place === "paid-site";
 }
 
@@ -92,9 +104,22 @@ export function doorFacts(place: Place, given?: DoorFacts): DoorFacts | null {
   return given ?? DOOR_FACTS[place] ?? null;
 }
 
+/**
+ * WHAT HOME MEANS, AS FACTS (the maintainer, 4 Dec: "He just directs and answers questions"). The package's own: a site passes none.
+ * Facts and instructions, never lines to say.
+ */
+export const HOME_FACT_LINES: readonly string[] = [
+  "The person is signed in and is on their Home. No project is open here.",
+  "You direct and answer questions only. You gather no project facts here and return none: nothing you hear is written to any project.",
+  "To act on a project, the person goes into that project. Send them there; do not act for them here.",
+  "Nothing from this chat is kept after the visit, and this chat is tied to no project.",
+  "A figure, a ruling on which funding pathways apply, and any answer about whether a project is eligible come only from the eligibility agent and the calculators inside the project. If you are asked for one, point there; never give one yourself.",
+];
+
 /** A door's facts as lines an agent reads: facts and instructions, never lines to say. */
-export function doorFactLines(place: Place, given?: DoorFacts): string[] {
+export function doorFactLines(place: TeamLeadPlace, given?: DoorFacts): string[] {
   if (place === LOBBY_CHAT) return [];
+  if (place === HOME) return [...HOME_FACT_LINES];
   const f = doorFacts(place, given);
   if (f === null) return ["The site has not said when a change is kept, or whether it has a Project Record page. Say neither."];
   const out = [
@@ -116,8 +141,8 @@ export function doorFactLines(place: Place, given?: DoorFacts): string[] {
   return out;
 }
 
-/** A door's facts as a block for a turn, under its own heading. Null in the lobby chat. */
-export function doorBlock(place: Place, given?: DoorFacts, heading = "# This door"): string | null {
+/** A door's facts as a block for a turn, under its own heading. Null in the lobby chat. On Home the heading says where he is. */
+export function doorBlock(place: TeamLeadPlace, given?: DoorFacts, heading = "# This door"): string | null {
   const lines = doorFactLines(place, given);
-  return lines.length === 0 ? null : [heading, "", ...lines.map((l) => (l.startsWith("  - ") ? l : `- ${l}`))].join("\n");
+  return lines.length === 0 ? null : [place === HOME ? "# Home" : heading, "", ...lines.map((l) => (l.startsWith("  - ") ? l : `- ${l}`))].join("\n");
 }

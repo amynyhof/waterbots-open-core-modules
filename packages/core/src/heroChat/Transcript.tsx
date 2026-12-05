@@ -43,6 +43,7 @@ import AnswerBody from './AnswerBody.js';
 import type { AgentHost, AgentTurn, Turn, TurnButton } from './evidence.js';
 import { KEEP_CHATTING } from '../consoleWords.js';
 import { safeHref } from '../links.js';
+import { HostSlotsContext } from './hostSlots.js';
 
 export default function Transcript({
   host,
@@ -86,7 +87,7 @@ export default function Transcript({
           {turn.role === 'user' ? (
             <ReaderBubble text={turn.text} />
           ) : (
-            <HostBubble host={host} turn={turn} latest={i === turns.length - 1 && !pending} />
+            <HostBubble host={host} turn={turn} latest={i === turns.length - 1 && !pending} index={i} />
           )}
           {i === 0 && afterFirst}
         </Fragment>
@@ -153,8 +154,10 @@ function ReaderBubble({ text }: { text: string }) {
   );
 }
 
-export function HostBubble({ host, turn, latest = false }: { host: AgentHost; turn: AgentTurn; latest?: boolean }) {
+export function HostBubble({ host, turn, latest = false, index }: { host: AgentHost; turn: AgentTurn; latest?: boolean; index?: number }) {
   const who = turn.speaker ?? host;
+  const { underAnswer } = useContext(HostSlotsContext);
+  const slot = underAnswer !== undefined && index !== undefined ? underAnswer(turn, { index, latest }) : null;
   const accent = { '--turn-accent': `var(${who.colourToken})`, ...(who.nameToken ? { '--turn-name': `var(${who.nameToken})` } : {}) } as CSSProperties;
   return (
     <div className="wb-turn wb-turn-host" style={accent}>
@@ -181,6 +184,7 @@ export function HostBubble({ host, turn, latest = false }: { host: AgentHost; tu
               same place, size and colour, and nothing new is invented. */}
           {turn.caption && <div className="wb-cite-line" style={{ marginTop: 6 }}>{turn.caption}</div>}
           <TurnAction turn={turn} />
+          {slot !== null && slot !== undefined && slot !== false && <div className="wb-answer-slot">{slot}</div>}
           {latest && <TurnButtons turn={turn} />}
         </div>
       </div>

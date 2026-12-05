@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { RULING_VERSION, agentMap, rulingFactsChanged, rulingOf, ruleOn } from "./agentMap";
+import { RULING_VERSION, addScreeningTicket, agentMap, readRuling, rulingFactsChanged, rulingOf, ruleOn, screeningTicket } from "./agentMap";
 import { JourneyRail } from "./JourneyRail";
 import { JOURNEY_WORDS } from "./consoleWords";
 import { gatherBrings, loadedFor, railView } from "./journey";
@@ -118,5 +118,50 @@ describe("the facts changed since this ruling: a plain flag, and the ruling is k
     const same = structuredClone(ruled);
     same.facts.name = "A made-up name";
     expect(rulingFactsChanged(same)).toBe(false);
+  });
+});
+
+describe("her ruling crosses with a screening, as it is", () => {
+  const sent = { ...readProject(), ruling: ruleOn(readProject()) };
+  const posted = (ticket: unknown) => JSON.parse(JSON.stringify(ticket)) as unknown;
+  it("the receiving record gets the very ruling that was saved, and nothing rules again", () => {
+    const ticket = posted(screeningTicket(sent));
+    const arrived = addScreeningTicket(newProjectRecord(), ticket);
+    expect(arrived.ruling).toBe("carried");
+    expect(arrived.record.ruling).toEqual(sent.ruling);
+    expect(rulingOf(arrived.record)).toEqual(rulingOf(sent));
+  });
+  it("what is carried is what was saved, even when the facts that came with it would rule differently", () => {
+    const odd = { ...sent, ruling: { ...sent.ruling, pathways: { ...sent.ruling.pathways, wqba: { inPlay: true, because: "reading" as const, methods: [] } } } };
+    const arrived = addScreeningTicket(newProjectRecord(), posted(screeningTicket(odd)));
+    expect(arrived.record.ruling).toEqual(odd.ruling);
+  });
+  it("a screening made before her check ended carries no ruling, says so, and the project has none", () => {
+    const early = { ...readProject() };
+    expect(screeningTicket(early).ruling).toBeNull();
+    const arrived = addScreeningTicket(newProjectRecord(), posted(screeningTicket(early)));
+    expect(arrived.ruling).toBe("none");
+    expect(arrived.record.ruling).toBeUndefined();
+    expect(addScreeningTicket(newProjectRecord(), { rules: 1 }).ruling).toBe("none");
+  });
+  it("a ruling already on the record stays", () => {
+    const own = { ...readProject(), ruling: ruleOn({ ...readProject(), pathways: { carbon: read("unlikely") } }) };
+    const arrived = addScreeningTicket(own, posted(screeningTicket(sent)));
+    expect(arrived.ruling).toBe("kept");
+    expect(arrived.record.ruling).toEqual(own.ruling);
+  });
+  it("something that is not a ruling of this rule's version is not written", () => {
+    expect(readRuling({ ...sent.ruling, version: 99 })).toBeNull();
+    expect(readRuling({ ...sent.ruling, pathways: { ...sent.ruling.pathways, carbon: { inPlay: true, because: "reading", methods: ["made-up-method"] } } })).toBeNull();
+    expect(readRuling({ ...sent.ruling, factsRead: { made_up: "x" } })).toBeNull();
+    for (const bad of ["x", 5, [], { version: 1 }]) {
+      const arrived = addScreeningTicket(newProjectRecord(), { ruling: bad });
+      expect(arrived.ruling).toBe("unreadable");
+      expect(arrived.record.ruling).toBeUndefined();
+    }
+  });
+  it("the kind facts cross in the same call", () => {
+    const arrived = addScreeningTicket(newProjectRecord(), posted(screeningTicket(sent)));
+    expect(arrived.record.facts.waterSource?.value).toBe("new");
   });
 });

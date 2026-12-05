@@ -18,10 +18,11 @@ import {
 } from "./answer";
 import { crewRoles, firstLine, placeLines, rulesPart, wellingtonInstructions, type SharedTexts } from "./instructions";
 import { STEP_NAMES, afterHomeUse, asksHomeUse, guardRoute, mapBlock, mapNote, readMap, saysAllDone, stepEndNote, stepEndRoute } from "./map";
-import { FREE_SITE_MD, LOBBY_CHAT_MD, PAID_SITE_MD, PRIMER_MD, PROMPT_MD } from "./ownText.generated";
+import { FREE_SITE_MD, HOME_MD, LOBBY_CHAT_MD, PAID_SITE_MD, PRIMER_MD, PROMPT_MD } from "./ownText.generated";
 import { PROJECT_TYPE_WORDS } from "@waterbots/core/projectWords";
 import { projectTypesText } from "./projectTypes";
-import { checkWellingtonTurn, countryIsoFor, openedLine, phoebeFoundBlock, stillBlank, visitBlock, wellingtonBlocks } from "./turn";
+import { HOME_HEADING, checkWellingtonTurn, countryIsoFor, homeBlock, openedLine, phoebeFoundBlock, stillBlank, visitBlock, wellingtonBlocks, type HomeView } from "./turn";
+import { wellingtonResponseSchema } from "./answer";
 
 const own = (name: string): string => readFileSync(new URL(`./agents/wellington/${name}.md`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const RULES = readFileSync(new URL("../../core/src/agent-rules.md", import.meta.url), "utf8");
@@ -30,7 +31,7 @@ const by = { by: "person", note: "made up" } as const;
 
 describe("his own files", () => {
   test("the code reads them as they are (run `npm run build:text` after changing one)", () => {
-    expect([PROMPT_MD, PRIMER_MD, FREE_SITE_MD, PAID_SITE_MD, LOBBY_CHAT_MD]).toEqual(["prompt", "primer", "free-site", "paid-site", "lobby-chat"].map(own));
+    expect([PROMPT_MD, PRIMER_MD, FREE_SITE_MD, PAID_SITE_MD, LOBBY_CHAT_MD, HOME_MD]).toEqual(["prompt", "primer", "free-site", "paid-site", "lobby-chat", "home"].map(own));
   });
   test("none restates one of the 21 rules", () => {
     const rules = rulesPart(RULES)
@@ -38,7 +39,7 @@ describe("his own files", () => {
       .filter((l) => /^\s*\d+\. /.test(l))
       .flatMap((l) => l.replace(/^\s*\d+\. /, "").split(/(?<=\.) /))
       .filter((s) => s.length > 25);
-    const mine = [PROMPT_MD, PRIMER_MD, FREE_SITE_MD, PAID_SITE_MD, LOBBY_CHAT_MD].join("\n");
+    const mine = [PROMPT_MD, PRIMER_MD, FREE_SITE_MD, PAID_SITE_MD, LOBBY_CHAT_MD, HOME_MD].join("\n");
     expect(rules.filter((s) => mine.includes(s))).toEqual([]);
     expect(mine).not.toMatch(/in your own words|never a script/i);
   });
@@ -295,4 +296,68 @@ test("an agent who has finished his part is done on the record the map reads", (
   const r = setAgentResults(addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, country: "XKX" }).record, "phoebe", { done: true });
   const note = mapNote(r, agentMap({ place: "free-site", record: r, reads: ["vwba", "carbon"] }))!;
   expect(note.done).toContain("eligibility");
+});
+
+describe("on the signed-in Home: he directs and answers, and keeps nothing", () => {
+  const view: HomeView = {
+    makeOneAt: "the New project button",
+    projects: [
+      { id: "p-1", name: "A made-up borehole", openAt: "its page in the Projects list", asks: [{ from: "Calvin", message: "The carbon figures need a second look." }, { from: "Violet", message: "Water benefits are ready to compare." }] },
+      { id: "p-2", name: "Another made-up project", openAt: "its page in the Projects list", asks: [] },
+    ],
+  };
+  const turn = { place: "home" as const, home: view, messages: ["Which one first?"] };
+  test("his place is Home: his own lines, facts and no record, map or Phoebe", () => {
+    expect(firstLine("home")).toMatch(/signed-in Home/);
+    expect(wellingtonInstructions("home", SHARED)).toContain(HOME_MD);
+    const blocks = wellingtonBlocks({ ...turn, record: addGivenFacts(newProjectRecord(), "wellington", { does: "x".repeat(20) }).record });
+    expect(blocks[0]).toMatch(/^# Home/);
+    expect(blocks[0]).toContain("Nothing from this chat is kept");
+    expect(blocks[0]).toContain("gather no project facts");
+    expect(blocks.join("\n")).not.toContain("What this visit already holds");
+    expect(blocks).toHaveLength(2);
+  });
+  test("the slot lists the person's projects, where each opens and the asks in order, and nothing else", () => {
+    const text = homeBlock(view);
+    expect(text).toContain(HOME_HEADING);
+    expect(text).toContain('"A made-up borehole" (id p-1)');
+    expect(text).toContain("1. from Calvin: The carbon figures need a second look. 2. from Violet");
+    expect(text).toContain("No asks waiting");
+  });
+  test("with an empty list he is told there is no project yet and where to make one; with no list he is told he cannot see any", () => {
+    expect(homeBlock({ projects: [], makeOneAt: "the New project button" })).toMatch(/no project yet[\s\S]*the New project button/);
+    expect(homeBlock(undefined)).toMatch(/has not given you the person's projects/);
+  });
+  test("when nobody typed, he speaks first, with no script written for him", () => {
+    const blocks = wellingtonBlocks({ ...turn, opened: { at: "open" } });
+    expect(blocks.at(-1)).toMatch(/Speak first/);
+    expect(blocks.join("\n")).not.toMatch(/Welcome|Hello|Hi there/);
+  });
+  test("his answer here has nothing to save: no context, no fact heard, no route, no introduction", () => {
+    const answer = validate(
+      { reply: "Your first ask is on the borehole.", route: "eligibility", introduction: "Hi.", asking: "waterSource", heard: ["waterSource"], context: { does: "A made-up borehole.", waterSource: "new" }, abstained: false, openProject: "p-1" },
+      { place: "home", projectIds: ["p-1", "p-2"] },
+    );
+    expect(answer).toEqual({ reply: "Your first ask is on the borehole.", answers: [], route: "none", abstained: false, openProject: "p-1" });
+    const schema = wellingtonResponseSchema("home", ["p-1", "p-2"]) as { properties: Record<string, unknown> };
+    expect(Object.keys(schema.properties).sort()).toEqual(["abstained", "abstentionTopic", "answers", "openProject", "reply"]);
+    expect(Object.keys((wellingtonResponseSchema("paid-site") as { properties: Record<string, unknown> }).properties)).toContain("context");
+  });
+  test("he can point only at a project in the list", () => {
+    expect(validate({ reply: "Open it.", openProject: "p-9", abstained: false }, { place: "home", projectIds: ["p-1"] })?.openProject).toBeUndefined();
+    expect(validate({ reply: "Open it.", openProject: "p-1", abstained: false }, { place: "home", projectIds: [] })?.openProject).toBeUndefined();
+    expect((wellingtonResponseSchema("home", []) as { properties: Record<string, unknown> }).properties).not.toHaveProperty("openProject");
+  });
+  test("a figure the list and the person did not give is never shown: once again, then a fault", () => {
+    const figure = { reply: "That project is 85% likely to qualify, with about 4,000 tonnes.", abstained: false };
+    expect(checkWellingtonTurn(figure, turn)).toEqual({ ok: false, again: "figure on home" });
+    expect(checkWellingtonTurn(figure, { ...turn, pass: 2 })).toEqual({ ok: false, fault: "no answer" });
+    expect(wellingtonBlocks({ ...turn, pass: 2 }).at(-1)).toContain(FINISH_NOTE);
+  });
+  test("counting what is listed, and what the person said, is not a figure", () => {
+    const ok = checkWellingtonTurn({ reply: "You have two projects, and the first ask, from Calvin, is on the borehole.", abstained: false }, turn);
+    expect(ok.ok).toBe(true);
+    const echo = checkWellingtonTurn({ reply: "You said 5,000 people; that figure belongs inside the project.", abstained: false }, { ...turn, messages: ["It serves 5,000 people."] });
+    expect(echo.ok).toBe(true);
+  });
 });
