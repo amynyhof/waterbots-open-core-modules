@@ -280,6 +280,11 @@ export interface RailPhase extends JourneyPhase {
   others: RailGroup;
   /** What the rail lists under it, on every tab: the Workspace's things first, then the Library's documents. */
   listed: RailGroup;
+  /**
+   * True on Quantify while the project has no saved ruling and the phase holds nothing: no pathway and no method yet, so the
+   * phase says the eligibility check comes first (`EligibilityFirst`), never "coming soon".
+   */
+  eligibilityFirst: boolean;
 }
 
 export interface RailViewData {
@@ -296,6 +301,10 @@ export interface RailViewData {
   methods: MethodId[];
   /** The agents that load for this project: live at the door, with something that applies. */
   agents: AgentId[];
+  /** Her check has ended and saved its ruling. Without one there is no pathway and no method. */
+  ruled: boolean;
+  /** The plain flag: a fact her ruling rests on has changed since she ruled. The ruling is kept as it was. */
+  rulingFactsChanged: boolean;
 }
 
 const KIND_ORDER: Record<ItemKind, number> = { output: 0, activity: 1, input: 2, tool: 3 };
@@ -410,9 +419,10 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
       note: later ? (options.laterNote ?? (afterSignUp ? JOURNEY_WORDS.afterSignUp : null)) : afterSignUp ? JOURNEY_WORDS.afterSignUp : null,
       outputs, others,
       listed: { items: both, notOpenYet: both.length === 0 },
+      eligibilityFirst: p.id === "quantify" && record.ruling === undefined && both.length === 0,
     };
   });
-  return { door, current: shown, rail, recordWords: JOURNEY_WORDS.projectRecord, standards: loaded.standards, methods: loaded.methods, agents: loaded.agents.map((a) => a.agent) };
+  return { door, current: shown, rail, recordWords: JOURNEY_WORDS.projectRecord, standards: loaded.standards, methods: loaded.methods, agents: loaded.agents.map((a) => a.agent), ruled: record.ruling !== undefined, rulingFactsChanged: map.rulingFactsChanged };
 }
 
 /**

@@ -8,6 +8,7 @@
  * She never writes the project's kind or technology. Under today's rules core works the kind out from the source and the
  * treatment (2026-11-25), and her class sort only sorts her own rows.
  */
+import { ruleOn } from "@waterbots/core/agentMap";
 import { kindFactsOf, workOutKind } from "@waterbots/core/projectKinds";
 import { addGivenFacts, setAgentResults, underTodaysRules, type PathwayReading, type ProjectRecord, type Source } from "@waterbots/core/record";
 import type { StandardId } from "@waterbots/core/standards";
@@ -140,7 +141,7 @@ export function pathwayReading(pack: string, sheet: Sheet, gsClass: string, herP
 
 /**
  * HER PART OF THE SHARED RECORD: each pathway's reading, her worksheet, whether the project was already credited under
- * V1.0, and whether her step is done. `handedOn` is true once she has handed the visitor on with a path done or closed,
+ * V1.0, her one saved ruling, and whether her step is done. `handedOn` is true once she has handed the visitor on with a path done or closed,
  * so nobody is sent back to a step she has ended. A site calls it after her turn: it also clears the mark that a fact her
  * readings rest on changed. Returns a new record.
  */
@@ -161,7 +162,22 @@ export function addPhoebeResults(record: ProjectRecord, sheet: Sheet, options: {
   });
   // Her answer after a fact changed has worked the readings out again from the facts as they stand (2026-11-26).
   delete out.agents.phoebe?.factsChanged;
+  // HER CHECK ENDS IN ONE SAVED RULING (the maintainer, 4 Dec): once every pathway she reads has a reading, the fixed rule runs on
+  // the facts she collected and its answer is saved. This is the only place the rule runs. Before then a ruling already saved
+  // stays as it was; with none, the project has no pathway and no method.
+  if (READ_HERE.every((p) => out.pathways[p] !== undefined)) out.ruling = ruleOn(out);
   return out;
+}
+
+/**
+ * HER SAVED READINGS, SEALED AS HER RULING: for a project saved before rulings existed, whose readings are all there and which
+ * has no ruling. It is her check's own rule, run on the readings she already saved, and it changes nothing a calculator works
+ * out. A site calls it when it loads a record. A record that has a ruling, or whose readings are not all there, comes back as it
+ * was: nothing is ruled again.
+ */
+export function sealRuling(record: ProjectRecord): ProjectRecord {
+  if (record.ruling !== undefined || !READ_HERE.every((p) => record.pathways[p] !== undefined)) return record;
+  return { ...record, ruling: ruleOn(record) };
 }
 
 /**

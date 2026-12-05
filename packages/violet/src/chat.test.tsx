@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { agentMap } from "@waterbots/core/agentMap";
+import { agentMap, ruleOn } from "@waterbots/core/agentMap";
 import { REPLY_LIMIT } from "@waterbots/core/reply";
 import { emptyRecord, type ProjectRecord } from "@waterbots/core/record";
 import { VIOLET_ANSWER_SCHEMA, VIOLET_CHAT, VIOLET_OPENED, addVioletAnswer, fillViolet, readVioletAnswer, setVioletDone, violetAsks, violetKept, violetPageContext, violetRunContext } from "./agent/chat.js";
@@ -179,6 +179,7 @@ describe("the map calls her after Bridget has finished (2026-11-24)", () => {
     r.facts.technology = { label: "Community water supply", code: "CWS", source: by };
     r.place.country = { value: "KEN", source: by };
     r.pathways.vwba = { reading: "likely", reason: "made up", wouldChange: "made up", source: by };
+    r.ruling = ruleOn(r); // as her check leaves it
     const at = () => violetCall(agentMap({ place: "free-site", record: r, reads: ["vwba"] }));
     expect(at()).toEqual({ agent: "violet", called: false, because: "waiting for the agent before" });
     r.agents.bridget = { done: true };

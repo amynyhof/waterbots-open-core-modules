@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { JOURNEY_WORDS } from "./consoleWords.js";
 import { LOOK, labelStyle, token } from "./look.js";
-import { RECORD_ITEM, railView, type PhaseId, type RailItem, type RailOptions, type RailPhase, type Shelf } from "./journey.js";
+import { RECORD_ITEM, firstItem, railView, type PhaseId, type RailItem, type RailOptions, type RailPhase, type Shelf } from "./journey.js";
 import type { ProjectRecord } from "./record.js";
 import { TAP_MIN } from "./tap.js";
 
@@ -118,7 +118,26 @@ function Item({ item, onOpen }: { item: RailItem; onOpen: (id: string, shelf: Sh
   );
 }
 
-function Items({ phase, onOpen }: { phase: RailPhase; onOpen: (id: string, shelf: Shelf) => void }) {
+/**
+ * WHERE A PROJECT HAS NO SAVED RULING YET: no pathway and no method, so the place says the eligibility check comes first, and one
+ * line opens her check. One piece, drawn the same on the rail's Quantify and on the paid site's project record (where the pathways
+ * are shown, never picked). `onOpen` is left out where the site has no way to open her check: then it is the sentence alone.
+ */
+export function EligibilityFirst({ onOpen, indent = true }: { onOpen?: () => void; indent?: boolean }) {
+  return (
+    <div data-eligibility-first="" style={{ padding: indent ? "4px 12px 8px 40px" : 0, fontSize: 14, color: token("quiet", LOOK.colours.quiet) }}>
+      <p style={{ margin: 0 }}>{JOURNEY_WORDS.eligibilityFirst}</p>
+      {onOpen === undefined ? null : (
+        <button type="button" data-open-eligibility="" onClick={onOpen} style={{ ...reset, ...tap, display: "flex", alignItems: "center", fontSize: 14, color: blue }}>
+          {JOURNEY_WORDS.openEligibility} ›
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Items({ phase, onOpen, check }: { phase: RailPhase; onOpen: (id: string, shelf: Shelf) => void; check: RailItem | null }) {
+  if (phase.eligibilityFirst) return <EligibilityFirst {...(check === null ? {} : { onOpen: () => onOpen(check.id, check.shelf) })} />;
   if (phase.listed.items.length === 0) {
     // A phase with nothing real in it says so when it is opened, so no phase is a dead end.
     return (
@@ -169,11 +188,11 @@ function PhaseRow({ phase }: { phase: RailPhase }) {
  * known yet. `open` is a constant, so React writes it once and never again: the person's own opening and closing stand
  * through every redraw (typing, opening an item, a new current phase).
  */
-function PhaseFold({ phase, attrs, onOpen }: { phase: RailPhase; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf) => void }) {
+function PhaseFold({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf) => void; check: RailItem | null }) {
   return (
     <details open aria-label={phase.name} {...attrs}>
       <summary style={{ cursor: "pointer", display: "list-item", listStylePosition: "inside" }}><PhaseRow phase={phase} /></summary>
-      <Items phase={phase} onOpen={onOpen} />
+      <Items phase={phase} onOpen={onOpen} check={check} />
     </details>
   );
 }
@@ -184,6 +203,7 @@ function PhaseFold({ phase, attrs, onOpen }: { phase: RailPhase; attrs: Record<s
  */
 export function JourneyRail({ record, current, openItem, options, projectName, onHome, homeLabel, onRecord, onOpen, foot }: JourneyRailProps) {
   const view = railView(record, current, openItem === undefined ? { ...options } : { ...options, openItem });
+  const check = firstItem(view, { phase: "eligibility" });
   return (
     <nav
       aria-label={JOURNEY_WORDS.railLabel}
@@ -218,7 +238,7 @@ export function JourneyRail({ record, current, openItem, options, projectName, o
             "data-phase": p.id, "data-state": p.state, "data-current": p.current ? "" : undefined, "data-later": p.later ? "" : undefined,
             "data-finished": p.finished ? "" : undefined, "data-after-sign-up": p.afterSignUp ? "" : undefined,
           };
-          return <PhaseFold key={p.id} phase={p} attrs={attrs} onOpen={onOpen} />;
+          return <PhaseFold key={p.id} phase={p} attrs={attrs} onOpen={onOpen} check={check} />;
         })}
       </div>
       {foot === undefined ? null : <footer data-rail-foot="" style={{ borderTop: `1px solid ${token("line", LOOK.colours.line)}`, padding: "8px 24px", fontSize: 14 }}>{foot}</footer>}

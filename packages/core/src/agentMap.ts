@@ -19,7 +19,7 @@ import { KIND_ASKS, NO_CALCULATOR_YET } from "./projectKinds.js";
 import { type AgentId, type ProjectFacts, type ProjectRecord, type Reading, type WaterSupply, AGENTS, DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, emptyRecord, needsHomeUse, projectExists, recordCarbon, recordWaterSupply } from "./record.js";
 
 /** The map's version. A record notes the version it was last mapped with. */
-export const AGENT_MAP_VERSION = 3 as const;
+export const AGENT_MAP_VERSION = 4 as const;
 
 /** The four funding pathways, the four standards `core` lists. */
 export const PATHWAYS = ["carbon", "vwba", "wqba", "wash-ba"] as const satisfies readonly StandardId[];
@@ -93,7 +93,7 @@ export function isTransitioning(facts: ProjectFacts): boolean {
  * The methods that apply to a pathway in play. A transitioning project also gets the legacy calculator. With the
  * project's facts, only the methods that count that kind of project.
  */
-export function methodsFor(pathway: StandardId, transitioning: boolean, facts?: ProjectFacts): MethodId[] {
+function methodsFor(pathway: StandardId, transitioning: boolean, facts?: ProjectFacts): MethodId[] {
   return METHODS.filter(
     (m) => m.pathway === pathway && (transitioning || !m.transitioningOnly) && (facts === undefined || (m.counts?.(facts) ?? "covered") === "covered"),
   ).map((m) => m.id);
@@ -103,7 +103,7 @@ export function methodsFor(pathway: StandardId, transitioning: boolean, facts?: 
 export type NoMethod = "not covered yet" | "not set up yet" | "another kind of project" | "waiting for basic facts";
 
 /** Why no method of a pathway counts this project, or null when one does. A pathway nobody covers gives null too. */
-export function noMethodFor(pathway: StandardId, facts: ProjectFacts): NoMethod | null {
+function noMethodFor(pathway: StandardId, facts: ProjectFacts): NoMethod | null {
   const own = METHODS.filter((m) => m.pathway === pathway).map((m) => m.counts?.(facts) ?? "covered");
   const why = own.includes("covered") ? undefined : own[0];
   if (why === undefined || why === "covered") return null;
@@ -114,13 +114,13 @@ export function noMethodFor(pathway: StandardId, facts: ProjectFacts): NoMethod 
 // Only the rules this repo can cite. Four more have no source yet (see `docs/proposals/shared-project-record.md`);
 // none of them is guessed here. A pathway's reading always wins over these.
 
-export interface FactRule {
+interface FactRule {
   pathway: StandardId;
   applies: (facts: ProjectFacts) => boolean;
   source: string;
 }
 
-export const FACT_RULES: readonly FactRule[] = [
+const FACT_RULES: readonly FactRule[] = [
   {
     pathway: "vwba",
     applies: (facts) => recordWaterSupply(facts) === "covered",
@@ -134,6 +134,88 @@ export const FACT_RULES: readonly FactRule[] = [
     source: "The fact itself: the project already holds carbon credits under V1.0, as the person reports.",
   },
 ];
+
+// ── The ruling ───────────────────────────────────────────────────────────────────────────────────────────────────
+// THE ELIGIBILITY AGENT ALONE DECIDES THE PATHWAYS AND THE METHOD (the maintainer, 4 Dec). Her check ends in one saved ruling on
+// the project record, and everything else only reads it. `ruleOn` is the fixed rule on the facts she collected, never the model,
+// and the only caller of it is her check (`addPhoebeResults` and `sealRuling` in her package); a test fails if any other path
+// calls it. Nothing else here works a pathway or a method out.
+
+/** The version of the rule `ruleOn` applies. A ruling notes the version it was made under. */
+export const RULING_VERSION = 1 as const;
+
+/** The project facts the rule reads. A ruling keeps what they said, so a later change to one of them can be seen. */
+export const RULED_FACTS = [
+  "type", "technology", "technologyClass", "homeUse", "rules", "waterSource", "treatment", "sourceSafe", "outThreeMonths",
+  "repairPlanned", "noRepairThreeMonths", "publicPiped", "pipedShownUnsafe", "creditedUnderV1",
+] as const;
+
+/** One pathway as she ruled it. */
+export interface PathwayRuling {
+  inPlay: boolean;
+  /** What put the pathway in play, or kept it out: her reading, a project fact the rule cites, or neither. */
+  because: "reading" | "project facts" | "no reading";
+  /** The methods that apply, from the method table. Empty when the pathway is out, or when no method counts this project. */
+  methods: MethodId[];
+  /** Why no method counts this project. Left out when one does. */
+  noMethod?: NoMethod;
+}
+
+/** HER SAVED RULING: the pathways and the method or methods, the facts she read, and the version of the rule. */
+export interface Ruling {
+  version: typeof RULING_VERSION;
+  /** What each fact the rule reads said when she ruled (`RULED_FACTS`). A fact that was blank is not listed. */
+  factsRead: Record<string, string>;
+  pathways: Record<StandardId, PathwayRuling>;
+}
+
+/** What the rule's facts say now, as plain text by name. */
+function ruledFacts(facts: ProjectFacts): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of RULED_FACTS) {
+    const fact = (facts as Record<string, unknown>)[key];
+    if (fact === undefined) continue;
+    const said = typeof fact === "object" && fact !== null ? ("value" in fact ? (fact as { value: unknown }).value : fact) : fact;
+    out[key] = typeof said === "object" && said !== null ? JSON.stringify({ label: (said as { label?: unknown }).label, code: (said as { code?: unknown }).code }) : String(said);
+  }
+  return out;
+}
+
+/**
+ * THE FIXED RULE, run by her check and by nothing else. For each pathway: in play when she read it as anything but unlikely;
+ * with no reading of it, in play when a project fact the rule cites says so (`FACT_RULES`). Then the methods that count this
+ * project (`METHODS`), or why none does. The same record always gives the same ruling: no clock, no chance, no model.
+ */
+export function ruleOn(record: Pick<ProjectRecord, "facts" | "pathways">): Ruling {
+  const transitioning = isTransitioning(record.facts);
+  const pathways = Object.fromEntries(
+    PATHWAYS.map((p): [StandardId, PathwayRuling] => {
+      const none = noMethodFor(p, record.facts);
+      const read = record.pathways[p];
+      const pointed = read === undefined && FACT_RULES.some((r) => r.pathway === p && r.applies(record.facts));
+      const inPlay = read !== undefined ? read.reading !== "unlikely" : pointed;
+      const because = read !== undefined ? "reading" : pointed ? "project facts" : "no reading";
+      return [p, { inPlay, because, methods: inPlay ? methodsFor(p, transitioning, record.facts) : [], ...(none === null ? {} : { noMethod: none }) }];
+    }),
+  ) as Record<StandardId, PathwayRuling>;
+  return { version: RULING_VERSION, factsRead: ruledFacts(record.facts), pathways };
+}
+
+/** The saved ruling, or null when her check has not ended yet: then there is no pathway and no method. */
+export function rulingOf(record: Pick<ProjectRecord, "ruling">): Ruling | null {
+  return record.ruling ?? null;
+}
+
+/**
+ * THE FACTS CHANGED SINCE THIS RULING: true when a fact the rule reads now says something other than what she read. The ruling
+ * is kept as it is, never ruled again here (her watching the record is version 2, filed and not built). False with no ruling.
+ */
+export function rulingFactsChanged(record: Pick<ProjectRecord, "ruling" | "facts">): boolean {
+  if (record.ruling === undefined) return false;
+  const now = ruledFacts(record.facts);
+  const then = record.ruling.factsRead;
+  return [...new Set([...Object.keys(now), ...Object.keys(then)])].some((k) => now[k] !== then[k]);
+}
 
 // ── The basic facts ──────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -274,6 +356,8 @@ export interface AgentMap {
   /** The steps this project has on this site, in order. Empty where one agent works alone, and in the lobby chat. */
   steps: Step[];
   pathways: PathwayPlan[];
+  /** True when a fact her ruling rests on has changed since she ruled. The ruling stays as it was (`rulingFactsChanged`). */
+  rulingFactsChanged: boolean;
   tellVisitor: TellVisitor[];
   /** The one next step, for Wellington on the sites, or for the one agent working alone. */
   next: NextStep;
@@ -323,6 +407,7 @@ function lobbyChat(input: MapInput): AgentMap {
     agents: AGENTS.map((a) => (a === "wellington" ? { agent: a, called: true, introduce: !met.includes(a) } : notHere(a))),
     steps: [],
     pathways: [],
+    rulingFactsChanged: false,
     tellVisitor: [],
     next: { step: "answer questions", doors: [...LOBBY_DOORS] },
     ask: null,
@@ -334,7 +419,7 @@ function alone(input: MapInput, place: "agent-commons" | "mcp"): AgentMap {
   // There is no Wellington at MCP: the user's own AI calls one agent's tool.
   const opened = input.opened === "wellington" && place === "mcp" ? undefined : input.opened;
   const record = input.record ?? emptyRecord();
-  const transitioning = isTransitioning(record.facts);
+  // The user chose the agent, so its pathway is in play; the methods are only what a saved ruling says, none without one.
   const pathways: PathwayPlan[] = PATHWAYS.filter((p) => opened !== undefined && calculatorAgent(p) === opened).map((p) => {
     const reading = record.pathways[p]?.reading ?? null;
     return {
@@ -344,7 +429,7 @@ function alone(input: MapInput, place: "agent-commons" | "mcp"): AgentMap {
       moreToLearn: reading === "more to learn",
       because: "opened by the user",
       agent: opened ?? null,
-      methods: methodsFor(p, transitioning),
+      methods: record.ruling?.pathways[p].methods ?? [],
     };
   });
   return {
@@ -354,6 +439,7 @@ function alone(input: MapInput, place: "agent-commons" | "mcp"): AgentMap {
     agents: AGENTS.map((a) => (a === opened ? { agent: a, called: true, introduce: place === "agent-commons" } : notHere(a))),
     steps: [],
     pathways,
+    rulingFactsChanged: rulingFactsChanged(record),
     tellVisitor: [],
     next: opened === undefined ? { step: "choose an agent" } : { step: "work alone", agent: opened },
     ask: null,
@@ -364,38 +450,26 @@ function alone(input: MapInput, place: "agent-commons" | "mcp"): AgentMap {
 function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   const record = input.record ?? emptyRecord();
   const met = input.met ?? [];
-  const transitioning = isTransitioning(record.facts);
   const reads = PATHWAYS.filter((p) => input.reads === undefined || input.reads.includes(p));
 
+  // EVERYTHING HERE IS READ FROM HER SAVED RULING. With none, no pathway is in play and there is no method.
   const pathways: PathwayPlan[] = reads.map((p) => {
-    const none = noMethodFor(p, record.facts);
+    const ruled = record.ruling?.pathways[p];
+    const none = ruled?.noMethod ?? null;
     // While the facts do not say yet, the agent is still ahead. Once they say it does not count, there is none.
     const agent = none === null || none === "waiting for basic facts" ? calculatorAgent(p) : null;
-    const noMethod = none === null ? {} : { noMethod: none };
     const read = record.pathways[p];
-    if (read !== undefined) {
-      const inPlay = read.reading !== "unlikely";
-      return {
-        pathway: p,
-        reading: read.reading,
-        inPlay,
-        moreToLearn: read.reading === "more to learn",
-        because: "reading",
-        agent,
-        methods: inPlay ? methodsFor(p, transitioning, record.facts) : [],
-        ...noMethod,
-      };
-    }
-    const pointed = FACT_RULES.some((r) => r.pathway === p && r.applies(record.facts));
+    const inPlay = ruled?.inPlay ?? false;
+    const because = ruled?.because ?? "no reading";
     return {
       pathway: p,
-      reading: null,
-      inPlay: pointed,
-      moreToLearn: pointed,
-      because: pointed ? "project facts" : "no reading",
+      reading: read?.reading ?? null,
+      inPlay,
+      moreToLearn: because === "project facts" ? inPlay : read?.reading === "more to learn",
+      because,
       agent,
-      methods: pointed ? methodsFor(p, transitioning, record.facts) : [],
-      ...noMethod,
+      methods: ruled?.methods ?? [],
+      ...(none === null ? {} : { noMethod: none }),
     };
   });
 
@@ -468,5 +542,5 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
               ? { step: "call", agent: nextAgent }
               : { step: "report or sign-up" };
 
-  return { mapVersion: AGENT_MAP_VERSION, place, agents, steps, pathways, tellVisitor, next, ask: askOf(next) };
+  return { mapVersion: AGENT_MAP_VERSION, place, agents, steps, pathways, rulingFactsChanged: rulingFactsChanged(record), tellVisitor, next, ask: askOf(next) };
 }

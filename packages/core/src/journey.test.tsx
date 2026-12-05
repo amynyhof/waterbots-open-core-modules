@@ -9,6 +9,7 @@ import {
   BringsError, ITEM_STATES, PHASES, firstItem, PROJECT_TABS, RECORD_ITEM, bringsProblems, gatherBrings, itemStateWords, loadedFor, openPhases, phaseOf, railView, shelfOf,
   type AgentBrings,
 } from "./journey";
+import { ruleOn } from "./agentMap";
 import { AGENTS, emptyRecord, newProjectRecord, type PathwayReading, type ProjectRecord, type Reading } from "./record";
 import type { StandardId } from "./standards";
 
@@ -16,11 +17,13 @@ const by = { by: "person", note: "made up for a test" } as const;
 const phoebe = { by: "phoebe", note: "made up for a test" } as const;
 
 /** A made-up project with the basic facts in, so Phoebe is called. */
-function project(extra: Partial<ProjectRecord> = {}): ProjectRecord {
+function project(extra: Partial<ProjectRecord> = {}, technology: { label: string; code: "HWT" | "CWS" } = { label: "Household water treatment", code: "HWT" }): ProjectRecord {
   const r = emptyRecord();
-  r.facts.technology = { label: "Household water treatment", code: "HWT", source: by };
+  r.facts.technology = { ...technology, source: by };
   r.place.country = { value: "XKX", source: by };
-  return { ...r, ...extra };
+  const out = { ...r, ...extra };
+  // A project her check has read is a project with her one saved ruling; one she has not read has none.
+  return extra.ruling === undefined && extra.pathways !== undefined ? { ...out, ruling: ruleOn(out) } : out;
 }
 const read = (reading: Reading): PathwayReading => ({ reading, reason: `made-up reason for ${reading}`, wouldChange: `made-up change for ${reading}`, source: phoebe });
 const readings = (named: Partial<Record<StandardId, Reading>>): ProjectRecord["pathways"] => ({
@@ -121,6 +124,9 @@ describe("which agents load for a project, and what each brings (rule 9)", () =>
     expect(loadedFor(project({ pathways: readings({ carbon: "likely" }) }), byMethod).workspace).toEqual([]);
     const withTransition = project({ pathways: readings({ carbon: "likely" }) });
     withTransition.facts.creditedUnderV1 = { value: true, source: by };
+    // The fact changed after she ruled: her saved ruling stands, and nothing here rules again.
+    expect(loadedFor(withTransition, byMethod).workspace).toEqual([]);
+    withTransition.ruling = ruleOn(withTransition);
     expect(loadedFor(withTransition, byMethod).workspace.map((b) => b.id)).toEqual(["made-up-method-tool"]);
   });
 });
@@ -462,6 +468,7 @@ describe("the loading rule: what a record must hold for each thing to load", () 
     r.facts.technology = { label: "Community water supply", code: "CWS", source: by2 };
     r.place.country = { value: "XKX", source: by2 };
     r.pathways = readings({ carbon: "likely", vwba: "likely" });
+    r.ruling = ruleOn(r);
     return r;
   }
   const idsOf = (r: ProjectRecord): string[] => loadedFor(r, brings, { door: "paid-site" }).agents.flatMap((a) => a.brings.map((b) => b.id));

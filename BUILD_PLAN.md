@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.57, F2.5, F3.12, F4.13, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.57, F2.5, F3.12, F4.14, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -399,6 +399,14 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       phase starts open (the folded start was core's own, from a start state frozen at first draw); `firstItem` opens a
       phase's first real item. The partners agent's map is declared as her tool (`BRIDGET_BRINGS`, bridget 0.5.0). Her
       map screen and its data files are still not in her package. The loading rule is written down in the report.
+      *Continued (the maintainer, 4 Dec evening, rules section 13).* Her saved ruling (`record.ruling`, made by her check alone) is
+      the one source for pathways and method: the rule runs once, inside her package; core, the rail, the map and the sites read it.
+      A record with no ruling has no pathway and no method, and Quantify says the eligibility check comes first. Her ruling stays when
+      a fact changes, with a plain flag. Part 2 (the carried hero chat and agent panel from session B's folder) waits for that folder.
+
+- [ ] **F4.13 (version 2)** The eligibility agent stays aware of the project record and flags a change that makes a project
+      ineligible, or eligible for more pathways (the maintainer, 4 Dec). Filed, not built: today only a plain flag says the facts
+      changed since her ruling.
 
 **Family 6, Data and map**
 

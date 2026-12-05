@@ -9,6 +9,7 @@
  * A project fact is never guessed. While it is missing it is left out: a blank never counts as zero. Every value says
  * where it came from.
  */
+import type { Ruling } from "./agentMap.js";
 import type { Technology } from "./project";
 import {
   KINDS_SINCE,
@@ -273,6 +274,12 @@ export interface ProjectRecord {
   recordVersion: typeof RECORD_VERSION;
   facts: ProjectFacts;
   pathways: Partial<Record<StandardId, PathwayReading>>;
+  /**
+   * THE ELIGIBILITY AGENT'S SAVED RULING: the pathways and the method or methods, the facts she read and the version of the
+   * rule. Her check writes it (`ruleOn`, run by her package); everything else only reads it. Left out until her check has ended:
+   * a record with none has no pathway and no method.
+   */
+  ruling?: Ruling;
   place: PlaceFacts;
   agents: Partial<Record<AgentId, AgentPart>>;
   /** The eligibility worksheet, by its pack: Phoebe's rows as she set them. The reading comes from them, never from her words. */

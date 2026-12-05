@@ -84,6 +84,17 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
 - Version 0.7.3 (family 4, the new look, core's third round; the maintainer's second walk of 4 Dec): **one width rule, the team
   lead's hero chat as one piece, and a dispatch is a message, not a chip.**
   **What a site must change (core 0.7.3 breaks a site's code; there is no shim, both sites move in the same round):**
+  - **Pathways and method: her saved ruling is the one source (`record.ruling`).** `methodsFor`, `noMethodFor` and `FACT_RULES` are no
+    longer exported. Read `rulingOf(record)`; nothing works a pathway or a method out again and nobody picks one by hand. The pathway
+    buttons on the paid site's project record show her ruling and cannot be picked.
+  - **Her check saves it:** Phoebe 0.8.0's `addPhoebeResults` runs `ruleOn` once, when every pathway she reads has a reading. Install
+    both. For a project saved before rulings existed, call `sealRuling(record)` (Phoebe) when you load it; until then its calculators
+    and documents do not load, because a record with no ruling has no pathway and no method.
+  - **No ruling yet:** on Quantify the rail says "The eligibility check comes first." and one line opens her check. Where the project
+    record would show the pathways, draw `<EligibilityFirst onOpen={...} />` (`@waterbots/core/JourneyRail`) in the same way.
+  - **The plain flag "the facts changed since this ruling"** is `rulingFactsChanged` on the map (`AgentMap`) and on the rail's view
+    (`RailViewData`), words in `JOURNEY_WORDS.rulingChanged`. The ruling is kept as it was; nothing here rules again. Her watching the
+    record is version 2, filed and not built. The map's version is now 4.
   - Gone, so a site that uses them stops compiling: `HeroFrame` and `DispatchChip` (use `HeroChat`, or `Dispatch` and `DispatchList`),
     and `LOOK.rightRail` (use `rightRailPx(viewportPx)`, or the `--wb-right-rail` token). A dispatch's prop `sentence` is now `message`.
     `FRAME_WORDS.chipName` is now `FRAME_WORDS.dispatchName`.

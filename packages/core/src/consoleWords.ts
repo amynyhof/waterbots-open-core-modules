@@ -169,6 +169,12 @@ export const JOURNEY_WORDS = {
   afterSignUp: "after sign-up",
   /** A shelf with nothing in it yet (B13): never made-up items. */
   notOpenYet: "coming soon",
+  /** Where a project has no saved ruling yet (the eligibility agent's check has not ended): no pathway and no method, so Quantify and the record's pathways say so. */
+  eligibilityFirst: "The eligibility check comes first.",
+  /** The line that opens her check, under that sentence. */
+  openEligibility: "Open the eligibility check",
+  /** The plain flag's words: a fact her ruling rests on has changed since she ruled. The ruling stands until her check runs again. */
+  rulingChanged: "The facts changed since this ruling.",
   /** What the rail lists, as the small spaced label above the journey (new look, rule 4): both shelves, on every tab. */
   listLabel: "Tools and documents",
   /** Where an item opens, for a screen reader (the item's shelf). */
