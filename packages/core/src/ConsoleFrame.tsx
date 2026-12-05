@@ -502,7 +502,7 @@ export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispa
   );
   return (
     <ScreenMore.Provider value={onAbout ?? null}>
-      <section data-hero="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", width: "100%", height: "calc(100vh - 160px)", minHeight: 480, fontFamily: LOOK.fonts.sans }}>
+      <section data-hero="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 480, fontFamily: LOOK.fonts.sans }}>
         <ScreenChat host={host} chat={chat} composerId={composerId} teamLead {...(waitingFor === undefined ? {} : { waitingFor })} {...(filed === undefined ? {} : { afterFirst: filed })} />
       </section>
     </ScreenMore.Provider>

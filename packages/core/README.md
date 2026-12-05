@@ -108,7 +108,7 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
   - **The conversation is fed in, not drawn by the site.** Hold one with `useConversation(ask, hostName)` (from `@waterbots/core/ConsoleFrame`;
     it gives `turns`, `draft`, `pending`, `live`, `error`, `retry`, `send`) and describe who talks with an `AgentHost` (`name`, `role`,
     `portrait`, `colourToken`, `composerPlaceholder`, `thinkingLine`). The site installs each agent's `--bot-*` colour, as the open site
-    does. The agent's own first message is the model's; core writes none of it. Answer chips come from the turn's `buttons`, and the
+    does, and loads the fonts DM Sans and DM Mono, which the chat is set in (core ships no font file). The agent's own first message is the model's; core writes none of it. Answer chips come from the turn's `buttons`, and the
     hand-off button's words are core's `handoffLabel`.
   - The team lead's screens: `<HeroChat host={...} chat={...} composerId="..." dispatches={...} onAbout={...} />`. His note about the
     dispatches (`FRAME_WORDS.dispatchesNote`, or your `dispatchesNote`) comes right under his first message, in the same format, and the

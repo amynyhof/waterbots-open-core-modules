@@ -215,7 +215,9 @@
 @media (min-width: 1280px) {
   [data-shell-body] { grid-template-columns: var(--shell-cols); }
   [data-shell] > [data-top-bar] { position: sticky; top: 0; z-index: 20; }
-  [data-shell-left], [data-shell-right] { position: sticky; top: var(--wb-bar-height, 66px); align-self: start; height: calc(100vh - var(--wb-bar-height, 66px)); overflow-y: auto; }
+  /* The team lead's chat inside the shell is one screen high, under the bar, so its typing box stays at the bottom. Alone (the lobby) it fills what its page gives it. */
+[data-shell-center] [data-hero] { height: calc(100vh - var(--wb-bar-height, 66px) - 48px) !important; }
+[data-shell-left], [data-shell-right] { position: sticky; top: var(--wb-bar-height, 66px); align-self: start; height: calc(100vh - var(--wb-bar-height, 66px)); overflow-y: auto; }
 }
 /* A rail item looks like something to click: blue words, a white lift on hover, a clear ring on focus. */
 [data-journey-rail] [data-item] button:hover { background: var(--wb-white, #ffffff); }

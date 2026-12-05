@@ -32,6 +32,22 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --wb-tap: 44px;
 }
+/* The page rules the open site sets on every element, which its chat rules were written against. They are the site's own and were not in the
+   carry's list of rules, so they are written here, for the chat only. */
+.wb-hero-chat,
+.wb-hero-chat *,
+.wb-hero-chat *::before,
+.wb-hero-chat *::after {
+  box-sizing: border-box;
+}
+.wb-hero-chat {
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+.wb-hero-chat button,
+.wb-hero-chat textarea {
+  font: inherit;
+}
 
 /* THE STYLE RULES THE TEAM LEAD'S FIRST SCREEN USES, from src/styles/base.css on main (4a6a0b5), each copied exactly as it stands.
    A rule is here when its selector names a class that one of the copied files uses. Rules that sit inside a media query are
