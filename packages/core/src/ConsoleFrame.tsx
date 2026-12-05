@@ -477,6 +477,8 @@ export interface HeroChatProps {
   waitingFor?: AgentHost;
   /** The dispatches, filed under his note about them. The frame drops a repeat. Left out or empty: no note and none. */
   dispatches?: readonly DispatchItem[];
+  /** A row the host supplies under the typing box (the lobby’s own buttons). The console passes nothing. */
+  underBox?: ReactNode;
   /** The words of his note about the dispatches. Default `FRAME_WORDS.dispatchesNote`. */
   dispatchesNote?: string;
   /** The way to his other tabs: shows "About [name]" beside the name. Left out: no link. */
@@ -490,7 +492,7 @@ export interface HeroChatProps {
  * dispatches comes right under his first message, in the same format, and the dispatches are filed under that note. It draws
  * inside the center's one measure; it sets no width of its own.
  */
-export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout }: HeroChatProps) {
+export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout, underBox }: HeroChatProps) {
   const shown = dispatches === undefined ? [] : dedupeDispatches(dispatches);
   const filed = shown.length === 0 ? undefined : (
     <>
@@ -503,7 +505,7 @@ export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispa
   return (
     <ScreenMore.Provider value={onAbout ?? null}>
       <section data-hero="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 480, fontFamily: LOOK.fonts.sans }}>
-        <ScreenChat host={host} chat={chat} composerId={composerId} teamLead {...(waitingFor === undefined ? {} : { waitingFor })} {...(filed === undefined ? {} : { afterFirst: filed })} />
+        <ScreenChat host={host} chat={chat} composerId={composerId} teamLead {...(waitingFor === undefined ? {} : { waitingFor })} {...(filed === undefined ? {} : { afterFirst: filed })} {...(underBox === undefined ? {} : { underBox })} />
       </section>
     </ScreenMore.Provider>
   );

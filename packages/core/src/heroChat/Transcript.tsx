@@ -42,6 +42,7 @@ import AgentFace from './AgentFace.js';
 import AnswerBody from './AnswerBody.js';
 import type { AgentHost, AgentTurn, Turn, TurnButton } from './evidence.js';
 import { KEEP_CHATTING } from '../consoleWords.js';
+import { safeHref } from '../links.js';
 
 export default function Transcript({
   host,
@@ -207,6 +208,10 @@ export function TurnButtons({ turn }: { turn: Pick<AgentTurn, 'buttons'> }) {
       {buttons.map((button) => {
         /* Every hand-off has one format, in the next agent's colour (24 Nov 2026). */
         if (button.handoff) return <HandOffButton key={button.label} button={button} inRow={row.has(button.label)} />;
+        if (button.href !== undefined) {
+          const href = safeHref(button.href);
+          return href === null ? null : <a key={button.label} className="wb-chip" href={href}>{button.label}</a>;
+        }
         const blue = button.primary && !(button.reaches && reached.has(button.reaches));
         return (
           <button

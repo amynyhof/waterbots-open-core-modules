@@ -49,6 +49,7 @@ export default function ScreenChat({
   waitingFor,
   teamLead = false,
   afterFirst,
+  underBox,
 }: {
   host: AgentHost;
   chat: Conversation;
@@ -60,6 +61,8 @@ export default function ScreenChat({
   teamLead?: boolean;
   /** Drawn right under the host’s first message: the team lead’s note about the dispatches, and the dispatches. */
   afterFirst?: ReactNode;
+  /** A row the host supplies under the typing box and its beta line (the lobby’s own buttons). The console passes nothing. */
+  underBox?: ReactNode;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -152,6 +155,7 @@ export default function ScreenChat({
           <p id={`${composerId}-beta`} className="wb-beta-note">
             {BETA_NOTE}
           </p>
+          {underBox}
         </div>
       </div>
     </>

@@ -116,6 +116,12 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
     agent, project and message). Inside `ConsoleShell`; the chat sets no width.
   - An agent's right rail: `<AgentPanel host={...} chat={...} composerId="..." onAbout={...} />`. It is the same chat: the agent named once, in
     its header, and the beta line under the typing box.
+  - **On a public page with no shell (the lobby chat):** draw `<HeroChat host chat composerId underBox={...} />` alone: no rails, no project, no
+    account. The conversation may open already started: hand in the visitor's first message, then his reply as it streams (`pending`, `live`);
+    nothing is written for him and core calls no model. The host's own error words go in `error`; `retry: null` leaves "Try again" out.
+    `host.composerPlaceholder` is the host's hint. `underBox` is the host's own row under the beta line (the console passes none). A chip that is a
+    link to a page is a turn button with `href` (an unsafe address is not drawn). The chat is its own opaque surface, so a page's animated rings
+    behind it cannot show through or cross a bubble or the typing box.
   - The rail: `import { firstItem } from "@waterbots/core/journey"`. When a person opens a tab or phase, call `firstItem(view, { phase, shelf })`
     and open that item in the center, so no tab opens on a blank center; it returns null when the phase has nothing real in it.
   - Pass the partners agent's map to the rail: `gatherBrings({ ..., bridget: BRIDGET_BRINGS })` (bridget 0.5.0). Her map screen is

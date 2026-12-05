@@ -110,6 +110,9 @@ left is below. `[!]` waits on the maintainer.
 - [ ] **(Check first when this family reopens) F1.57** The eligibility agent’s saved ruling is the one source for
       pathways and method (maintainer, 4 Dec). When family 1 reopens, audit every reader in core and in each agent
       package. List any that still decides a pathway or a method for itself.
+      Also look up again at the start of the next Agent orchestration sprint (one record, one home for each fact, a named
+      writer for each fact): `claude/AGENT_ORCHESTRATION_BEST_PRACTICE_4-Dec-2026.md` and
+      `claude/SPRINT_PLAN_after-console_4-Dec-2026.md`, in the maintainer's Project. They hold the plan for that sprint.
 - [ ] **(V1) F1.1** An agent may tell the visitor it wrote a fact down when the guard refused it. Seen on the open
       site's first walk on 2026-11-26. The visitor sees no line about the refusal; the agent asks again in its own
       words.

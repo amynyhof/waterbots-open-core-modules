@@ -40,9 +40,20 @@
 .wb-hero-chat *::after {
   box-sizing: border-box;
 }
+/* The chat is its own opaque surface above whatever the page has behind it (a public page’s animated rings, for one), so nothing behind it shows
+   through or crosses a bubble or the typing box. */
 .wb-hero-chat {
   font-family: var(--font-sans);
   color: var(--ink);
+  background: var(--paper);
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+}
+.wb-hero-chat a.wb-chip {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
 }
 .wb-hero-chat button,
 .wb-hero-chat textarea {

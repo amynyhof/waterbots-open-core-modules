@@ -133,8 +133,10 @@ export interface TurnButton {
    * every agent, whether or not the visitor has been there.
    */
   handoff?: { token: string; portrait: string; name: string };
-  /** Called on a tap. The layer knows no more than that. */
-  go: () => void;
+  /** Called on a tap. The layer knows no more than that. Left out when `href` is given. */
+  go?: () => void;
+  /** A chip that is a link to a page, drawn in the chip look and opened in the same window. Only a safe address is drawn (`safeHref`). */
+  href?: string;
 }
 
 export type Turn = UserTurn | AgentTurn;
