@@ -88,8 +88,8 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
     longer exported. Read `rulingOf(record)`; nothing works a pathway or a method out again and nobody picks one by hand. The pathway
     buttons on the paid site's project record show her ruling and cannot be picked.
   - **Her check saves it:** Phoebe 0.8.0's `addPhoebeResults` runs `ruleOn` once, when every pathway she reads has a reading. Install
-    both. For a project saved before rulings existed, call `sealRuling(record)` (Phoebe) when you load it; until then its calculators
-    and documents do not load, because a record with no ruling has no pathway and no method.
+    both. A project saved earlier has no ruling until her check runs on it, and shows "The eligibility check comes first."; its
+    calculators and documents do not load until then, because a record with no ruling has no pathway and no method. Nothing else writes a ruling.
   - **No ruling yet:** on Quantify the rail says "The eligibility check comes first." and one line opens her check. Where the project
     record would show the pathways, draw `<EligibilityFirst onOpen={...} />` (`@waterbots/core/JourneyRail`) in the same way.
   - **The plain flag "the facts changed since this ruling"** is `rulingFactsChanged` on the map (`AgentMap`) and on the rail's view
@@ -113,7 +113,7 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
   - The team lead's screens: `<HeroChat host={...} chat={...} composerId="..." dispatches={...} onAbout={...} />`. His note about the
     dispatches (`FRAME_WORDS.dispatchesNote`, or your `dispatchesNote`) comes right under his first message, in the same format, and the
     dispatches are filed under it. Draw no bar or count above his greeting. The frame drops a dispatch that repeats one already shown (same
-    agent, project and message). Inside `ConsoleShell`; the chat sets no width.
+    agent, project and message). Inside `ConsoleShell`; the chat sets no width. The chat is a column: inside the shell it is one screen high under the bar; alone on a public page it fills what the page gives it or grows with its content. Either way the conversation and dispatches scroll and the typing box stays at the bottom. It sets no height of its own.
   - An agent's right rail: `<AgentPanel host={...} chat={...} composerId="..." onAbout={...} />`. It is the same chat: the agent named once, in
     its header, and the beta line under the typing box.
   - **On a public page with no shell (the lobby chat):** draw `<HeroChat host chat composerId underBox={...} />` alone: no rails, no project, no

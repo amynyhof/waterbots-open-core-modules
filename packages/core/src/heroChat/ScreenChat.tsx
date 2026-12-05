@@ -209,7 +209,6 @@ export function HostHeader({ host }: { host: AgentHost }) {
         <div
           className="t-mono"
           style={{
-            fontSize: 10.5,
             letterSpacing: '0.13em',
             textTransform: 'uppercase',
             color: 'var(--ink-3)',

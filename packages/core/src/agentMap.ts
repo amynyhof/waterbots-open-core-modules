@@ -138,8 +138,7 @@ const FACT_RULES: readonly FactRule[] = [
 // ── The ruling ───────────────────────────────────────────────────────────────────────────────────────────────────
 // THE ELIGIBILITY AGENT ALONE DECIDES THE PATHWAYS AND THE METHOD (the maintainer, 4 Dec). Her check ends in one saved ruling on
 // the project record, and everything else only reads it. `ruleOn` is the fixed rule on the facts she collected, never the model,
-// and the only caller of it is her check (`addPhoebeResults` and `sealRuling` in her package); a test fails if any other path
-// calls it. Nothing else here works a pathway or a method out.
+// and the only caller of it is her check (`addPhoebeResults` in her package). Nothing else here works a pathway or a method out.
 
 /** The version of the rule `ruleOn` applies. A ruling notes the version it was made under. */
 export const RULING_VERSION = 1 as const;

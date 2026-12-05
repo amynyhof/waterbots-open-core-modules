@@ -17,11 +17,13 @@
  * contents or its order changes, and a card with a page still shows one.
  */
 
+import { safeHref } from '../links.js';
 import type { Evidence } from './evidence.js';
 
 export default function CiteLine({ item, id }: { item: Evidence; id?: string }) {
   const { citation } = item;
 
+  const href = safeHref(citation.href);
   return (
     <div className="wb-cite-line" id={id} title={citation.full}>
       <span>{citation.document}</span>
@@ -35,12 +37,14 @@ export default function CiteLine({ item, id }: { item: Evidence; id?: string }) 
           <span>{citation.page}</span>
         </>
       )}
-      <a className="wb-cite-link" href={citation.href} target="_blank" rel="noopener noreferrer">
-        Source
-        <span className="wb-cite-ext" aria-hidden="true">
-          ↗
-        </span>
-      </a>
+      {href !== null && (
+        <a className="wb-cite-link" href={href} target="_blank" rel="noopener noreferrer">
+          Source
+          <span className="wb-cite-ext" aria-hidden="true">
+            ↗
+          </span>
+        </a>
+      )}
     </div>
   );
 }

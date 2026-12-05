@@ -11,8 +11,8 @@ history keeps everything older and every longer entry.
     longer exported. Read `rulingOf(record)`; nothing works a pathway or a method out again and nobody picks one by hand. The pathway
     buttons on the paid site's project record show her ruling and cannot be picked.
   - **Her check saves it:** Phoebe 0.8.0's `addPhoebeResults` runs `ruleOn` once, when every pathway she reads has a reading. Install
-    both. For a project saved before rulings existed, call `sealRuling(record)` (Phoebe) when you load it; until then its calculators
-    and documents do not load, because a record with no ruling has no pathway and no method.
+    both. A project saved earlier has no ruling until her check runs on it, and shows "The eligibility check comes first."; its
+    calculators and documents do not load until then, because a record with no ruling has no pathway and no method. Nothing else writes a ruling.
   - **No ruling yet:** on Quantify the rail says "The eligibility check comes first." and one line opens her check. Where the project
     record would show the pathways, draw `<EligibilityFirst onOpen={...} />` (`@waterbots/core/JourneyRail`) in the same way.
   - **The plain flag "the facts changed since this ruling"** is `rulingFactsChanged` on the map (`AgentMap`) and on the rail's view

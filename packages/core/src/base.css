@@ -212,11 +212,15 @@
 [data-shell-body] { display: grid; grid-template-columns: minmax(0, 1fr); }
 /* On three columns the bar and both rails stay in view while the center scrolls: the rails are as tall as what is left of the screen
    and scroll inside themselves when they hold more. */
+/* The team lead's chat inside the shell is one screen high, under the bar, at any width: the center is a column that size, the chat
+   fills it, its conversation and dispatches scroll, and its typing box stays at the bottom. Alone (the lobby) the chat is a column
+   that fills what its page gives it, or grows with its content. */
+[data-shell-center]:has([data-hero]) { display: flex; flex-direction: column; height: calc(100vh - var(--wb-bar-height, 66px)); height: calc(100dvh - var(--wb-bar-height, 66px)); }
+[data-shell-center]:has([data-hero]) > [data-measure] { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+[data-shell-center]:has([data-hero]) [data-hero] { flex: 1; min-height: 0; }
 @media (min-width: 1280px) {
   [data-shell-body] { grid-template-columns: var(--shell-cols); }
   [data-shell] > [data-top-bar] { position: sticky; top: 0; z-index: 20; }
-  /* The team lead's chat inside the shell is one screen high, under the bar, so its typing box stays at the bottom. Alone (the lobby) it fills what its page gives it. */
-[data-shell-center] [data-hero] { height: calc(100vh - var(--wb-bar-height, 66px) - 48px) !important; }
 [data-shell-left], [data-shell-right] { position: sticky; top: var(--wb-bar-height, 66px); align-self: start; height: calc(100vh - var(--wb-bar-height, 66px)); overflow-y: auto; }
 }
 /* A rail item looks like something to click: blue words, a white lift on hover, a clear ring on focus. */

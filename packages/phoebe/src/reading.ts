@@ -170,17 +170,6 @@ export function addPhoebeResults(record: ProjectRecord, sheet: Sheet, options: {
 }
 
 /**
- * HER SAVED READINGS, SEALED AS HER RULING: for a project saved before rulings existed, whose readings are all there and which
- * has no ruling. It is her check's own rule, run on the readings she already saved, and it changes nothing a calculator works
- * out. A site calls it when it loads a record. A record that has a ruling, or whose readings are not all there, comes back as it
- * was: nothing is ruled again.
- */
-export function sealRuling(record: ProjectRecord): ProjectRecord {
-  if (record.ruling !== undefined || !READ_HERE.every((p) => record.pathways[p] !== undefined)) return record;
-  return { ...record, ruling: ruleOn(record) };
-}
-
-/**
  * HER ELIGIBILITY PROGRESS FROM THE RECORD (rules 54 and 59): every pathway she reads, in her order, each with
  * "N of M criteria met" and its criteria by name, marked met, open or not met. The rows are sorted by the class the
  * record gives, as her turn sorts them.

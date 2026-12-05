@@ -120,7 +120,7 @@ export default function AnswerBody({
           a forgotten marker must not silently remove a citation. */}
       {layout.unmarked.length > 0 && (
         <div style={{ marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--line)' }}>
-          <div className="eyebrow" style={{ marginBottom: 7, fontSize: 9.5 }}>
+          <div className="eyebrow" style={{ marginBottom: 7 }}>
             Also rests on
           </div>
           {layout.unmarked.map((item) => (

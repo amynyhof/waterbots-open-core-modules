@@ -62,8 +62,7 @@ markers. A site that wants one hands it in `siteLines`.
   saved ruling.** `addPhoebeResults` runs core's fixed rule (`ruleOn`) once, when every pathway she reads has a reading, and saves the
   pathways and the method or methods on the record (`record.ruling`), with the facts she read and the version of the rule. This is the
   only place the rule runs; core, the rail, the map and both sites only read the ruling. Before her check has ended a ruling already
-  saved stays as it was. **Added:** `sealRuling(record)`, for a project saved before rulings existed: with every reading and no ruling,
-  it saves the ruling her check would have made; a site calls it when it loads a record. Nothing she asks, reads or says changed.
+  saved stays as it was. A project saved earlier has no ruling until her check runs on it. Nothing she asks, reads or says changed.
 - 0.7.0 (family 4, the new look, core's round): it needs `@waterbots/core` 0.7.1 (pin `~0.7.1`). **She declares what she
   brings to the rails:** `PHOEBE_BRINGS` (`./brings`, from the package entry): the eligibility check, a tool under
   Eligibility, on every project. **Removed:** `recordEligibilityLines` (the count left the rail). **Added:**

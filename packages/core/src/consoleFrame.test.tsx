@@ -6,6 +6,8 @@ import { AGENT_COLOURS, KEEPER_COLOUR, agentTint } from "./agentColours";
 import { AgentHead, AgentPanel, AgentTile, CenterFrame, ConsoleShell, Dispatch, DispatchList, HeroChat, KEEPER_LOOK, TOP_BAR_KINDS, TopBar, agentLook, dedupeDispatches, type AgentPanelProps, type DispatchItem, type HeroChatProps } from "./ConsoleFrame";
 import { BETA_NOTE, FRAME_WORDS, KEEP_CHATTING } from "./consoleWords";
 import type { AgentHost, Conversation } from "./ConsoleFrame";
+import CiteLine from "./heroChat/CiteLine";
+import type { Evidence } from "./heroChat/evidence";
 import { AGENTS } from "./record";
 import { LOOK, centerPx, rightRailPx, rightRailWidth } from "./look";
 
@@ -392,5 +394,20 @@ describe("one path to an agent, and one set of inputs to a bar (the second attac
     expect(a).toThrow('TopBar: "tabs" belongs to the signed-in bar, and this is the public bar.');
     expect(b).toThrow('TopBar: "nav" belongs to the public bar, and this is the signed-in bar.');
     expect(c).toThrow('TopBar: "logo" belongs to the signed-in bar, and this is the free bar.');
+  });
+});
+
+describe("a citation's address is drawn as a link only when it is safe", () => {
+  const cited = (href: string): Evidence => ({
+    id: "made-up-1", label: "A made-up rule", plainEnglish: "A made-up rule.", confidence: "high",
+    citation: { document: "A made-up document", version: "Version 1", section: "Section 1", page: "p. 1", href, full: "A made-up source line" },
+  }) as unknown as Evidence;
+  it("links an https address", () => {
+    expect(renderToStaticMarkup(<CiteLine item={cited("https://example.org/a")} />)).toContain('href="https://example.org/a"');
+  });
+  it("draws the citation as plain text, with no link, when the address is not safe", () => {
+    const html = renderToStaticMarkup(<CiteLine item={cited("javascript:alert(1)")} />);
+    expect(html).not.toContain("<a ");
+    expect(html).toContain("A made-up document");
   });
 });

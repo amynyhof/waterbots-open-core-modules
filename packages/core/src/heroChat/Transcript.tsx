@@ -166,7 +166,7 @@ export function HostBubble({ host, turn, latest = false }: { host: AgentHost; tu
               here, such as Wellington in another agent's chat, keeps both. */}
           {who.name !== host.name && <span>{`${who.name} · ${who.role}`}</span>}
           {turn.abstained && (
-            <span className="t-caption" style={{ fontSize: 10.5, color: 'var(--ink-3)', textTransform: 'none', letterSpacing: 0 }}>
+            <span className="t-caption" style={{ color: 'var(--ink-3)', textTransform: 'none', letterSpacing: 0 }}>
               {who.abstainedLabel ?? 'no card for this'}
             </span>
           )}
@@ -204,7 +204,7 @@ export function TurnButtons({ turn }: { turn: Pick<AgentTurn, 'buttons'> }) {
   const buttons = hide ? (turn.buttons ?? []).filter((button) => button.handoff === undefined) : turn.buttons ?? [];
   if (!buttons.length) return null;
   return (
-    <div className={allInRow(buttons, row) ? 'wb-turn-buttons wb-in-row' : 'wb-turn-buttons'} style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    <div className={allInRow(buttons, row) ? 'wb-turn-buttons wb-in-row' : 'wb-turn-buttons'} style={{ marginTop: 10 }}>
       {buttons.map((button) => {
         /* Every hand-off has one format, in the next agent's colour (24 Nov 2026). */
         if (button.handoff) return <HandOffButton key={button.label} button={button} inRow={row.has(button.label)} />;

@@ -320,13 +320,11 @@
 .wb-hero-chat .wb-tabs-next .wb-handoff {
   min-width: 0;
 }
-/* The hand-off shows once below 1280 pixels (the coach, 29 Nov 2026): in the tab row, not again in the chat. A button,
-   a turn's row of buttons, or a band that holds only the row's own hand-off is marked in-row (deskHandOff.ts). The
-   mark wins over the inline display a turn's buttons are drawn with. */
-@media (max-width: 1279px) {
-  .wb-hero-chat .wb-in-row {
-      display: none !important;
-    }
+/* A turn's row of buttons. Its layout is set here, not inline, so the in-row mark at the end of this file can hide it. */
+.wb-hero-chat .wb-turn-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .wb-hero-chat .wb-chip:hover {
   color: var(--ink);
@@ -517,11 +515,19 @@
   .wb-rail-link, .wb-row-action, .wb-beta-note, .wb-send-desk, .wb-rail-tally-row, .wb-rail-tally-states, .wb-rail-tally-name, .wb-rail-criterion, .wb-chip,
   .wb-handoff, .wb-record-toggle, .wb-rail-name-label, .wb-menu-bar-name, .wb-drawer-close,
   .wb-commons-asked, .wb-tab, .wb-thinking-line):not(:is(.wb-calvin, .wb-water) *) {
-  font-size: 14px !important;
+  font-size: 14px;
 }
 .wb-hero-chat :is(.wb-bubble, .wb-bubble p, .wb-bubble li, .wb-answer-list, .t-body):not(:is(.wb-calvin, .wb-water) *),
 .wb-hero-chat .wb-composer {
-  font-size: 16px !important;
+  font-size: 16px;
+}
+
+/* The hand-off shows once below 1280 pixels (the coach, 29 Nov 2026): in the tab row, not again in the chat. A button,
+   a turn's row of buttons, or a band that holds only the row's own hand-off is marked in-row (deskHandOff.ts). The mark weighs the same as the hand-off button's own display, so it is written after it. */
+@media (max-width: 1279px) {
+  .wb-hero-chat .wb-in-row {
+      display: none;
+    }
 }
 
 @keyframes wb-face-float {

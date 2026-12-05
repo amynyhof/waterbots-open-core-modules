@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { rulingFactsChanged } from "@waterbots/core/agentMap";
 import { addGivenFacts, newProjectRecord, type ProjectRecord } from "@waterbots/core/record";
-import { addPhoebeResults, sealRuling } from "./reading.js";
+import { addPhoebeResults } from "./reading.js";
 import { EMPTY_SHEET, applyUpdates } from "./worksheet.js";
 
 const W = "vwba-2.0";
@@ -35,25 +35,5 @@ describe("her check ends in one saved ruling", () => {
     const again = addPhoebeResults(changed, HALF);
     expect(again.ruling).toEqual(ruled.ruling);
     expect(rulingFactsChanged(again)).toBe(true);
-  });
-});
-
-describe("an older project's readings, sealed as her ruling", () => {
-  const oldRecord = (): ProjectRecord => {
-    const { ruling: _ruling, ...rest } = addPhoebeResults(BOREHOLE, FULL);
-    return rest;
-  };
-  test("a project with every reading and no ruling gets the one her check would have made", () => {
-    const old = oldRecord();
-    const sealed = sealRuling(old);
-    expect(sealed.ruling).toEqual(addPhoebeResults(BOREHOLE, FULL).ruling);
-    expect(old.ruling).toBeUndefined();
-  });
-  test("a project with a ruling, or with readings missing, comes back as it was", () => {
-    const ruled = addPhoebeResults(BOREHOLE, FULL);
-    expect(sealRuling(ruled)).toBe(ruled);
-    const half = addPhoebeResults(BOREHOLE, HALF);
-    expect(sealRuling(half)).toBe(half);
-    expect(sealRuling(BOREHOLE)).toBe(BOREHOLE);
   });
 });
