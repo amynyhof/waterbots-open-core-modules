@@ -405,7 +405,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       Home (the maintainer, 4 Dec: "He just directs and answers questions"; reported by the paid site, #382).* Core has a place for it
       (`HOME`, `TeamLeadPlace`; `Place` unchanged) whose facts say he directs and answers only, gathers no project fact, sends the person to
       a project and keeps nothing. His package (0.4.0) has a slot for the person's projects and the asks waiting on each, an answer shape with no
-      facts to save, his own Home lines, and a check that refuses a figure he was not given. Nothing is kept from a Home chat; which limit it
+      facts to save, and his own Home lines. Nothing is kept from a Home chat; which limit it
       counts against is the paid site's to decide. The site's wiring is still to build.
 - [~] **F4.14** (In the open pull request for core's fourth round, which releases only on the maintainer's word.) *Two places the paid site
       needs in the chat (5 Dec).* A place under each agent answer that a host fills (the paid site's per-answer feedback control; core draws

@@ -13,7 +13,6 @@ import { FINISH_NOTE, leavesWaiting } from "@waterbots/core/lookUp";
 import { knownKindFacts } from "@waterbots/core/projectKinds";
 import { stageWords, typeWords } from "@waterbots/core/projectWords";
 import { doorBlock, type DoorFacts, type Place, type TeamLeadPlace } from "@waterbots/core/places";
-import { readNumbers, sameNumber } from "@waterbots/core/numbers";
 import { isDegenerateReply } from "@waterbots/core/reply";
 import { DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, type ProjectRecord } from "@waterbots/core/record";
 import { readWellingtonAnswer, type Route, type WellingtonAnswer } from "./answer.js";
@@ -217,21 +216,6 @@ export function homeBlock(view: HomeView | null | undefined): string {
 export const HOME_OPEN_NOTE =
   "# Where you are speaking\n\nThe person has just arrived on their Home and has said nothing yet. Speak first: who you are and what you can do here, and, from the block of what they can see, which ask comes first and where its project opens, or that there is no project yet and where to make one. Ask no project questions. Set no route.";
 
-/** What he is told when a reply on Home had a figure in it that the person or the list did not give. */
-export const HOME_FIGURE_NOTE =
-  "Your last reply held a number that is neither in what the person can see nor in what they said. On Home you give no figure, and no word on whether a project is likely to qualify: those come from the eligibility agent and the calculators inside the project. Answer again without one, and point to the project.";
-
-/**
- * The numbers his reply may hold on Home: any in what the person can see (names, asks, where to open), any the person typed, and the
- * small whole numbers a count of what is listed needs. Everything else is a figure he may not give.
- */
-function homeAllows(view: HomeView | null | undefined, messages: readonly string[]): (n: number) => boolean {
-  const seen = view ? [...view.projects.flatMap((p) => [p.name, p.openAt, ...p.asks.flatMap((a) => [a.from, a.message])]), view.makeOneAt] : [];
-  const given = [...seen, ...messages].flatMap((text) => readNumbers(text).flatMap((w) => w.readings));
-  const biggest = Math.max(1, view?.projects.length ?? 0, ...(view?.projects.map((p) => p.asks.length) ?? []));
-  return (n) => (Number.isInteger(n) && n >= 1 && n <= biggest) || given.some((g) => sameNumber(g, n));
-}
-
 export interface TurnInput {
   place: TeamLeadPlace;
   /** Home only: what the person can see (their projects and the asks waiting). The site passes it; he never makes one up. */
@@ -263,7 +247,7 @@ function homeBlocks(t: TurnInput): string[] {
   if (door) out.push(door);
   out.push(homeBlock(t.home));
   if (t.opened && "at" in t.opened && t.opened.at === "open") out.push(HOME_OPEN_NOTE);
-  if ((t.pass ?? 1) > 1) out.push(`${FINISH_NOTE} ${HOME_FIGURE_NOTE}`);
+  if ((t.pass ?? 1) > 1) out.push(FINISH_NOTE);
   return out;
 }
 
@@ -294,7 +278,7 @@ export function wellingtonBlocks(t: TurnInput): string[] {
 export type TurnOutcome =
   | { ok: true; answer: WellingtonAnswer }
   /** Ask the same question again at once, with `pass: 2`: the reply promised a look-up, or called the screening done too soon. */
-  | { ok: false; again: "look-up" | "done too soon" | "figure on home" }
+  | { ok: false; again: "look-up" | "done too soon" }
   /** No answer can be shown. The site says so in its own words. */
   | { ok: false; fault: "empty" | "too short" | "no answer" };
 
@@ -309,8 +293,7 @@ function pick(value: unknown, key: string): unknown {
  * fault, and one that calls the screening done too soon is shown.
  */
 export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome {
-  if (t.place === "home") return checkHomeTurn(parsed, t);
-  const map = t.place === "lobby-chat" ? null : (t.map ?? null);
+  const map = t.place === "lobby-chat" || t.place === "home" ? null : (t.map ?? null);
   const pass = t.pass ?? 1;
   const handTo = t.opened && "handoff" in t.opened ? t.opened.handoff : null;
   const at = t.opened && "at" in t.opened ? t.opened.at : null;
@@ -324,6 +307,7 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
     ...(t.record?.facts.type ? { type: t.record.facts.type.value } : {}),
     ...(t.asked !== undefined ? { asked: t.asked } : {}),
     messages: t.messages ?? [],
+    ...(t.place === "home" ? { projectIds: t.home?.projects.map((p) => p.id) ?? [] } : {}),
   });
   if (!checked) return { ok: false, fault: "empty" };
   const route = map ? guardRoute(checked.route, map) : checked.route;
@@ -337,23 +321,6 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   if (!waits && (!tooSoon || pass > 1)) return { ok: true, answer };
   if (pass > 1) return { ok: false, fault: "no answer" };
   return { ok: false, again: waits ? "look-up" : "done too soon" };
-}
-
-/**
- * His answer on Home, checked. The shape has no facts to save. A reply that holds a figure neither the person nor the list gave is
- * never shown: the same question goes again once, and a second one is a fault. A reply that promises a look-up goes the same way.
- */
-function checkHomeTurn(parsed: unknown, t: TurnInput): TurnOutcome {
-  const projectIds = t.home?.projects.map((p) => p.id) ?? [];
-  const answer = readWellingtonAnswer(parsed, { place: "home", projectIds });
-  if (!answer) return { ok: false, fault: "empty" };
-  if (isDegenerateReply(answer.reply)) return { ok: false, fault: "too short" };
-  const allowed = homeAllows(t.home, t.messages ?? []);
-  const figure = readNumbers(answer.reply).some((w) => w.readings.some((r) => !allowed(r)));
-  const waits = leavesWaiting(answer.reply);
-  if (!figure && !waits) return { ok: true, answer };
-  if ((t.pass ?? 1) > 1) return { ok: false, fault: "no answer" };
-  return { ok: false, again: figure ? "figure on home" : "look-up" };
 }
 
 // ── The country a place names ───────────────────────────────────────────────────────────────────────────────────

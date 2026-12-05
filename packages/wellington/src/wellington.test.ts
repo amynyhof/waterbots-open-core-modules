@@ -348,16 +348,8 @@ describe("on the signed-in Home: he directs and answers, and keeps nothing", () 
     expect(validate({ reply: "Open it.", openProject: "p-1", abstained: false }, { place: "home", projectIds: [] })?.openProject).toBeUndefined();
     expect((wellingtonResponseSchema("home", []) as { properties: Record<string, unknown> }).properties).not.toHaveProperty("openProject");
   });
-  test("a figure the list and the person did not give is never shown: once again, then a fault", () => {
-    const figure = { reply: "That project is 85% likely to qualify, with about 4,000 tonnes.", abstained: false };
-    expect(checkWellingtonTurn(figure, turn)).toEqual({ ok: false, again: "figure on home" });
-    expect(checkWellingtonTurn(figure, { ...turn, pass: 2 })).toEqual({ ok: false, fault: "no answer" });
-    expect(wellingtonBlocks({ ...turn, pass: 2 }).at(-1)).toContain(FINISH_NOTE);
-  });
-  test("counting what is listed, and what the person said, is not a figure", () => {
-    const ok = checkWellingtonTurn({ reply: "You have two projects, and the first ask, from Calvin, is on the borehole.", abstained: false }, turn);
-    expect(ok.ok).toBe(true);
-    const echo = checkWellingtonTurn({ reply: "You said 5,000 people; that figure belongs inside the project.", abstained: false }, { ...turn, messages: ["It serves 5,000 people."] });
-    expect(echo.ok).toBe(true);
+  test("his answer goes through the same check as everywhere, and keeps the Home shape", () => {
+    const out = checkWellingtonTurn({ reply: "Your first ask is on the borehole, from Calvin: the carbon figures need a second look.", route: "eligibility", context: { does: "A made-up borehole." }, openProject: "p-1", abstained: false }, turn);
+    expect(out).toEqual({ ok: true, answer: { reply: "Your first ask is on the borehole, from Calvin: the carbon figures need a second look.", answers: [], route: "none", abstained: false, openProject: "p-1" } });
   });
 });

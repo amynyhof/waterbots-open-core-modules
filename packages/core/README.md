@@ -85,7 +85,7 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
   chat has two places a host fills, a citation can be one plain line, and the team lead can speak on the signed-in Home.** Her ruling is carried as she saved it (`screeningTicket`,
   `addScreeningTicket`, `readRuling` in `agentMap.ts`); nothing rules again on arrival. The chat's `underAnswer` and `onSeePassage` are in
   `heroChat/hostSlots.ts`; `LineCitation` is in `heroChat/evidence.ts`. The signed-in Home is `HOME` and `TeamLeadPlace` in `places.ts` (its facts, `HOME_FACT_LINES`; a map for it in `agentMap.ts`); `Place` itself is unchanged.
-  **What a site must change (core 0.7.4 and Wellington 0.4.0, from core 0.7.3 and Wellington 0.3.2; only these two move, and they add, apart from the type of a citation in 5 and one new outcome in 9):**
+  **What a site must change (core 0.7.4 and Wellington 0.4.0, from core 0.7.3 and Wellington 0.3.2; only these two move, and they add, apart from the type of a citation in 5):**
   1. **Install** core 0.7.4 first, then Wellington 0.4.0. Calvin, Violet, Phoebe 0.8.0 and Bridget 0.5.0 pin core ranges that take 0.7.4; none is released again.
   2. **Sending a screening (the free site):** where you make the screening's ticket, call `screeningTicket(record)` (`@waterbots/core/agentMap`) on
      the record after her check (`addPhoebeResults`). It holds what `kindTicket` held and her saved ruling as it is, under `ruling`. A screening
@@ -112,9 +112,7 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
   8. **Nothing is kept from a Home chat.** Ask for his answer in the Home shape, `wellingtonResponseSchema("home", projectIds)`: it has no context, no fact heard, no route and no
      introduction, and the answer holds `reply`, `answers`, `route: "none"`, `abstained` and, only when he points at one of the listed projects, `openProject` (its id).
      Call no `addWellingtonFacts`, write no record and tie the chat to no project. Whether a Home chat is logged, and which limit it counts against, is the site's to decide.
-  9. **No figure from him on Home.** `checkWellingtonTurn` refuses a reply that holds a number neither the person nor the list gave (a percentage, a tonnage, a count of people): it gives
-     `{ ok: false, again: "figure on home" }`, and you send the same question again with `pass: 2`; a second one is `{ ok: false, fault: "no answer" }`. If you switch on `again`, handle the new case.
-     His instructions on Home tell him a figure, a ruling and any answer on eligibility come from the eligibility agent and the calculators inside the project, and to point there.
+     His instructions on Home tell him a figure, a ruling and any answer on eligibility come from the eligibility agent and the calculators inside the project, and to point there. Nothing checks his reply for that; `checkWellingtonTurn` treats Home as it treats every place, and **a site handles no new `again` case**.
 - Version 0.7.3 (family 4, the new look, core's third round; the maintainer's second walk of 4 Dec): **one width rule, the team
   lead's hero chat as one piece, and a dispatch is a message, not a chip.**
   **What a site must change (core 0.7.3 breaks a site's code; there is no shim, both sites move in the same round):**
