@@ -1,6 +1,6 @@
 // The kinds of drinking-water project and the one table (decided by the maintainer on 2026-11-25). Every project is made up.
 import { describe, expect, test } from "vitest";
-import { agentMap, noMethodFor, type MapInput } from "./agentMap";
+import { agentMap, ruleOn, type MapInput } from "./agentMap";
 import {
   KIND_ASKS,
   KIND_FACTS,
@@ -228,8 +228,11 @@ describe("a project's own record", () => {
 });
 
 const read = (reading: PathwayReading["reading"]): PathwayReading => ({ reading, reason: "made up", wouldChange: "made up", source: { by: "phoebe", note: "made up" } });
-const map = (r: ProjectRecord, extra: Partial<MapInput> = {}) =>
-  agentMap({ place: "free-site", record: { ...r, pathways: { carbon: read("likely"), vwba: read("likely") }, agents: { ...r.agents, bridget: { done: true } } }, reads: ["carbon", "vwba"], ...extra });
+const map = (r: ProjectRecord, extra: Partial<MapInput> = {}) => {
+  const read2 = { ...r, pathways: { carbon: read("likely"), vwba: read("likely") }, agents: { ...r.agents, bridget: { done: true } } };
+  // As her check leaves it: the readings and her one saved ruling.
+  return agentMap({ place: "free-site", record: { ...read2, ruling: ruleOn(read2) }, reads: ["carbon", "vwba"], ...extra });
+};
 const called = (m: ReturnType<typeof agentMap>, a: string) => m.agents.find((x) => x.agent === a)!;
 
 describe("the map", () => {
@@ -252,7 +255,7 @@ describe("the map", () => {
     expect(called(map(project({ ...EXISTING, treatment: "institution" })), "calvin")).toMatchObject({ called: false, because: "not set up yet" });
     expect(called(map(project({ ...EXISTING, treatment: "none" })), "calvin")).toMatchObject({ called: false, because: "not covered yet" });
     expect(called(map(project({})), "calvin")).toMatchObject({ called: false, because: "waiting for basic facts" });
-    expect(noMethodFor("carbon", project({ ...EXISTING, treatment: "central" }).facts)).toBeNull();
+    expect(ruleOn(project({ ...EXISTING, treatment: "central" })).pathways.carbon.noMethod).toBeUndefined();
   });
   test("community level treatment: Calvin is called and Violet is not", () => {
     const m = map(project({ ...EXISTING, treatment: "central" }));

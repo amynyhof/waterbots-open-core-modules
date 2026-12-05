@@ -52,15 +52,11 @@ export function agentStyle(id: AgentId): Readonly<Record<string, string>> {
 
 /**
  * An agent's SOFT TINT: the colour at a low strength over white. It sits behind the agent's picture (the tile) and fills
- * the agent's chat bubbles. A tint is drawn by the browser (`color-mix`), so no site types its own. The person's own
- * bubbles are not tinted: they are bright blue with white words (`PERSON_BUBBLE`).
+ * a dispatch's tile. A tint is drawn by the browser (`color-mix`), so no site types its own.
  */
 export function agentTint(hex: string, strength: number = 12): string {
   return `color-mix(in oklab, ${hex} ${strength}%, #ffffff)`;
 }
-
-/** The person's own chat bubble (rule 5): bright blue with white words. */
-export const PERSON_BUBBLE = { background: "#2B5BFF", color: "#FFFFFF" } as const;
 
 /**
  * The Library's keeper is plum, #5848A8, from the brand design system (the maintainer, 3 Dec, new look section 11). He is the

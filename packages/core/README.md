@@ -70,7 +70,7 @@ What is in `src/`:
   - `journey.ts`, `JourneyRail.tsx`, `ConsoleFrame.tsx` and `look.ts`: the console's journey and frame (the second pass, 2 Dec, and
     the new look, 3 Dec): the six phases, a phase's three states, the tabs and place names, what a package brings
     (`Brings`, `loadedFor`), `railView`, the left rail, the top bar, the agent head, the center's frame, the team lead's
-    hero and the dispatch chip, drawn once for both sites. See versions 0.7.1 and 0.7.2.
+    hero chat and the dispatches, drawn once for both sites. See versions 0.7.1 to 0.7.3.
   - `consoleWords.ts`: the console's words: the six steps, the hand-off button ("Meet" during a screening, "Open" on a
     saved project, numbered as on the step bar), `JOURNEY_WORDS` (Home, "Project record", "after sign-up",
     "coming soon" and the rest), the beta note and the scope sentence, the export's words, "Keep chatting", and the unsaved-work warning and Save words in
@@ -81,6 +81,68 @@ What is in `src/`:
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
 - React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `JourneyRail.tsx`, `ConsoleFrame.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
+- Version 0.7.3 (family 4, the new look, core's third round; the maintainer's second walk of 4 Dec): **one width rule, the team
+  lead's hero chat as one piece, and a dispatch is a message, not a chip.**
+  **What a site must change (core 0.7.3 breaks a site's code; there is no shim, both sites move in the same round):**
+  - **Pathways and method: her saved ruling is the one source (`record.ruling`).** `methodsFor`, `noMethodFor` and `FACT_RULES` are no
+    longer exported. Read `rulingOf(record)`; nothing works a pathway or a method out again and nobody picks one by hand. The pathway
+    buttons on the paid site's project record show her ruling and cannot be picked.
+  - **Her check saves it:** Phoebe 0.8.0's `addPhoebeResults` runs `ruleOn` once, when every pathway she reads has a reading. Install
+    both. A project saved earlier has no ruling until her check runs on it, and shows "The eligibility check comes first."; its
+    calculators and documents do not load until then, because a record with no ruling has no pathway and no method. Nothing else writes a ruling.
+  - **No ruling yet:** on Quantify the rail says "The eligibility check comes first." and one line opens her check. Where the project
+    record would show the pathways, draw `<EligibilityFirst onOpen={...} />` (`@waterbots/core/JourneyRail`) in the same way.
+  - **The plain flag "the facts changed since this ruling"** is `rulingFactsChanged` on the map (`AgentMap`) and on the rail's view
+    (`RailViewData`), words in `JOURNEY_WORDS.rulingChanged`. The ruling is kept as it was; nothing here rules again. Her watching the
+    record is version 2, filed and not built. The map's version is now 4.
+  - Gone, so a site that uses them stops compiling: `HeroFrame` and `DispatchChip` (use `HeroChat`, or `Dispatch` and `DispatchList`),
+    `LOOK.rightRail` (use `rightRailPx(viewportPx)`, or the `--wb-right-rail` token), `BetaNote`, `ChatMessage`, `ChatProps`,
+    `CHAT_WORDS` and `PERSON_BUBBLE` (the chat is drawn whole now; see below). A dispatch's prop `sentence` is now `message`.
+    `FRAME_WORDS.chipName` is now `FRAME_WORDS.dispatchName`.
+  - Draw the screen with `ConsoleShell` (`top`, `left`, `right`, children). It owns every width; a page sets none. Stop setting a width,
+    a max-width or a padding for the center, and stop drawing your own chat, typing box or beta line. The right rail is 352 px at 1280 px
+    wide and grows to 450 px at 2560 px.
+  - **The chat is the open site's own, carried whole into core (`src/heroChat/`).** Import its look once:
+    `import "@waterbots/core/heroChat.css"`. Every rule in it starts with `.wb-hero-chat`, so it reaches nothing else on the page, and the
+    tokens it reads are set on that class, so it looks the same on both sites. A site that drew its own chat deletes it.
+  - **The conversation is fed in, not drawn by the site.** Hold one with `useConversation(ask, hostName)` (from `@waterbots/core/ConsoleFrame`;
+    it gives `turns`, `draft`, `pending`, `live`, `error`, `retry`, `send`) and describe who talks with an `AgentHost` (`name`, `role`,
+    `portrait`, `colourToken`, `composerPlaceholder`, `thinkingLine`). The site installs each agent's `--bot-*` colour, as the open site
+    does, and loads the fonts DM Sans and DM Mono, which the chat is set in (core ships no font file). The agent's own first message is the model's; core writes none of it. Answer chips come from the turn's `buttons`, and the
+    hand-off button's words are core's `handoffLabel`.
+  - The team lead's screens: `<HeroChat host={...} chat={...} composerId="..." dispatches={...} onAbout={...} />`. His note about the
+    dispatches (`FRAME_WORDS.dispatchesNote`, or your `dispatchesNote`) comes right under his first message, in the same format, and the
+    dispatches are filed under it. Draw no bar or count above his greeting. The frame drops a dispatch that repeats one already shown (same
+    agent, project and message). Inside `ConsoleShell`; the chat sets no width. The chat is a column: inside the shell it is one screen high under the bar; alone on a public page it fills what the page gives it or grows with its content. Either way the conversation and dispatches scroll and the typing box stays at the bottom. It sets no height of its own.
+  - An agent's right rail: `<AgentPanel host={...} chat={...} composerId="..." onAbout={...} />`. It is the same chat: the agent named once, in
+    its header, and the beta line under the typing box.
+  - **On a public page with no shell (the lobby chat):** draw `<HeroChat host chat composerId underBox={...} />` alone: no rails, no project, no
+    account. The conversation may open already started: hand in the visitor's first message, then his reply as it streams (`pending`, `live`);
+    nothing is written for him and core calls no model. The host's own error words go in `error`; `retry: null` leaves "Try again" out.
+    `host.composerPlaceholder` is the host's hint. `underBox` is the host's own row under the beta line (the console passes none). A chip that is a
+    link to a page is a turn button with `href` (an unsafe address is not drawn). The chat is its own opaque surface, so a page's animated rings
+    behind it cannot show through or cross a bubble or the typing box.
+  - The rail: `import { firstItem } from "@waterbots/core/journey"`. When a person opens a tab or phase, call `firstItem(view, { phase, shelf })`
+    and open that item in the center, so no tab opens on a blank center; it returns null when the phase has nothing real in it.
+  - Pass the partners agent's map to the rail: `gatherBrings({ ..., bridget: BRIDGET_BRINGS })` (bridget 0.5.0). Her map screen is
+    not in her package: the site passes its own screen and shows it when `onOpen` gets `basin-map`.
+  - Install core 0.7.3 first. Calvin, Violet and Phoebe pin core `~0.7.1`, which takes 0.7.3; Bridget 0.5.0 pins `~0.7.1`.
+
+  - `look.ts`: `rightRailPx`, `rightRailWidth`, `centerPx` and `LOOK.measure` (960 px) are the one rule; `base.css` has `--wb-right-rail` and
+    `--wb-measure`, and keeps the bar and both rails in view while the center scrolls.
+  - `ConsoleFrame.tsx`: `ConsoleShell`, `HeroChat`, `AgentPanel`, `Dispatch`, `DispatchList` and `dedupeDispatches`.
+  - `heroChat/`: the carried chat (`ScreenChat`, `Transcript`, `AnswerBody`, `CiteLine`, `AgentFace`, `evidence`, `chips`, `useConversation`, the
+    hand-off and reached contexts), as the open site draws it, with its look in `heroChat.css`. Changed from the carried files: relative
+    imports, type-only changes for core's stricter checks, the way to a screen's other tabs in its own small file, a slot under the first
+    message for the dispatches, and the team lead's screen told to `ScreenChat` as a prop where the site had looked his name up.
+  - `JourneyRail`: an item looks like something to click (blue, a chevron, a lift on hover, a ring on focus). Every phase starts open. The
+    folded start the maintainer saw was core's: the 0.7.2 fix froze each fold's start state at the first draw, so a rail first drawn before
+    its phase was known stayed shut. A fold now carries a constant `open`, so the person's own opening and closing stand.
+  - `consoleWords.ts`: `FRAME_WORDS.dispatchName` replaces `chipName`; `FRAME_WORDS.dispatchesNote` is new.
+
+  Removed: `HeroFrame`, `DispatchChip`, `LOOK.rightRail`, `FRAME_WORDS.chipName`, the first drawing of the hero chat and the panel's
+  chat (the tinted message boxes, `BetaNote`, `ChatMessage`, `ChatProps`, `CHAT_WORDS`, `PERSON_BUBBLE`), and the fold's frozen start state.
+
 - Version 0.7.2 (family 4, the new look, core's second round; the maintainer's walk of 4 Dec): **every phase opens, on every
   tab.**
   **What a site must change (core 0.7.2 breaks a site's code; there is no shim, both sites move in the same round):**

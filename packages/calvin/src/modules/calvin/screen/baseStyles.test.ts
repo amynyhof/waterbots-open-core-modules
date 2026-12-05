@@ -10,6 +10,10 @@ const base = readFileSync(join(pkgs, "core/src/base.css"), "utf8");
 const calvin = readFileSync(join(pkgs, "calvin/src/modules/calvin/styles.css"), "utf8");
 // Core's report frame (family 4): its stylesheet sits at the top of Calvin's built one.
 const report = readFileSync(join(pkgs, "core/src/report.css"), "utf8");
+// Core's chat (the team lead's hero chat and the agent panel): its own stylesheet, with the tokens it reads set on its own class.
+const chat = readFileSync(join(pkgs, "core/src/heroChat.css"), "utf8");
+// Two class names the carried chat puts on its markup as hooks only; the open site has no rule for them either.
+const hooks = new Set(["wb-handoff-words", "wb-turn-buttons"]);
 
 /** Class names used in the screens' markup: plain strings, template text and string parts of expressions. */
 function usedClasses(): Set<string> {
@@ -53,7 +57,7 @@ describe("the base styles", () => {
     expect(used.size).toBeGreaterThan(50);
   });
   it("define every class the screens use", () => {
-    expect([...used].filter((c) => !defined(base, c) && !defined(calvin, c) && !defined(report, c)).sort()).toEqual([]);
+    expect([...used].filter((c) => !hooks.has(c) && !defined(base, c) && !defined(calvin, c) && !defined(report, c) && !defined(chat, c)).sort()).toEqual([]);
   });
   it("set every token the screens read, with no weight, so a site's own value wins", () => {
     const tokens = new Set<string>();
@@ -66,7 +70,7 @@ describe("the base styles", () => {
     };
     walk(join(pkgs, "calvin/src"));
     walk(join(pkgs, "core/src"));
-    expect([...tokens].filter((t) => !base.includes(`${t}:`)).sort()).toEqual([]);
+    expect([...tokens].filter((t) => !base.includes(`${t}:`) && !chat.includes(`${t}:`)).sort()).toEqual([]);
     expect(base).toContain(":where(:root)");
   });
 });

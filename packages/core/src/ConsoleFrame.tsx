@@ -3,16 +3,21 @@
 import type { CSSProperties, ReactNode } from "react";
 import { KEEPER_COLOUR, agentColour, agentTint } from "./agentColours.js";
 import { safeHref } from "./links.js";
-import { BETA_NOTE, FRAME_WORDS } from "./consoleWords.js";
+import { FRAME_WORDS } from "./consoleWords.js";
+import { ScreenMore } from "./heroChat/screenMore.js";
+import ScreenChat from "./heroChat/ScreenChat.js";
+import { HostBubble } from "./heroChat/Transcript.js";
+import type { AgentHost } from "./heroChat/evidence.js";
+import type { Conversation } from "./heroChat/useConversation.js";
 import { CREW } from "./crew.js";
 import { PROJECT_TABS, type ProjectTab } from "./journey.js";
-import { LOOK, labelStyle, token } from "./look.js";
+import { LOOK, labelStyle, rightRailWidth, token } from "./look.js";
 import type { AgentId } from "./record.js";
 import { TAP_MIN } from "./tap.js";
 
 /**
  * THE CONSOLE'S SHARED FRAME, drawn once for both sites (the new look of 3 Dec, rules 1, 3, 5 and 8): the top bar in its
- * three kinds, the agent's tile and slim head, the center's frame, the team lead's hero and the dispatch chip. They take the
+ * three kinds, the agent's tile and slim head, the center's frame, the one width rule (`ConsoleShell`), the agent's panel, the team lead's hero chat and the dispatches. They take the
  * site's own links, buttons, pictures and words as inputs and do no routing; core ships no sample content in any of them.
  *
  * - Every control is at least `TAP_MIN` high (rules 8 and 20). The small spaced labels are 12 pixels (rule 6, as ruled on 3 Dec); every other
@@ -182,7 +187,7 @@ export function agentLook(id: AgentId): AgentLook | null {
 }
 
 /**
- * THE LIBRARY'S KEEPER, as `AgentHead`, `HeroFrame` and `DispatchChip` take him (`look={KEEPER_LOOK}`): the registrar and the
+ * THE LIBRARY'S KEEPER, as `AgentHead`, `AgentPanel`, `HeroChat` and `Dispatch` take him (`look={KEEPER_LOOK}`): the registrar and the
  * librarian, in plum. His name is the crew list's. He is not built, so this is a look and nothing more: no chat, no tool.
  */
 export const KEEPER_LOOK: AgentLook = { name: CREW.find((s) => s.id === "reggie")!.name, role: "Registrar and librarian", colour: KEEPER_COLOUR.hex };
@@ -282,7 +287,7 @@ export interface CenterFrameProps {
 /** THE CENTER'S FRAME: the page title, one quiet line, then one white card with a title row and one action (rule 3). */
 export function CenterFrame({ title, line: quietLine, cardTitle, action, children }: CenterFrameProps) {
   return (
-    <main data-center-frame="" style={{ boxSizing: "border-box", flex: 1, minWidth: 0, padding: "24px 32px", background: token("page", LOOK.colours.page), fontFamily: LOOK.fonts.sans }}>
+    <main data-center-frame="" style={{ width: "100%", fontFamily: LOOK.fonts.sans }}>
       <h1 data-page-title="" style={{ margin: 0, fontSize: LOOK.titlePx, fontWeight: LOOK.titleWeight, color: ink }}>{title}</h1>
       {quietLine === undefined ? null : <p data-page-line="" style={{ margin: "4px 0 16px", fontSize: 15, color: quiet }}>{quietLine}</p>}
       <section aria-label={cardTitle} data-card="" style={{ background: LOOK.colours.white, borderRadius: LOOK.cardRadius, boxShadow: LOOK.shadow, border: `1px solid ${line}` }}>
@@ -296,51 +301,135 @@ export function CenterFrame({ title, line: quietLine, cardTitle, action, childre
   );
 }
 
-// ── The team lead's hero, and the dispatch chip (rule 8) ────────────────────────────────────────────────────────────
+// ── The shell: the one width rule (rulings section 12) ──────────────────────────────────────────────────────────────
+
+/** The center's one padding: the page, the hero and every frame share it, so everything sits on one left edge. */
+const PAGE_PAD = "24px 32px";
+
+export interface ConsoleShellProps {
+  /** The top bar (`TopBar`). */
+  top: ReactNode;
+  /** The left rail (`JourneyRail`). Left out: no left column (the public pages). */
+  left?: ReactNode;
+  /** The right rail (`AgentPanel`). Left out: no right column (the team lead's screens, where he is the hero). */
+  right?: ReactNode;
+  /** The center's page: a `CenterFrame` or a `HeroChat`. It is given the one measure; it never sets a width. */
+  children: ReactNode;
+}
 
 /**
- * The chip's inputs. **Together:** the agent it comes from (`agent` or `look`, see `AgentChoice`) and its `picture`; then
- * `project`, `sentence` and `onOpen` (all three needed); `openLabel` is optional.
+ * THE CONSOLE'S FRAME: the top bar, then the left rail, the center and the right rail, sharing the screen by ONE rule that no
+ * page or site overrides (the maintainer, 4 Dec). The columns are three from 1280 px wide (one below, where the site's menu takes
+ * the rail). The left rail is fixed. The right rail is 352 px at 1280 and grows in a straight line to 450 px at 2560, so an
+ * agent's message uses its full width on a wide screen. The center is what is left, and every page in it has the same
+ * measure (`LOOK.measure`), centred, hero included: no page stretches edge to edge while another sits in a narrow column.
+ * The rails stay in view while the center scrolls.
  */
-export type DispatchChipProps = AgentChoice & {
+export function ConsoleShell({ top, left, right, children }: ConsoleShellProps) {
+  const cols = [left === undefined ? null : token("left-rail", `${LOOK.leftRail}px`), "minmax(0, 1fr)", right === undefined ? null : token("right-rail", rightRailWidth)].filter((c) => c !== null).join(" ");
+  return (
+    <div data-shell="" style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: token("page", LOOK.colours.page), fontFamily: LOOK.fonts.sans }}>
+      {top}
+      <div data-shell-body="" style={{ "--shell-cols": cols, flex: 1, minHeight: 0 } as CSSProperties}>
+        {left === undefined ? null : <aside data-shell-left="" style={{ minWidth: 0 }}>{left}</aside>}
+        <div data-shell-center="" style={{ minWidth: 0, padding: PAGE_PAD, boxSizing: "border-box" }}>
+          <div data-measure="" style={{ maxWidth: token("measure", `${LOOK.measure}px`), width: "100%", margin: "0 auto" }}>{children}</div>
+        </div>
+        {right === undefined ? null : <aside data-shell-right="" style={{ minWidth: 0, borderLeft: `1px solid ${line}`, background: LOOK.colours.white }}>{right}</aside>}
+      </div>
+    </div>
+  );
+}
+
+// ── The conversation: the carried hero chat, drawn once ─────────────────────────────────────────────────────────────
+
+/**
+ * THE CONVERSATION a site feeds the chat (the hook that holds it is `useConversation`): turns, the draft, pending, an error, the
+ * reply so far, send and retry. Core draws what it returns and writes none of the agent's words.
+ */
+export type { Conversation } from "./heroChat/useConversation.js";
+export { useConversation } from "./heroChat/useConversation.js";
+export type { AgentHost, AgentTurn, Ask, AskMeta, Turn, TurnButton } from "./heroChat/evidence.js";
+
+/** The one class every drawn chat sits inside: the stylesheet `@waterbots/core/heroChat.css` is written against it. */
+const CHAT_CLASS = "wb-hero-chat";
+
+// ── The agent panel (the right rail) ────────────────────────────────────────────────────────────────────────────────
+
+/** The panel's inputs. **Together:** the agent's `host` and its `chat` (the conversation), and `composerId`, unique on the page. */
+export interface AgentPanelProps {
+  host: AgentHost;
+  chat: Conversation;
+  /** Unique per mounted chat, so two on one page keep valid label ids. */
+  composerId: string;
+  /** Who is about to speak here first, writing a hand-off line; the typing box waits for them. */
+  waitingFor?: AgentHost;
+  /** The way to the agent's other tabs: shows "About [name]" beside the name. Left out: no link. */
+  onAbout?: () => void;
+}
+
+/**
+ * THE AGENT PANEL, for the right rail: the same chat as the team lead's, as the open site draws it: the agent's face and name once
+ * in the header, then the conversation's messages the rail's full width, the typing box at the bottom and the beta line under it.
+ * It fills the rail, and the rail grows on a wide screen, so a message uses the rail's full width.
+ */
+export function AgentPanel({ host, chat, composerId, waitingFor, onAbout }: AgentPanelProps) {
+  return (
+    <ScreenMore.Provider value={onAbout ?? null}>
+      <section data-agent-panel="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, background: LOOK.colours.white, fontFamily: LOOK.fonts.sans }}>
+        <ScreenChat host={host} chat={chat} composerId={composerId} {...(waitingFor === undefined ? {} : { waitingFor })} />
+      </section>
+    </ScreenMore.Provider>
+  );
+}
+
+// ── Dispatches (rule 8, as ruled again on 4 Dec) ────────────────────────────────────────────────────────────────────
+
+/**
+ * One dispatch's inputs. **Together:** the agent it comes from (`agent` or `look`, see `AgentChoice`) and its `picture`; then
+ * `project` and `message` and `onOpen` (all three needed). A dispatch is a message from an agent about what needs to happen
+ * next; it is never called a chip (a chip is the tiny answer button in a conversation).
+ */
+export type DispatchItem = AgentChoice & {
+  /** Any stable id the site likes; used only as the list key. */
+  id?: string;
   picture?: ReactNode;
   /** The project it is about, by name. */
   project: string;
-  /** One sentence. The site's real dispatch; core ships no sample chip. */
-  sentence: string;
+  /** What needs to happen, in the agent's words. The site's real dispatch; core ships no sample one. */
+  message: string;
   /** Opens the project at the right spot. */
   onOpen: () => void;
-  /** The place to open's words. Default "Open". */
-  openLabel?: string;
 };
 
 /**
- * THE DISPATCH CHIP: the face and color of the agent it comes from, the project's name, one sentence, and a place to open
- * (rule 8). A chip exists only for a real thing from a real, installed agent: the site makes a chip for each real
- * dispatch and none for an agent that is not built.
+ * A DISPATCH reads like a message: the sending agent's face and name, the project, and what needs to happen. It is one button
+ * for the whole message, so a click anywhere opens it, and a keyboard or a screen reader finds one control. "Open" is a word
+ * inside it. Its accessible name leads with the visible word and names the project and the agent.
  */
-export function DispatchChip({ agent, look, picture, project, sentence, onOpen, openLabel = FRAME_WORDS.open }: DispatchChipProps) {
-  const { name, colour } = resolveAgent("DispatchChip", { agent, look });
-  // One control, not two: the whole chip is the button, so a click anywhere opens the item, and a keyboard or a screen reader
-  // finds one control. "Open" is a word inside it, kept for the eye.
+export function Dispatch({ agent, look, picture, project, message, onOpen, openLabel = FRAME_WORDS.open }: DispatchItem & { openLabel?: string }) {
+  const { name, colour } = resolveAgent("Dispatch", { agent, look });
   return (
-    <li data-chip="" data-agent={agent ?? ""} style={{ listStyle: "none", display: "inline-flex", maxWidth: 380 }}>
+    <li data-dispatch="" data-agent={agent ?? ""} style={{ listStyle: "none", width: "100%" }}>
       <button
         type="button"
-        data-chip-button=""
-        aria-label={FRAME_WORDS.chipName(openLabel, project, sentence, name)}
+        data-dispatch-button=""
+        aria-label={FRAME_WORDS.dispatchName(openLabel, project, message, name)}
         onClick={onOpen}
         style={{
-          ...reset, display: "inline-flex", alignItems: "center", gap: 10, minHeight: TAP_MIN, padding: "6px 14px 6px 8px", background: LOOK.colours.white,
-          border: `1px solid ${line}`, borderRadius: 999, boxShadow: LOOK.shadow, fontFamily: LOOK.fonts.sans,
+          ...reset, display: "flex", alignItems: "flex-start", gap: 12, width: "100%", boxSizing: "border-box", padding: "14px 16px", background: LOOK.colours.white,
+          border: `1px solid ${line}`, borderRadius: LOOK.cardRadius, boxShadow: LOOK.shadow, fontFamily: LOOK.fonts.sans,
         }}
       >
-        <AgentTile colour={colour} picture={picture} size={28} />
-        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <span data-chip-project="" style={{ fontSize: 14, fontWeight: 600, color: ink }}>{project}</span>
-          <span data-chip-sentence="" style={{ fontSize: 14, color: quiet }}>{sentence}</span>
+        <AgentTile colour={colour} picture={picture} size={40} />
+        <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flex: 1 }}>
+          <span style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 }}>
+            <span data-dispatch-from="" style={{ fontSize: 15, fontWeight: 600, color: ink }}>{name}</span>
+            <span data-dispatch-project="" style={{ fontSize: 14, color: quiet }}>{project}</span>
+          </span>
+          <span data-dispatch-message="" style={{ fontSize: 16, lineHeight: 1.45, color: ink, overflowWrap: "anywhere" }}>{message}</span>
         </span>
-        <span data-chip-open="" style={{ fontSize: 14, color: blue, fontWeight: 500, whiteSpace: "nowrap" }}>
+        <span data-dispatch-open="" style={{ alignSelf: "center", fontSize: 14, color: blue, fontWeight: 500, whiteSpace: "nowrap" }}>
           {openLabel} <span aria-hidden="true">›</span>
         </span>
       </button>
@@ -348,55 +437,76 @@ export function DispatchChip({ agent, look, picture, project, sentence, onOpen, 
   );
 }
 
+const sameWords = (s: string): string => s.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** The same dispatch never shows twice: one from the same agent, about the same project, with the same ask, is dropped (the first stays). */
+export function dedupeDispatches<T extends DispatchItem>(items: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((d) => {
+    const key = [d.agent ?? d.look?.name ?? "", d.project, d.message].map(sameWords).join("\u0001");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** THE DISPATCHES: one column, as wide as the chat above them, one message each, repeats dropped. */
+export function DispatchList({ items }: { items: readonly DispatchItem[] }) {
+  const shown = dedupeDispatches(items);
+  if (shown.length === 0) return null;
+  return (
+    <ul data-dispatches="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10, width: "100%" }}>
+      {shown.map((d, i) => <Dispatch key={d.id ?? i} {...d} />)}
+    </ul>
+  );
+}
+
+// ── The team lead's hero chat ───────────────────────────────────────────────────────────────────────────────────────
+
 /**
- * THE BETA NOTE: the one short grey line under a typing box, centred under it (the walk of 4 Dec). Core draws it under the
- * hero's typing box; a site puts it under the right rail's typing box too, so it is centred the same everywhere.
+ * The hero chat's inputs. **Together:** the team lead's `host` and the `chat` (the conversation: his first message is the model's, and
+ * core writes none of it), `composerId`, and the `dispatches` that follow his note about them. There is no slot for a bar, a
+ * banner or a count above his greeting, and no site builds its own chat for him.
  */
-export function BetaNote() {
-  return <p data-beta-note="" style={{ margin: "8px 0 0", fontSize: 14, color: quiet, textAlign: "center" }}>{BETA_NOTE}</p>;
+export interface HeroChatProps {
+  host: AgentHost;
+  chat: Conversation;
+  /** Unique per mounted chat, so two on one page keep valid label ids. */
+  composerId: string;
+  /** Who is about to speak here first, writing a hand-off line; the typing box waits for them. */
+  waitingFor?: AgentHost;
+  /** The dispatches, filed under his note about them. The frame drops a repeat. Left out or empty: no note and none. */
+  dispatches?: readonly DispatchItem[];
+  /** A row the host supplies under the typing box (the lobby’s own buttons). The console passes nothing. */
+  underBox?: ReactNode;
+  /** The words of his note about the dispatches. Default `FRAME_WORDS.dispatchesNote`. */
+  dispatchesNote?: string;
+  /** The way to his other tabs: shows "About [name]" beside the name. Left out: no link. */
+  onAbout?: () => void;
 }
 
 /**
- * The hero's inputs. **Together:** the agent who is the hero (`agent` or `look`, see `AgentChoice`; the team lead) and his
- * `picture`; then `welcome` (needed, in his own words), `chips` (the row of `DispatchChip`s) and `typing` (the site's input; with
- * it the beta note shows under it). Leave `chips` and `typing` out where there are none.
+ * THE TEAM LEAD'S HERO CHAT (rulings section 12), the one both sites use as it is, and the same one on the front page and the
+ * free screening: the open site's own chat, carried whole (`heroChat/`): his face and name once in the header, his first message
+ * as his own, the bubbles, the answer chips, the thinking line, the typing box and the beta line under it. His note about the
+ * dispatches comes right under his first message, in the same format, and the dispatches are filed under that note. It draws
+ * inside the center's one measure; it sets no width of its own.
  */
-export type HeroFrameProps = AgentChoice & {
-  picture?: ReactNode;
-  /** His welcome, in his own words. The site passes what he said; core writes none. */
-  welcome: ReactNode;
-  /** The row of chips: `DispatchChip`s the site made from real dispatches. Left out: no row. */
-  chips?: ReactNode;
-  /** The optional typing box (the site's own input). With it, the beta note shows under it. Left out on Home. */
-  typing?: ReactNode;
-};
-
-/**
- * THE HERO FRAME (rule 8): when the team lead is the agent, he is drawn in the center and the screen has no right rail.
- * Top to bottom: his tile and welcome, then the row of chips, then the typing box, which sits at the bottom centre of the
- * screen with the beta note centred under it (the walk of 4 Dec).
- */
-export function HeroFrame({ agent, look, picture, welcome, chips, typing }: HeroFrameProps) {
-  const { name, role, colour } = resolveAgent("HeroFrame", { agent, look });
-  return (
-    <main data-hero="" style={{ boxSizing: "border-box", flex: 1, minWidth: 0, minHeight: "100%", display: "flex", flexDirection: "column", padding: "32px 40px 0", background: token("page", LOOK.colours.page), fontFamily: LOOK.fonts.sans }}>
-      <div data-hero-content="" style={{ maxWidth: 760, width: "100%", margin: "0 auto", flex: 1, paddingBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <AgentTile colour={colour} picture={picture} size={56} />
-          <span style={{ display: "flex", flexDirection: "column" }}>
-            <span data-agent-name="" style={{ fontSize: 18, fontWeight: 600, color: ink }}>{name}</span>
-            <span data-agent-role="" style={{ fontSize: 14, color: quiet }}>{role}</span>
-          </span>
-        </div>
-        <div data-welcome="" style={{ margin: "16px 0", padding: "18px 22px", fontSize: 18, lineHeight: 1.5, color: ink, background: agentTint(colour), borderRadius: 14 }}>{welcome}</div>
-        {chips === undefined ? null : <ul data-chips="" style={{ display: "flex", flexWrap: "wrap", gap: 10, margin: "0 0 20px", padding: 0 }}>{chips}</ul>}
+export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout, underBox }: HeroChatProps) {
+  const shown = dispatches === undefined ? [] : dedupeDispatches(dispatches);
+  const filed = shown.length === 0 ? undefined : (
+    <>
+      <HostBubble host={host} turn={{ role: "agent", text: dispatchesNote, evidence: [] }} />
+      <div style={{ margin: "0 0 14px" }}>
+        <DispatchList items={shown} />
       </div>
-      {typing === undefined ? null : (
-        <div data-typing="" style={{ position: "sticky", bottom: 0, maxWidth: 760, width: "100%", margin: "0 auto", padding: "12px 0 16px", background: token("page", LOOK.colours.page) }}>
-          {typing}
-          <BetaNote />
-        </div>
-      )}
-    </main>
+    </>
+  );
+  return (
+    <ScreenMore.Provider value={onAbout ?? null}>
+      <section data-hero="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 0, fontFamily: LOOK.fonts.sans }}>
+        <ScreenChat host={host} chat={chat} composerId={composerId} teamLead {...(waitingFor === undefined ? {} : { waitingFor })} {...(filed === undefined ? {} : { afterFirst: filed })} {...(underBox === undefined ? {} : { underBox })} />
+      </section>
+    </ScreenMore.Provider>
   );
 }

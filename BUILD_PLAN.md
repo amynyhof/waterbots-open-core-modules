@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.57, F2.5, F3.12, F4.12, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.58, F2.5, F3.12, F4.14, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -107,6 +107,12 @@ left is below. `[!]` waits on the maintainer.
 
 **Left open, marked v1** (the maintainer: it must be fixed before v1):
 
+- [ ] **(Check first when this family reopens) F1.57** The eligibility agent’s saved ruling is the one source for
+      pathways and method (maintainer, 4 Dec). When family 1 reopens, audit every reader in core and in each agent
+      package. List any that still decides a pathway or a method for itself.
+      Also look up again at the start of the next Agent orchestration sprint (one record, one home for each fact, a named
+      writer for each fact): `claude/AGENT_ORCHESTRATION_BEST_PRACTICE_4-Dec-2026.md` and
+      `claude/SPRINT_PLAN_after-console_4-Dec-2026.md`, in the maintainer's Project. They hold the plan for that sprint.
 - [ ] **(V1) F1.1** An agent may tell the visitor it wrote a fact down when the guard refused it. Seen on the open
       site's first walk on 2026-11-26. The visitor sees no line about the refusal; the agent asks again in its own
       words.
@@ -387,8 +393,26 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       documents, and tells the site which shelf an item belongs to (`onOpen(itemId, shelf)`); a phase with nothing real
       says "coming soon" when opened. The hero is the welcome, the dispatches, then the typing box at the bottom centre,
       with the beta note centred under it (`BetaNote`, for the right rail's box too). The dispatch chip is small and one
-      control. The bar's right end takes the bar's colour. Not done, on purpose: the partners agent's map is not in her
-      package (her map and its data wait for the rights check), so Partners stays "coming soon" until it is.
+      control. The bar's right end takes the bar's colour. Not done in that round: the partners agent's map was not
+      declared in her package, so Partners stayed "coming soon" (F4.12 declares it; the rights check was finished on 26 Nov).
+
+- [~] **F4.12** (In the open pull request for core's third new-look round, which releases only on the maintainer's word.)
+      *The maintainer's second walk of the paid preview (4 Dec; rules, section 12).* One width rule in the frame: the
+      right rail grows from 352 to 450 px on a wide screen, the centre has one measure for every page, and no page sets a
+      width. The team lead's hero chat is one piece (his greeting, his conversation, the typing box, the dispatches
+      under it). A dispatch is a message, not a chip, and the frame drops one that repeats another. The agent panel
+      names its agent once; the beta line is centred and never cut off. A rail item looks like something to click; every
+      phase starts open (the folded start was core's own, from a start state frozen at first draw); `firstItem` opens a
+      phase's first real item. The partners agent's map is declared as her tool (`BRIDGET_BRINGS`, bridget 0.5.0). Her
+      map screen and its data files are still not in her package. The loading rule is written down in the report.
+      *Continued (the maintainer, 4 Dec evening, rules section 13).* Her saved ruling (`record.ruling`, made by her check alone) is
+      the one source for pathways and method: the rule runs once, inside her package; core, the rail, the map and the sites read it.
+      A record with no ruling has no pathway and no method, and Quantify says the eligibility check comes first. Her ruling stays when
+      a fact changes, with a plain flag. Part 2 (the carried hero chat and agent panel from session B's folder) waits for that folder.
+
+- [ ] **F4.13 (version 2)** The eligibility agent stays aware of the project record and flags a change that makes a project
+      ineligible, or eligible for more pathways (the maintainer, 4 Dec). Filed, not built: today only a plain flag says the facts
+      changed since her ruling.
 
 **Family 6, Data and map**
 

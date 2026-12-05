@@ -280,6 +280,11 @@ export interface RailPhase extends JourneyPhase {
   others: RailGroup;
   /** What the rail lists under it, on every tab: the Workspace's things first, then the Library's documents. */
   listed: RailGroup;
+  /**
+   * True on Quantify while the project has no saved ruling and the phase holds nothing: no pathway and no method yet, so the
+   * phase says the eligibility check comes first (`EligibilityFirst`), never "coming soon".
+   */
+  eligibilityFirst: boolean;
 }
 
 export interface RailViewData {
@@ -296,6 +301,10 @@ export interface RailViewData {
   methods: MethodId[];
   /** The agents that load for this project: live at the door, with something that applies. */
   agents: AgentId[];
+  /** Her check has ended and saved its ruling. Without one there is no pathway and no method. */
+  ruled: boolean;
+  /** The plain flag: a fact her ruling rests on has changed since she ruled. The ruling is kept as it was. */
+  rulingFactsChanged: boolean;
 }
 
 const KIND_ORDER: Record<ItemKind, number> = { output: 0, activity: 1, input: 2, tool: 3 };
@@ -410,9 +419,24 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
       note: later ? (options.laterNote ?? (afterSignUp ? JOURNEY_WORDS.afterSignUp : null)) : afterSignUp ? JOURNEY_WORDS.afterSignUp : null,
       outputs, others,
       listed: { items: both, notOpenYet: both.length === 0 },
+      eligibilityFirst: p.id === "quantify" && record.ruling === undefined && both.length === 0,
     };
   });
-  return { door, current: shown, rail, recordWords: JOURNEY_WORDS.projectRecord, standards: loaded.standards, methods: loaded.methods, agents: loaded.agents.map((a) => a.agent) };
+  return { door, current: shown, rail, recordWords: JOURNEY_WORDS.projectRecord, standards: loaded.standards, methods: loaded.methods, agents: loaded.agents.map((a) => a.agent), ruled: record.ruling !== undefined, rulingFactsChanged: map.rulingFactsChanged };
+}
+
+/**
+ * THE ONE WAY TO OPEN A PHASE'S FIRST REAL ITEM IN THE CENTER BY ITSELF (the maintainer, 4 Dec), so no tab opens on a blank
+ * center. A site calls it when a tab opens or the phase changes, and opens what it returns (`onOpen`'s `id` and `shelf`).
+ * `phase` defaults to the current phase, or, where no phase is current, the first phase that has anything. `shelf` narrows
+ * it to one shelf (the Library tab wants the first document, the Workspace tab the first tool). The first is the first listed:
+ * tools and activities before documents. Null when the phase holds nothing real: the site then says "coming soon"
+ * (`JOURNEY_WORDS.notOpenYet`) in its center, and never draws a blank one.
+ */
+export function firstItem(view: RailViewData, options: { phase?: PhaseId; shelf?: Shelf } = {}): RailItem | null {
+  const phase = options.phase ?? view.current ?? view.rail.find((p) => p.listed.items.length > 0)?.id;
+  const found = view.rail.find((p) => p.id === phase);
+  return found?.listed.items.find((i) => options.shelf === undefined || i.shelf === options.shelf) ?? null;
 }
 
 /**

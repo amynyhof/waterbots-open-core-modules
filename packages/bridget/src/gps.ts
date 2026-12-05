@@ -4,7 +4,7 @@
  * could be anything else is not read: it has to look like a position (a decimal point, a degree sign or a compass letter
  * on both) and lie on the globe.
  *
- * FINDING THE BASIN NEEDS THE MAP DATA, which waits for the rights check. So the open site's `basinAt`, which loads that
+ * FINDING THE BASIN NEEDS THE MAP DATA, which is not in this package. So the open site's `basinAt`, which loads that
  * data, is not here. `basinContaining` takes the basins as an argument: a site that holds the data passes it in, and turns
  * the basin it finds into a pin the way a click on its map does.
  *

@@ -5,6 +5,55 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-12-04 — Family 4, the new look, core's third round (core 0.7.3, phoebe 0.8.0, bridget 0.5.0; open pull request, released only on the maintainer's word): the maintainer's second walk. One width rule in the frame; the team lead's hero chat as one piece; a dispatch is a message, not a chip; the agent panel names its agent once; a rail item looks like something to click; the partners agent's map is declared as her tool; her saved ruling is the one source for pathways and method.
+  **What a site must change (core 0.7.3 breaks a site's code; there is no shim):**
+  - **Pathways and method: her saved ruling is the one source (`record.ruling`).** `methodsFor`, `noMethodFor` and `FACT_RULES` are no
+    longer exported. Read `rulingOf(record)`; nothing works a pathway or a method out again and nobody picks one by hand. The pathway
+    buttons on the paid site's project record show her ruling and cannot be picked.
+  - **Her check saves it:** Phoebe 0.8.0's `addPhoebeResults` runs `ruleOn` once, when every pathway she reads has a reading. Install
+    both. A project saved earlier has no ruling until her check runs on it, and shows "The eligibility check comes first."; its
+    calculators and documents do not load until then, because a record with no ruling has no pathway and no method. Nothing else writes a ruling.
+  - **No ruling yet:** on Quantify the rail says "The eligibility check comes first." and one line opens her check. Where the project
+    record would show the pathways, draw `<EligibilityFirst onOpen={...} />` (`@waterbots/core/JourneyRail`) in the same way.
+  - **The plain flag "the facts changed since this ruling"** is `rulingFactsChanged` on the map (`AgentMap`) and on the rail's view
+    (`RailViewData`), words in `JOURNEY_WORDS.rulingChanged`. The ruling is kept as it was; nothing here rules again. Her watching the
+    record is version 2, filed and not built. The map's version is now 4.
+  - Gone, so a site that uses them stops compiling: `HeroFrame` and `DispatchChip` (use `HeroChat`, or `Dispatch` and `DispatchList`),
+    `LOOK.rightRail` (use `rightRailPx(viewportPx)`, or the `--wb-right-rail` token), `BetaNote`, `ChatMessage`, `ChatProps`,
+    `CHAT_WORDS` and `PERSON_BUBBLE` (the chat is drawn whole now; see below). A dispatch's prop `sentence` is now `message`.
+    `FRAME_WORDS.chipName` is now `FRAME_WORDS.dispatchName`.
+  - Draw the screen with `ConsoleShell` (`top`, `left`, `right`, children). It owns every width; a page sets none. Stop setting a width,
+    a max-width or a padding for the center, and stop drawing your own chat, typing box or beta line. The right rail is 352 px at 1280 px
+    wide and grows to 450 px at 2560 px.
+  - **The chat is the open site's own, carried whole into core (`src/heroChat/`).** Import its look once:
+    `import "@waterbots/core/heroChat.css"`. Every rule in it starts with `.wb-hero-chat`, so it reaches nothing else on the page, and the
+    tokens it reads are set on that class, so it looks the same on both sites. A site that drew its own chat deletes it.
+  - **The conversation is fed in, not drawn by the site.** Hold one with `useConversation(ask, hostName)` (from `@waterbots/core/ConsoleFrame`;
+    it gives `turns`, `draft`, `pending`, `live`, `error`, `retry`, `send`) and describe who talks with an `AgentHost` (`name`, `role`,
+    `portrait`, `colourToken`, `composerPlaceholder`, `thinkingLine`). The site installs each agent's `--bot-*` colour, as the open site
+    does, and loads the fonts DM Sans and DM Mono, which the chat is set in (core ships no font file). The agent's own first message is the model's; core writes none of it. Answer chips come from the turn's `buttons`, and the
+    hand-off button's words are core's `handoffLabel`.
+  - The team lead's screens: `<HeroChat host={...} chat={...} composerId="..." dispatches={...} onAbout={...} />`. His note about the
+    dispatches (`FRAME_WORDS.dispatchesNote`, or your `dispatchesNote`) comes right under his first message, in the same format, and the
+    dispatches are filed under it. Draw no bar or count above his greeting. The frame drops a dispatch that repeats one already shown (same
+    agent, project and message). Inside `ConsoleShell`; the chat sets no width.
+  - An agent's right rail: `<AgentPanel host={...} chat={...} composerId="..." onAbout={...} />`. It is the same chat: the agent named once, in
+    its header, and the beta line under the typing box.
+  - **On a public page with no shell (the lobby chat):** draw `<HeroChat host chat composerId underBox={...} />` alone: no rails, no project, no
+    account. The conversation may open already started: hand in the visitor's first message, then his reply as it streams (`pending`, `live`);
+    nothing is written for him and core calls no model. The host's own error words go in `error`; `retry: null` leaves "Try again" out.
+    `host.composerPlaceholder` is the host's hint. `underBox` is the host's own row under the beta line (the console passes none). A chip that is a
+    link to a page is a turn button with `href` (an unsafe address is not drawn). The chat is its own opaque surface, so a page's animated rings
+    behind it cannot show through or cross a bubble or the typing box.
+  - The rail: `import { firstItem } from "@waterbots/core/journey"`. When a person opens a tab or phase, call `firstItem(view, { phase, shelf })`
+    and open that item in the center, so no tab opens on a blank center; it returns null when the phase has nothing real in it.
+  - Pass the partners agent's map to the rail: `gatherBrings({ ..., bridget: BRIDGET_BRINGS })` (bridget 0.5.0). Her map screen is
+    not in her package: the site passes its own screen and shows it when `onOpen` gets `basin-map`.
+  - Install core 0.7.3 first. Calvin, Violet and Phoebe pin core `~0.7.1`, which takes 0.7.3; Bridget 0.5.0 pins `~0.7.1`.
+  - Every phase starts open. The folded start the maintainer saw was core's (a start state frozen at the first draw), now fixed.
+  - Removed: `HeroFrame`, `DispatchChip`, `LOOK.rightRail`, `FRAME_WORDS.chipName`, the first drawing of the hero chat and the panel's chat (`BetaNote`, `ChatMessage`, `ChatProps`, `CHAT_WORDS`, `PERSON_BUBBLE`), and the fold's frozen start state.
+  - **Carry** (session B to session C, `carry-B-to-C-2026-12-04`, copied by session B from its `main` at `4a6a0b5`): all 32 files checked against the packing list's SHA-256 list, no difference; the name scan on the folder: 0 findings. The hero chat and the panel's chat are now in core from it (`src/heroChat/`, `heroChat.css`). Not copied: the site's own machinery in the carry's `wellington.ts`, `crew.ts`, `Desk.tsx`, `AgentScreen.tsx`, `CredentialsTab.tsx`, `NotLiveChat.tsx`, `openTab.ts`, `railChat.ts`, the rail's frame, and the two reference-only files.
+
 - 2026-12-04 — Family 4, the new look, core's second round (core 0.7.2; #99): the maintainer's walk of the paid preview. Every phase opens on every tab and lists tools and documents; the hero's order and its bottom typing box; the small one-control chip; the bar's account colour. Not released until the maintainer says the walk round is closed. Calvin, Violet, Phoebe, Bridget and Wellington do not change.
   **What a site must change (core 0.7.2 breaks a site's code; there is no shim):**
   - Removed: `options.list`, the type `RailList`, `RailViewData.list`, `JOURNEY_WORDS.lists` (now `JOURNEY_WORDS.listLabel`, "Tools and documents").

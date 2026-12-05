@@ -1,6 +1,6 @@
 // The agent map: a test for each of its rules. Every project here is made up.
 import { describe, expect, test } from "vitest";
-import { AGENT_MAP_VERSION, METHODS, agentMap, stepOf, type AgentCall, type AgentMap, type MapInput } from "./agentMap";
+import { AGENT_MAP_VERSION, METHODS, agentMap, ruleOn, stepOf, type AgentCall, type AgentMap, type MapInput } from "./agentMap";
 import { emptyRecord, type AgentId, type PathwayReading, type ProjectRecord, type Reading } from "./record";
 import type { StandardId } from "./standards";
 
@@ -8,17 +8,17 @@ const by = { by: "person", note: "made up for a test" } as const;
 const phoebe = { by: "phoebe", note: "made up for a test" } as const;
 
 /** A made-up project with the basic facts in. */
-function project(extra: Partial<ProjectRecord> = {}): ProjectRecord {
+function project(extra: Partial<ProjectRecord> = {}, technology: { label: string; code: "HWT" | "CWS" } = { label: "Household water treatment", code: "HWT" }): ProjectRecord {
   const r = emptyRecord();
-  r.facts.technology = { label: "Household water treatment", code: "HWT", source: by };
+  r.facts.technology = { ...technology, source: by };
   r.place.country = { value: "XKX", source: by };
-  return { ...r, ...extra };
+  const out = { ...r, ...extra };
+  // A project her check has read is a project with her one saved ruling; one she has not read has none.
+  return extra.ruling === undefined && extra.pathways !== undefined ? { ...out, ruling: ruleOn(out) } : out;
 }
 /** The same made-up project, as a supply: the kind Violet is called for. */
 function supply(extra: Partial<ProjectRecord> = {}): ProjectRecord {
-  const r = project(extra);
-  r.facts.technology = { label: "Community water supply", code: "CWS", source: by };
-  return r;
+  return project(extra, { label: "Community water supply", code: "CWS" });
 }
 const read = (reading: Reading): PathwayReading => ({
   reading,
@@ -47,8 +47,8 @@ describe("rule 1: on the sites, Wellington leads", () => {
 });
 
 describe("rule 2: in the Agent Commons and through MCP, the one agent opened works alone", () => {
-  test("only the opened agent is called, and an unlikely reading hides nothing", () => {
-    const record = project({ pathways: readings({ carbon: "unlikely" }) });
+  test("only the opened agent is called, and an unlikely reading hides nothing; the methods are her ruling's", () => {
+    const record = project({ pathways: readings({ carbon: "likely" }) });
     const map = agentMap({ place: "agent-commons", opened: "calvin", record });
     expect(called(map)).toEqual(["calvin"]);
     expect(map.pathways).toEqual([
@@ -56,6 +56,11 @@ describe("rule 2: in the Agent Commons and through MCP, the one agent opened wor
     ]);
     expect(map.tellVisitor).toEqual([]);
     expect(map.next).toEqual({ step: "work alone", agent: "calvin" });
+    // Opened alone with no saved ruling there is no method: nothing here works one out.
+    const none = project();
+    expect(pathway(agentMap({ place: "agent-commons", opened: "calvin", record: none }), "carbon")).toMatchObject({ inPlay: true, methods: [] });
+    const unlikely = project({ pathways: readings({ carbon: "unlikely" }) });
+    expect(pathway(agentMap({ place: "agent-commons", opened: "calvin", record: unlikely }), "carbon")).toMatchObject({ inPlay: true, methods: [] });
   });
   test("in the Agent Commons an agent introduces itself; a tool called through MCP does not", () => {
     expect(call(agentMap({ place: "agent-commons", opened: "violet" }), "violet")).toEqual({ agent: "violet", called: true, introduce: true });
@@ -72,6 +77,8 @@ describe("rule 2: in the Agent Commons and through MCP, the one agent opened wor
   test("Calvin's Commons choice sets the transition in his temporary record, and the legacy calculator comes with it", () => {
     const record = emptyRecord();
     record.facts.creditedUnderV1 = { value: true, source: by };
+    record.pathways = readings({ carbon: "likely" });
+    record.ruling = ruleOn(record);
     expect(pathway(agentMap({ place: "agent-commons", opened: "calvin", record }), "carbon").methods).toEqual([
       "carbon-v2.0",
       "carbon-v1.0",
@@ -150,6 +157,7 @@ describe("rule 6: one entry for each carbon method, and the legacy calculator fo
   test("a transitioning project also sees the legacy calculator", () => {
     const record = project({ pathways: readings({ carbon: "likely" }) });
     record.facts.creditedUnderV1 = { value: true, source: by };
+    record.ruling = ruleOn(record);
     expect(pathway(agentMap({ place: "paid-site", record }), "carbon").methods).toEqual(["carbon-v2.0", "carbon-v1.0", "carbon-transition"]);
   });
 });
@@ -209,7 +217,7 @@ describe("the lobby chat: only Wellington, no record, nothing calculated", () =>
     expect(map.next).toEqual({ step: "answer questions", doors: ["free-site", "paid-site", "agent-commons"] });
   });});
 
-describe("facts that point to a pathway, before it has a reading (the two rules this repo can cite)", () => {
+describe("facts that point to a pathway: only her ruling puts one in play (the two rules this repo can cite)", () => {
   // SWITCHED OFF 2026-11-24, never deleted: it expects a later agent to be called before the agent before it has finished.
   // That changed on 2026-11-24. The tests at the end of this file hold the new rule.
   test.skip("a community water supply puts water in play, with more to learn", () => {
@@ -223,7 +231,10 @@ describe("facts that point to a pathway, before it has a reading (the two rules 
   test("a project credited under V1.0 puts carbon in play", () => {
     const record = project();
     record.facts.creditedUnderV1 = { value: true, source: by };
-    expect(pathway(agentMap({ place: "free-site", record }), "carbon")).toEqual(
+    // Before her check ends the fact puts nothing in play: there is no ruling.
+    expect(pathway(agentMap({ place: "free-site", record }), "carbon")).toEqual(expect.objectContaining({ inPlay: false, because: "no reading" }));
+    // In her ruling, a pathway she has no reading of is in play on the fact.
+    expect(pathway(agentMap({ place: "free-site", record: { ...record, ruling: ruleOn(record) } }), "carbon")).toEqual(
       expect.objectContaining({ inPlay: true, because: "project facts" }),
     );
   });
@@ -281,13 +292,14 @@ describe("a later agent is called only when the agent before it has finished (ru
   const both = (extra: ProjectRecord["agents"] = {}) => supply({ pathways: readings({ carbon: "likely", vwba: "more to learn" }), agents: extra });
   const waiting = { called: false, because: "waiting for the agent before" };
 
-  test("a community water supply, with nothing read yet: water is in play, and only Phoebe is called", () => {
+  test("a community water supply, with nothing read yet and no ruling: no pathway is in play, and only Phoebe is called", () => {
     const record = project();
     record.facts.technology = { label: "Community water supply", code: "CWS", source: by };
     const map = agentMap({ place: "free-site", record });
-    expect(pathway(map, "vwba")).toEqual(expect.objectContaining({ inPlay: true, moreToLearn: true, because: "project facts" }));
+    expect(pathway(map, "vwba")).toEqual(expect.objectContaining({ inPlay: false, moreToLearn: false, because: "no reading", methods: [] }));
     expect(called(map)).toEqual(["wellington", "phoebe"]);
-    for (const a of ["bridget", "violet"] as const) expect(call(map, a)).toMatchObject(waiting);
+    expect(call(map, "bridget")).toMatchObject({ called: false, because: "no pathway in play yet" });
+    expect(call(map, "violet")).toMatchObject({ called: false, because: "pathway not in play yet" });
     expect(map.next).toEqual({ step: "call", agent: "phoebe" });
   });
   test("readings that show while Phoebe is still at work do not call anyone early", () => {
