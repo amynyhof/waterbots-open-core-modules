@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.59, F2.5, F3.12, F4.16, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.3; N19 for an open question.
+**Next free number:** F1.62, F2.5, F3.12, F4.17, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.3; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -55,6 +55,17 @@ how agents read the project's facts, write them, and talk about them while the p
 **Needs a family:** nothing today.
 
 ---
+
+## Next agent release
+
+Small agent-package items collect here and ship only when the list has substance or an item is critical (the maintainer, 5 Dec).
+Nothing on this list is in a pull request yet.
+
+- [ ] **F1.60** The eligibility agent says she fills in the quiz "on my Tool tab", and the partners agent says to pin it "on the Map tab". Neither
+      tab exists; the work is in the center of the console. Fix the words in both packages (the close walk of 5 Dec, finding 5).
+- [ ] **F1.61** Phoebe's worksheet, on the free site (the close walk of 5 Dec, finding 7): the criteria counter changes its total while she works
+      (12, then 11, then 10), and "Phoebe is checking your project against these criteria." stays after she has finished
+      (`packages/phoebe/src/EligibilityWorksheet.tsx`).
 
 ## Road to v1
 
@@ -118,6 +129,11 @@ left is below. `[!]` waits on the maintainer.
       Also look up again at the start of the next Agent orchestration sprint (one record, one home for each fact, a named
       writer for each fact): `claude/AGENT_ORCHESTRATION_BEST_PRACTICE_4-Dec-2026.md` and
       `claude/SPRINT_PLAN_after-console_4-Dec-2026.md`, in the maintainer's Project. They hold the plan for that sprint.
+- [ ] **F1.59 (design piece, filed not built; the close walk of 5 Dec)** THE TOOL FOLLOWS THE AGENT, AND THE PERSON CAN WORK IN THE TOOL TOO.
+      When an agent asks about a row or an input, the center tool scrolls to it and marks it, so the person sees what the agent is
+      looking at (the eligibility check, the calculators, every tool). And a strategy for when and how the person can change an answer
+      or give an input in the center tool without breaking the screening: the agent responds to the change, and it is clear which answer
+      is saved. This belongs with "who may write each fact, and what happens when two writes meet", and with how the agents explain their tools.
 - [ ] **(V1) F1.1** An agent may tell the visitor it wrote a fact down when the guard refused it. Seen on the open
       site's first walk on 2026-11-26. The visitor sees no line about the refusal; the agent asks again in its own
       words.
@@ -445,6 +461,15 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [ ] **F4.13 (version 2)** The eligibility agent stays aware of the project record and flags a change that makes a project
       ineligible, or eligible for more pathways (the maintainer, 4 Dec). Filed, not built: today only a plain flag says the facts
       changed since her ruling.
+- [~] **F4.16** (In the open pull request for core's fifth round, which releases only on the maintainer's word.) *Quieter citations and feedback,
+      and a calmer rail (the maintainer's close walk, 5 Dec).* In an answer a citation is one small "ref" and nothing else; one pop-up core draws holds
+      the name and place, the link, the plain English and the passage, and says so in plain words while one is being made or when it cannot be
+      (never stand-in words). A faint thumbs up and down, which core draws, shows on hover under each agent answer; the host passes what a pick does.
+      This replaces the two places of F4.14 (`underAnswer`, `onSeePassage`). The rail loses its two headings, its phases start folded except
+      the current one, and the agent's text is the same size as the person's. A reply still arriving never shows the start of a marker. The paid
+      lobby's raw reply markup is not core's: core draws the text an adapter hands it and never reads a reply's JSON. Core 0.7.5; no agent package
+      moves. *Not built, and why:* F4.4 (after v1, and Phoebe's package), F4.8 (a later sprint, and each package's declaration), F4.10 (the
+      maintainer decides; most of it is inside checked reports and agent packages), F4.13 (version 2) and the sites' own pieces of F4.1 to F4.15.
 
 **Family 6, Data and map**
 
