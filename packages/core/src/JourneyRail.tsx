@@ -193,8 +193,12 @@ function PhaseRow({ phase }: { phase: RailPhase }) {
 function PhaseFold({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf) => void; check: RailItem | null }) {
   const fold = useRef<HTMLDetailsElement>(null);
   const [startsOpen] = useState(phase.current);
+  /* It opens itself only when the phase BECOMES current: a change from not current to current, never a redraw while it is current. So a
+     person who folds the current phase keeps it folded until another phase becomes current and then this one comes round again. */
+  const wasCurrent = useRef(phase.current);
   useEffect(() => {
-    if (phase.current && fold.current !== null) fold.current.open = true;
+    if (phase.current && !wasCurrent.current && fold.current !== null) fold.current.open = true;
+    wasCurrent.current = phase.current;
   }, [phase.current]);
   return (
     <details ref={fold} {...(startsOpen ? { open: true } : {})} aria-label={phase.name} {...attrs}>

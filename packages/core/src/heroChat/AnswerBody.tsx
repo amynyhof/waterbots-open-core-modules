@@ -12,10 +12,10 @@
  * Evidence the agent cited but never marked still gets its "ref", after the answer, so a forgotten marker never silently removes one.
  */
 
-import { useCallback, useContext, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { CITATION_WORDS } from '../consoleWords.js';
 import CitationPopup from './CitationPopup.js';
-import { emphasiseClosingQuestion, layoutAnswer, type DisplaySegment, type Evidence, type Segment } from './evidence.js';
+import { citationKey, emphasiseClosingQuestion, layoutAnswer, openedItem, type DisplaySegment, type Evidence, type Segment } from './evidence.js';
 import { HostSlotsContext } from './hostSlots.js';
 
 export default function AnswerBody({
@@ -31,10 +31,16 @@ export default function AnswerBody({
   const layout = layoutAnswer(text, evidence);
   const paragraphs = boldClosingQuestion ? emphasiseClosingQuestion(layout.paragraphs) : layout.paragraphs;
   const { onCitationOpen } = useContext(HostSlotsContext);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const close = useCallback(() => setOpenId(null), []);
-  /* The pop-up reads the evidence as the turn holds it now, so a passage the host fills in later shows up in an open pop-up. */
-  const opened = openId === null ? undefined : evidence.find((item) => item.id === openId);
+  /* What is open is the cited item itself (its id, label and citation together), never its id alone, and it belongs to this turn: the
+     transcript keys each turn by a stable handle, so this state goes with the turn when turns move. */
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const close = useCallback(() => setOpenKey(null), []);
+  /* The pop-up reads the evidence as the turn holds it now, so a passage the host fills in later shows up in an open pop-up. If the item
+     it points at was replaced by another source, or is gone, nothing is drawn, and the open state is cleared just below. */
+  const opened = openedItem(evidence, openKey);
+  useEffect(() => {
+    if (openKey !== null && opened === undefined) setOpenKey(null);
+  }, [openKey, opened]);
 
   /* "ref" when the answer has one reference, "ref 1", "ref 2" when it has more. */
   const total = layout.marked.length + layout.unmarked.length;
@@ -47,7 +53,7 @@ export default function AnswerBody({
         type="button"
         className="wb-cite-ref"
         onClick={() => {
-          setOpenId(item.id);
+          setOpenKey(citationKey(item));
           onCitationOpen?.(item);
         }}
         aria-haspopup="dialog"

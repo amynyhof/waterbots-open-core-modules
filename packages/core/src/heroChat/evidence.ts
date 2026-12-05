@@ -102,10 +102,18 @@ export interface Evidence {
 export interface UserTurn {
   role: 'user';
   text: string;
+  /** A stable handle for this turn, unique in the thread. Optional: see `turnKeys`. */
+  id?: string;
 }
 
 export interface AgentTurn {
   role: 'agent';
+  /**
+   * A stable handle for this turn, unique in the thread. Core keeps what belongs to a turn (an open pop-up, a thumb picked) with the
+   * turn by this handle, so a turn inserted, removed or moved never carries another turn's pick. Optional: with none, core falls back
+   * to the turn's words and its place among turns with the same words (`turnKeys`). A host that edits a turn's words in place should pass one.
+   */
+  id?: string;
   /** The Level 1 answer: plain, complete on its own. */
   text: string;
   /** What it rests on. Empty when abstaining or exchanging pleasantries. */
@@ -172,6 +180,36 @@ export interface TurnButton {
 }
 
 export type Turn = UserTurn | AgentTurn;
+
+/**
+ * ONE STABLE KEY FOR EVERY TURN, so that what belongs to a turn (an open pop-up, a thumb picked) stays with that turn when turns are
+ * inserted, removed or reordered. The turn's own `id` when it has one; otherwise its role and words, and how many turns with the
+ * same words came before it. Never its place in the list.
+ */
+export function turnKeys(turns: readonly Turn[]): string[] {
+  const seen = new Map<string, number>();
+  return turns.map((turn) => {
+    if (turn.id !== undefined && turn.id !== '') return `id:${turn.id}`;
+    const base = `${turn.role}:${turn.text}`;
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return `${base}#${n}`;
+  });
+}
+
+/**
+ * WHICH CITED ITEM A POP-UP POINTS AT: the item's id together with its citation and label. A host that fills in the passage or the plain
+ * English later hands back the same item with new words, and an open pop-up follows it; an item with the same id that is a different source
+ * is another item, and the pop-up closes rather than show its words.
+ */
+export function citationKey(item: Evidence): string {
+  return JSON.stringify([item.id, item.label, item.citation]);
+}
+
+/** The item an open pop-up points at, as the answer holds it now; undefined when it was replaced by another source or is gone. */
+export function openedItem(evidence: readonly Evidence[], key: string | null): Evidence | undefined {
+  return key === null ? undefined : evidence.find((item) => citationKey(item) === key);
+}
 
 /** Who is hosting this chat. Supplied by the agent, rendered by the layer. */
 export interface AgentHost {

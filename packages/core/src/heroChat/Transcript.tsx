@@ -40,7 +40,7 @@ import { Reached } from './reached.js';
 import { HideHandOffs, RowHandOffs, allInRow } from './deskHandOff.js';
 import AgentFace from './AgentFace.js';
 import AnswerBody from './AnswerBody.js';
-import type { AgentHost, AgentTurn, Turn, TurnButton } from './evidence.js';
+import { turnKeys, type AgentHost, type AgentTurn, type Turn, type TurnButton } from './evidence.js';
 import { KEEP_CHATTING } from '../consoleWords.js';
 import { safeHref } from '../links.js';
 import Feedback from './Feedback.js';
@@ -79,11 +79,12 @@ export default function Transcript({
 }) {
   const thinker = joining ? host : thinkingHost ?? host;
   const accent = { '--turn-accent': `var(${thinker.colourToken})` } as CSSProperties;
+  const keys = turnKeys(turns);
 
   return (
     <>
       {turns.map((turn, i) => (
-        <Fragment key={i}>
+        <Fragment key={keys[i]}>
           {turn.role === 'user' ? (
             <ReaderBubble text={turn.text} />
           ) : (

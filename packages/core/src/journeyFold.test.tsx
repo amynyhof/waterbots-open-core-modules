@@ -151,6 +151,20 @@ describe("phases start folded except the one the person is in, and the person's 
     }
     expect(r.openWrites()).toEqual([]);
   });
+  it("a person who folds the current phase keeps it folded through every redraw, until another phase becomes current and then this one again", async () => {
+    const r = await rail();
+    r.draw("eligibility");
+    r.person("eligibility", false);
+    r.draw("eligibility");
+    r.draw("eligibility", "made-up-check");
+    r.draw("eligibility");
+    expect(r.isOpen("eligibility")).toBe(false);
+    r.draw("partners");
+    expect(r.isOpen("partners")).toBe(true);
+    expect(r.isOpen("eligibility")).toBe(false);
+    r.draw("eligibility");
+    expect(r.isOpen("eligibility")).toBe(true);
+  });
   it("React writes nothing to a fold's open attribute after the first draw", async () => {
     const r = await rail();
     r.draw("eligibility");

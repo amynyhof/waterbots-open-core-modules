@@ -458,6 +458,21 @@ describe("a citation in an answer is one small ref, and the one pop-up holds eve
       expect(failed).not.toContain("Plain-English summary");
     }
   });
+  it("empty text never looks finished: only \"making\" says it is being made, and every other empty case says it could not be", () => {
+    // Statuses a host might send that core does not know (a loosely typed host, an old value) are not "making".
+    for (const status of [undefined, "failed", "done", "ready", "", "MAKING", "pending", null]) {
+      for (const words of ["", "   ", " \n\t "]) {
+        const plain = renderToStaticMarkup(<CitationPopup item={split({ plainEnglish: words, plainEnglishStatus: status as never })} onClose={noop} />);
+        expect(plain, `plain English, status ${String(status)}`).toContain(CITATION_WORDS.plainFailed);
+        expect(plain).not.toContain(CITATION_WORDS.plainMaking);
+        const passage = renderToStaticMarkup(<CitationPopup item={split({ passage: words, passageStatus: status as never })} onClose={noop} />);
+        expect(passage, `passage, status ${String(status)}`).toContain(CITATION_WORDS.passageNone);
+        expect(passage).not.toContain(CITATION_WORDS.passageMaking);
+      }
+    }
+    // And only \"making\" says so.
+    expect(renderToStaticMarkup(<CitationPopup item={split({ plainEnglish: "", plainEnglishStatus: "making" })} onClose={noop} />)).toContain(CITATION_WORDS.plainMaking);
+  });
   it("the passage, too: being found, not available, or the words", () => {
     expect(renderToStaticMarkup(<CitationPopup item={split({ passage: undefined, passageStatus: "making" })} onClose={noop} />)).toContain(CITATION_WORDS.passageMaking);
     expect(renderToStaticMarkup(<CitationPopup item={split({ passage: undefined })} onClose={noop} />)).toContain(CITATION_WORDS.passageNone);

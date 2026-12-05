@@ -4,7 +4,7 @@
  * passes what happens on a pick (`onFeedback`). Core remembers the pick while the chat is on screen and lets the person take it back.
  */
 
-import { useContext, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
 import { FEEDBACK_WORDS } from '../consoleWords.js';
 import type { AgentTurn } from './evidence.js';
 import { HostSlotsContext, type FeedbackPick } from './hostSlots.js';
@@ -18,15 +18,39 @@ function Thumb({ down }: { down?: boolean }): ReactNode {
   );
 }
 
+/** How long a second click on the same thumb is taken as part of one double click, in milliseconds. */
+export const DOUBLE_CLICK_MS = 600;
+
+/** What the thumbs hold: the pick, which thumb was clicked last, and when. */
+export interface ThumbState {
+  pick: FeedbackPick;
+  last: 'up' | 'down' | null;
+  at: number;
+}
+
+/**
+ * ONE CLICK, ONE PICK. A click on a thumb picks it, and a click on the picked thumb takes the pick back. A double click is one click:
+ * a second click on the same thumb inside `DOUBLE_CLICK_MS` changes nothing and sends nothing, so one pick is sent once and is not sent
+ * and then taken straight back. `send` is whether the host is told, and what it hears is `state.pick`.
+ */
+export function clickThumb(state: ThumbState, thumb: 'up' | 'down', now: number): { state: ThumbState; send: boolean } {
+  if (state.last === thumb && now - state.at < DOUBLE_CLICK_MS) return { state, send: false };
+  return { state: { pick: state.pick === thumb ? null : thumb, last: thumb, at: now }, send: true };
+}
+
 export default function Feedback({ turn, index, latest }: { turn: AgentTurn; index: number; latest: boolean }) {
   const { onFeedback } = useContext(HostSlotsContext);
   const [pick, setPick] = useState<FeedbackPick>(null);
+  /* Kept in a ref as well, so the second click of a double click sees the first even before the screen has been drawn again. */
+  const held = useRef<ThumbState>({ pick: null, last: null, at: 0 });
   if (onFeedback === undefined) return null;
 
   function choose(next: 'up' | 'down') {
-    const now = pick === next ? null : next;
-    setPick(now);
-    onFeedback?.(turn, { index, latest }, now);
+    const result = clickThumb(held.current, next, Date.now());
+    held.current = result.state;
+    if (!result.send) return;
+    setPick(result.state.pick);
+    onFeedback?.(turn, { index, latest }, result.state.pick);
   }
 
   return (
