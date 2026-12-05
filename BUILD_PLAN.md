@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.57, F2.5, F3.12, F4.12, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.58, F2.5, F3.12, F4.14, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -73,7 +73,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
 
-**Where things stand (2026-12-01):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, closed on 2026-12-01: core's part is released, from core 0.6.0 (#72) to core 0.6.6 (#90). What it left is under family 4 in "More open items, by family" and in "Found in the Console and surfaces sprint". The latest release is core 0.7.2, on commit `bbd55e3` (#99), released on the maintainer's word on 4 Dec; it breaks a site's code, and its notes list what a site must change. Calvin 0.13.0, Violet 0.13.0 and Phoebe 0.7.0 (released on 4 Dec with core 0.7.1, #97) are unchanged, and so are Bridget 0.4.3 and Wellington 0.3.2 (released on 3 Dec with core 0.7.0). Core's next round has no open pull request yet. Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on: the rail, the Agent Commons page and the labels each site writes. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
+**Where things stand (2026-12-01):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, closed on 2026-12-01: core's part is released, from core 0.6.0 (#72) to core 0.6.6 (#90). What it left is under family 4 in "More open items, by family" and in "Found in the Console and surfaces sprint". The latest release is core 0.7.3, Phoebe 0.8.0 and Bridget 0.5.0, on commit `03bb043` (#100), one tag each, released on the maintainer's word on 4 Dec; they break a site's code, and the notes list what a site must change. Calvin 0.13.0 and Violet 0.13.0 (released on 4 Dec with core 0.7.1, #97) are unchanged, and so is Wellington 0.3.2 (released on 3 Dec with core 0.7.0). Core's next round has no open pull request yet. Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on: the rail, the Agent Commons page and the labels each site writes. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
 **Sources still to find:** in the source sweep, M10.4.
 
@@ -107,6 +107,12 @@ left is below. `[!]` waits on the maintainer.
 
 **Left open, marked v1** (the maintainer: it must be fixed before v1):
 
+- [ ] **(Check first when this family reopens) F1.57** The eligibility agent’s saved ruling is the one source for
+      pathways and method (maintainer, 4 Dec). When family 1 reopens, audit every reader in core and in each agent
+      package. List any that still decides a pathway or a method for itself.
+      Also look up again at the start of the next Agent orchestration sprint (one record, one home for each fact, a named
+      writer for each fact): `claude/AGENT_ORCHESTRATION_BEST_PRACTICE_4-Dec-2026.md` and
+      `claude/SPRINT_PLAN_after-console_4-Dec-2026.md`, in the maintainer's Project. They hold the plan for that sprint.
 - [ ] **(V1) F1.1** An agent may tell the visitor it wrote a fact down when the guard refused it. Seen on the open
       site's first walk on 2026-11-26. The visitor sees no line about the refusal; the agent asks again in its own
       words.
@@ -387,8 +393,26 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       documents, and tells the site which shelf an item belongs to (`onOpen(itemId, shelf)`); a phase with nothing real
       says "coming soon" when opened. The hero is the welcome, the dispatches, then the typing box at the bottom centre,
       with the beta note centred under it (`BetaNote`, for the right rail's box too). The dispatch chip is small and one
-      control. The bar's right end takes the bar's colour. Not done, on purpose: the partners agent's map is not in her
-      package (her map and its data wait for the rights check), so Partners stays "coming soon" until it is.
+      control. The bar's right end takes the bar's colour. Not done in that round: the partners agent's map was not
+      declared in her package, so Partners stayed "coming soon" (F4.12 declares it; the rights check was finished on 26 Nov).
+
+- [~] **F4.12** (Core's third round released on 2026-12-04 as core 0.7.3, with Phoebe 0.8.0 and Bridget 0.5.0, #100. The sites' own pieces are still to build.)
+      *The maintainer's second walk of the paid preview (4 Dec; rules, section 12).* One width rule in the frame: the
+      right rail grows from 352 to 450 px on a wide screen, the centre has one measure for every page, and no page sets a
+      width. The team lead's hero chat is one piece (his greeting, his conversation, the typing box, the dispatches
+      under it). A dispatch is a message, not a chip, and the frame drops one that repeats another. The agent panel
+      names its agent once; the beta line is centred and never cut off. A rail item looks like something to click; every
+      phase starts open (the folded start was core's own, from a start state frozen at first draw); `firstItem` opens a
+      phase's first real item. The partners agent's map is declared as her tool (`BRIDGET_BRINGS`, bridget 0.5.0). Her
+      map screen and its data files are still not in her package. The loading rule is written down in the report.
+      *Continued (the maintainer, 4 Dec evening, rules section 13).* Her saved ruling (`record.ruling`, made by her check alone) is
+      the one source for pathways and method: the rule runs once, inside her package; core, the rail, the map and the sites read it.
+      A record with no ruling has no pathway and no method, and Quantify says the eligibility check comes first. Her ruling stays when
+      a fact changes, with a plain flag. Part 2 (the carried hero chat and agent panel from session B's folder) waits for that folder.
+
+- [ ] **F4.13 (version 2)** The eligibility agent stays aware of the project record and flags a change that makes a project
+      ineligible, or eligible for more pathways (the maintainer, 4 Dec). Filed, not built: today only a plain flag says the facts
+      changed since her ruling.
 
 **Family 6, Data and map**
 

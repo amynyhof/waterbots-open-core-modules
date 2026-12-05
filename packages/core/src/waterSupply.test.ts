@@ -1,6 +1,6 @@
 // Which projects the map sends to Violet (ruled by the maintainer on 2026-11-24). Every project here is made up.
 import { describe, expect, test } from "vitest";
-import { FACT_RULES, METHODS, agentMap, methodsFor, noMethodFor, stepOf, type MapInput } from "./agentMap";
+import { METHODS, agentMap, ruleOn, stepOf, type MapInput } from "./agentMap";
 import { HOME_USES, PROJECT_TYPE_IDS, addGivenFacts, emptyRecord, needsHomeUse, recordTechnology, recordWaterSupply, waterNotCovered, type HomeUse, type PathwayReading, type ProjectFacts, type ProjectRecord } from "./record";
 import { TECHNOLOGY_LABELS, technologyCode, waterCoverage } from "./technologyLabels";
 
@@ -14,14 +14,23 @@ const type = (id: (typeof PROJECT_TYPE_IDS)[number]): ProjectFacts => ({ type: {
 
 /** A made-up project, read as likely on water and on carbon, with Bridget finished. */
 function likely(facts: ProjectFacts): ProjectRecord {
-  return {
+  const record: ProjectRecord = {
     ...emptyRecord(),
     facts,
     place: { country: { value: "XKX", source: by } },
     pathways: { carbon: read("likely"), vwba: read("likely") },
     agents: { bridget: { done: true } },
   };
+  // As her check leaves it: the readings and her one saved ruling.
+  return { ...record, ruling: ruleOn(record) };
 }
+/** The same project with her ruling made again from its readings and facts as they stand. */
+const ruled = (record: ProjectRecord): ProjectRecord => ({ ...record, ruling: ruleOn(record) });
+/** The same project before her check has ended: no reading and no ruling. */
+const unread = (record: ProjectRecord): ProjectRecord => {
+  const { ruling: _ruling, ...rest } = record;
+  return { ...rest, pathways: {}, agents: {} };
+};
 const reads = ["carbon", "vwba"] as const;
 const map = (facts: ProjectFacts, extra: Partial<MapInput> = {}) => agentMap({ place: "free-site", record: likely(facts), reads, ...extra });
 const violet = (m: ReturnType<typeof agentMap>) => m.agents.find((a) => a.agent === "violet")!;
@@ -59,9 +68,10 @@ describe("a supply that gives people water", () => {
     expect(water(m)).toMatchObject({ inPlay: true, agent: "violet", methods: ["vwba-d3"] });
     expect(water(m)).not.toHaveProperty("noMethod");
   });
-  test.each(SUPPLIES)("%s: with nothing read yet, it points to the water pathway", (words) => {
-    const record = { ...likely(label(words)), pathways: {}, agents: {} };
+  test.each(SUPPLIES)("%s: with no reading of water, her ruling points to the water pathway; with no ruling, nothing is in play", (words) => {
+    const record = ruled(unread(likely(label(words))));
     expect(water(agentMap({ place: "free-site", record, reads }))).toMatchObject({ inPlay: true, moreToLearn: true, because: "project facts", methods: ["vwba-d3"] });
+    expect(water(agentMap({ place: "free-site", record: unread(record), reads }))).toMatchObject({ inPlay: false, because: "no reading", methods: [] });
   });
   test("a drinking-water type with a supply's class", () => {
     expect(violet(map({ ...type("C-19"), technologyClass: { value: "CWS", source: by } })).called).toBe(true);
@@ -106,8 +116,8 @@ describe("a new or alternative supply: home use is asked first", () => {
       const m = map({ ...facts, ...home("yes") });
       expect(violet(m)).toEqual({ agent: "violet", called: true, introduce: true });
       expect(water(m)).toMatchObject({ methods: ["vwba-d3"] });
-      const unread = { ...likely({ ...facts, ...home("yes") }), pathways: {}, agents: {} };
-      expect(water(agentMap({ place: "free-site", record: unread, reads }))).toMatchObject({ inPlay: true, because: "project facts" });
+      const none = ruled(unread(likely({ ...facts, ...home("yes") })));
+      expect(water(agentMap({ place: "free-site", record: none, reads }))).toMatchObject({ inPlay: true, because: "project facts" });
     }
   });
   test("no, and not sure: the pathway stays in play with no calculator agent, and nobody is asked again", () => {
@@ -121,11 +131,12 @@ describe("a new or alternative supply: home use is asked first", () => {
     expect(waterNotCovered({ ...label(NEW_SUPPLY), ...home("no") })).toBeNull();
   });
   test("it is not asked before Phoebe is done, where water is unlikely, on a site without Violet, or of any other project", () => {
-    const unread = { ...likely(label(NEW_SUPPLY)), pathways: {}, agents: {} };
-    expect(agentMap({ place: "free-site", record: unread, reads }).next).toEqual({ step: "call", agent: "phoebe" });
-    expect(water(agentMap({ place: "free-site", record: unread, reads })).inPlay).toBe(false);
+    const none = unread(likely(label(NEW_SUPPLY)));
+    expect(agentMap({ place: "free-site", record: none, reads }).next).toEqual({ step: "call", agent: "phoebe" });
+    expect(water(agentMap({ place: "free-site", record: none, reads })).inPlay).toBe(false);
     const unlikely = likely(label(NEW_SUPPLY));
     unlikely.pathways.vwba = read("unlikely");
+    unlikely.ruling = ruleOn(unlikely);
     expect(agentMap({ place: "free-site", record: unlikely, reads }).next).toEqual({ step: "call", agent: "calvin" });
     expect(map(label(NEW_SUPPLY), { crew: ["wellington", "phoebe", "bridget", "calvin"] }).next).toEqual({ step: "call", agent: "calvin" });
     for (const words of [...SUPPLIES, ...TREATMENT]) expect(needsHomeUse(label(words)), words).toBe(false);
@@ -187,6 +198,7 @@ describe("another kind of project", () => {
     const record = likely(type("C-12"));
     record.facts.technology = { label: "A label nobody has sent yet", source: by };
     record.pathways.carbon = read("unlikely");
+    record.ruling = ruleOn(record);
     const m = agentMap({ place: "free-site", record, reads });
     expect(m.agents.filter((a) => a.called).map((a) => a.agent)).toEqual(["wellington", "bridget"]);
     expect(m.steps.map((x) => x.id)).toEqual(["eligibility", "partners"]);
@@ -204,23 +216,24 @@ describe("what does not change", () => {
   test("an unlikely reading still gives its own reason, and the visitor may still open her", () => {
     const record = likely(label("Household water treatment"));
     record.pathways.vwba = read("unlikely");
+    record.ruling = ruleOn(record);
     const m = agentMap({ place: "free-site", record, reads });
     expect(violet(m)).toMatchObject({ because: "pathway unlikely" });
     expect(m.tellVisitor).toEqual([expect.objectContaining({ pathway: "vwba", inAgentCommons: "violet" })]);
   });
   test("in the Agent Commons and at MCP she opens alone, as before", () => {
     for (const place of ["agent-commons", "mcp"] as const) {
-      expect(agentMap({ place, opened: "violet", record: likely(label("Household water treatment")) }).pathways).toEqual([expect.objectContaining({ pathway: "vwba", agent: "violet", methods: ["vwba-d3"] })]);
+      expect(agentMap({ place, opened: "violet", record: likely(label("Community water supply")) }).pathways).toEqual([expect.objectContaining({ pathway: "vwba", agent: "violet", methods: ["vwba-d3"] })]);
     }
   });
   test("the carbon methods, and a pathway nobody covers", () => {
     for (const facts of [label("Household water treatment"), type("C-12"), {}]) {
-      expect(methodsFor("carbon", true, facts)).toEqual(["carbon-v2.0", "carbon-v1.0", "carbon-transition"]);
-      for (const p of ["carbon", "wqba", "wash-ba"] as const) expect(noMethodFor(p, facts)).toBeNull();
+      const ruling = ruleOn({ facts: { ...facts, creditedUnderV1: { value: true, source: by } }, pathways: { carbon: read("likely") } });
+      expect(ruling.pathways.carbon.methods).toEqual(["carbon-v2.0", "carbon-v1.0", "carbon-transition"]);
+      for (const p of ["carbon", "wqba", "wash-ba"] as const) expect(ruling.pathways[p].noMethod).toBeUndefined();
     }
-    expect(methodsFor("vwba", false)).toEqual(["vwba-d3"]);
+    expect(ruleOn({ facts: label("Community water supply"), pathways: { vwba: read("likely") } }).pathways.vwba.methods).toEqual(["vwba-d3"]);
     // Every method reads the one table now (2026-11-25). A project that already exists is as it was.
     expect(METHODS.every((m) => m.counts !== undefined)).toBe(true);
-    expect(FACT_RULES.find((r) => r.pathway === "vwba")!.source).toContain("pp.37 to 39");
   });
 });

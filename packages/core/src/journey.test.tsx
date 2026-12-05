@@ -6,21 +6,24 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { CONSOLE_STEPS, JOURNEY_WORDS } from "./consoleWords";
 import { JourneyRail } from "./JourneyRail";
 import {
-  BringsError, ITEM_STATES, PHASES, PROJECT_TABS, RECORD_ITEM, bringsProblems, gatherBrings, itemStateWords, loadedFor, openPhases, phaseOf, railView, shelfOf,
+  BringsError, ITEM_STATES, PHASES, firstItem, PROJECT_TABS, RECORD_ITEM, bringsProblems, gatherBrings, itemStateWords, loadedFor, openPhases, phaseOf, railView, shelfOf,
   type AgentBrings,
 } from "./journey";
-import { AGENTS, emptyRecord, type PathwayReading, type ProjectRecord, type Reading } from "./record";
+import { ruleOn } from "./agentMap";
+import { AGENTS, emptyRecord, newProjectRecord, type PathwayReading, type ProjectRecord, type Reading } from "./record";
 import type { StandardId } from "./standards";
 
 const by = { by: "person", note: "made up for a test" } as const;
 const phoebe = { by: "phoebe", note: "made up for a test" } as const;
 
 /** A made-up project with the basic facts in, so Phoebe is called. */
-function project(extra: Partial<ProjectRecord> = {}): ProjectRecord {
+function project(extra: Partial<ProjectRecord> = {}, technology: { label: string; code: "HWT" | "CWS" } = { label: "Household water treatment", code: "HWT" }): ProjectRecord {
   const r = emptyRecord();
-  r.facts.technology = { label: "Household water treatment", code: "HWT", source: by };
+  r.facts.technology = { ...technology, source: by };
   r.place.country = { value: "XKX", source: by };
-  return { ...r, ...extra };
+  const out = { ...r, ...extra };
+  // A project her check has read is a project with her one saved ruling; one she has not read has none.
+  return extra.ruling === undefined && extra.pathways !== undefined ? { ...out, ruling: ruleOn(out) } : out;
 }
 const read = (reading: Reading): PathwayReading => ({ reading, reason: `made-up reason for ${reading}`, wouldChange: `made-up change for ${reading}`, source: phoebe });
 const readings = (named: Partial<Record<StandardId, Reading>>): ProjectRecord["pathways"] => ({
@@ -121,6 +124,9 @@ describe("which agents load for a project, and what each brings (rule 9)", () =>
     expect(loadedFor(project({ pathways: readings({ carbon: "likely" }) }), byMethod).workspace).toEqual([]);
     const withTransition = project({ pathways: readings({ carbon: "likely" }) });
     withTransition.facts.creditedUnderV1 = { value: true, source: by };
+    // The fact changed after she ruled: her saved ruling stands, and nothing here rules again.
+    expect(loadedFor(withTransition, byMethod).workspace).toEqual([]);
+    withTransition.ruling = ruleOn(withTransition);
     expect(loadedFor(withTransition, byMethod).workspace.map((b) => b.id)).toEqual(["made-up-method-tool"]);
   });
 });
@@ -344,12 +350,12 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     expect(html).not.toMatch(/data-phase="quantify"[^>]*data-current=""/);
     expect(rail(null)).not.toContain("YOU ARE HERE");
   });
-  it("opens the current phase, folds the others, and still lets a later phase fold open", () => {
-    const html = rail("quantify");
-    expect(html).toMatch(/<details[^>]*open=""[^>]*data-phase="quantify"|<details[^>]*data-phase="quantify"[^>]*open=""/);
-    expect(html).not.toMatch(/<details[^>]*data-phase="eligibility"[^>]*open=""/);
+  it("every phase is a fold that starts open, on every current phase, and the later phases are pale but open", () => {
+    for (const current of [null, "eligibility", "quantify", "communicate"] as const) {
+      const html = rail(current);
+      expect((html.match(/<details open=""/g) ?? []).length).toBe(6);
+    }
     const early = rail("eligibility");
-    expect(early).toMatch(/<details[^>]*data-phase="quantify"/);
     expect(early).toMatch(/data-phase="quantify"[^>]*data-later=""/);
   });
   it("shows a quiet check only on a finished phase, and a note on a later phase", () => {
@@ -416,5 +422,83 @@ describe("an item that does not apply to the project's pathways never shows, on 
       for (const id of hidden) expect(html).not.toContain(`data-item="${id}"`);
       for (const shelf of ["library", "workspace"] as const) for (const i of shelfOf(v, shelf).items) expect(hidden).not.toContain(i.id);
     }
+  });
+});
+
+describe("opening a phase's first real item (firstItem)", () => {
+  const record = project({ pathways: readings({ carbon: "likely" }) });
+  const view = railView(record, "quantify", { brings: declared });
+  it("is the current phase's first item, tools first", () => {
+    const item = firstItem(view);
+    expect(item).not.toBeNull();
+    expect(item).toBe(view.rail.find((p) => p.id === "quantify")!.listed.items[0]);
+  });
+  it("takes a named phase, and a shelf", () => {
+    expect(firstItem(view, { phase: "eligibility" })?.id).toBe("made-up-check");
+    const library = firstItem(view, { phase: "quantify", shelf: "library" });
+    expect(library?.shelf).toBe("library");
+    expect(library?.id).toBe("made-up-carbon-output");
+    expect(firstItem(view, { phase: "quantify", shelf: "workspace" })?.shelf).toBe("workspace");
+  });
+  it("is null for a phase with nothing real in it, and for a shelf that is empty", () => {
+    expect(firstItem(view, { phase: "plan" })).toBeNull();
+    expect(firstItem(view, { phase: "eligibility", shelf: "library" })).toBeNull();
+  });
+  it("with no phase current, is the first item of the first phase that has one", () => {
+    const none = railView(record, null, { brings: declared });
+    expect(none.current).toBeNull();
+    expect(firstItem(none)).toBe(none.rail.find((p) => p.listed.items.length > 0)!.listed.items[0]);
+  });
+});
+
+describe("the loading rule: what a record must hold for each thing to load", () => {
+  // A calculator is declared by method; a document by pathway. Made-up declarations, as the real ones are each package's own.
+  const brings = gatherBrings({
+    calvin: { agent: "calvin", brings: [
+      { id: "made-up-calc", name: "A made-up calculator", kind: "tool", phase: "quantify", methods: ["carbon-v2.0"] },
+      { id: "made-up-doc", name: "A made-up document", kind: "output", phase: "quantify", pathways: ["carbon"] },
+    ] },
+    violet: { agent: "violet", brings: [{ id: "made-up-water-calc", name: "A made-up water calculator", kind: "tool", phase: "quantify", methods: ["vwba-d3"] }] },
+  } as never);
+  const by2 = { by: "person", note: "made up for a test" } as const;
+  /** A record made today (the kind is worked out from the yes/no facts, never from the technology label), with facts set. */
+  function made(facts: Record<string, string>): ProjectRecord {
+    const r = newProjectRecord();
+    for (const [k, v] of Object.entries(facts)) (r.facts as Record<string, unknown>)[k] = { value: v, source: by2 };
+    r.facts.technology = { label: "Community water supply", code: "CWS", source: by2 };
+    r.place.country = { value: "XKX", source: by2 };
+    r.pathways = readings({ carbon: "likely", vwba: "likely" });
+    r.ruling = ruleOn(r);
+    return r;
+  }
+  const idsOf = (r: ProjectRecord): string[] => loadedFor(r, brings, { door: "paid-site" }).agents.flatMap((a) => a.brings.map((b) => b.id));
+  const table: [string, Record<string, string>, string[]][] = [
+    ["both pathways set, technology only: the documents load and no calculator does", {}, ["made-up-doc"]],
+    ["a water source alone is not enough", { waterSource: "existing" }, ["made-up-doc"]],
+    ["a treatment alone is not enough", { treatment: "none" }, ["made-up-doc"]],
+    ["an existing source with no treatment: neither method is covered yet", { waterSource: "existing", treatment: "none" }, ["made-up-doc"]],
+    ["a new source with no treatment: both calculators load", { waterSource: "new", treatment: "none" }, ["made-up-calc", "made-up-doc", "made-up-water-calc"]],
+    ["an existing source with central treatment: the carbon calculator loads", { waterSource: "existing", treatment: "central" }, ["made-up-calc", "made-up-doc"]],
+    ["a new source with treatment in the homes: the water calculator loads, the carbon one does not", { waterSource: "new", treatment: "homes" }, ["made-up-doc", "made-up-water-calc"]],
+  ];
+  it.each(table)("%s", (_name, facts, expected) => {
+    expect(idsOf(made(facts)).sort()).toEqual([...expected].sort());
+  });
+  it("an older record, made before the kinds were worked out, loads the calculators from its technology label", () => {
+    const old = project({ pathways: readings({ carbon: "likely" }) });
+    expect(idsOf(old)).toEqual(expect.arrayContaining(["made-up-calc", "made-up-doc"]));
+  });
+  it("a document declared by pathway loads as soon as the pathway is in play, with no method", () => {
+    expect(idsOf(made({}))).toContain("made-up-doc");
+  });
+});
+
+describe("the rail\x27s items look like something to click", () => {
+  it("every item that is not open is blue and has a chevron", () => {
+    const html = renderToStaticMarkup(<JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="quantify" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
+    const items = html.match(/<li data-item=[^>]*><button[^>]*>/g) ?? [];
+    expect(items.length).toBeGreaterThan(0);
+    for (const open of items) expect(open).toContain("color:var(--wb-blue");
+    expect(html.match(/data-chevron/g)?.length).toBe(items.length);
   });
 });

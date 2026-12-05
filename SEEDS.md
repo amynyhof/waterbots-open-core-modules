@@ -115,3 +115,13 @@ One package on commit `bbd55e3`, packed twice with the same result, every file s
 | Release | Tag | SHA-256 of the packed file |
 |---|---|---|
 | Core 0.7.2 | `core-v0.7.2` | `b63942bab2d55f0eb033ca469ed7b2692d4d485c40079366e989c71d611878a6` |
+
+### Release of 2026-12-04, last (the new look, core's third round; #100)
+
+Three packages on commit `03bb043`, packed twice with the same result, every file of every package scanned for names. Calvin, Violet and Wellington are unchanged and were not released again.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.7.3 | `core-v0.7.3` | `9ce2c2f61f5dcf0509e7f78d5b05cbc1efdfe048683e4630058ce48d3cdd3ded` |
+| Phoebe 0.8.0 | `phoebe-v0.8.0` | `b8a3afc6d18df250bb5155d73ff74082b06b131dd9a6935e3313f6af0405d00d` |
+| Bridget 0.5.0 | `bridget-v0.5.0` | `15553198858c62c0b6dad54ae552f8f0b84e27779e8143e60df7c1ade5e79639` |

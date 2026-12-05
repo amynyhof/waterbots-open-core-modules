@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { JOURNEY_WORDS } from "./consoleWords.js";
 import { LOOK, labelStyle, token } from "./look.js";
-import { RECORD_ITEM, railView, type PhaseId, type RailItem, type RailOptions, type RailPhase, type Shelf } from "./journey.js";
+import { RECORD_ITEM, firstItem, railView, type PhaseId, type RailItem, type RailOptions, type RailPhase, type Shelf } from "./journey.js";
 import type { ProjectRecord } from "./record.js";
 import { TAP_MIN } from "./tap.js";
 
@@ -16,8 +16,8 @@ import { TAP_MIN } from "./tap.js";
  * - The rail is the same on every tab (the walk of 4 Dec): every phase lists both its tools and its documents. Choosing one
  *   gives the site its shelf (`onOpen(id, shelf)`), so the site takes the person there. A phase with nothing in it reads
  *   "coming soon" when opened: no phase is a dead end.
- * - All six phases, in small capitals, and every one folds open. A finished phase has a quiet check. The current phase starts
- *   open and carries the one "YOU ARE HERE" (folding another open never does). The open item sits on a white pill with a small
+ * - All six phases, in small capitals, and every one starts open and folds shut and open again. A finished phase has a quiet check. The current phase
+ *   carries the one "YOU ARE HERE" (folding another open never does). An item reads as something to click: blue words and a chevron. The open item sits on a white pill with a small
  *   blue dot. A later phase is pale: "not yet due", never "locked".
  * - The separate journey bar across the top is retired from the console: the journey shows once, here.
  * - A click never changes the agent in the right rail. That is the site's, and this part never touches it.
@@ -103,13 +103,14 @@ function Item({ item, onOpen }: { item: RailItem; onOpen: (id: string, shelf: Sh
         aria-current={item.open ? "true" : undefined}
         style={{
           ...reset, ...tap, display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "4px 12px", fontSize: 15, borderRadius: 8,
-          fontWeight: item.open ? 600 : 400, color: item.open ? token("ink", LOOK.colours.ink) : token("quiet", LOOK.colours.quiet),
+          fontWeight: item.open ? 600 : 500, color: item.open ? token("ink", LOOK.colours.ink) : blue,
           background: item.open ? token("white", LOOK.colours.white) : "transparent",
           boxShadow: item.open ? LOOK.shadow : "none",
         }}
       >
         <span aria-hidden="true" data-dot="" style={{ width: 6, height: 6, borderRadius: "50%", flex: "none", background: item.open ? blue : "transparent" }} />
-        <span data-item-name="">{item.name}</span>
+        <span data-item-name="" style={{ flex: 1 }}>{item.name}</span>
+        {item.open ? null : <span aria-hidden="true" data-chevron="" style={{ color: blue, fontSize: 18 }}>›</span>}
         <span data-state-words="" style={hidden}>{item.stateWords}</span>
         <span data-opens-in="" style={hidden}>{JOURNEY_WORDS.opensIn[item.shelf]}</span>
       </button>
@@ -117,7 +118,26 @@ function Item({ item, onOpen }: { item: RailItem; onOpen: (id: string, shelf: Sh
   );
 }
 
-function Items({ phase, onOpen }: { phase: RailPhase; onOpen: (id: string, shelf: Shelf) => void }) {
+/**
+ * WHERE A PROJECT HAS NO SAVED RULING YET: no pathway and no method, so the place says the eligibility check comes first, and one
+ * line opens her check. One piece, drawn the same on the rail's Quantify and on the paid site's project record (where the pathways
+ * are shown, never picked). `onOpen` is left out where the site has no way to open her check: then it is the sentence alone.
+ */
+export function EligibilityFirst({ onOpen, indent = true }: { onOpen?: () => void; indent?: boolean }) {
+  return (
+    <div data-eligibility-first="" style={{ padding: indent ? "4px 12px 8px 40px" : 0, fontSize: 14, color: token("quiet", LOOK.colours.quiet) }}>
+      <p style={{ margin: 0 }}>{JOURNEY_WORDS.eligibilityFirst}</p>
+      {onOpen === undefined ? null : (
+        <button type="button" data-open-eligibility="" onClick={onOpen} style={{ ...reset, ...tap, display: "flex", alignItems: "center", fontSize: 14, color: blue }}>
+          {JOURNEY_WORDS.openEligibility} ›
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Items({ phase, onOpen, check }: { phase: RailPhase; onOpen: (id: string, shelf: Shelf) => void; check: RailItem | null }) {
+  if (phase.eligibilityFirst) return <EligibilityFirst {...(check === null ? {} : { onOpen: () => onOpen(check.id, check.shelf) })} />;
   if (phase.listed.items.length === 0) {
     // A phase with nothing real in it says so when it is opened, so no phase is a dead end.
     return (
@@ -164,27 +184,26 @@ function PhaseRow({ phase }: { phase: RailPhase }) {
 }
 
 /**
- * ONE PHASE'S FOLD. The person's own opening and closing stand: `open` is only the starting state (the current phase, and the
- * phase holding the open item, start open), held from the first draw and never forced again, so a re-render (typing, opening
- * an item) cannot shut a phase the person opened or open one they closed. A site that moves the person to another project
- * gives the rail a new `key`, which starts every fold afresh.
+ * ONE PHASE'S FOLD. Every phase starts open (the maintainer, 4 Dec), whatever the current phase is and whether or not it is
+ * known yet. `open` is a constant, so React writes it once and never again: the person's own opening and closing stand
+ * through every redraw (typing, opening an item, a new current phase).
  */
-function PhaseFold({ phase, startOpen, attrs, onOpen }: { phase: RailPhase; startOpen: boolean; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf) => void }) {
-  const [start] = useState(startOpen);
+function PhaseFold({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf) => void; check: RailItem | null }) {
   return (
-    <details open={start} aria-label={phase.name} {...attrs}>
+    <details open aria-label={phase.name} {...attrs}>
       <summary style={{ cursor: "pointer", display: "list-item", listStylePosition: "inside" }}><PhaseRow phase={phase} /></summary>
-      <Items phase={phase} onOpen={onOpen} />
+      <Items phase={phase} onOpen={onOpen} check={check} />
     </details>
   );
 }
 
 /**
  * THE LEFT RAIL. The head, then (inside a project) a small spaced label naming what the rail lists, the journey's title, and
- * the six phases. Every phase folds open and shut (a native fold, so it needs no script); the current one, and the one holding the open item, start open, and after that the person's own opening and closing stand.
+ * the six phases. Every phase starts open and folds shut and open again (a native fold, so it needs no script), and the person's own opening and closing stand.
  */
 export function JourneyRail({ record, current, openItem, options, projectName, onHome, homeLabel, onRecord, onOpen, foot }: JourneyRailProps) {
   const view = railView(record, current, openItem === undefined ? { ...options } : { ...options, openItem });
+  const check = firstItem(view, { phase: "eligibility" });
   return (
     <nav
       aria-label={JOURNEY_WORDS.railLabel}
@@ -219,7 +238,7 @@ export function JourneyRail({ record, current, openItem, options, projectName, o
             "data-phase": p.id, "data-state": p.state, "data-current": p.current ? "" : undefined, "data-later": p.later ? "" : undefined,
             "data-finished": p.finished ? "" : undefined, "data-after-sign-up": p.afterSignUp ? "" : undefined,
           };
-          return <PhaseFold key={p.id} phase={p} startOpen={p.current || p.listed.items.some((i) => i.open)} attrs={attrs} onOpen={onOpen} />;
+          return <PhaseFold key={p.id} phase={p} attrs={attrs} onOpen={onOpen} check={check} />;
         })}
       </div>
       {foot === undefined ? null : <footer data-rail-foot="" style={{ borderTop: `1px solid ${token("line", LOOK.colours.line)}`, padding: "8px 24px", fontSize: 14 }}>{foot}</footer>}

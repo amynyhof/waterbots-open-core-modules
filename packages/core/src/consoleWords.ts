@@ -169,6 +169,12 @@ export const JOURNEY_WORDS = {
   afterSignUp: "after sign-up",
   /** A shelf with nothing in it yet (B13): never made-up items. */
   notOpenYet: "coming soon",
+  /** Where a project has no saved ruling yet (the eligibility agent's check has not ended): no pathway and no method, so Quantify and the record's pathways say so. */
+  eligibilityFirst: "The eligibility check comes first.",
+  /** The line that opens her check, under that sentence. */
+  openEligibility: "Open the eligibility check",
+  /** The plain flag's words: a fact her ruling rests on has changed since she ruled. The ruling stands until her check runs again. */
+  rulingChanged: "The facts changed since this ruling.",
   /** What the rail lists, as the small spaced label above the journey (new look, rule 4): both shelves, on every tab. */
   listLabel: "Tools and documents",
   /** Where an item opens, for a screen reader (the item's shelf). */
@@ -200,12 +206,15 @@ export const FRAME_WORDS = {
   freeScreening: "Free screening",
   /** The link at the right of an agent's head. */
   about: "About",
-  /** The place to open on a chip (new look, rule 8). */
+  /** The team lead's note about the dispatches, under his first message and above them (the maintainer, 4 Dec). */
+  dispatchesNote: "These are waiting for you.",
+  /** The place to open on a dispatch (new look, rule 8). */
   open: "Open",
-  /** A chip's accessible name: what it opens, the project, what it says, and the agent it is from. The visible "Open" leads it. */
-  chipName: (open: string, project: string, sentence: string, from: string) => `${open} ${project}: ${sentence} (from ${from})`,
+  /** A dispatch's accessible name: what it opens, the project, what it says, and the agent it is from. The visible "Open" leads it. */
+  dispatchName: (open: string, project: string, message: string, from: string) => `${open} ${project}: ${message} (from ${from})`,
   /** The label of the top bar's project tabs, for a screen reader. */
   tabsLabel: "Project tabs",
   /** The label of the top bar's links, for a screen reader. */
   navLabel: "Main menu",
 } as const;
+

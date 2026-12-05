@@ -69,18 +69,23 @@ const list: AgentBrings[] = [
   { agent: "bridget", brings: [{ id: "made-up-activity", name: "A made-up activity", kind: "activity", phase: "partners" }] },
 ];
 const brings = gatherBrings(Object.fromEntries(list.map((d) => [d.agent, d])) as Record<AgentBrings["agent"], AgentBrings>);
+const PHASES_IN_ORDER = ["eligibility", "partners", "quantify", "plan", "monitor", "communicate"] as const;
 
 type Current = Parameters<typeof JourneyRail>[0]["current"];
-let dom: ReturnType<typeof makeDom>;
-let draw: (current: Current, openItem?: string) => void;
+let shared: ReturnType<typeof makeDom>;
 
-beforeAll(async () => {
-  dom = makeDom();
-  Object.assign(globalThis, { window: globalThis, document: dom.doc, HTMLIFrameElement: class {} });
+beforeAll(() => {
+  shared = makeDom();
+  Object.assign(globalThis, { window: globalThis, document: shared.doc, HTMLIFrameElement: class {} });
+});
+
+/** A rail drawn into its own fake page. `draw` draws it again, as a site does on every keystroke, tab or item. */
+async function rail() {
   const React = await import("react");
   const { createRoot } = await import("react-dom/client");
-  const root = createRoot(dom.container as never);
-  draw = (current, openItem) =>
+  const container = new FakeNode("div", shared.doc);
+  const root = createRoot(container as never);
+  const draw = (current: Current, openItem?: string) =>
     flushSync(() =>
       root.render(
         React.createElement(JourneyRail, {
@@ -89,48 +94,57 @@ beforeAll(async () => {
         }),
       ),
     );
-});
+  const fold = (phase: string): FakeNode => container.find((n) => n.nodeName === "details" && n.getAttribute("data-phase") === phase)[0]!;
+  return {
+    draw,
+    isOpen: (phase: string) => fold(phase).hasAttribute("open"),
+    /** What the browser does when a person clicks a phase's summary: it sets or clears the fold's own `open`, not React. */
+    person: (phase: string, open: boolean) => (open ? fold(phase).attrs.set("open", "") : fold(phase).attrs.delete("open")),
+    openWrites: () => container.find((n) => n.nodeName === "details").flatMap((n) => n.writes.filter((w) => w.endsWith(" open"))),
+    forget: () => container.find(() => true).forEach((n) => (n.writes = [])),
+  };
+}
 
-const fold = (phase: string): FakeNode => dom.container.find((n) => n.nodeName === "details" && n.getAttribute("data-phase") === phase)[0]!;
-const isOpen = (phase: string) => fold(phase).hasAttribute("open");
-/** What the browser does when a person clicks a phase's summary: it sets or clears the fold's own `open`, not React. */
-const person = (phase: string, open: boolean) => (open ? fold(phase).attrs.set("open", "") : fold(phase).attrs.delete("open"));
-const openWrites = () => dom.container.find((n) => n.nodeName === "details").flatMap((n) => n.writes.filter((w) => w.endsWith(" open")));
-const forget = () => dom.container.find(() => true).forEach((n) => (n.writes = []));
-
-describe("a phase the person opens or closes stays as they left it", () => {
-  it("starts with the current phase open and the rest shut, and the phase holding the open item open too", () => {
-    draw("eligibility", "made-up-activity");
-    expect(["eligibility", "partners", "quantify", "plan", "monitor", "communicate"].map(isOpen)).toEqual([true, true, false, false, false, false]);
+describe("every phase starts open, and the person's own opening and closing stand", () => {
+  // Whatever the current phase is, and even before it is known (null), every phase starts open: the maintainer saw them start folded shut.
+  const starts: [string, Current, string | undefined][] = [
+    ["no phase current yet", null, undefined],
+    ["the first phase current", "eligibility", undefined],
+    ["a middle phase current", "quantify", undefined],
+    ["the last phase current", "communicate", undefined],
+    ["an item open in another phase", "eligibility", "made-up-activity"],
+  ];
+  it.each(starts)("on first draw, with %s, all six phases are open", async (_name, current, openItem) => {
+    const r = await rail();
+    r.draw(current, openItem);
+    expect(PHASES_IN_ORDER.map(r.isOpen)).toEqual([true, true, true, true, true, true]);
   });
-  it("a later phase the person opens is still open after the rail is drawn again (typing, opening an item)", () => {
-    draw("eligibility");
-    expect(isOpen("quantify")).toBe(false);
-    person("quantify", true);
-    forget();
-    for (const item of [undefined, "made-up-check", "made-up-activity", undefined]) {
-      draw("eligibility", item);
-      expect(isOpen("quantify"), `after drawing with ${String(item)}`).toBe(true);
+  it("a rail first drawn before its phase is known stays open when the phase arrives (the fault was a start state frozen at the first draw)", async () => {
+    const r = await rail();
+    r.draw(null);
+    r.draw("quantify");
+    expect(PHASES_IN_ORDER.map(r.isOpen)).toEqual([true, true, true, true, true, true]);
+  });
+  it("a phase the person shuts stays shut through every redraw (typing, opening an item, a new current phase), and shutting one shuts no other", async () => {
+    const r = await rail();
+    r.draw("eligibility");
+    r.person("quantify", false);
+    r.forget();
+    for (const [current, item] of [["eligibility", undefined], ["eligibility", "made-up-check"], ["partners", "made-up-activity"], ["quantify", undefined]] as const) {
+      r.draw(current, item);
+      expect(PHASES_IN_ORDER.map(r.isOpen), `after drawing ${current} with ${String(item)}`).toEqual([true, true, false, true, true, true]);
     }
-    expect(openWrites()).toEqual([]);
+    expect(r.openWrites()).toEqual([]);
   });
-  it("the current phase the person closes stays closed through the same redraws", () => {
-    draw("eligibility");
-    person("eligibility", false);
-    forget();
-    for (const item of [undefined, "made-up-check", "made-up-activity", undefined]) {
-      draw("eligibility", item);
-      expect(isOpen("eligibility"), `after drawing with ${String(item)}`).toBe(false);
-    }
-    expect(openWrites()).toEqual([]);
-  });
-  it("when the current phase moves, no fold is forced either way: the person's own stand", () => {
-    draw("eligibility");
-    person("partners", true);
-    person("eligibility", false);
-    forget();
-    draw("partners");
-    expect([isOpen("eligibility"), isOpen("partners")]).toEqual([false, true]);
-    expect(openWrites()).toEqual([]);
+  it("a phase the person shuts and opens again stays open, and React writes nothing to a fold's open after the first draw", async () => {
+    const r = await rail();
+    r.draw("eligibility");
+    r.forget();
+    r.person("partners", false);
+    r.person("partners", true);
+    r.draw("partners");
+    r.draw(null);
+    expect(r.isOpen("partners")).toBe(true);
+    expect(r.openWrites()).toEqual([]);
   });
 });
