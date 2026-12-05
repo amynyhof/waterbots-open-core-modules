@@ -151,6 +151,21 @@
   margin-left: auto;
   transition: color var(--dur) var(--ease);
 }
+/* The place under an agent's answer that a host fills. */
+.wb-hero-chat .wb-answer-slot {
+  margin-top: 8px;
+}
+/* The control that asks the host to show a source passage: a button drawn as the link beside it. */
+.wb-hero-chat button.wb-cite-passage {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.wb-hero-chat .wb-cite-link + .wb-cite-passage {
+  margin-left: 12px;
+}
 .wb-hero-chat .wb-cite-link:hover {
   color: var(--tide-hover);
   text-decoration-thickness: 2px;

@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.58, F2.5, F3.12, F4.14, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.59, F2.5, F3.12, F4.15, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -107,6 +107,11 @@ left is below. `[!]` waits on the maintainer.
 
 **Left open, marked v1** (the maintainer: it must be fixed before v1):
 
+- [~] **F1.58** (In the open pull request for core's fourth round, which releases only on the maintainer's word.) *Her saved ruling crosses
+      with a screening (the maintainer, 5 Dec: there is one place the calculation exists).* The ticket carries the ruling as she saved it
+      (pathways, method, the facts she read, the rule's version), or says it carries none; core reads it onto the project record in one call
+      (`screeningTicket`, `addScreeningTicket`), and nothing rules again on arrival. Each site's send and receive steps are in core's README
+      (0.7.4). The sites' own wiring is still to build.
 - [ ] **(Check first when this family reopens) F1.57** The eligibility agent’s saved ruling is the one source for
       pathways and method (maintainer, 4 Dec). When family 1 reopens, audit every reader in core and in each agent
       package. List any that still decides a pathway or a method for itself.
@@ -396,6 +401,10 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       control. The bar's right end takes the bar's colour. Not done in that round: the partners agent's map was not
       declared in her package, so Partners stayed "coming soon" (F4.12 declares it; the rights check was finished on 26 Nov).
 
+- [~] **F4.14** (In the open pull request for core's fourth round, which releases only on the maintainer's word.) *Two places the paid site
+      needs in the chat (5 Dec).* A place under each agent answer that a host fills (the paid site's per-answer feedback control; core draws
+      nothing when it is left empty), and a citation shape a site can fill with one source line and a page, with a place for a host's own
+      pop-out of the source passage. Neither is built on the paid site yet.
 - [~] **F4.12** (Core's third round released on 2026-12-04 as core 0.7.3, with Phoebe 0.8.0 and Bridget 0.5.0, #100. The sites' own pieces are still to build.)
       *The maintainer's second walk of the paid preview (4 Dec; rules, section 12).* One width rule in the frame: the
       right rail grows from 352 to 450 px on a wide screen, the centre has one measure for every page, and no page sets a

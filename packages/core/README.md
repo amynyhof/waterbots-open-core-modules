@@ -81,6 +81,28 @@ What is in `src/`:
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
 - React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `JourneyRail.tsx`, `ConsoleFrame.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
+- Version 0.7.4 (family 4, core's fourth round; the maintainer, 5 Dec; the ruling carry is family 1's, F1.58): **her ruling crosses with a screening, the
+  chat has two places a host fills, and a citation can be one plain line.** Her ruling is carried as she saved it (`screeningTicket`,
+  `addScreeningTicket`, `readRuling` in `agentMap.ts`); nothing rules again on arrival. The chat's `underAnswer` and `onSeePassage` are in
+  `heroChat/hostSlots.ts`; `LineCitation` is in `heroChat/evidence.ts`.
+  **What a site must change (core 0.7.4, from core 0.7.3; only core moves, and it adds, apart from the type of a citation in 4):**
+  1. **Sending a screening (the free site):** where you make the screening's ticket, call `screeningTicket(record)` (`@waterbots/core/agentMap`) on
+     the record after her check (`addPhoebeResults`). It holds what `kindTicket` held and her saved ruling as it is, under `ruling`. A screening
+     made before her check ended has `ruling: null`, and says so. Store the ticket as plain values, as before.
+  2. **Receiving it (the paid site):** where you read the ticket onto the project record, call `addScreeningTicket(record, ticket)` in place of
+     `addKindTicket`. It gives `{ record, ruling }`. `"carried"`: the record now holds her ruling unchanged, so its pathways, methods and
+     carbon figure load without her check running again. `"none"`: that screening carries no ruling (her check had not ended, or an older
+     ticket); the project has none until her check runs on it and shows "The eligibility check comes first." `"kept"`: the record already had one and
+     it stays. `"unreadable"`: the ticket held something that is not a ruling of this rule's version; nothing was written. Call nothing else:
+     never `ruleOn`, and no recalculation. A ticket made before this version has no `ruling` and reads as `"none"`.
+  3. **A place under each answer:** `<HeroChat underAnswer={(turn, { index, latest }) => node} />` and the same on `<AgentPanel />`. You draw the control and
+     decide what it does; return null for none. Pass nothing and nothing is drawn.
+  4. **Citations:** `Citation` is now `SplitCitation | LineCitation`. A site that holds one source line and a page gives `{ source, page?, href?, full? }`
+     and the line is drawn whole; do not split it. A site that holds the four parts gives `{ document, version, section, page, href, full }` as before.
+     Code of yours that reads `citation.document` and the others as strings must first check `citation.source === undefined`.
+  5. **The source passage:** `onSeePassage={(evidence) => ...}` on `HeroChat` or `AgentPanel` draws one small "See the passage" control
+     (`FRAME_WORDS.seePassage`) on each citation line and calls you with the evidence; the pop-out is yours. Pass nothing and there is no control.
+  6. Install core 0.7.4 only. Calvin, Violet, Phoebe 0.8.0, Bridget 0.5.0 and Wellington pin core ranges that take it; none is released again.
 - Version 0.7.3 (family 4, the new look, core's third round; the maintainer's second walk of 4 Dec): **one width rule, the team
   lead's hero chat as one piece, and a dispatch is a message, not a chip.**
   **What a site must change (core 0.7.3 breaks a site's code; there is no shim, both sites move in the same round):**
@@ -126,7 +148,7 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
     and open that item in the center, so no tab opens on a blank center; it returns null when the phase has nothing real in it.
   - Pass the partners agent's map to the rail: `gatherBrings({ ..., bridget: BRIDGET_BRINGS })` (bridget 0.5.0). Her map screen is
     not in her package: the site passes its own screen and shows it when `onOpen` gets `basin-map`.
-  - Install core 0.7.3 first. Calvin, Violet and Phoebe pin core `~0.7.1`, which takes 0.7.3; Bridget 0.5.0 pins `~0.7.1`.
+  - Install core 0.7.3 first. Calvin and Violet pin core `~0.7.1`, which takes 0.7.3; Phoebe 0.8.0 pins `~0.7.3`; Bridget 0.5.0 pins `~0.7.1`.
 
   - `look.ts`: `rightRailPx`, `rightRailWidth`, `centerPx` and `LOOK.measure` (960 px) are the one rule; `base.css` has `--wb-right-rail` and
     `--wb-measure`, and keeps the bar and both rails in view while the center scrolls.

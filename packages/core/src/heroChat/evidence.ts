@@ -29,7 +29,28 @@ import type { Surface } from './surfaces.js';
  * for verbatim source text, deliberately — this repository holds none, and
  * Level 3 is not built on the free site (see item S3, the old items archive (in GitHub's history since #192)).
  */
-export interface Citation {
+export type Citation = SplitCitation | LineCitation;
+
+/**
+ * A source a site holds as one plain line and, where it has one, a page: "VWBA 2.0, Appendix D" and "p. 44". The line is drawn as it
+ * is, in one piece, and the page after it. Nothing is cut out of the line and put in another field, so no field shows another's words.
+ * A site fills this shape when that is all it has, and the four-part one when it holds the parts for real.
+ */
+export interface LineCitation {
+  /** The whole source line, as the site holds it. */
+  source: string;
+  /** The page, where the site has one. Left out: none is drawn. */
+  page?: string;
+  /** The publisher's page, where the site has one. Left out, or not a safe address: no link is drawn. */
+  href?: string;
+  /** The source line as a title attribute. Default: the source line. */
+  full?: string;
+  document?: never;
+}
+
+/** A source the site holds in four parts: the document, its version, the place in it and the page. */
+export interface SplitCitation {
+  source?: never;
   /** "VWBA 2.0" — the short document name. */
   document: string;
   /** "Version 1, September 2025" — part of the four-part shape. */

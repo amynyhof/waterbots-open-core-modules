@@ -5,6 +5,25 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-12-05 — Family 4, core's fourth round (core 0.7.4; open pull request, released only on the maintainer's word): the paid site's three needs. Her saved ruling crosses with a screening as she saved it (F1.58); a place under each agent answer that a host fills; a citation can be one plain line and a page, and a host can show the source passage. The README's pin line for Phoebe is right. Only core moves; Calvin, Violet, Phoebe, Bridget and Wellington do not change.
+  **What a site must change (core 0.7.4, from core 0.7.3; only core moves, and it adds, apart from the type of a citation in 4):**
+  1. **Sending a screening (the free site):** where you make the screening's ticket, call `screeningTicket(record)` (`@waterbots/core/agentMap`) on
+     the record after her check (`addPhoebeResults`). It holds what `kindTicket` held and her saved ruling as it is, under `ruling`. A screening
+     made before her check ended has `ruling: null`, and says so. Store the ticket as plain values, as before.
+  2. **Receiving it (the paid site):** where you read the ticket onto the project record, call `addScreeningTicket(record, ticket)` in place of
+     `addKindTicket`. It gives `{ record, ruling }`. `"carried"`: the record now holds her ruling unchanged, so its pathways, methods and
+     carbon figure load without her check running again. `"none"`: that screening carries no ruling (her check had not ended, or an older
+     ticket); the project has none until her check runs on it and shows "The eligibility check comes first." `"kept"`: the record already had one and
+     it stays. `"unreadable"`: the ticket held something that is not a ruling of this rule's version; nothing was written. Call nothing else:
+     never `ruleOn`, and no recalculation. A ticket made before this version has no `ruling` and reads as `"none"`.
+  3. **A place under each answer:** `<HeroChat underAnswer={(turn, { index, latest }) => node} />` and the same on `<AgentPanel />`. You draw the control and
+     decide what it does; return null for none. Pass nothing and nothing is drawn.
+  4. **Citations:** `Citation` is now `SplitCitation | LineCitation`. A site that holds one source line and a page gives `{ source, page?, href?, full? }`
+     and the line is drawn whole; do not split it. A site that holds the four parts gives `{ document, version, section, page, href, full }` as before.
+     Code of yours that reads `citation.document` and the others as strings must first check `citation.source === undefined`.
+  5. **The source passage:** `onSeePassage={(evidence) => ...}` on `HeroChat` or `AgentPanel` draws one small "See the passage" control
+     (`FRAME_WORDS.seePassage`) on each citation line and calls you with the evidence; the pop-out is yours. Pass nothing and there is no control.
+  6. Install core 0.7.4 only. Calvin, Violet, Phoebe 0.8.0, Bridget 0.5.0 and Wellington pin core ranges that take it; none is released again.
 - 2026-12-04 — **Release** `core-v0.7.3`, `phoebe-v0.8.0` and `bridget-v0.5.0` on `03bb043` (#100), one tag each, on the maintainer's word. Calvin 0.13.0, Violet 0.13.0 and Wellington 0.3.2 were unchanged and not released again. It breaks a site's code (no shim); the list of what a site must change is the first thing in each release's notes and in the entry below. **Carry:** packed to the handoff folder; fingerprints in `SEEDS.md`.
 - 2026-12-04 — Family 4, the new look, core's third round (core 0.7.3, phoebe 0.8.0, bridget 0.5.0; #100, released on the maintainer's word): the maintainer's second walk. One width rule in the frame; the team lead's hero chat as one piece; a dispatch is a message, not a chip; the agent panel names its agent once; a rail item looks like something to click; the partners agent's map is declared as her tool; her saved ruling is the one source for pathways and method.
   **What a site must change (core 0.7.3 breaks a site's code; there is no shim):**
