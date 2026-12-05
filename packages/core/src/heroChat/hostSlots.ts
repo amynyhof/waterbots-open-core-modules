@@ -1,21 +1,26 @@
-import { createContext, type ReactNode } from 'react';
+import { createContext } from 'react';
 import type { AgentTurn, Evidence } from './evidence.js';
 
+/** What a person picked under an answer, or `null` when they took the pick back. */
+export type FeedbackPick = 'up' | 'down' | null;
+
 /**
- * WHAT A HOST CAN FILL IN THE CHAT. Core draws nothing of either when the host passes nothing, so the chat looks as it always did.
+ * WHAT A HOST CAN HAND THE CHAT. Core draws the look of both, so both sites are the same. With nothing passed, nothing is drawn of
+ * the feedback, and a citation still opens its pop-up (the pop-up needs nothing from the host).
  */
 export interface HostSlots {
   /**
-   * A place under an agent's answer (a per-answer feedback control, say). The host supplies the control and what it does; core only
-   * gives it the turn and where it stands, and draws what it returns. Returning null draws nothing. Asked once for each of the
-   * agent's real turns in the conversation, never for the team lead's note about the dispatches or a reply that is still arriving.
+   * What happens when a person picks a faint thumb under an agent's answer, or takes the pick back. Core draws the two thumbs (they
+   * show when the person hovers over that answer and stay once one is picked) and remembers the pick while the chat is on screen;
+   * the host decides what to do with it. Asked for each of the agent's real turns, never the team lead's note about the dispatches or
+   * a reply still arriving. Left out: no thumbs are drawn.
    */
-  underAnswer?: (turn: AgentTurn, where: { index: number; latest: boolean }) => ReactNode;
+  onFeedback?: (turn: AgentTurn, where: { index: number; latest: boolean }, pick: FeedbackPick) => void;
   /**
-   * The host's own way to show a citation's source passage. Core draws one small control on each citation line, and calls this with the
-   * evidence when a person asks; the pop-out is the host's to draw. Left out: no control.
+   * Called when a person opens a citation's pop-up, with the evidence. A host that fetches the passage or the plain English on demand
+   * starts it here, and hands the updated evidence on its next turn. Left out: nothing is called.
    */
-  seePassage?: (item: Evidence) => void;
+  onCitationOpen?: (item: Evidence) => void;
 }
 
 export const HostSlotsContext = createContext<HostSlots>({});

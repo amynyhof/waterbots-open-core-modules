@@ -351,7 +351,7 @@ export function ConsoleShell({ top, left, right, children }: ConsoleShellProps) 
 export type { Conversation } from "./heroChat/useConversation.js";
 export { useConversation } from "./heroChat/useConversation.js";
 export type { AgentHost, AgentTurn, Ask, AskMeta, Citation, Evidence, LineCitation, SplitCitation, Turn, TurnButton } from "./heroChat/evidence.js";
-export type { HostSlots } from "./heroChat/hostSlots.js";
+export type { FeedbackPick, HostSlots } from "./heroChat/hostSlots.js";
 
 /** The one class every drawn chat sits inside: the stylesheet `@waterbots/core/heroChat.css` is written against it. */
 const CHAT_CLASS = "wb-hero-chat";
@@ -368,10 +368,10 @@ export interface AgentPanelProps {
   waitingFor?: AgentHost;
   /** The way to the agent's other tabs: shows "About [name]" beside the name. Left out: no link. */
   onAbout?: () => void;
-  /** A place under each of the agent's answers that the host fills (a per-answer feedback control, say). Core draws nothing of it when this is left out. */
-  underAnswer?: HostSlots["underAnswer"];
-  /** The host's own way to show a citation's source passage: when given, each citation line has a small control that calls it. Left out: no control. */
-  onSeePassage?: HostSlots["seePassage"];
+  /** What happens when a person picks a faint thumb under an answer (or takes the pick back). Core draws the thumbs; left out, none are drawn. */
+  onFeedback?: HostSlots["onFeedback"];
+  /** Called when a person opens a citation's pop-up, so the host can fetch the passage or the plain English. Left out: nothing is called. */
+  onCitationOpen?: HostSlots["onCitationOpen"];
 }
 
 /**
@@ -379,10 +379,10 @@ export interface AgentPanelProps {
  * in the header, then the conversation's messages the rail's full width, the typing box at the bottom and the beta line under it.
  * It fills the rail, and the rail grows on a wide screen, so a message uses the rail's full width.
  */
-export function AgentPanel({ host, chat, composerId, waitingFor, onAbout, underAnswer, onSeePassage }: AgentPanelProps) {
+export function AgentPanel({ host, chat, composerId, waitingFor, onAbout, onFeedback, onCitationOpen }: AgentPanelProps) {
   return (
     <ScreenMore.Provider value={onAbout ?? null}>
-      <HostSlotsContext.Provider value={{ ...(underAnswer === undefined ? {} : { underAnswer }), ...(onSeePassage === undefined ? {} : { seePassage: onSeePassage }) }}>
+      <HostSlotsContext.Provider value={{ ...(onFeedback === undefined ? {} : { onFeedback }), ...(onCitationOpen === undefined ? {} : { onCitationOpen }) }}>
       <section data-agent-panel="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, background: LOOK.colours.white, fontFamily: LOOK.fonts.sans }}>
         <ScreenChat host={host} chat={chat} composerId={composerId} {...(waitingFor === undefined ? {} : { waitingFor })} />
       </section>
@@ -491,10 +491,10 @@ export interface HeroChatProps {
   dispatchesNote?: string;
   /** The way to his other tabs: shows "About [name]" beside the name. Left out: no link. */
   onAbout?: () => void;
-  /** A place under each of the agent's answers that the host fills (a per-answer feedback control, say). Core draws nothing of it when this is left out. */
-  underAnswer?: HostSlots["underAnswer"];
-  /** The host's own way to show a citation's source passage: when given, each citation line has a small control that calls it. Left out: no control. */
-  onSeePassage?: HostSlots["seePassage"];
+  /** What happens when a person picks a faint thumb under an answer (or takes the pick back). Core draws the thumbs; left out, none are drawn. */
+  onFeedback?: HostSlots["onFeedback"];
+  /** Called when a person opens a citation's pop-up, so the host can fetch the passage or the plain English. Left out: nothing is called. */
+  onCitationOpen?: HostSlots["onCitationOpen"];
 }
 
 /**
@@ -504,7 +504,7 @@ export interface HeroChatProps {
  * dispatches comes right under his first message, in the same format, and the dispatches are filed under that note. It draws
  * inside the center's one measure; it sets no width of its own.
  */
-export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout, underBox, underAnswer, onSeePassage }: HeroChatProps) {
+export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout, underBox, onFeedback, onCitationOpen }: HeroChatProps) {
   const shown = dispatches === undefined ? [] : dedupeDispatches(dispatches);
   const filed = shown.length === 0 ? undefined : (
     <>
@@ -516,7 +516,7 @@ export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispa
   );
   return (
     <ScreenMore.Provider value={onAbout ?? null}>
-      <HostSlotsContext.Provider value={{ ...(underAnswer === undefined ? {} : { underAnswer }), ...(onSeePassage === undefined ? {} : { seePassage: onSeePassage }) }}>
+      <HostSlotsContext.Provider value={{ ...(onFeedback === undefined ? {} : { onFeedback }), ...(onCitationOpen === undefined ? {} : { onCitationOpen }) }}>
       <section data-hero="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 0, fontFamily: LOOK.fonts.sans }}>
         <ScreenChat host={host} chat={chat} composerId={composerId} teamLead {...(waitingFor === undefined ? {} : { waitingFor })} {...(filed === undefined ? {} : { afterFirst: filed })} {...(underBox === undefined ? {} : { underBox })} />
       </section>

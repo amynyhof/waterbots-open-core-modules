@@ -81,6 +81,44 @@ What is in `src/`:
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
 - React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `JourneyRail.tsx`, `ConsoleFrame.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
+- Version 0.7.5 (family 4, core's fifth round; the maintainer's close walk of 5 Dec): **quieter citations and feedback, and a calmer rail.** A citation in an answer is one small
+  "ref" that opens one pop-up core draws (`heroChat/CitationPopup.tsx`; `citationPlace`, `plainEnglishPart` and `passagePart` say what each part shows); the faint thumbs under an
+  answer are core's (`heroChat/Feedback.tsx`), and the host only hears the pick (`onFeedback`, `onCitationOpen` in `heroChat/hostSlots.ts`). The rail has no heading, and its phases start
+  folded except the current one. `Evidence` gains `plainEnglishStatus`, `passage` and `passageStatus`. Removed: `underAnswer`, `onSeePassage`, `HostSlots.seePassage`,
+  `FRAME_WORDS.seePassage`, `JOURNEY_WORDS.listLabel`, `JOURNEY_WORDS.journeyTitle` and `heroChat/CiteLine`.
+  **What a site must change (core 0.7.5 and Phoebe 0.9.0, from core 0.7.4 and Phoebe 0.8.0; only these two move, and Calvin, Violet, Bridget and Wellington are not released again; it removes names, so code that uses them stops compiling):**
+  1. **Install** core 0.7.5 and Phoebe 0.9.0. Every package's pin on core already takes core 0.7.5.
+  2. **Citations: draw nothing of your own.** In an answer a citation is one small "ref" beside the line it supports ("ref 1", "ref 2" when there are more), and
+     nothing else: no source box, no repeated line, no "Source" and no "See the passage". Choosing it opens one pop-up that core draws, with the citation's name and
+     place (document, version, section, page), a link to the source, the plain English and the passage. Both shapes, `SplitCitation` and `LineCitation`, draw this way.
+     **Gone:** the `onSeePassage` prop on `HeroChat` and `AgentPanel`, `HostSlots.seePassage`, `FRAME_WORDS.seePassage`, and the `heroChat/CiteLine` module. Delete your
+     own "See the passage" control and your own pop-out; core's pop-up is the one.
+  3. **Fill the pop-up through the evidence.** `Evidence.plainEnglish` is the plain English, and `Evidence.passage` is the passage (core holds no source text; the passage
+     is yours). While either is being made, set `plainEnglishStatus: "making"` or `passageStatus: "making"` and the pop-up says so in plain words; if one cannot be made,
+     set `"failed"` (or leave it empty) and the pop-up says that. **Never put stand-in words in either**: an empty value with a status is the honest way. If you
+     fetch on demand, pass `onCitationOpen={(evidence) => ...}` (it is called when a person opens the pop-up) and hand back the updated evidence on the turn; an open
+     pop-up reads the evidence as the turn holds it. A pop-up needs nothing else from you. The pop-up draws the plain English and the passage as plain text and never reads markup in either, so pass words, not HTML or Markdown. An open pop-up follows its own cited item (its id, label and citation together): when you hand back the same source with new words it shows them, and when the evidence is replaced by another source, or is gone, it closes and shows nothing of the other.
+  4. **Feedback under an answer: core draws it.** `underAnswer` is gone (the prop on `HeroChat` and `AgentPanel`, and `HostSlots.underAnswer`), because its one use was
+     this control. Pass `onFeedback={(turn, { index, latest }, pick) => ...}` on `HeroChat` or `AgentPanel`; `pick` is `"up"`, `"down"`, or `null` when the person takes
+     the pick back. Core draws a faint thumbs up and thumbs down under each of the agent's answers (not the team lead's note about the dispatches, not a reply still
+     arriving), shown when the person hovers over that answer and kept once one is picked. There are no words beside them. Core remembers the pick only while that
+     chat is on screen; what you keep, and what a reload shows, is yours. Pass nothing and no thumbs are drawn. **Give every turn an `id`** (`AgentTurn.id`, `UserTurn.id`, optional, unique in the thread): core keeps an open pop-up and a picked thumb with the turn by that id, so a turn inserted, removed or moved never carries another answer's pick. With no `id` core falls back to the turn's words and its place among turns with the same words, which is right unless you change a turn's words in place. A double click on a thumb sends the pick once (a second click on the same thumb within 600 ms changes nothing and sends nothing); a later click takes the pick back.
+  5. **The rail:** `JOURNEY_WORDS.listLabel` ("Tools and documents") and `JOURNEY_WORDS.journeyTitle` ("Your journey, phase by phase") are gone, and the two lines are no
+     longer drawn; if you drew either yourself, delete it. Every phase now starts **folded**, except the current one, which starts open and opens itself when it becomes
+     current (so keep passing `current`). Any phase can still be opened and shut, and the person's own opening and closing stand through every redraw.
+  6. **Phoebe 0.9.0: her worksheet and her words.** Install `@waterbots/phoebe` 0.9.0 (it takes core 0.7.x; her pin stays `~0.7.3`).
+     **Gone:** the `onOpenMap` prop of `EligibilityWorksheet`, and the "This pathway reads likely — next stop: Partners" box with the "Open the map" button; delete the prop
+     where you pass it. The next step lives in the chat only (the hand-off chip). **Her note** at the top of the worksheet says "Phoebe is checking your project against
+     these criteria." only while her check runs; once it has ended it says "Phoebe has finished checking your project against these criteria." The worksheet reads that from the
+     sheet; if you know her check ended some other way (she handed the visitor on), pass `checkEnded` (optional, a boolean). **Her count** (`eligibilityProgress`,
+     `eligibilityLine`, `recordEligibilityLine`, "N of M criteria met") keeps one total from the start of her check to its end; only the number met moves. A row that does
+     not apply to the facts so far is counted as not yet checked, not dropped, so the total no longer falls (12, 11, 10) when the class is learned. Nothing for you to do for it;
+     a site that stored or compared the old total should expect it to be the larger, fixed one. **Her words:** she says she fills in the eligibility check "in the middle of the
+     screen", not "on my Tool tab" (her answer's `showTool` flag keeps its name, and what it means is the same). If you wrote a line of your own naming a Tool tab for her, change it.
+     The partners agent's "Map tab" wording is not fixed here; it waits for the next agent release.
+  7. **Nothing else changes for you.** The agent's answer text and the person's message are now the same size (16 px) in the chat; a half-written `[[marker]]` at the
+     end of a reply that is still arriving is not shown (core never printed a reply's JSON: if a tail of reply markup or an answer-chip list shows, the text your
+     adapter handed the chat held it, so look there).
 - Version 0.7.4 (family 4, core's fourth round; the maintainer, 5 Dec; the ruling carry is family 1's, F1.58): **her ruling crosses with a screening, the
   chat has two places a host fills, a citation can be one plain line, and the team lead can speak on the signed-in Home.** Her ruling is carried as she saved it (`screeningTicket`,
   `addScreeningTicket`, `readRuling` in `agentMap.ts`); nothing rules again on arrival. The chat's `underAnswer` and `onSeePassage` are in
@@ -96,12 +134,12 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
      ticket); the project has none until her check runs on it and shows "The eligibility check comes first." `"kept"`: the record already had one and
      it stays. `"unreadable"`: the ticket held something that is not a ruling of this rule's version; nothing was written. Call nothing else:
      never `ruleOn`, and no recalculation. A ticket made before this version has no `ruling` and reads as `"none"`.
-  4. **A place under each answer:** `<HeroChat underAnswer={(turn, { index, latest }) => node} />` and the same on `<AgentPanel />`. You draw the control and
+  4. **A place under each answer (removed in 0.7.5: core draws the feedback, see above):** `<HeroChat underAnswer={(turn, { index, latest }) => node} />` and the same on `<AgentPanel />`. You draw the control and
      decide what it does; return null for none. Pass nothing and nothing is drawn.
   5. **Citations:** `Citation` is now `SplitCitation | LineCitation`. A site that holds one source line and a page gives `{ source, page?, href?, full? }`
      and the line is drawn whole; do not split it. A site that holds the four parts gives `{ document, version, section, page, href, full }` as before.
      Code of yours that reads `citation.document` and the others as strings must first check `citation.source === undefined`.
-  6. **The source passage:** `onSeePassage={(evidence) => ...}` on `HeroChat` or `AgentPanel` draws one small "See the passage" control
+  6. **The source passage (removed in 0.7.5: core draws the one pop-up, see above):** `onSeePassage={(evidence) => ...}` on `HeroChat` or `AgentPanel` draws one small "See the passage" control
      (`FRAME_WORDS.seePassage`) on each citation line and calls you with the evidence; the pop-out is yours. Pass nothing and there is no control.
   7. **The team lead on the signed-in Home (the paid site):** draw `<HeroChat>` as everywhere else, tied to no project, and run his turn with
      `place: "home"` (`HOME` and `TeamLeadPlace`, `@waterbots/core/places`; `Place` itself is unchanged, so Home reaches no other agent).
@@ -163,7 +201,7 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
   - `look.ts`: `rightRailPx`, `rightRailWidth`, `centerPx` and `LOOK.measure` (960 px) are the one rule; `base.css` has `--wb-right-rail` and
     `--wb-measure`, and keeps the bar and both rails in view while the center scrolls.
   - `ConsoleFrame.tsx`: `ConsoleShell`, `HeroChat`, `AgentPanel`, `Dispatch`, `DispatchList` and `dedupeDispatches`.
-  - `heroChat/`: the carried chat (`ScreenChat`, `Transcript`, `AnswerBody`, `CiteLine`, `AgentFace`, `evidence`, `chips`, `useConversation`, the
+  - `heroChat/`: the carried chat (`ScreenChat`, `Transcript`, `AnswerBody`, `CitationPopup`, `Feedback`, `AgentFace`, `evidence`, `chips`, `useConversation`, the
     hand-off and reached contexts), as the open site draws it, with its look in `heroChat.css`. Changed from the carried files: relative
     imports, type-only changes for core's stricter checks, the way to a screen's other tabs in its own small file, a slot under the first
     message for the dispatches, and the team lead's screen told to `ScreenChat` as a prop where the site had looked his name up.

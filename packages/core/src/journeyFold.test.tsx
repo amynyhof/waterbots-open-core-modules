@@ -1,4 +1,4 @@
-// The rail's folds are the person's: a phase they open stays open, and one they close stays closed, through every redraw.
+// The rail's folds: a phase starts folded unless it is the current one, which opens itself; the person's own opening and closing stand through every redraw.
 // This draws the rail into a small fake DOM (below) and redraws it, so the test sees what React really writes. Made-up data only.
 import { flushSync } from "react-dom";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -23,6 +23,9 @@ class FakeNode {
   get firstChild(): FakeNode | null { return this.childNodes[0] ?? null; }
   get lastChild(): FakeNode | null { return this.childNodes.at(-1) ?? null; }
   get nextSibling(): FakeNode | null { const i = this.parentNode?.childNodes.indexOf(this) ?? -1; return i < 0 ? null : this.parentNode!.childNodes[i + 1] ?? null; }
+  /** A fold's own `open` property reflects its attribute, as a browser does. It is the page's write, not React's, so it is not counted in `writes`. */
+  get open() { return this.attrs.has("open"); }
+  set open(v: boolean) { if (v) this.attrs.set("open", ""); else this.attrs.delete("open"); }
   get tagName() { return this.nodeName.toUpperCase(); }
   get namespaceURI() { return "http://www.w3.org/1999/xhtml"; }
   set textContent(v: string) { this.childNodes = []; if (v !== "") { const t = new FakeText(v, this.ownerDocument); t.parentNode = this; this.childNodes.push(t); } }
@@ -105,46 +108,69 @@ async function rail() {
   };
 }
 
-describe("every phase starts open, and the person's own opening and closing stand", () => {
-  // Whatever the current phase is, and even before it is known (null), every phase starts open: the maintainer saw them start folded shut.
-  const starts: [string, Current, string | undefined][] = [
-    ["no phase current yet", null, undefined],
-    ["the first phase current", "eligibility", undefined],
-    ["a middle phase current", "quantify", undefined],
-    ["the last phase current", "communicate", undefined],
-    ["an item open in another phase", "eligibility", "made-up-activity"],
+describe("phases start folded except the one the person is in, and the person's own opening and closing stand (the maintainer, 5 Dec)", () => {
+  // Any phase can be opened to look. The one the person is in opens itself.
+  const starts: [string, Current, string | undefined, boolean[]][] = [
+    ["no phase current yet", null, undefined, [false, false, false, false, false, false]],
+    ["the first phase current", "eligibility", undefined, [true, false, false, false, false, false]],
+    ["a middle phase current", "quantify", undefined, [false, false, true, false, false, false]],
+    ["the last phase current", "communicate", undefined, [false, false, false, false, false, true]],
+    ["an item open in another phase", "eligibility", "made-up-activity", [true, false, false, false, false, false]],
   ];
-  it.each(starts)("on first draw, with %s, all six phases are open", async (_name, current, openItem) => {
+  it.each(starts)("on first draw, with %s, only the current phase is open", async (_name, current, openItem, expected) => {
     const r = await rail();
     r.draw(current, openItem);
-    expect(PHASES_IN_ORDER.map(r.isOpen)).toEqual([true, true, true, true, true, true]);
+    expect(PHASES_IN_ORDER.map(r.isOpen)).toEqual(expected);
   });
-  it("a rail first drawn before its phase is known stays open when the phase arrives (the fault was a start state frozen at the first draw)", async () => {
+  it("a rail first drawn before its phase is known opens that phase when it arrives, and no other", async () => {
     const r = await rail();
     r.draw(null);
     r.draw("quantify");
-    expect(PHASES_IN_ORDER.map(r.isOpen)).toEqual([true, true, true, true, true, true]);
+    expect(PHASES_IN_ORDER.map(r.isOpen)).toEqual([false, false, true, false, false, false]);
   });
-  it("a phase the person shuts stays shut through every redraw (typing, opening an item, a new current phase), and shutting one shuts no other", async () => {
+  it("when the current phase moves on, the new one opens itself and no phase the person opened or shut is touched", async () => {
     const r = await rail();
     r.draw("eligibility");
-    r.person("quantify", false);
+    r.person("plan", true);
+    r.draw("partners");
+    expect(PHASES_IN_ORDER.map(r.isOpen)).toEqual([true, true, false, true, false, false]);
+    r.person("partners", false);
+    r.draw("partners");
+    r.draw("partners", "made-up-activity");
+    expect(r.isOpen("partners")).toBe(false);
+  });
+  it("a phase the person opens or shuts stays as they left it through every redraw (typing, opening an item), and shutting one shuts no other", async () => {
+    const r = await rail();
+    r.draw("eligibility");
+    r.person("quantify", true);
+    r.person("eligibility", false);
     r.forget();
-    for (const [current, item] of [["eligibility", undefined], ["eligibility", "made-up-check"], ["partners", "made-up-activity"], ["quantify", undefined]] as const) {
+    for (const [current, item] of [["eligibility", undefined], ["eligibility", "made-up-check"], ["eligibility", "made-up-activity"]] as const) {
       r.draw(current, item);
-      expect(PHASES_IN_ORDER.map(r.isOpen), `after drawing ${current} with ${String(item)}`).toEqual([true, true, false, true, true, true]);
+      expect(PHASES_IN_ORDER.map(r.isOpen), `after drawing ${current} with ${String(item)}`).toEqual([false, false, true, false, false, false]);
     }
     expect(r.openWrites()).toEqual([]);
   });
-  it("a phase the person shuts and opens again stays open, and React writes nothing to a fold's open after the first draw", async () => {
+  it("a person who folds the current phase keeps it folded through every redraw, until another phase becomes current and then this one again", async () => {
+    const r = await rail();
+    r.draw("eligibility");
+    r.person("eligibility", false);
+    r.draw("eligibility");
+    r.draw("eligibility", "made-up-check");
+    r.draw("eligibility");
+    expect(r.isOpen("eligibility")).toBe(false);
+    r.draw("partners");
+    expect(r.isOpen("partners")).toBe(true);
+    expect(r.isOpen("eligibility")).toBe(false);
+    r.draw("eligibility");
+    expect(r.isOpen("eligibility")).toBe(true);
+  });
+  it("React writes nothing to a fold's open attribute after the first draw", async () => {
     const r = await rail();
     r.draw("eligibility");
     r.forget();
-    r.person("partners", false);
-    r.person("partners", true);
     r.draw("partners");
     r.draw(null);
-    expect(r.isOpen("partners")).toBe(true);
     expect(r.openWrites()).toEqual([]);
   });
 });

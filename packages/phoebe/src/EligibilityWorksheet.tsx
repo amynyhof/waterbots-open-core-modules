@@ -1,5 +1,5 @@
 /**
- * HER TOOL TAB: the eligibility worksheet. Carried from the open site (`src/components/EligibilityWorksheet.tsx`,
+ * HER ELIGIBILITY WORKSHEET, in the middle of the console. Carried from the open site (`src/components/EligibilityWorksheet.tsx`,
  * commit 0f16957). One section per pathway, read from the tool file in each of her packs: the pathway's own state, the
  * readiness read worked out from the rows, the rows she asks with the cited route under a Fixable one, and the rows done
  * later, grouped by phase and shown once. Then the ten considerations, which are guidance and never a gate.
@@ -7,15 +7,15 @@
  * Nothing here is typed by hand: the rows, their order, their states and their colours come from the tool files, and
  * the words of each row from the card it cites. A worksheet nobody has worked shows every row as Not yet checked.
  *
- * Styled with core's tokens (`@waterbots/core/base.css`); a site's own design system may set them. The portrait and the
- * map button are the site's: pass `portrait` and `onOpenMap`. `resetsOnReload` says the site keeps no worksheet between
- * visits, and the screen says so.
+ * Styled with core's tokens (`@waterbots/core/base.css`); a site's own design system may set them. The portrait is the
+ * site's: pass `portrait`. `resetsOnReload` says the site keeps no worksheet between visits, and the screen says so. The
+ * next step is never drawn here: it lives in the chat. The note at the top says she is checking only while her check runs.
  */
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { safeHref } from "@waterbots/core/links";
 import { CONSIDERATIONS, CONSIDERATION_GROUPS, cardFor, routeFor, type Citation, type Consideration, type RowCard } from "./cards.js";
 import { PATHWAY_STATE_LABEL, READINESS_LABEL, TOOL_SECTIONS, askedRows, isPathwayRow, shownGroups, type ToolRow, type ToolSection } from "./generated/worksheet.generated.js";
-import { STATE_LABEL, contextFor, pathwayName, pathwayState, readiness, stateColour, stateOf, type RowStateId, type RowStatus, type Sheet } from "./worksheet.js";
+import { STATE_LABEL, contextFor, nothingLeftToAsk, pathwayName, pathwayState, phoebeDone, readiness, stateColour, stateOf, type RowStateId, type RowStatus, type Sheet } from "./worksheet.js";
 
 export interface EligibilityWorksheetProps {
   sheet: Sheet;
@@ -23,20 +23,24 @@ export interface EligibilityWorksheetProps {
   gsClass: string;
   /** The packs she reads. A pack she does not read says so here. */
   herPacks: readonly string[];
-  /** Opens the map when a pathway reads likely. Left out, the banner names the next stop with no button. */
-  onOpenMap?: () => void;
   /** Her portrait, as an image address. Left out, none is drawn. */
   portrait?: string;
   /** The site keeps no worksheet between visits: the empty screen says the rows reset on a reload. */
   resetsOnReload?: boolean;
+  /**
+   * Her check has ended, so the note at the top says she has finished instead of saying she is checking. Left out, the worksheet
+   * reads it from the sheet: her part is done, or nothing is left for her to ask. A site that knows better (she handed the visitor
+   * on) passes it.
+   */
+  checkEnded?: boolean;
 }
 
 const card: CSSProperties = { background: "var(--card)", border: "1px solid var(--line)", borderRadius: "var(--radius-md)" };
 const tag: CSSProperties = { display: "inline-block", border: "1px solid var(--line)", borderRadius: "var(--radius-sm)", padding: "1px 6px", fontSize: 11, color: "var(--fg-2)" };
 const bullets: CSSProperties = { margin: "0 0 14px", paddingLeft: 18, lineHeight: 1.65, listStyle: "disc" };
 
-export default function EligibilityWorksheet({ sheet, gsClass, herPacks, onOpenMap, portrait, resetsOnReload = false }: EligibilityWorksheetProps) {
-  const likely = TOOL_SECTIONS.some((part) => herPacks.includes(part.pack) && readiness(sheet, part.pack, contextFor(sheet, part.pack, gsClass)) === "likely-eligible");
+export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrait, resetsOnReload = false, checkEnded }: EligibilityWorksheetProps) {
+  const ended = checkEnded ?? (phoebeDone(sheet, gsClass) || nothingLeftToAsk(sheet, gsClass));
   return (
     <div style={{ height: "100%", overflowY: "auto" }}>
       <div style={{ maxWidth: 880, margin: "0 auto", padding: "28px 16px 64px" }}>
@@ -55,7 +59,7 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, onOpenM
           >
             {portrait !== undefined ? <img src={portrait} alt="" width={28} height={28} style={{ flex: "none" }} /> : null}
             <span className="t-caption" style={{ color: "var(--fg-1)", fontSize: 13 }}>
-              Phoebe is checking your project against these criteria.
+              {ended ? "Phoebe has finished checking your project against these criteria." : "Phoebe is checking your project against these criteria."}
             </span>
           </div>
           <div className="eyebrow" style={{ marginBottom: 10 }}>
@@ -82,8 +86,6 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, onOpenM
             </p>
           </div>
         </header>
-
-        {likely ? <ReadyBanner {...(onOpenMap ? { onOpenMap } : {})} /> : null}
 
         {TOOL_SECTIONS.map((part) => (
           <PathwaySection key={part.pack} part={part} sheet={sheet} gsClass={gsClass} hers={herPacks.includes(part.pack)} resetsOnReload={resetsOnReload} />
@@ -391,25 +393,6 @@ function StateBadge({ state, pathway }: { state: string; pathway: boolean }) {
       <span aria-hidden style={{ width: 7, height: 7, borderRadius: "var(--radius-pill)", background: stateColour(dot), flex: "none" }} />
       {label}
     </span>
-  );
-}
-
-/** Shown when a pathway reads likely. "Likely" is the read's own word: nothing here certifies anything. */
-function ReadyBanner({ onOpenMap }: { onOpenMap?: () => void }) {
-  return (
-    <div style={{ ...card, padding: "12px 16px", marginBottom: 24, borderLeft: `3px solid ${stateColour("met")}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-      <div>
-        <div style={{ fontSize: 14, fontWeight: 600, color: "var(--fg-1)", marginBottom: 3 }}>This pathway reads likely — next stop: Partners</div>
-        <p className="t-caption" style={{ margin: 0 }}>
-          Every row asked here is met. This is a first screening, not an official decision. The basin map is where you find who else is working nearby.
-        </p>
-      </div>
-      {onOpenMap ? (
-        <button type="button" className="btn-primary" onClick={onOpenMap}>
-          Open the map
-        </button>
-      ) : null}
-    </div>
   );
 }
 

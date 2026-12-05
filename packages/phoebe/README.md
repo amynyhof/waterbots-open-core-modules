@@ -26,7 +26,7 @@ from the carry of 25 Nov 2026. Her cards travel byte for byte.
 - `reading.ts`: how each pathway's reading is worked out, and what she adds to the shared project record.
 - `cards.ts`, `evidence.ts`: her cards, read from the card files, and the citation behind each card she names.
 - `stream.ts`, `words.ts`: her reply read while it is written, and her reply's length and card words, measured.
-- `EligibilityWorksheet.tsx`: her Tool tab, at `@waterbots/phoebe/screen`. It needs React.
+- `EligibilityWorksheet.tsx`: her worksheet, in the middle of the console, at `@waterbots/phoebe/screen`. It needs React.
 
 ## What a site does
 
@@ -40,7 +40,7 @@ from the carry of 25 Nov 2026. Her cards travel byte for byte.
 4. Apply her verdicts with `applyUpdates`, write them to the record with `addPhoebeResults`, and read them back with
    `sheetFromRecord`. Show her citations with `evidenceFor`.
 5. While a reply streams, show `showable(replySoFar(raw))`, and nothing of a pass whose `needCardsSoFar` names a set.
-6. Draw her Tool tab with `EligibilityWorksheet`, passing her portrait and the map button where the site has them.
+6. Draw her worksheet with `EligibilityWorksheet`, passing her portrait where the site has one.
 
 **What a site removes:** its own copies of her instructions, her answer's shape and checks, the card stages, the worksheet
 module and state, the card reader, the reading, the reply-stream reader and the card-word list. Its own call to the model,
@@ -58,6 +58,13 @@ markers. A site that wants one hands it in `siteLines`.
 
 ## Versions
 
+- 0.9.0 (family 4, core's fifth round; the maintainer, 5 Dec): it still takes `@waterbots/core` 0.7.x (pin `~0.7.3`), and releases with core 0.7.5. **Her worksheet draws no
+  "next stop" box:** `ReadyBanner` ("This pathway reads likely — next stop: Partners") and the "Open the map" button are gone, and so is the `onOpenMap` prop of `EligibilityWorksheet`;
+  the next step lives in the chat. **Her "checking" note ends:** it says "Phoebe is checking your project against these criteria." only while her check runs, and "Phoebe has finished
+  checking your project against these criteria." once it has ended (read from the sheet, or the optional `checkEnded` prop). **Her criteria total stays the same:**
+  `eligibilityProgress` (and so `eligibilityLine` and `recordEligibilityLine`) counts every row she can ask on a pathway from the start; a row that does not apply to the facts so far
+  counts as not yet checked, so only the number met moves. **Her words:** she says the eligibility check is "in the middle of the screen", not on a "Tool tab"
+  (`toolWords`, in `instructions.ts`, puts the true place into the carried tool text, which still says Tool tab). **What a site must change:** stop passing `onOpenMap`; nothing else.
 - 0.8.0 (family 4, core's third round; the maintainer, 4 Dec): it needs `@waterbots/core` 0.7.3 (pin `~0.7.3`). **Her check ends in one
   saved ruling.** `addPhoebeResults` runs core's fixed rule (`ruleOn`) once, when every pathway she reads has a reading, and saves the
   pathways and the method or methods on the record (`record.ruling`), with the facts she read and the version of the rule. This is the

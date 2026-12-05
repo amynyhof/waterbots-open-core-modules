@@ -198,6 +198,15 @@ function fill(text: string, marker: string, value: string): string {
   return text.split(token).join(value);
 }
 
+/**
+ * What she calls her tool, in words for what the person sees (the maintainer, 5 Dec). The made tool text, carried byte for byte,
+ * still says "on the Tool tab of your screen", and no such tab exists: the check is in the middle of the console. This puts the
+ * true place in, here and not in the carried file, so the next carry cannot bring the old words back.
+ */
+export function toolWords(text: string): string {
+  return text.replace("the eligibility worksheet, on the Tool tab of your screen", "the eligibility check, in the middle of your screen");
+}
+
 /** Her whole static instructions for one door. */
 export function phoebeInstructions(input: PhoebeInstructionsInput): string {
   const lf = (s: string): string => s.replace(/\r\n/g, "\n");
@@ -207,7 +216,7 @@ export function phoebeInstructions(input: PhoebeInstructionsInput): string {
     ["WHERE", whereLine(input.door)],
     // The rules sit under her own heading, so the file's own title, when it carries one, is left off.
     ["RULES", lf(input.agentRules).replace(/^# [^\n]*\n+/, "").trim() + "\n"],
-    ["TOOL", PHOEBE_TOOL_MD],
+    ["TOOL", toolWords(PHOEBE_TOOL_MD)],
     ["ROW_STATES", STATE_RULES],
     ["READS", READ_RULES],
     ["FINISH_RULE", FINISH_RULE],
@@ -252,7 +261,7 @@ export const PHOEBE_ANSWER_SCHEMA = {
         additionalProperties: false,
       },
     },
-    showTool: { type: "boolean", description: "True only on the message that says the eligibility quiz is on the Tool tab." },
+    showTool: { type: "boolean", description: "True only on the message that says the eligibility check is in the middle of the screen." },
     learnMore: { type: "string", description: 'A few words naming one idea worth a "Learn more about …" button, such as "baseline survey", or "".' },
     cited: { type: "array", description: "Every card token this reply rests on, as section:set/id.", items: { type: "string" } },
     rows: {

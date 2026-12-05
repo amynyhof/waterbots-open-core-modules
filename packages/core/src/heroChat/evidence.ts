@@ -78,8 +78,19 @@ export interface Evidence {
   /** "Criterion 3 — Internal buy-in and external support". */
   label: string;
   citation: Citation;
-  /** The rule in the card's own plain words. Never the source's words. */
+  /** The rule in the card's own plain words. Never the source's words. Empty while it is made or when it cannot be: see the status. */
   plainEnglish: string;
+  /**
+   * Where the plain English stands when `plainEnglish` is not there yet. `'making'`: the pop-up says it is being made. `'failed'`, or
+   * left out with no words: the pop-up says it could not be made. Core never draws stand-in words for it.
+   */
+  plainEnglishStatus?: 'making' | 'failed';
+  /**
+   * The passage itself, as the host holds it (core holds no source text). Left out: the pop-up says the passage is not available.
+   */
+  passage?: string;
+  /** `'making'`: the pop-up says the passage is being found. `'failed'`: it says it is not available. */
+  passageStatus?: 'making' | 'failed';
   /**
    * True where the rule rests on a table or a set of figures. CITATIONS.md (retired in #192)
    * requires an honest note rather than a paraphrase that reads as precise
@@ -91,10 +102,18 @@ export interface Evidence {
 export interface UserTurn {
   role: 'user';
   text: string;
+  /** A stable handle for this turn, unique in the thread. Optional: see `turnKeys`. */
+  id?: string;
 }
 
 export interface AgentTurn {
   role: 'agent';
+  /**
+   * A stable handle for this turn, unique in the thread. Core keeps what belongs to a turn (an open pop-up, a thumb picked) with the
+   * turn by this handle, so a turn inserted, removed or moved never carries another turn's pick. Optional: with none, core falls back
+   * to the turn's words and its place among turns with the same words (`turnKeys`). A host that edits a turn's words in place should pass one.
+   */
+  id?: string;
   /** The Level 1 answer: plain, complete on its own. */
   text: string;
   /** What it rests on. Empty when abstaining or exchanging pleasantries. */
@@ -161,6 +180,36 @@ export interface TurnButton {
 }
 
 export type Turn = UserTurn | AgentTurn;
+
+/**
+ * ONE STABLE KEY FOR EVERY TURN, so that what belongs to a turn (an open pop-up, a thumb picked) stays with that turn when turns are
+ * inserted, removed or reordered. The turn's own `id` when it has one; otherwise its role and words, and how many turns with the
+ * same words came before it. Never its place in the list.
+ */
+export function turnKeys(turns: readonly Turn[]): string[] {
+  const seen = new Map<string, number>();
+  return turns.map((turn) => {
+    if (turn.id !== undefined && turn.id !== '') return `id:${turn.id}`;
+    const base = `${turn.role}:${turn.text}`;
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return `${base}#${n}`;
+  });
+}
+
+/**
+ * WHICH CITED ITEM A POP-UP POINTS AT: the item's id together with its citation and label. A host that fills in the passage or the plain
+ * English later hands back the same item with new words, and an open pop-up follows it; an item with the same id that is a different source
+ * is another item, and the pop-up closes rather than show its words.
+ */
+export function citationKey(item: Evidence): string {
+  return JSON.stringify([item.id, item.label, item.citation]);
+}
+
+/** The item an open pop-up points at, as the answer holds it now; undefined when it was replaced by another source or is gone. */
+export function openedItem(evidence: readonly Evidence[], key: string | null): Evidence | undefined {
+  return key === null ? undefined : evidence.find((item) => citationKey(item) === key);
+}
 
 /** Who is hosting this chat. Supplied by the agent, rendered by the layer. */
 export interface AgentHost {
@@ -347,6 +396,9 @@ export interface Layout {
  */
 const MARKER = /\[\[([A-Za-z0-9][A-Za-z0-9.:/_-]*)\]\]/g;
 
+/** The start of a marker at the very end of the text: one or two opening brackets and the start of an id, not yet closed. */
+const HALF_MARKER = /\s?(?:\[\[[A-Za-z0-9.:/_-]*\]?|\[)$/;
+
 /**
  * Turns an agent's raw text into paragraphs and numbered markers.
  *
@@ -359,7 +411,10 @@ const MARKER = /\[\[([A-Za-z0-9][A-Za-z0-9.:/_-]*)\]\]/g;
  * bracket text is dropped from the prose rather than shown raw, because
  * `[[eligibility-9]]` on screen is a defect leaking into an answer.
  */
-export function layoutAnswer(text: string, evidence: Evidence[]): Layout {
+export function layoutAnswer(rawText: string, evidence: Evidence[]): Layout {
+  /* A reply still arriving can end half-way through a marker ("… as set out [[water:elig"). Until the marker is whole it is not shown,
+     so no one sees the start of reply markup as text. */
+  const text = rawText.replace(HALF_MARKER, '');
   const byId = new Map(evidence.map((item) => [item.id, item]));
   const refs = new Map<string, number>();
   const marked: { ref: number; item: Evidence }[] = [];

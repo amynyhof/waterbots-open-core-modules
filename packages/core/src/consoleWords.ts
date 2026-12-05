@@ -175,12 +175,8 @@ export const JOURNEY_WORDS = {
   openEligibility: "Open the eligibility check",
   /** The plain flag's words: a fact her ruling rests on has changed since she ruled. The ruling stands until her check runs again. */
   rulingChanged: "The facts changed since this ruling.",
-  /** What the rail lists, as the small spaced label above the journey (new look, rule 4): both shelves, on every tab. */
-  listLabel: "Tools and documents",
   /** Where an item opens, for a screen reader (the item's shelf). */
   opensIn: { workspace: "Opens in the Workspace", library: "Opens in the Library" },
-  /** The title of the journey in the rail, under that label. */
-  journeyTitle: "Your journey, phase by phase",
   /** The one mark on the current phase (new look, rule 2). Never on a phase the person only folded open. */
   youAreHere: "YOU ARE HERE",
   /** The small outlined tag in the rail head that names the level (new look, rule 4). */
@@ -206,8 +202,6 @@ export const FRAME_WORDS = {
   freeScreening: "Free screening",
   /** The link at the right of an agent's head. */
   about: "About",
-  /** The small control on a citation line that asks the host to show the source passage (the host draws the pop-out). */
-  seePassage: "See the passage",
   /** The team lead's note about the dispatches, under his first message and above them (the maintainer, 4 Dec). */
   dispatchesNote: "These are waiting for you.",
   /** The place to open on a dispatch (new look, rule 8). */
@@ -220,3 +214,33 @@ export const FRAME_WORDS = {
   navLabel: "Main menu",
 } as const;
 
+
+/**
+ * THE WORDS OF A CITATION AND OF AN ANSWER'S FEEDBACK (the maintainer, 5 Dec). In an answer a citation is one small "ref"; the one
+ * pop-up it opens holds everything else. A state the pop-up cannot fill says so in plain words and never shows stand-in words
+ * that look like content.
+ */
+export const CITATION_WORDS = {
+  /** The one small link beside the line a citation supports. With more than one in an answer it reads "ref 1", "ref 2". */
+  ref: "ref",
+  close: "Close",
+  /** Where the source is: its document, version, section and page. */
+  where: "Where it comes from",
+  /** The link to the publisher's page, inside the pop-up. */
+  openSource: "Open the source",
+  plain: "In plain English",
+  plainMaking: "Making the plain-English version…",
+  plainFailed: "The plain-English version could not be made.",
+  passage: "The passage",
+  passageMaking: "Finding the passage…",
+  passageNone: "The passage is not available here.",
+  /** Where the rule rests on a table or a set of figures: read it at the source, not from a summary. */
+  dataTable: "This rule rests on a data table. Read it at the source rather than from a summary.",
+} as const;
+
+/** The faint thumbs under an agent's answer, for a screen reader. Core draws no words beside them. */
+export const FEEDBACK_WORDS = {
+  group: "Was this answer helpful?",
+  up: "This answer helped",
+  down: "This answer did not help",
+} as const;

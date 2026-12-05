@@ -1,21 +1,22 @@
 /**
  * Level 1, with its markers.
  *
- * The plain answer is what a reader gets by default and is complete on its own.
- * A marker sits inline where a card carries a point; activating it opens the one
- * line of Level 2 beneath that paragraph, close to the sentence it belongs to
- * rather than in a footer the reader has to hunt through.
+ * The plain answer is what a reader gets by default and is complete on its own. A citation is one small "ref" beside the line it
+ * supports, and nothing else (the maintainer, 5 Dec): no box under the answer, no second copy of the citation's words. Choosing
+ * the "ref" opens the one pop-up (`CitationPopup`), which holds the name and place, the link to the source, the plain English and
+ * the passage.
  *
- * THE READER CHOOSES. Nothing is expanded until someone asks for it — a citation
- * means everything is look-up-able, not that everything is shown.
+ * THE READER CHOOSES. Nothing is opened until someone asks for it.
  *
- * THE MARKER IS A BUTTON, not a link. It discloses something already on the
- * page; the link out to the publisher lives inside the line it opens.
+ * A "ref" IS A BUTTON, not a link: it opens a pop-up on this page; the link out to the publisher lives inside the pop-up.
+ * Evidence the agent cited but never marked still gets its "ref", after the answer, so a forgotten marker never silently removes one.
  */
 
-import { useState } from 'react';
-import CiteLine, { DataTableNote } from './CiteLine.js';
-import { emphasiseClosingQuestion, layoutAnswer, type DisplaySegment, type Evidence, type Segment } from './evidence.js';
+import { useCallback, useContext, useEffect, useState } from 'react';
+import { CITATION_WORDS } from '../consoleWords.js';
+import CitationPopup from './CitationPopup.js';
+import { citationKey, emphasiseClosingQuestion, layoutAnswer, openedItem, type DisplaySegment, type Evidence, type Segment } from './evidence.js';
+import { HostSlotsContext } from './hostSlots.js';
 
 export default function AnswerBody({
   text,
@@ -29,49 +30,50 @@ export default function AnswerBody({
 }) {
   const layout = layoutAnswer(text, evidence);
   const paragraphs = boldClosingQuestion ? emphasiseClosingQuestion(layout.paragraphs) : layout.paragraphs;
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const { onCitationOpen } = useContext(HostSlotsContext);
+  /* What is open is the cited item itself (its id, label and citation together), never its id alone, and it belongs to this turn: the
+     transcript keys each turn by a stable handle, so this state goes with the turn when turns move. */
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const close = useCallback(() => setOpenKey(null), []);
+  /* The pop-up reads the evidence as the turn holds it now, so a passage the host fills in later shows up in an open pop-up. If the item
+     it points at was replaced by another source, or is gone, nothing is drawn, and the open state is cleared just below. */
+  const opened = openedItem(evidence, openKey);
+  useEffect(() => {
+    if (openKey !== null && opened === undefined) setOpenKey(null);
+  }, [openKey, opened]);
 
-  function toggle(id: string) {
-    setOpen((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
+  /* "ref" when the answer has one reference, "ref 1", "ref 2" when it has more. */
+  const total = layout.marked.length + layout.unmarked.length;
+  const refWords = (n: number) => (total > 1 ? `${CITATION_WORDS.ref} ${n}` : CITATION_WORDS.ref);
 
-  /* One piece of prose: text as it is, a chip as its button. The bold closing
-     question draws its own pieces through here, so a chip inside it still opens. */
-  function drawSegment(segment: Segment, key: number) {
-    if (segment.kind === 'text') return segment.text;
+  function drawRef(item: Evidence, n: number, key: string | number) {
     return (
       <button
         key={key}
         type="button"
-        className="tag wb-cite-marker"
-        onClick={() => toggle(segment.item.id)}
-        aria-expanded={open.has(segment.item.id)}
-        aria-controls={`cite-${segment.item.id}`}
-        aria-label={`Reference ${segment.ref}: ${segment.item.label}`}
+        className="wb-cite-ref"
+        onClick={() => {
+          setOpenKey(citationKey(item));
+          onCitationOpen?.(item);
+        }}
+        aria-haspopup="dialog"
+        aria-label={`${refWords(n)}: ${item.label}`}
       >
-        ref{segment.ref}
+        {refWords(n)}
       </button>
     );
+  }
+
+  /* One piece of prose: text as it is, a "ref" as its button. The bold closing
+     question draws its own pieces through here, so a "ref" inside it still opens. */
+  function drawSegment(segment: Segment, key: number) {
+    if (segment.kind === 'text') return segment.text;
+    return drawRef(segment.item, segment.ref, key);
   }
 
   return (
     <>
       {paragraphs.map((segments, p) => {
-        /* The citations to show under this paragraph: markers in it, opened,
-           each shown once however many times its marker appears. */
-        const shown: { ref: number; item: Evidence }[] = [];
-        for (const segment of segments.flatMap((s) => (s.kind === 'strong' ? s.parts : [s]))) {
-          if (segment.kind !== 'marker') continue;
-          if (!open.has(segment.item.id)) continue;
-          if (shown.some((s) => s.item.id === segment.item.id)) continue;
-          shown.push({ ref: segment.ref, item: segment.item });
-        }
-
         const drawLine = (line: DisplaySegment[]) =>
           line.map((segment, i) =>
             segment.kind === 'strong' ? (
@@ -95,45 +97,20 @@ export default function AnswerBody({
                 ))}
               </ListTag>
             ) : (
-              <p
-                className="t-body"
-                style={{ margin: 0, fontSize: 14, color: 'var(--ink-2)', whiteSpace: 'pre-wrap' }}
-              >
+              <p className="t-body" style={{ margin: 0, color: 'var(--ink-2)', whiteSpace: 'pre-wrap' }}>
                 {drawLine(segments)}
               </p>
             )}
-
-            {shown.map(({ ref, item }) => (
-              <div key={item.id} style={{ marginTop: 6 }}>
-                <div className="t-caption" style={{ marginBottom: 3, color: 'var(--ink-2)' }}>
-                  ref{ref} · {item.label}
-                </div>
-                <CiteLine item={item} id={`cite-${item.id}`} />
-                {item.isDataTable && <DataTableNote />}
-              </div>
-            ))}
           </div>
         );
       })}
 
-      {/* Evidence the agent cited but never marked. Shown rather than dropped:
-          a forgotten marker must not silently remove a citation. */}
+      {/* Evidence the agent cited but never marked: its "ref" after the answer, not dropped. */}
       {layout.unmarked.length > 0 && (
-        <div style={{ marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--line)' }}>
-          <div className="eyebrow" style={{ marginBottom: 7 }}>
-            Also rests on
-          </div>
-          {layout.unmarked.map((item) => (
-            <div key={item.id} style={{ marginBottom: 8 }}>
-              <div className="t-caption" style={{ marginBottom: 3, color: 'var(--ink-2)' }}>
-                {item.label}
-              </div>
-              <CiteLine item={item} />
-              {item.isDataTable && <DataTableNote />}
-            </div>
-          ))}
-        </div>
+        <div className="wb-cite-more">{layout.unmarked.map((item, i) => drawRef(item, layout.marked.length + i + 1, `more-${item.id}`))}</div>
       )}
+
+      {opened !== undefined && <CitationPopup item={opened} onClose={close} />}
     </>
   );
 }

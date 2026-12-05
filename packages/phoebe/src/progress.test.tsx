@@ -6,8 +6,8 @@ import { addGivenFacts, newProjectRecord } from "@waterbots/core/record";
 import { PHOEBE_BRINGS } from "./brings.js";
 import { EligibilityWorksheet } from "./screen.js";
 import { addPhoebeResults, recordEligibilityLine, recordEligibilityProgress } from "./reading.js";
-import { verdictRows } from "./generated/worksheet.generated.js";
-import { EMPTY_SHEET, applyUpdates, criteriaMetLine, eligibilityLine, eligibilityProgress, pathwayName, worksheetTally } from "./worksheet.js";
+import { HER_PACKS, TOOL_SECTIONS, verdictRows } from "./generated/worksheet.generated.js";
+import { EMPTY_SHEET, applyUpdates, contextFor, criteriaMetLine, eligibilityLine, eligibilityProgress, pathwayName, worksheetTally, type Sheet, type Verdicts } from "./worksheet.js";
 
 const W = "vwba-2.0";
 const C = "gs-paa-v2.0";
@@ -53,6 +53,83 @@ describe("eligibility progress (rules 54 and 59)", () => {
     expect(mark("4").state).toBe("fixable");
     expect(water.met).toBe(1);
     expect(water.line).toBe(`1 of ${water.of} criteria met`);
+  });
+  it("keeps the total fixed from the start of her check to its end; rows that do not apply count as not yet checked", () => {
+    const section = TOOL_SECTIONS.find((part) => part.pack === C)!;
+    const classes = section.appliesTo.map((value) => value.id);
+    const all = verdictRows(C, {}).length;
+    const narrowed = classes.find((id) => verdictRows(C, { gsClass: id }).length < all);
+    expect(narrowed, "a class that hides at least one carbon row").toBeDefined();
+    const context = { gsClass: narrowed! };
+    const hidden = verdictRows(C, {}).filter((row) => !verdictRows(C, context).some((r) => r.id === row.id));
+    expect(hidden.length).toBeGreaterThan(0);
+    // Before the class is known and after it is: the same total.
+    const before = eligibilityProgress(EMPTY_SHEET, [{ pack: C }])[0]!;
+    const after = eligibilityProgress(EMPTY_SHEET, [{ pack: C, context }])[0]!;
+    expect(before.of).toBe(all);
+    expect(after.of).toBe(all);
+    expect(after.line).toBe(`0 of ${all} criteria met`);
+    // A hidden row is listed, not yet checked, and never met, even if the sheet once held a verdict on it.
+    const withVerdicts = applyUpdates(EMPTY_SHEET, { rows: [{ pack: C, id: hidden[0]!.id, state: "met" }] });
+    const row = eligibilityProgress(withVerdicts, [{ pack: C, context }])[0]!.criteria.find((c) => c.id === hidden[0]!.id)!;
+    expect(row.state).toBe("unchecked");
+    expect(row.markWords).toBe("open");
+    // Only the number met moves, and the line over every pathway keeps one total across the whole check.
+    const shown = verdictRows(C, context)[0]!;
+    const worked = applyUpdates(EMPTY_SHEET, { rows: [{ pack: C, id: shown.id, state: "met" }] });
+    const total = (sheet: typeof EMPTY_SHEET, ctx?: { gsClass: string }) => eligibilityProgress(sheet, [{ pack: W }, { pack: C, ...(ctx ? { context: ctx } : {}) }]).reduce((n, p) => n + p.of, 0);
+    expect(total(EMPTY_SHEET)).toBe(total(worked, context));
+    expect(eligibilityLine(eligibilityProgress(worked, [{ pack: W }, { pack: C, context }]))).toBe(criteriaMetLine(1, total(worked, context)));
+  });
+  it("keeps one total for every pathway and every order of answers, and a row that applies only after a later fact can still be met once she asks it", () => {
+    /** The progress of every pathway she reads, the way the record gives it: each pack's rows sorted by what the sheet knows so far. */
+    const progressOf = (sheet: Sheet) => eligibilityProgress(sheet, HER_PACKS.map((pack) => ({ pack, context: contextFor(sheet, pack, "") })));
+    const permutations = <T,>(items: T[]): T[][] => (items.length <= 1 ? [items] : items.flatMap((item, i) => permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest])));
+    for (const part of TOOL_SECTIONS.filter((p) => HER_PACKS.includes(p.pack))) {
+      const everyRow = verdictRows(part.pack, {});
+      const total = everyRow.length;
+      const classes = part.appliesTo.map((word) => word.id).filter((id) => id !== "all");
+      const versions = part.versionFlags.map((word) => word.id);
+      // Every thing she can learn about the project: each class, each version, and each row's verdict. Applied in every order.
+      const learn: Verdicts[] = [
+        ...classes.slice(0, 2).map((value): Verdicts => ({ sorts: [{ pack: part.pack, value }] })),
+        ...versions.slice(0, 1).map((value): Verdicts => ({ sorts: [{ pack: part.pack, value }] })),
+        ...everyRow.slice(0, 2).map((row): Verdicts => ({ rows: [{ pack: part.pack, id: row.id, state: "met" }] })),
+      ];
+      expect(learn.length, `${part.pack} has something to learn`).toBeGreaterThan(0);
+      for (const order of permutations(learn)) {
+        let sheet: Sheet = EMPTY_SHEET;
+        const at = (when: string) => expect(progressOf(sheet).find((p) => p.pack === part.pack)!.of, `${part.pack}, ${when}`).toBe(total);
+        at("at the start");
+        for (const [i, step] of order.entries()) {
+          sheet = applyUpdates(sheet, step);
+          at(`after ${i + 1} of ${order.length} answers`);
+        }
+        // The met count never goes past the rows that apply, and a row that applies in the end and was marked met counts as met.
+        const finish = progressOf(sheet).find((p) => p.pack === part.pack)!;
+        const applying = new Set(verdictRows(part.pack, contextFor(sheet, part.pack, "")).map((row) => row.id));
+        for (const row of everyRow.slice(0, 2)) {
+          expect(finish.criteria.find((c) => c.id === row.id)!.state, `${part.pack} row ${row.id}`).toBe(applying.has(row.id) ? "met" : "unchecked");
+        }
+      }
+      // A row that applies only to a class or version she learns later: marked met after the fact is known, it counts; asked while the
+      // fact is not yet known, it counts the same once the fact arrives.
+      for (const row of everyRow) {
+        for (const value of [...classes, ...versions]) {
+          const known = applyUpdates(EMPTY_SHEET, { sorts: [{ pack: part.pack, value }] });
+          if (!verdictRows(part.pack, contextFor(known, part.pack, "")).some((r) => r.id === row.id)) continue;
+          const met = { rows: [{ pack: part.pack, id: row.id, state: "met" as const }] };
+          const afterFact = applyUpdates(known, met);
+          const beforeFact = applyUpdates(applyUpdates(EMPTY_SHEET, met), { sorts: [{ pack: part.pack, value }] });
+          for (const sheet of [afterFact, beforeFact]) {
+            const found = progressOf(sheet).find((p) => p.pack === part.pack)!;
+            expect(found.of).toBe(total);
+            expect(found.criteria.find((c) => c.id === row.id)!.state, `${part.pack} row ${row.id} with ${value}`).toBe("met");
+            expect(found.met).toBe(1);
+          }
+        }
+      }
+    }
   });
   it("reads the record for a site", () => {
     let record = addGivenFacts(newProjectRecord(), "wellington", { name: "Made-up village borehole", does: "A new borehole for a made-up village" }).record;

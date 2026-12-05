@@ -1,7 +1,7 @@
-// Her Tool tab, drawn on a made-up worksheet.
+// Her worksheet, drawn on a made-up worksheet.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { HER_PACKS } from "./generated/worksheet.generated";
+import { HER_PACKS, TOOL_SECTIONS, verdictRows } from "./generated/worksheet.generated";
 import { EligibilityWorksheet } from "./screen";
 import { EMPTY_SHEET, applyUpdates } from "./worksheet";
 
@@ -17,16 +17,30 @@ describe("the eligibility worksheet on screen", () => {
     expect(html).not.toContain("<img");
     expect(html).toContain("Ten selection considerations");
   });
-  test("a pathway whose rows are all met reads likely; the map button is the site's", () => {
+  test("a pathway whose rows are all met reads likely, and the worksheet draws no next-stop box and no map button", () => {
     const sheet = applyUpdates(EMPTY_SHEET, {
       pathways: [{ pack: W, id: "W1", state: "applies" }, { pack: W, id: "W2", state: "applies" }],
       rows: ["1", "2", "4"].map((id) => ({ pack: W, id, state: "met" as const, because: "Said." })),
     });
-    const withMap = renderToStaticMarkup(<EligibilityWorksheet sheet={sheet} gsClass="" herPacks={HER_PACKS} onOpenMap={() => {}} portrait="phoebe.svg" resetsOnReload />);
-    expect(withMap).toContain("This pathway reads likely — next stop: Partners");
-    expect(withMap).toContain("Open the map");
-    expect(withMap).toContain('src="phoebe.svg"');
-    expect(renderToStaticMarkup(<EligibilityWorksheet sheet={sheet} gsClass="" herPacks={HER_PACKS} />)).not.toContain("Open the map");
+    const html = renderToStaticMarkup(<EligibilityWorksheet sheet={sheet} gsClass="" herPacks={HER_PACKS} portrait="phoebe.svg" resetsOnReload />);
+    expect(html).toContain("The reading from these rows");
+    expect(html).toContain('src="phoebe.svg"');
+    for (const gone of ["This pathway reads likely", "next stop", "Open the map", "Partners", "basin map"]) expect(html).not.toContain(gone);
+  });
+  test("the note at the top says she is checking only while her check runs, and says so in plain words when it has ended", () => {
+    const running = renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={HER_PACKS} />);
+    expect(running).toContain("Phoebe is checking your project against these criteria.");
+    expect(running).not.toContain("finished checking");
+    // Every row of every pathway she reads has a verdict: her part is done, so the sheet itself says the check has ended.
+    const rows = TOOL_SECTIONS.flatMap((part) => verdictRows(part.pack, {}).map((row) => ({ pack: part.pack, id: row.id, state: "met" as const, because: "Said." })));
+    const pathways = TOOL_SECTIONS.flatMap((part) => part.rows.filter((r) => r.takes.of === "pathway-state").map((r) => ({ pack: part.pack, id: r.id, state: "applies" as const })));
+    const done = applyUpdates(EMPTY_SHEET, { rows, pathways });
+    const ended = renderToStaticMarkup(<EligibilityWorksheet sheet={done} gsClass="" herPacks={HER_PACKS} />);
+    expect(ended).toContain("Phoebe has finished checking your project against these criteria.");
+    expect(ended).not.toContain("is checking");
+    // A site that knows her check ended (she handed the visitor on) says so, and one that knows it is running says that.
+    expect(renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={HER_PACKS} checkEnded />)).toContain("finished checking");
+    expect(renderToStaticMarkup(<EligibilityWorksheet sheet={done} gsClass="" herPacks={HER_PACKS} checkEnded={false} />)).toContain("is checking");
   });
   test("a pack she does not read says so", () => {
     expect(renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={[W]} />)).toContain("Phoebe does not read this pathway’s cards yet");

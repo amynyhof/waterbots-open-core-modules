@@ -93,35 +93,32 @@
 .wb-hero-chat .chrome {
   border-bottom: 1px solid var(--line);
 }
-/* The inline marker — Level 2's trigger.
-
-   A .tag by the test from CITATIONS.md (retired in #192): "ref1" is a value, it changes when the
-   record changes, and it carries no state. It is a <button> rather than a link
-   because it discloses something already on the page; the link out to the
-   publisher lives inside the line it opens.
-
-   Sized down from a standing tag so it sits inside a sentence without pushing
-   the line height around, and given baseline alignment for the same reason. */
-.wb-hero-chat .wb-cite-marker {
-  font-size: 10px;
-  padding: 1px 5px;
-  margin: 0 2px;
-  vertical-align: baseline;
+/* A citation in an answer is one small "ref" beside the line it supports (the maintainer, 5 Dec) and nothing else. It is a button,
+   drawn as a quiet link: it opens the one pop-up below. Several in one answer read "ref 1", "ref 2". */
+.wb-hero-chat .wb-cite-ref {
+  font: inherit;
+  font-size: 14px;
+  padding: 0;
+  margin: 0 3px;
+  border: 0;
+  background: none;
   cursor: pointer;
+  vertical-align: baseline;
   color: var(--tide-text);
-  border-color: color-mix(in oklab, var(--tide-ui) 40%, var(--line));
-  background: transparent;
-  transition:
-    background var(--dur) var(--ease),
-    border-color var(--dur) var(--ease);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  white-space: nowrap;
 }
-.wb-hero-chat .wb-cite-marker:hover {
-  background: color-mix(in oklab, var(--tide-ui) 10%, transparent);
+.wb-hero-chat .wb-cite-ref:hover {
+  color: var(--tide-hover);
+  text-decoration-style: solid;
 }
-.wb-hero-chat .wb-cite-marker[aria-expanded='true'] {
-  background: color-mix(in oklab, var(--tide-ui) 14%, transparent);
-  border-color: var(--tide-ui);
+/* The "ref" of evidence the agent cited and never marked, after the answer. */
+.wb-hero-chat .wb-cite-more {
+  margin-top: 2px;
 }
+/* The caption line under an answer (a worksheet's count after a turn): the one place the old citation line's look stays. */
 .wb-hero-chat .wb-cite-line {
   display: flex;
   flex-wrap: wrap;
@@ -129,11 +126,6 @@
   gap: 5px;
   padding: 3px 8px;
   border-radius: var(--r-xs);
-  /* FLAT SINCE 29 Aug 2026. It painted var(--card) with a hairline, which was
-     right while the dock was chrome. Now the dock is a panel, and a card inside
-     a card breaks §2.3, so the fill goes and a top divider carries the
-     separation. Nothing about the citation's content, order or link changes —
-     CITATIONS.md (retired in #192) is untouched. */
   background: transparent;
   border: 0;
   border-top: 1px solid var(--line);
@@ -142,39 +134,129 @@
   font-size: 11px;
   line-height: 1.5;
 }
-.wb-hero-chat .wb-cite-link {
+/* THE ONE POP-UP a "ref" opens: a native modal dialog, so it sits above everything on the page. It is drawn inside the chat's own
+   element, so it reads the same tokens. */
+.wb-hero-chat .wb-cite-popup {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(80vh, 720px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  box-shadow: 0 12px 40px rgba(11, 20, 40, 0.18);
+  overflow: auto;
+}
+.wb-hero-chat .wb-cite-popup::backdrop {
+  background: rgba(11, 20, 40, 0.38);
+}
+.wb-hero-chat .wb-cite-popup-body {
+  padding: 18px 22px 22px;
+}
+.wb-hero-chat .wb-cite-popup-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wb-hero-chat .wb-cite-popup-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.wb-hero-chat button.wb-cite-popup-close {
+  flex: none;
+  width: var(--wb-tap, 44px);
+  height: var(--wb-tap, 44px);
+  margin: -8px -10px 0 0;
+  border: 0;
+  background: none;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.wb-hero-chat button.wb-cite-popup-close:hover {
+  color: var(--ink);
+}
+.wb-hero-chat .wb-cite-popup-part {
+  margin-top: 16px;
+}
+.wb-hero-chat .wb-cite-popup-part h3 {
+  margin: 0 0 6px;
+}
+.wb-hero-chat .wb-cite-popup-place,
+.wb-hero-chat .wb-cite-popup-words {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.wb-hero-chat .wb-cite-popup-link {
+  display: inline-block;
+  margin-top: 6px;
   color: var(--tide-text);
-  font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 2px;
-  text-decoration-thickness: 1px;
-  margin-left: auto;
-  transition: color var(--dur) var(--ease);
 }
-/* The place under an agent's answer that a host fills. */
-.wb-hero-chat .wb-answer-slot {
-  margin-top: 8px;
-}
-/* The control that asks the host to show a source passage: a button drawn as the link beside it. */
-.wb-hero-chat button.wb-cite-passage {
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  font: inherit;
-}
-.wb-hero-chat .wb-cite-link + .wb-cite-passage {
-  margin-left: 12px;
-}
-.wb-hero-chat .wb-cite-link:hover {
+.wb-hero-chat .wb-cite-popup-link:hover {
   color: var(--tide-hover);
-  text-decoration-thickness: 2px;
 }
-.wb-hero-chat .wb-cite-ext {
-  font-size: 9px;
-  margin-left: 3px;
-  text-decoration: none;
-  display: inline-block;
+/* A part the pop-up has nothing for says so, quietly and in italics: it never looks like content. */
+.wb-hero-chat .wb-cite-popup-note {
+  margin: 0;
+  font-style: italic;
+  color: var(--ink-3);
+}
+.wb-hero-chat .wb-cite-popup-passage {
+  margin: 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--line);
+  color: var(--ink-2);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+/* THE FAINT THUMBS under an agent's answer: seen only when the person hovers over that answer (or reaches them with the keyboard),
+   and kept once one is picked. They hold their place, so the answer never jumps. */
+.wb-hero-chat .wb-feedback {
+  display: flex;
+  gap: 0;
+  /* The row is as tall as the thumb, and each thumb's tap area (44 px) reaches past it, so the answer does not grow a gap. */
+  height: 22px;
+  margin: 4px 0 0 -10px;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+.wb-hero-chat .wb-turn-host:hover .wb-feedback,
+.wb-hero-chat .wb-feedback:focus-within,
+.wb-hero-chat .wb-feedback[data-picked] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .wb-hero-chat .wb-feedback {
+    opacity: 1;
+  }
+}
+.wb-hero-chat .wb-feedback-thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wb-tap, 44px);
+  height: var(--wb-tap, 44px);
+  margin: -11px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--ink-4);
+}
+.wb-hero-chat .wb-feedback-thumb:hover {
+  color: var(--ink-2);
+}
+.wb-hero-chat .wb-feedback-thumb[aria-pressed='true'] {
+  color: var(--tide-text);
 }
 /* ---------------------------------------------------------------------------
    Buttons — --r-sm, never a pill.

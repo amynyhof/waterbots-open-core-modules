@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AGENT_COLOURS, KEEPER_COLOUR, agentTint } from "./agentColours";
 import { AgentHead, AgentPanel, AgentTile, CenterFrame, ConsoleShell, Dispatch, DispatchList, HeroChat, KEEPER_LOOK, TOP_BAR_KINDS, TopBar, agentLook, dedupeDispatches, type AgentPanelProps, type DispatchItem, type HeroChatProps } from "./ConsoleFrame";
-import { BETA_NOTE, FRAME_WORDS, KEEP_CHATTING } from "./consoleWords";
+import { BETA_NOTE, CITATION_WORDS, FEEDBACK_WORDS, FRAME_WORDS, KEEP_CHATTING } from "./consoleWords";
 import type { AgentHost, Conversation } from "./ConsoleFrame";
-import CiteLine from "./heroChat/CiteLine";
-import type { Evidence } from "./heroChat/evidence";
+import CitationPopup, { citationPlace } from "./heroChat/CitationPopup";
+import { layoutAnswer, type Evidence } from "./heroChat/evidence";
 import { AGENTS } from "./record";
 import { LOOK, centerPx, rightRailPx, rightRailWidth } from "./look";
 
@@ -397,69 +397,126 @@ describe("one path to an agent, and one set of inputs to a bar (the second attac
   });
 });
 
-describe("a citation's address is drawn as a link only when it is safe", () => {
-  const cited = (href: string): Evidence => ({
-    id: "made-up-1", label: "A made-up rule", plainEnglish: "A made-up rule.", confidence: "high",
-    citation: { document: "A made-up document", version: "Version 1", section: "Section 1", page: "p. 1", href, full: "A made-up source line" },
+describe("a citation in an answer is one small ref, and the one pop-up holds everything else (the maintainer, 5 Dec)", () => {
+  const split = (extra: Record<string, unknown> = {}): Evidence => ({
+    id: "made-up-1", label: "A made-up rule", plainEnglish: "A made-up rule in plain words.", passage: "A made-up passage, as the source words it.",
+    citation: { document: "A made-up document", version: "Version 1", section: "Section 1", page: "p. 1", href: "https://example.org/a", full: "A made-up source line" },
+    ...extra,
   }) as unknown as Evidence;
-  it("links an https address", () => {
-    expect(renderToStaticMarkup(<CiteLine item={cited("https://example.org/a")} />)).toContain('href="https://example.org/a"');
+  const lined = (citation: object, extra: Record<string, unknown> = {}): Evidence => ({ id: "made-up-2", label: "A made-up line rule", plainEnglish: "A made-up rule in plain words.", citation, ...extra }) as unknown as Evidence;
+  const answer = (evidence: Evidence[], text: string) => renderToStaticMarkup(<HeroChat host={host} chat={conversation({ turns: [{ role: "user", text: "A made-up question." }, { role: "agent", text, evidence }] })} composerId="made-up-chat" />);
+
+  it("an answer shows a citation as one small ref beside its line, and no source box, no second copy of its words, no Source or See the passage", () => {
+    for (const item of [split(), lined({ source: "A made-up guide - Appendix D", page: "p. 44", href: "https://example.org/a" })]) {
+      const html = answer([item], `A made-up claim [[${item.id}]] and more.`);
+      expect(html).toContain('class="wb-cite-ref"');
+      expect(html).toMatch(/>ref<\/button>/);
+      expect(html).not.toContain("<dialog");
+      for (const gone of ["A made-up document", "A made-up guide", "p. 44", "Source", "See the passage", "In plain English", "wb-cite-marker", "ref1"]) expect(html).not.toContain(gone);
+    }
   });
-  it("draws the citation as plain text, with no link, when the address is not safe", () => {
-    const html = renderToStaticMarkup(<CiteLine item={cited("javascript:alert(1)")} />);
+  it("with more than one reference the refs are numbered, and evidence the agent never marked still gets its ref", () => {
+    const html = answer([split(), lined({ source: "A made-up guide" })], "A made-up claim [[made-up-1]].");
+    expect(html).toContain(">ref 1</button>");
+    expect(html).toContain(">ref 2</button>");
+    expect(html).toContain("wb-cite-more");
+  });
+  it("the pop-up holds the name, the place, a link to the source, the plain English and the passage (split shape)", () => {
+    const html = renderToStaticMarkup(<CitationPopup item={split()} onClose={noop} />);
+    expect(html).toContain("A made-up rule");
+    expect(html).toContain("A made-up document · Version 1 · Section 1 · p. 1");
+    expect(html).toContain('href="https://example.org/a"');
+    expect(html).toContain(CITATION_WORDS.openSource);
+    expect(html).toContain("A made-up rule in plain words.");
+    expect(html).toContain("A made-up passage, as the source words it.");
+  });
+  it("the one-line shape draws its line whole in the pop-up, then the page, with no version or section", () => {
+    const html = renderToStaticMarkup(<CitationPopup item={lined({ source: "A made-up guide - Appendix D - part 2", page: "p. 44" })} onClose={noop} />);
+    expect(html).toContain("A made-up guide - Appendix D - part 2 · p. 44");
+    expect(html).not.toContain("<a ");
+  });
+  it("an empty or blank source line draws no place row, whatever else the citation holds", () => {
+    for (const source of ["", "   ", "\n\t"]) {
+      expect(citationPlace({ source, page: "" })).toEqual([]);
+      const html = renderToStaticMarkup(<CitationPopup item={lined({ source })} onClose={noop} />);
+      expect(html).not.toContain(CITATION_WORDS.where);
+    }
+    expect(citationPlace({ source: " A made-up guide ", page: "p. 2" })).toEqual(["A made-up guide", "p. 2"]);
+  });
+  it("an address that is not safe draws no link", () => {
+    const html = renderToStaticMarkup(<CitationPopup item={split({ citation: { document: "A made-up document", version: "Version 1", section: "Section 1", page: "p. 1", href: "javascript:alert(1)", full: "x" } })} onClose={noop} />);
     expect(html).not.toContain("<a ");
     expect(html).toContain("A made-up document");
   });
-});
-
-describe("a citation can be one plain line and a page, and no field shows another's words", () => {
-  const lined = (citation: object): Evidence => ({ id: "made-up-2", label: "A made-up rule", plainEnglish: "A made-up rule.", citation }) as unknown as Evidence;
-  it("draws the source line whole, then the page, and no version or section", () => {
-    const html = renderToStaticMarkup(<CiteLine item={lined({ source: "A made-up guide - Appendix D - part 2", page: "p. 44" })} />);
-    expect(html).toContain("<span>A made-up guide - Appendix D - part 2</span>");
-    expect(html).toContain("<span>p. 44</span>");
-    expect((html.match(/<span>/g) ?? []).length).toBe(2);
-  });
-  it("draws no page when the site has none, and no link when it has no address", () => {
-    const html = renderToStaticMarkup(<CiteLine item={lined({ source: "A made-up guide" })} />);
-    expect(html).toContain("<span>A made-up guide</span>");
-    expect(html).not.toContain("<a ");
-    expect((html.match(/<span>/g) ?? []).length).toBe(1);
-  });
-  it("an empty or blank source line draws no line at all, whatever else the citation holds", () => {
-    for (const source of ["", "   ", "\n\t"]) {
-      expect(renderToStaticMarkup(<CiteLine item={lined({ source, page: "p. 1", href: "https://example.org/a" })} />)).toBe("");
+  it("while the plain English is made the pop-up says so, if it cannot be made it says that, and it never shows stand-in words", () => {
+    const making = renderToStaticMarkup(<CitationPopup item={split({ plainEnglish: "", plainEnglishStatus: "making" })} onClose={noop} />);
+    expect(making).toContain(CITATION_WORDS.plainMaking);
+    expect(making).not.toContain(CITATION_WORDS.plainFailed);
+    for (const extra of [{ plainEnglish: "", plainEnglishStatus: "failed" }, { plainEnglish: "  " }]) {
+      const failed = renderToStaticMarkup(<CitationPopup item={split(extra)} onClose={noop} />);
+      expect(failed).toContain(CITATION_WORDS.plainFailed);
+      expect(failed).not.toContain("Plain-English summary");
     }
   });
-  it("the four-part shape is drawn as before", () => {
-    const html = renderToStaticMarkup(<CiteLine item={lined({ document: "A made-up document", version: "Version 1", section: "Section 1", page: "p. 1", href: "https://example.org/a", full: "x" })} />);
-    expect(html).toContain("<span>A made-up document</span>");
-    expect(html).toContain("<span>Version 1</span>");
-    expect(html).toContain("<span>Section 1</span>");
+  it("empty text never looks finished: only \"making\" says it is being made, and every other empty case says it could not be", () => {
+    // Statuses a host might send that core does not know (a loosely typed host, an old value) are not "making".
+    for (const status of [undefined, "failed", "done", "ready", "", "MAKING", "pending", null]) {
+      for (const words of ["", "   ", " \n\t "]) {
+        const plain = renderToStaticMarkup(<CitationPopup item={split({ plainEnglish: words, plainEnglishStatus: status as never })} onClose={noop} />);
+        expect(plain, `plain English, status ${String(status)}`).toContain(CITATION_WORDS.plainFailed);
+        expect(plain).not.toContain(CITATION_WORDS.plainMaking);
+        const passage = renderToStaticMarkup(<CitationPopup item={split({ passage: words, passageStatus: status as never })} onClose={noop} />);
+        expect(passage, `passage, status ${String(status)}`).toContain(CITATION_WORDS.passageNone);
+        expect(passage).not.toContain(CITATION_WORDS.passageMaking);
+      }
+    }
+    // And only \"making\" says so.
+    expect(renderToStaticMarkup(<CitationPopup item={split({ plainEnglish: "", plainEnglishStatus: "making" })} onClose={noop} />)).toContain(CITATION_WORDS.plainMaking);
+  });
+  it("the passage, too: being found, not available, or the words", () => {
+    expect(renderToStaticMarkup(<CitationPopup item={split({ passage: undefined, passageStatus: "making" })} onClose={noop} />)).toContain(CITATION_WORDS.passageMaking);
+    expect(renderToStaticMarkup(<CitationPopup item={split({ passage: undefined })} onClose={noop} />)).toContain(CITATION_WORDS.passageNone);
+    expect(renderToStaticMarkup(<CitationPopup item={split({ passageStatus: "failed" })} onClose={noop} />)).toContain(CITATION_WORDS.passageNone);
+  });
+  it("a rule that rests on a table says to read it at the source, inside the pop-up", () => {
+    expect(renderToStaticMarkup(<CitationPopup item={split({ isDataTable: true })} onClose={noop} />)).toContain(CITATION_WORDS.dataTable);
+    expect(answer([split({ isDataTable: true })], "A made-up claim [[made-up-1]].")).not.toContain(CITATION_WORDS.dataTable);
   });
 });
 
-describe("the host's two places in the chat: under an answer, and the source passage", () => {
+describe("a reply still arriving never shows the start of a marker", () => {
+  it("drops a marker cut short at the end of the text, and keeps a whole one and ordinary brackets", () => {
+    const item = { id: "made-up-1", label: "A made-up rule", plainEnglish: "x", citation: { source: "A made-up guide" } } as unknown as Evidence;
+    const flat = (text: string) => layoutAnswer(text, [item]).paragraphs.flat().map((s) => (s.kind === "text" ? s.text : `<${s.ref}>`)).join("");
+    expect(flat("A made-up claim [[made-up")).toBe("A made-up claim");
+    expect(flat("A made-up claim [[")).toBe("A made-up claim");
+    expect(flat("A made-up claim [")).toBe("A made-up claim");
+    expect(flat("A made-up claim [[made-up-1]]")).toBe("A made-up claim <1>");
+    expect(flat("A made-up claim [1] and more")).toBe("A made-up claim [1] and more");
+  });
+});
+
+describe("the faint thumbs under an agent's answer (the maintainer, 5 Dec)", () => {
   const cited = { id: "made-up-3", label: "A made-up rule", plainEnglish: "A made-up rule.", citation: { source: "A made-up guide", page: "p. 2" } } as unknown as Evidence;
-  const chat = conversation({ turns: [{ role: "user", text: "A made-up question." }, { role: "agent", text: "A made-up answer [1].", evidence: [cited] }] });
-  it("draws nothing of either when the host passes nothing", () => {
-    const html = renderToStaticMarkup(<HeroChat host={host} chat={chat} composerId="made-up-chat" />);
-    expect(html).not.toContain("wb-answer-slot");
-    expect(html).not.toContain(FRAME_WORDS.seePassage);
+  const chat = conversation({ turns: [{ role: "user", text: "A made-up question." }, { role: "agent", text: "A made-up answer.", evidence: [cited] }, { role: "user", text: "Another." }, { role: "agent", text: "Another made-up answer.", evidence: [] }] });
+  it("draws nothing of them when the host passes nothing", () => {
+    expect(renderToStaticMarkup(<HeroChat host={host} chat={chat} composerId="made-up-chat" />)).not.toContain("wb-feedback");
   });
-  it("draws what the host returns under each of the agent's answers, and nothing when it returns null", () => {
-    const html = renderToStaticMarkup(<AgentPanel host={host} chat={chat} composerId="made-up-panel" underAnswer={(turn, where) => <button type="button">Made-up control {where.index} {String(where.latest)}</button>} />);
-    expect(html).toContain("wb-answer-slot");
-    expect(html).toContain("Made-up control 1 true");
-    expect(html).not.toContain("Made-up control 0");
-    expect(renderToStaticMarkup(<AgentPanel host={host} chat={chat} composerId="made-up-panel" underAnswer={() => null} />)).not.toContain("wb-answer-slot");
+  it("draws two thumbs, with no words beside them, under each of the agent's answers when the host passes a way to hear the pick", () => {
+    const html = renderToStaticMarkup(<AgentPanel host={host} chat={chat} composerId="made-up-panel" onFeedback={noop} />);
+    expect((html.match(/class="wb-feedback"/g) ?? []).length).toBe(2);
+    expect((html.match(/class="wb-feedback-thumb"/g) ?? []).length).toBe(4);
+    expect(html).not.toContain("Give feedback");
+    expect(html).toContain(`aria-label="${FEEDBACK_WORDS.up}"`);
+    expect(html).toContain(`aria-label="${FEEDBACK_WORDS.down}"`);
   });
-  it("draws one control on a citation line when the host gives a way to show the passage", () => {
-    const html = renderToStaticMarkup(<HeroChat host={host} chat={chat} composerId="made-up-chat" onSeePassage={() => {}} />);
-    expect(html).toContain(FRAME_WORDS.seePassage);
+  it("never draws them for the team lead's note about the dispatches or a reply still arriving", () => {
+    const html = renderToStaticMarkup(<HeroChat host={host} chat={conversation({ turns: [{ role: "agent", text: "A made-up greeting.", evidence: [] }], pending: true, live: "A reply on its way" })} composerId="made-up-chat" dispatches={[dispatch()]} onFeedback={noop} />);
+    expect((html.match(/class="wb-feedback"/g) ?? []).length).toBe(1);
   });
-  it("never offers the answer slot for the team lead's note about the dispatches", () => {
-    const html = renderToStaticMarkup(<HeroChat host={host} chat={chat} composerId="made-up-chat" dispatches={[dispatch()]} underAnswer={() => <i>made-up-slot</i>} />);
-    expect((html.match(/made-up-slot/g) ?? []).length).toBe(1);
+  it("the old slot under an answer is gone: core draws the feedback itself", () => {
+    // @ts-expect-error underAnswer no longer exists
+    const props: AgentPanelProps = { host, chat, composerId: "made-up-panel", underAnswer: () => null };
+    expect(renderToStaticMarkup(<AgentPanel {...props} />)).not.toContain("wb-answer-slot");
   });
 });
