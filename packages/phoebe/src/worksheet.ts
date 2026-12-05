@@ -264,13 +264,16 @@ export function criteriaMetLine(met: number, of: number): string {
  * "N of M criteria met", and each criterion she will ask about, by name, marked met, open or not met. The criteria by
  * name show in her worksheet in the centre, never in the rail: the rail's Eligibility item shows one state line,
  * `eligibilityLine`. Every pathway is listed from the start, before any row is looked at. Drawn from her verdicts, never
- * her prose. The criteria are the rows she asks on this project; the tests that say whether a
- * pathway is in play at all are not criteria.
+ * her prose. The criteria are the rows she asks on a pathway; the tests that say whether a pathway is in play at all are not
+ * criteria. **The total is fixed** (the maintainer, 5 Dec): it is every row she can ask on the pathway, the same from the start of
+ * her check to its end, whatever the project turns out to be. A row that does not apply to the facts so far (the class the record
+ * gives, or a version) is counted as not yet checked, never dropped, so only the number met moves.
  */
 export function eligibilityProgress(sheet: Sheet, packs: { pack: string; context?: RowContext }[]): PathwayProgress[] {
   return packs.map(({ pack, context }) => {
-    const criteria = verdictRows(pack, context ?? {}).map((row): ProgressCriterion => {
-      const state = stateOf(sheet, pack, row.id).state;
+    const applying = new Set(verdictRows(pack, context ?? {}).map((row) => row.id));
+    const criteria = verdictRows(pack, {}).map((row): ProgressCriterion => {
+      const state: RowStateId = applying.has(row.id) ? stateOf(sheet, pack, row.id).state : "unchecked";
       const mark = CRITERION_MARK[state];
       return { id: row.id, name: row.title, mark, markWords: PROGRESS_WORDS.marks[mark], state };
     });

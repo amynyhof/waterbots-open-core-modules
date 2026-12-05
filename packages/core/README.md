@@ -86,8 +86,8 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
   answer are core's (`heroChat/Feedback.tsx`), and the host only hears the pick (`onFeedback`, `onCitationOpen` in `heroChat/hostSlots.ts`). The rail has no heading, and its phases start
   folded except the current one. `Evidence` gains `plainEnglishStatus`, `passage` and `passageStatus`. Removed: `underAnswer`, `onSeePassage`, `HostSlots.seePassage`,
   `FRAME_WORDS.seePassage`, `JOURNEY_WORDS.listLabel`, `JOURNEY_WORDS.journeyTitle` and `heroChat/CiteLine`.
-  **What a site must change (core 0.7.5, from core 0.7.4; no agent package moves, and Calvin, Violet, Phoebe, Bridget and Wellington are not released again; it removes names, so code that uses them stops compiling):**
-  1. **Install** core 0.7.5. Every package's pin on core already takes it.
+  **What a site must change (core 0.7.5 and Phoebe 0.9.0, from core 0.7.4 and Phoebe 0.8.0; only these two move, and Calvin, Violet, Bridget and Wellington are not released again; it removes names, so code that uses them stops compiling):**
+  1. **Install** core 0.7.5 and Phoebe 0.9.0. Every package's pin on core already takes core 0.7.5.
   2. **Citations: draw nothing of your own.** In an answer a citation is one small "ref" beside the line it supports ("ref 1", "ref 2" when there are more), and
      nothing else: no source box, no repeated line, no "Source" and no "See the passage". Choosing it opens one pop-up that core draws, with the citation's name and
      place (document, version, section, page), a link to the source, the plain English and the passage. Both shapes, `SplitCitation` and `LineCitation`, draw this way.
@@ -106,7 +106,17 @@ Since the seed landed, this repo is its home. Changes are made here, by pull req
   5. **The rail:** `JOURNEY_WORDS.listLabel` ("Tools and documents") and `JOURNEY_WORDS.journeyTitle` ("Your journey, phase by phase") are gone, and the two lines are no
      longer drawn; if you drew either yourself, delete it. Every phase now starts **folded**, except the current one, which starts open and opens itself when it becomes
      current (so keep passing `current`). Any phase can still be opened and shut, and the person's own opening and closing stand through every redraw.
-  6. **Nothing else changes for you.** The agent's answer text and the person's message are now the same size (16 px) in the chat; a half-written `[[marker]]` at the
+  6. **Phoebe 0.9.0: her worksheet and her words.** Install `@waterbots/phoebe` 0.9.0 (it takes core 0.7.x; her pin stays `~0.7.3`).
+     **Gone:** the `onOpenMap` prop of `EligibilityWorksheet`, and the "This pathway reads likely — next stop: Partners" box with the "Open the map" button; delete the prop
+     where you pass it. The next step lives in the chat only (the hand-off chip). **Her note** at the top of the worksheet says "Phoebe is checking your project against
+     these criteria." only while her check runs; once it has ended it says "Phoebe has finished checking your project against these criteria." The worksheet reads that from the
+     sheet; if you know her check ended some other way (she handed the visitor on), pass `checkEnded` (optional, a boolean). **Her count** (`eligibilityProgress`,
+     `eligibilityLine`, `recordEligibilityLine`, "N of M criteria met") keeps one total from the start of her check to its end; only the number met moves. A row that does
+     not apply to the facts so far is counted as not yet checked, not dropped, so the total no longer falls (12, 11, 10) when the class is learned. Nothing for you to do for it;
+     a site that stored or compared the old total should expect it to be the larger, fixed one. **Her words:** she says she fills in the eligibility check "in the middle of the
+     screen", not "on my Tool tab" (her answer's `showTool` flag keeps its name, and what it means is the same). If you wrote a line of your own naming a Tool tab for her, change it.
+     The partners agent's "Map tab" wording is not fixed here; it waits for the next agent release.
+  7. **Nothing else changes for you.** The agent's answer text and the person's message are now the same size (16 px) in the chat; a half-written `[[marker]]` at the
      end of a reply that is still arriving is not shown (core never printed a reply's JSON: if a tail of reply markup or an answer-chip list shows, the text your
      adapter handed the chat held it, so look there).
 - Version 0.7.4 (family 4, core's fourth round; the maintainer, 5 Dec; the ruling carry is family 1's, F1.58): **her ruling crosses with a screening, the

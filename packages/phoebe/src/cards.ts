@@ -1,6 +1,6 @@
 /**
  * PHOEBE'S KNOWLEDGE, READ FROM HER CARD FILES. Carried from the open site (`src/lib/phoebeCards.ts`, commit 0f16957)
- * with its parsing unchanged. The card files are the only source: the worksheet, her Tool tab and every citation read
+ * with its parsing unchanged. The card files are the only source: the worksheet, her worksheet and every citation read
  * them, so a card edit lands everywhere and nothing can drift from what the maintainer approved.
  *
  * The files travel byte for byte in `src/packs/`, and `generated/cards.generated.ts` holds their text so this runs in

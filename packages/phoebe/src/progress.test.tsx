@@ -6,7 +6,7 @@ import { addGivenFacts, newProjectRecord } from "@waterbots/core/record";
 import { PHOEBE_BRINGS } from "./brings.js";
 import { EligibilityWorksheet } from "./screen.js";
 import { addPhoebeResults, recordEligibilityLine, recordEligibilityProgress } from "./reading.js";
-import { verdictRows } from "./generated/worksheet.generated.js";
+import { TOOL_SECTIONS, verdictRows } from "./generated/worksheet.generated.js";
 import { EMPTY_SHEET, applyUpdates, criteriaMetLine, eligibilityLine, eligibilityProgress, pathwayName, worksheetTally } from "./worksheet.js";
 
 const W = "vwba-2.0";
@@ -53,6 +53,33 @@ describe("eligibility progress (rules 54 and 59)", () => {
     expect(mark("4").state).toBe("fixable");
     expect(water.met).toBe(1);
     expect(water.line).toBe(`1 of ${water.of} criteria met`);
+  });
+  it("keeps the total fixed from the start of her check to its end; rows that do not apply count as not yet checked", () => {
+    const section = TOOL_SECTIONS.find((part) => part.pack === C)!;
+    const classes = section.appliesTo.map((value) => value.id);
+    const all = verdictRows(C, {}).length;
+    const narrowed = classes.find((id) => verdictRows(C, { gsClass: id }).length < all);
+    expect(narrowed, "a class that hides at least one carbon row").toBeDefined();
+    const context = { gsClass: narrowed! };
+    const hidden = verdictRows(C, {}).filter((row) => !verdictRows(C, context).some((r) => r.id === row.id));
+    expect(hidden.length).toBeGreaterThan(0);
+    // Before the class is known and after it is: the same total.
+    const before = eligibilityProgress(EMPTY_SHEET, [{ pack: C }])[0]!;
+    const after = eligibilityProgress(EMPTY_SHEET, [{ pack: C, context }])[0]!;
+    expect(before.of).toBe(all);
+    expect(after.of).toBe(all);
+    expect(after.line).toBe(`0 of ${all} criteria met`);
+    // A hidden row is listed, not yet checked, and never met, even if the sheet once held a verdict on it.
+    const withVerdicts = applyUpdates(EMPTY_SHEET, { rows: [{ pack: C, id: hidden[0]!.id, state: "met" }] });
+    const row = eligibilityProgress(withVerdicts, [{ pack: C, context }])[0]!.criteria.find((c) => c.id === hidden[0]!.id)!;
+    expect(row.state).toBe("unchecked");
+    expect(row.markWords).toBe("open");
+    // Only the number met moves, and the line over every pathway keeps one total across the whole check.
+    const shown = verdictRows(C, context)[0]!;
+    const worked = applyUpdates(EMPTY_SHEET, { rows: [{ pack: C, id: shown.id, state: "met" }] });
+    const total = (sheet: typeof EMPTY_SHEET, ctx?: { gsClass: string }) => eligibilityProgress(sheet, [{ pack: W }, { pack: C, ...(ctx ? { context: ctx } : {}) }]).reduce((n, p) => n + p.of, 0);
+    expect(total(EMPTY_SHEET)).toBe(total(worked, context));
+    expect(eligibilityLine(eligibilityProgress(worked, [{ pack: W }, { pack: C, context }]))).toBe(criteriaMetLine(1, total(worked, context)));
   });
   it("reads the record for a site", () => {
     let record = addGivenFacts(newProjectRecord(), "wellington", { name: "Made-up village borehole", does: "A new borehole for a made-up village" }).record;

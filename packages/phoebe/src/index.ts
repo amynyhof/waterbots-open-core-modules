@@ -1,6 +1,6 @@
 /**
  * @waterbots/phoebe — the eligibility and feasibility agent (J5). What she is told, the shape of her answer, the checks
- * on that answer, and her tool: the eligibility worksheet, how a reading is worked out, and her cards. Her Tool tab is in
+ * on that answer, and her tool: the eligibility worksheet, how a reading is worked out, and her cards. Her eligibility check is in
  * `@waterbots/phoebe/screen`. The site keeps the call to the model and its key, the limits, streaming, the buttons and
  * chips on screen, and saving.
  */
