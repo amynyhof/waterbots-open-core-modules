@@ -426,6 +426,11 @@ describe("a citation can be one plain line and a page, and no field shows anothe
     expect(html).not.toContain("<a ");
     expect((html.match(/<span>/g) ?? []).length).toBe(1);
   });
+  it("an empty or blank source line draws no line at all, whatever else the citation holds", () => {
+    for (const source of ["", "   ", "\n\t"]) {
+      expect(renderToStaticMarkup(<CiteLine item={lined({ source, page: "p. 1", href: "https://example.org/a" })} />)).toBe("");
+    }
+  });
   it("the four-part shape is drawn as before", () => {
     const html = renderToStaticMarkup(<CiteLine item={lined({ document: "A made-up document", version: "Version 1", section: "Section 1", page: "p. 1", href: "https://example.org/a", full: "x" })} />);
     expect(html).toContain("<span>A made-up document</span>");

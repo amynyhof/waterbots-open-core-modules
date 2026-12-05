@@ -21,11 +21,17 @@ import { useContext } from 'react';
 import { FRAME_WORDS } from '../consoleWords.js';
 import { safeHref } from '../links.js';
 import { HostSlotsContext } from './hostSlots.js';
-import type { Evidence } from './evidence.js';
+import type { Citation, Evidence } from './evidence.js';
+
+/** A one-line citation whose source is empty or blank has nothing to say, so no line is drawn for it. */
+export function citationDrawsLine(citation: Citation): boolean {
+  return citation.source === undefined || citation.source.trim() !== '';
+}
 
 export default function CiteLine({ item, id }: { item: Evidence; id?: string }) {
   const { citation } = item;
   const { seePassage } = useContext(HostSlotsContext);
+  if (!citationDrawsLine(citation)) return null;
 
   const href = safeHref(citation.href);
   return (

@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.59, F2.5, F3.12, F4.16, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.59, F2.5, F3.12, F4.16, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.3; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -310,6 +310,13 @@ evidence.
       was entered, and never fills in a unit on its own. The paid site's save does the rest. Its carry-over test (#323)
       checks every value, one by one; already known not to land: people served, its unit, household size and
       "credited under V1.0". Core's part comes first if the record is missing any of them.
+- [ ] **F10.2** (For the engineer; not built here.) The original screening arrives sealed, with a time stamp. A
+      screening is sealed where it is made so that it cannot be edited on its way between the sites, and the receiving
+      site refuses one whose seal does not hold. The sealed original is kept as it arrived. Any later version on the
+      paid site is worked out again by the same agents from the new information; the original is never rewritten.
+      Note: today a ruling that has the right shape is carried as it is (`addScreeningTicket` checks the shape and the
+      rule's version, and nothing more), and this was the attack's finding on pull request 101. The maintainer's ruling
+      stands that one place decides and the ruling crosses unchanged; the seal is the answer to an edited ticket.
 
 ## More open items, by family
 
@@ -405,7 +412,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       Home (the maintainer, 4 Dec: "He just directs and answers questions"; reported by the paid site, #382).* Core has a place for it
       (`HOME`, `TeamLeadPlace`; `Place` unchanged) whose facts say he directs and answers only, gathers no project fact, sends the person to
       a project and keeps nothing. His package (0.4.0) has a slot for the person's projects and the asks waiting on each, an answer shape with no
-      facts to save, and his own Home lines. Nothing is kept from a Home chat; which limit it
+      facts to save, and his own Home lines; the list reaches him fenced, made safe and capped, as data and never an instruction. Nothing is kept from a Home chat; which limit it
       counts against is the paid site's to decide. The site's wiring is still to build.
 - [~] **F4.14** (In the open pull request for core's fourth round, which releases only on the maintainer's word.) *Two places the paid site
       needs in the chat (5 Dec).* A place under each agent answer that a host fills (the paid site's per-answer feedback control; core draws

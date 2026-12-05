@@ -51,7 +51,7 @@ the step notes and the route guards; any question for a class, and the class fie
 
 - 0.4.0 (family 4, core's fourth round; the maintainer, 5 Dec): **he can speak on the signed-in Home.** A place for it (core's `HOME`), his own lines for it (`home.md`),
   a slot for what the person can see (`home`: their projects, where each opens and the asks waiting on each, in the order the site shows them), an
-  answer shape with nothing to save (`wellingtonResponseSchema("home", ids)`: no context, no fact heard, no route; `openProject` only from the list). He gathers no project fact, writes nothing, and points to the project for any figure,
+  answer shape with nothing to save (`wellingtonResponseSchema("home", ids)`: no context, no fact heard, no route; `openProject` only from the list). The list goes to him inside a fence, as data and never an instruction: every piece is made safe (control characters and `<`, `>` and quotes taken out, one line) and capped (20 projects, 5 asks each, 80 characters for a name, 240 for an ask), and a piece that was cut is shown as cut. He gathers no project fact, writes nothing, and points to the project for any figure,
   ruling or eligibility answer (his instructions say so; nothing checks his reply for it). He needs `@waterbots/core` 0.7.4 (his pin stays `0.7.x`, which the series check keeps; install core 0.7.4 first). Everywhere else he is as he was.
 - 0.3.2 (family 4, the console's second pass, slice 1): nothing he does changed. Only the pin moved: he needs `@waterbots/core` 0.7.x.
 - 0.3.1 (family 4, core's next change): **the pathway's name** in his map lines and in his route field's description
