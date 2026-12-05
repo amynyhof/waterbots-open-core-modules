@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.62, F2.5, F3.12, F4.17, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.3; N19 for an open question.
+**Next free number:** F1.62, F2.5, F3.12, F4.18, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.3; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -62,7 +62,7 @@ Small agent-package items collect here and ship only when the list has substance
 One item is left, and nothing on this list is in a pull request yet.
 
 - [ ] **F1.60** The partners agent says to pin it "on the Map tab". There is no Map tab; the work is in the center of the console. Fix her words
-      (the close walk of 5 Dec, finding 5). The eligibility agent's half, "on my Tool tab", is built in Phoebe 0.9.0 (F4.16), with her criteria
+      (the close walk of 5 Dec, finding 5). **At the next carry of her tool text** (the free site fixes its own copy this round, so the carry then brings clean words), remove `toolWords` from `packages/phoebe/src/instructions.ts`; her door test, which fails on any "Tool tab" in the built instructions, stays. The eligibility agent's half, "on my Tool tab", is built in Phoebe 0.9.0 (F4.16), with her criteria
       counter and her "checking" note (the old F1.61), which the maintainer moved into this round on 5 Dec.
 
 ## Road to v1
@@ -469,6 +469,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       worksheet draws no "next stop" box and no map button, her "checking" note ends when her check ends, her criteria total stays fixed through her check, and she names her tool
       as the eligibility check in the middle of the screen, not a Tool tab); no other agent package moves. *Not built, and why:* F4.4 (after v1, and Phoebe's package), F4.8 (a later sprint, and each package's declaration), F4.10 (the
       maintainer decides; most of it is inside checked reports and agent packages), F4.13 (version 2) and the sites' own pieces of F4.1 to F4.15.
+- [ ] **F4.17** (Filed by the attack on pull request 103, 5 Dec; not built.) Trim the "Gone" lists in the core README's "What a site must change" entries (0.7.2 to 0.7.5). They are the sites' install notes, so they stay until both sites have installed core 0.7.5. Do it in the first core change after both sites install.
 
 **Family 6, Data and map**
 
