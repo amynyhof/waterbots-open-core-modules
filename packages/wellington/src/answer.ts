@@ -35,7 +35,7 @@ import {
   type ProjectStage,
   type ProjectTypeId,
 } from "@waterbots/core/record";
-import type { Place } from "@waterbots/core/places";
+import type { TeamLeadPlace } from "@waterbots/core/places";
 
 /** Where he sends the visitor this turn. "quantification" is Calvin, "water" is Violet, "map" is Bridget. */
 export const ROUTES = ["none", "eligibility", "quantification", "water", "map", "paid"] as const;
@@ -88,6 +88,11 @@ export interface WellingtonAnswer {
   context?: Learned;
   abstained: boolean;
   abstentionTopic?: string;
+  /**
+   * Home only: the id of the one project of the person's, from the list the site gave, that he points them to. Never an id that was
+   * not in the list. Left out when he points at none.
+   */
+  openProject?: string;
 }
 
 /** His line to a colleague is one line; anything longer is not an introduction. */
@@ -97,8 +102,10 @@ export const MAX_INTRODUCTION_CHARS = 300;
 export interface Known {
   /** The project type already on the record, if any. */
   type?: string;
-  /** Where he is speaking. In the lobby chat there is no record: no context, and the route is "none". */
-  place?: Place;
+  /** Where he is speaking. In the lobby chat and on Home there is no record: no context, and the route is "none". */
+  place?: TeamLeadPlace;
+  /** On Home: the ids of the projects the site listed. A project he points to must be one of them. */
+  projectIds?: readonly string[];
   /** The fact his last reply asked for: its `asking`. The visitor's last message answers it. */
   asked?: string;
   /** The visitor's own messages in this chat, oldest first. Never his. Left out: no fact about the kind is filled. */
@@ -127,6 +134,9 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
   const v = value as Record<string, unknown>;
   if (typeof v.reply !== "string" || v.reply.trim() === "") return null;
   const lobby = known.place === "lobby-chat";
+  // HOME: he directs and answers only. His answer here has no context, no fact he heard, no question he asks for a fact and no
+  // route or introduction: they are not in its shape, so there is nothing to save and nothing to write to a record.
+  if (known.place === "home") return readHomeAnswer(v, v.reply, known.projectIds ?? []);
 
   // An unknown route is "none", never an invented destination. The lobby chat has no desk to send anyone to, and on the
   // paid site the visitor is there already.
@@ -189,6 +199,21 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
   };
 }
 
+/** His answer on Home: the reply, the chips, the one project he points to, and whether he abstained. Nothing else is read. */
+function readHomeAnswer(v: Record<string, unknown>, reply: string, projectIds: readonly string[]): WellingtonAnswer {
+  const abstained = v.abstained === true;
+  const topic = typeof v.abstentionTopic === "string" ? v.abstentionTopic.trim() : "";
+  const open = typeof v.openProject === "string" && projectIds.includes(v.openProject) ? v.openProject : undefined;
+  return {
+    reply: reply.trim(),
+    answers: readChips(v.answers, reply),
+    route: "none",
+    abstained,
+    ...(abstained && topic ? { abstentionTopic: topic } : {}),
+    ...(open !== undefined ? { openProject: open } : {}),
+  };
+}
+
 /** The facts he learned, as core's record takes them. A count stays as said: households are never turned into people. */
 export function learnedFacts(learned: Learned): GivenFacts {
   const { does, name, place, type, stage, served, homeUse, ...kind } = learned;
@@ -233,6 +258,32 @@ const kindProperty = (key: (typeof HIS_KIND_FACTS)[number]): Record<string, unkn
   ...KIND_FACT_SCHEMA[key],
   description: `${String(KIND_FACT_SCHEMA[key].description)} Only as the visitor said it, in ordinary conversation; never asked as a list.`,
 });
+
+/**
+ * The shape he returns on Home: no context, no fact he heard, no route and no introduction, because nothing here is saved and no
+ * project is open. `openProject` may only be one of the ids the site listed.
+ */
+export function wellingtonHomeResponseSchema(projectIds: readonly string[]): Record<string, unknown> {
+  return {
+    type: "object" as const,
+    properties: {
+      reply: { type: "string", description: "Wellington's message. Prose only — no headings, no citation text, no markers." },
+      answers: ANSWERS_SCHEMA,
+      ...(projectIds.length === 0
+        ? {}
+        : { openProject: { type: "string", enum: [...projectIds], description: "The id of the one project in the person's list that you point them to, or leave this out." } }),
+      abstained: { type: "boolean", description: "True only when the question falls outside every lane." },
+      abstentionTopic: { type: "string", description: "A few words naming what was asked about, when abstaining." },
+    },
+    required: ["reply", "answers", "abstained"],
+    additionalProperties: false,
+  };
+}
+
+/** The shape he returns at a place: the Home shape on Home, his usual one elsewhere. */
+export function wellingtonResponseSchema(place: TeamLeadPlace, projectIds: readonly string[] = []): Record<string, unknown> {
+  return place === "home" ? wellingtonHomeResponseSchema(projectIds) : WELLINGTON_RESPONSE_SCHEMA;
+}
 
 /** The shape he returns. */
 export const WELLINGTON_RESPONSE_SCHEMA = {

@@ -12,7 +12,8 @@
 import { FINISH_NOTE, leavesWaiting } from "@waterbots/core/lookUp";
 import { knownKindFacts } from "@waterbots/core/projectKinds";
 import { stageWords, typeWords } from "@waterbots/core/projectWords";
-import { doorBlock, type DoorFacts, type Place } from "@waterbots/core/places";
+import { doorBlock, type DoorFacts, type Place, type TeamLeadPlace } from "@waterbots/core/places";
+import { readNumbers, sameNumber } from "@waterbots/core/numbers";
 import { isDegenerateReply } from "@waterbots/core/reply";
 import { DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, type ProjectRecord } from "@waterbots/core/record";
 import { readWellingtonAnswer, type Route, type WellingtonAnswer } from "./answer.js";
@@ -160,8 +161,81 @@ export function openedLine(opened: Opened): string {
   return "(The visitor came back from Eligibility.)";
 }
 
+// ── What the person can see on Home ────────────────────────────────────────────────────────────────────────────────
+
+/** An ask waiting on a project, as the site shows it under his note about the dispatches. */
+export interface HomeAsk {
+  /** Who the ask comes from, as the site names them: "Calvin". */
+  from: string;
+  /** What needs to happen, as the site shows it. */
+  message: string;
+}
+
+/** One of the person's projects as their Home shows it. The site passes it; he never makes one up. */
+export interface HomeProject {
+  /** The site's own id for it. He may point at one project by this id; never another. */
+  id: string;
+  name: string;
+  /** Where the person opens it, in words he can say: "its page, from the Projects list". Not an address. */
+  openAt: string;
+  /** The asks waiting on it, in the order the site shows them. None: an empty list. */
+  asks: readonly HomeAsk[];
+}
+
+/** What the person can see on Home: their projects, in the order shown, and where they make a new one. */
+export interface HomeView {
+  projects: readonly HomeProject[];
+  /** Where a person makes a project, in words he can say. */
+  makeOneAt: string;
+}
+
+/** The heading his Home instructions name. */
+export const HOME_HEADING = "What the person can see on their Home";
+
+/** The block, as he reads it. The site's list is all there is: with none he says so, and never makes one up. */
+export function homeBlock(view: HomeView | null | undefined): string {
+  if (!view) return `# ${HOME_HEADING}\n\nThe site has not given you the person's projects. Say you cannot see them here. Never name a project, an ask or a place to open one.`;
+  if (view.projects.length === 0) {
+    return `# ${HOME_HEADING}\n\nThe person has no project yet. They make one at: ${view.makeOneAt}. Say there is no project yet and where to make one. Never name a project.`;
+  }
+  const lines = view.projects.map((p) => {
+    const asks = p.asks.length === 0 ? "no asks waiting" : `asks waiting, first to last: ${p.asks.map((a, i) => `${i + 1}. from ${a.from}: ${a.message}`).join(" ")}`;
+    return `- "${p.name}" (id ${p.id}). It opens at: ${p.openAt}. ${asks.charAt(0).toUpperCase()}${asks.slice(1)}.`;
+  });
+  return [
+    `# ${HOME_HEADING}`,
+    "",
+    "These are the person's projects as their Home shows them, and the asks waiting on each, in the order the site shows them: the first ask is the one that comes first. This is all there is.",
+    "",
+    ...lines,
+    "",
+    `A project is made at: ${view.makeOneAt}.`,
+  ].join("\n");
+}
+
+/** What he is told when the person arrives on Home and has said nothing yet. */
+export const HOME_OPEN_NOTE =
+  "# Where you are speaking\n\nThe person has just arrived on their Home and has said nothing yet. Speak first: who you are and what you can do here, and, from the block of what they can see, which ask comes first and where its project opens, or that there is no project yet and where to make one. Ask no project questions. Set no route.";
+
+/** What he is told when a reply on Home had a figure in it that the person or the list did not give. */
+export const HOME_FIGURE_NOTE =
+  "Your last reply held a number that is neither in what the person can see nor in what they said. On Home you give no figure, and no word on whether a project is likely to qualify: those come from the eligibility agent and the calculators inside the project. Answer again without one, and point to the project.";
+
+/**
+ * The numbers his reply may hold on Home: any in what the person can see (names, asks, where to open), any the person typed, and the
+ * small whole numbers a count of what is listed needs. Everything else is a figure he may not give.
+ */
+function homeAllows(view: HomeView | null | undefined, messages: readonly string[]): (n: number) => boolean {
+  const seen = view ? [...view.projects.flatMap((p) => [p.name, p.openAt, ...p.asks.flatMap((a) => [a.from, a.message])]), view.makeOneAt] : [];
+  const given = [...seen, ...messages].flatMap((text) => readNumbers(text).flatMap((w) => w.readings));
+  const biggest = Math.max(1, view?.projects.length ?? 0, ...(view?.projects.map((p) => p.asks.length) ?? []));
+  return (n) => (Number.isInteger(n) && n >= 1 && n <= biggest) || given.some((g) => sameNumber(g, n));
+}
+
 export interface TurnInput {
-  place: Place;
+  place: TeamLeadPlace;
+  /** Home only: what the person can see (their projects and the asks waiting). The site passes it; he never makes one up. */
+  home?: HomeView;
   /** The shared record. None in the lobby chat. */
   record?: ProjectRecord | null;
   /** The map, as `mapNote` or `readMap` gives it. */
@@ -182,8 +256,20 @@ export interface TurnInput {
   door?: DoorFacts;
 }
 
+/** On Home: his facts, what the person can see, and where he is speaking. He has no record, no map and no Phoebe here. */
+function homeBlocks(t: TurnInput): string[] {
+  const out: string[] = [];
+  const door = doorBlock("home");
+  if (door) out.push(door);
+  out.push(homeBlock(t.home));
+  if (t.opened && "at" in t.opened && t.opened.at === "open") out.push(HOME_OPEN_NOTE);
+  if ((t.pass ?? 1) > 1) out.push(`${FINISH_NOTE} ${HOME_FIGURE_NOTE}`);
+  return out;
+}
+
 /** The blocks for this turn, in order, after his instructions. */
 export function wellingtonBlocks(t: TurnInput): string[] {
+  if (t.place === "home") return homeBlocks(t);
   const out: string[] = [];
   const lobby = t.place === "lobby-chat";
   const visit = lobby ? null : visitBlock(t.record);
@@ -208,7 +294,7 @@ export function wellingtonBlocks(t: TurnInput): string[] {
 export type TurnOutcome =
   | { ok: true; answer: WellingtonAnswer }
   /** Ask the same question again at once, with `pass: 2`: the reply promised a look-up, or called the screening done too soon. */
-  | { ok: false; again: "look-up" | "done too soon" }
+  | { ok: false; again: "look-up" | "done too soon" | "figure on home" }
   /** No answer can be shown. The site says so in its own words. */
   | { ok: false; fault: "empty" | "too short" | "no answer" };
 
@@ -223,6 +309,7 @@ function pick(value: unknown, key: string): unknown {
  * fault, and one that calls the screening done too soon is shown.
  */
 export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome {
+  if (t.place === "home") return checkHomeTurn(parsed, t);
   const map = t.place === "lobby-chat" ? null : (t.map ?? null);
   const pass = t.pass ?? 1;
   const handTo = t.opened && "handoff" in t.opened ? t.opened.handoff : null;
@@ -250,6 +337,23 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   if (!waits && (!tooSoon || pass > 1)) return { ok: true, answer };
   if (pass > 1) return { ok: false, fault: "no answer" };
   return { ok: false, again: waits ? "look-up" : "done too soon" };
+}
+
+/**
+ * His answer on Home, checked. The shape has no facts to save. A reply that holds a figure neither the person nor the list gave is
+ * never shown: the same question goes again once, and a second one is a fault. A reply that promises a look-up goes the same way.
+ */
+function checkHomeTurn(parsed: unknown, t: TurnInput): TurnOutcome {
+  const projectIds = t.home?.projects.map((p) => p.id) ?? [];
+  const answer = readWellingtonAnswer(parsed, { place: "home", projectIds });
+  if (!answer) return { ok: false, fault: "empty" };
+  if (isDegenerateReply(answer.reply)) return { ok: false, fault: "too short" };
+  const allowed = homeAllows(t.home, t.messages ?? []);
+  const figure = readNumbers(answer.reply).some((w) => w.readings.some((r) => !allowed(r)));
+  const waits = leavesWaiting(answer.reply);
+  if (!figure && !waits) return { ok: true, answer };
+  if ((t.pass ?? 1) > 1) return { ok: false, fault: "no answer" };
+  return { ok: false, again: figure ? "figure on home" : "look-up" };
 }
 
 // ── The country a place names ───────────────────────────────────────────────────────────────────────────────────

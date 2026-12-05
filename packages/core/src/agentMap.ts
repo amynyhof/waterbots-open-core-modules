@@ -12,7 +12,7 @@
  * Design approved by the maintainer on 2026-11-22, with the lobby chat added.
  */
 import type { StandardId } from "./standards.js";
-import type { Door, Place } from "./places.js";
+import type { Door, TeamLeadPlace } from "./places.js";
 // The ".js" lets the built file load in plain Node, such as a host serving an agent's tool through MCP.
 import type { Ask } from "./chat";
 import { KIND_ASKS, NO_CALCULATOR_YET } from "./projectKinds.js";
@@ -318,7 +318,7 @@ function missingBasicFacts(record: ProjectRecord): BasicFact[] {
 // ── What the map gives back ──────────────────────────────────────────────────────────────────────────────────────
 
 export interface MapInput {
-  place: Place;
+  place: TeamLeadPlace;
   /** The site's record. In the Agent Commons, the agent's temporary record, if it keeps one. Ignored in the lobby chat. */
   record?: ProjectRecord;
   /**
@@ -425,7 +425,7 @@ export type NextStep =
 
 export interface AgentMap {
   mapVersion: typeof AGENT_MAP_VERSION;
-  place: Place;
+  place: TeamLeadPlace;
   /** Every agent, in the same order each time, called or not. */
   agents: AgentCall[];
   /** The steps this project has on this site, in order. Empty where one agent works alone, and in the lobby chat. */
@@ -462,6 +462,7 @@ const LOBBY_DOORS: Door[] = ["free-site", "paid-site", "agent-commons"];
 /** Reads the record and the place, and says who is called, which method applies and what comes next. */
 export function agentMap(input: MapInput): AgentMap {
   if (input.place === "lobby-chat") return lobbyChat(input);
+  if (input.place === "home") return signedInHome(input);
   if (input.place === "agent-commons" || input.place === "mcp") return alone(input, input.place);
   return site(input, input.place);
 }
@@ -485,6 +486,25 @@ function lobbyChat(input: MapInput): AgentMap {
     rulingFactsChanged: false,
     tellVisitor: [],
     next: { step: "answer questions", doors: [...LOBBY_DOORS] },
+    ask: null,
+  };
+}
+
+/**
+ * The signed-in Home: only Wellington, no record, nothing calculated, nothing saved. He directs and answers questions, and sends the
+ * person into a project to act. There is no door to point to.
+ */
+function signedInHome(input: MapInput): AgentMap {
+  const met = input.met ?? [];
+  return {
+    mapVersion: AGENT_MAP_VERSION,
+    place: "home",
+    agents: AGENTS.map((a) => (a === "wellington" ? { agent: a, called: true, introduce: !met.includes(a) } : notHere(a))),
+    steps: [],
+    pathways: [],
+    rulingFactsChanged: false,
+    tellVisitor: [],
+    next: { step: "answer questions", doors: [] },
     ask: null,
   };
 }

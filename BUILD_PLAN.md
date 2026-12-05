@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.59, F2.5, F3.12, F4.15, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
+**Next free number:** F1.59, F2.5, F3.12, F4.16, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.2; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -401,6 +401,12 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       control. The bar's right end takes the bar's colour. Not done in that round: the partners agent's map was not
       declared in her package, so Partners stayed "coming soon" (F4.12 declares it; the rights check was finished on 26 Nov).
 
+- [~] **F4.15** (In the open pull request for core's fourth round, which releases only on the maintainer's word.) *The team lead on the signed-in
+      Home (the maintainer, 4 Dec: "He just directs and answers questions"; reported by the paid site, #382).* Core has a place for it
+      (`HOME`, `TeamLeadPlace`; `Place` unchanged) whose facts say he directs and answers only, gathers no project fact, sends the person to
+      a project and keeps nothing. His package (0.4.0) has a slot for the person's projects and the asks waiting on each, an answer shape with no
+      facts to save, his own Home lines, and a check that refuses a figure he was not given. Nothing is kept from a Home chat; which limit it
+      counts against is the paid site's to decide. The site's wiring is still to build.
 - [~] **F4.14** (In the open pull request for core's fourth round, which releases only on the maintainer's word.) *Two places the paid site
       needs in the chat (5 Dec).* A place under each agent answer that a host fills (the paid site's per-answer feedback control; core draws
       nothing when it is left empty), and a citation shape a site can fill with one source line and a page, with a place for a host's own

@@ -13,8 +13,8 @@
  */
 import { CREW } from "@waterbots/core/crew";
 import { FINISH_RULE } from "@waterbots/core/lookUp";
-import type { Place } from "@waterbots/core/places";
-import { FREE_SITE_MD, LOBBY_CHAT_MD, PAID_SITE_MD, PRIMER_MD, PROMPT_MD } from "./ownText.generated.js";
+import type { TeamLeadPlace } from "@waterbots/core/places";
+import { FREE_SITE_MD, HOME_MD, LOBBY_CHAT_MD, PAID_SITE_MD, PRIMER_MD, PROMPT_MD } from "./ownText.generated.js";
 import { projectTypesText } from "./projectTypes.js";
 
 /** The texts a site hands in, each as it holds it. */
@@ -32,7 +32,7 @@ export interface SharedTexts {
 }
 
 /** His first line: who he is, and the place he is at. */
-export function firstLine(place: Place): string {
+export function firstLine(place: TeamLeadPlace): string {
   switch (place) {
     case "free-site":
       return "You are Wellington, the Team Lead, on the WaterBots Open Harness: the Free site door of rule 21.";
@@ -44,12 +44,14 @@ export function firstLine(place: Place): string {
       return "You are Wellington, the Team Lead, at the MCP door of rule 21.";
     case "lobby-chat":
       return "You are Wellington, the Team Lead, in the lobby chat of rule 21.";
+    case "home":
+      return "You are Wellington, the Team Lead, on the signed-in Home of the Paid site. Home is not a door: no project is open.";
   }
 }
 
 /** The lines that fit one place only, or "" where there are none. */
-export function placeLines(place: Place): string {
-  return place === "free-site" ? FREE_SITE_MD : place === "paid-site" ? PAID_SITE_MD : place === "lobby-chat" ? LOBBY_CHAT_MD : "";
+export function placeLines(place: TeamLeadPlace): string {
+  return place === "free-site" ? FREE_SITE_MD : place === "paid-site" ? PAID_SITE_MD : place === "lobby-chat" ? LOBBY_CHAT_MD : place === "home" ? HOME_MD : "";
 }
 
 /** Rules 1 to 21 out of core's file: from their first heading to the end. */
@@ -74,7 +76,7 @@ export function crewRoles(): string {
 }
 
 /** His instructions for one place. */
-export function wellingtonInstructions(place: Place, shared: SharedTexts): string {
+export function wellingtonInstructions(place: TeamLeadPlace, shared: SharedTexts): string {
   const own = PROMPT_MD;
   const words = own.indexOf("# Words");
   if (words < 0) throw new Error('His instructions have no "# Words" heading.');

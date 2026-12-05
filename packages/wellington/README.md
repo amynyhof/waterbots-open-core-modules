@@ -8,7 +8,7 @@ colleague who helps next. He leads from core's agent map. He has no tool.
 ## What it holds
 
 - `src/agents/wellington/`: his own words. `prompt.md` is his instructions; `primer.md` is his own part of the primer;
-  `free-site.md`, `paid-site.md` and `lobby-chat.md` are the few lines that fit one place only. `config.yaml` says what
+  `free-site.md`, `paid-site.md`, `lobby-chat.md` and `home.md` are the few lines that fit one place only. `config.yaml` says what
   he reads. `npm run build:text` turns them into code; a test fails while the two differ.
 - `wellingtonInstructions(place, shared)`: his instructions for his place, the same bytes every time. His first line
   names his real place, from core's `Place`. The site hands in rules 1 to 21 (core's `agent-rules.md`, whole), the
@@ -49,6 +49,11 @@ the step notes and the route guards; any question for a class, and the class fie
 
 ## Versions
 
+- 0.4.0 (family 4, core's fourth round; the maintainer, 5 Dec): **he can speak on the signed-in Home.** A place for it (core's `HOME`), his own lines for it (`home.md`),
+  a slot for what the person can see (`home`: their projects, where each opens and the asks waiting on each, in the order the site shows them), an
+  answer shape with nothing to save (`wellingtonResponseSchema("home", ids)`: no context, no fact heard, no route; `openProject` only from the list), and a check that
+  refuses a figure the list and the person did not give (`again: "figure on home"`). He gathers no project fact, writes nothing, and points to the project for any figure,
+  ruling or eligibility answer. He needs `@waterbots/core` 0.7.4 (his pin stays `0.7.x`, which the series check keeps; install core 0.7.4 first). Everywhere else he is as he was.
 - 0.3.2 (family 4, the console's second pass, slice 1): nothing he does changed. Only the pin moved: he needs `@waterbots/core` 0.7.x.
 - 0.3.1 (family 4, core's next change): **the pathway's name** in his map lines and in his route field's description
   is "Volumetric water benefits" (rule 53), as it is now in his prompt and his primer (the maintainer, 1 Dec). It
@@ -56,6 +61,11 @@ the step notes and the route guards; any question for a class, and the class fie
 - 0.3.0 (family 4): it needs `@waterbots/core` in the 0.6 series. His card for the Agent Commons, `AGENT_CARD` and
   `VERSION`, from the main entry. His `config.yaml` version is the package's own now (it said 0.1.0 in the 0.2.0
   package). Nothing he says changed.
+
+### On the signed-in Home
+
+Pass `place: "home"` and `home: { projects, makeOneAt }`; build his instructions with `wellingtonInstructions("home", shared)`; ask for the Home shape; call no
+`addWellingtonFacts`; write no record. See core's README, 0.7.4, for the whole list.
 
 ## What stays with each site
 
