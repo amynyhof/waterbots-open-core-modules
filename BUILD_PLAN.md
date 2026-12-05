@@ -459,7 +459,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [ ] **F4.13 (version 2)** The eligibility agent stays aware of the project record and flags a change that makes a project
       ineligible, or eligible for more pathways (the maintainer, 4 Dec). Filed, not built: today only a plain flag says the facts
       changed since her ruling.
-- [~] **F4.16** (In the open pull request for core's fifth round, which releases only on the maintainer's word.) *Quieter citations and feedback,
+- [~] **F4.16** (Core's fifth round, released on 2026-12-05 as core 0.7.5 with Phoebe 0.9.0, #103. The sites' own pieces are still to build.) *Quieter citations and feedback,
       and a calmer rail (the maintainer's close walk, 5 Dec).* In an answer a citation is one small "ref" and nothing else; one pop-up core draws holds
       the name and place, the link, the plain English and the passage, and says so in plain words while one is being made or when it cannot be
       (never stand-in words). A faint thumbs up and down, which core draws, shows on hover under each agent answer; the host passes what a pick does.
