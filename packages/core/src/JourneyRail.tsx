@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { JOURNEY_WORDS } from "./consoleWords.js";
 import { LOOK, labelStyle, token } from "./look.js";
 import { RECORD_ITEM, firstItem, railView, type PhaseId, type RailItem, type RailOptions, type RailPhase, type Shelf } from "./journey.js";
@@ -16,7 +16,9 @@ import { TAP_MIN } from "./tap.js";
  * - The rail is the same on every tab (the walk of 4 Dec): every phase lists both its tools and its documents. Choosing one
  *   gives the site its shelf (`onOpen(id, shelf)`), so the site takes the person there. A phase with nothing in it reads
  *   "coming soon" when opened: no phase is a dead end.
- * - All six phases, in small capitals, and every one starts open and folds shut and open again. A finished phase has a quiet check. The current phase
+ * - All six phases, in small capitals. A phase starts folded, except the one the person is in, and any phase can be opened to look and
+ *   folded shut again; the phase the person is in opens itself when it becomes the current one (the maintainer, 5 Dec). The rail has no
+ *   heading of its own: the phases make it plain. A finished phase has a quiet check. The current phase
  *   carries the one "YOU ARE HERE" (folding another open never does). An item reads as something to click: blue words and a chevron. The open item sits on a white pill with a small
  *   blue dot. A later phase is pale: "not yet due", never "locked".
  * - The separate journey bar across the top is retired from the console: the journey shows once, here.
@@ -184,13 +186,18 @@ function PhaseRow({ phase }: { phase: RailPhase }) {
 }
 
 /**
- * ONE PHASE'S FOLD. Every phase starts open (the maintainer, 4 Dec), whatever the current phase is and whether or not it is
- * known yet. `open` is a constant, so React writes it once and never again: the person's own opening and closing stand
- * through every redraw (typing, opening an item, a new current phase).
+ * ONE PHASE'S FOLD. A phase starts folded unless it is the one the person is in (the maintainer, 5 Dec). `open` is written once, at
+ * the first draw, and React never writes it again, so the person's own opening and closing stand through every redraw (typing,
+ * opening an item). When a phase becomes the current one it opens itself, which touches no other phase; the person can fold it shut.
  */
 function PhaseFold({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf) => void; check: RailItem | null }) {
+  const fold = useRef<HTMLDetailsElement>(null);
+  const [startsOpen] = useState(phase.current);
+  useEffect(() => {
+    if (phase.current && fold.current !== null) fold.current.open = true;
+  }, [phase.current]);
   return (
-    <details open aria-label={phase.name} {...attrs}>
+    <details ref={fold} {...(startsOpen ? { open: true } : {})} aria-label={phase.name} {...attrs}>
       <summary style={{ cursor: "pointer", display: "list-item", listStylePosition: "inside" }}><PhaseRow phase={phase} /></summary>
       <Items phase={phase} onOpen={onOpen} check={check} />
     </details>
@@ -198,8 +205,8 @@ function PhaseFold({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: R
 }
 
 /**
- * THE LEFT RAIL. The head, then (inside a project) a small spaced label naming what the rail lists, the journey's title, and
- * the six phases. Every phase starts open and folds shut and open again (a native fold, so it needs no script), and the person's own opening and closing stand.
+ * THE LEFT RAIL. The head, then the six phases. Every phase but the current one starts folded and folds open and shut again (a native
+ * fold), and the person's own opening and closing stand; the current phase opens itself.
  */
 export function JourneyRail({ record, current, openItem, options, projectName, onHome, homeLabel, onRecord, onOpen, foot }: JourneyRailProps) {
   const view = railView(record, current, openItem === undefined ? { ...options } : { ...options, openItem });
@@ -231,8 +238,6 @@ export function JourneyRail({ record, current, openItem, options, projectName, o
         }
       />
       <div style={{ padding: "16px 24px 0", flex: 1 }}>
-        <div data-list-label="" style={{ ...labelStyle, color: token("ink", LOOK.colours.ink), letterSpacing: "0.16em" }}>{JOURNEY_WORDS.listLabel}</div>
-        <div data-journey-title="" style={{ fontSize: 14, color: token("quiet", LOOK.colours.quiet), margin: "2px 0 8px" }}>{JOURNEY_WORDS.journeyTitle}</div>
         {view.rail.map((p) => {
           const attrs = {
             "data-phase": p.id, "data-state": p.state, "data-current": p.current ? "" : undefined, "data-later": p.later ? "" : undefined,

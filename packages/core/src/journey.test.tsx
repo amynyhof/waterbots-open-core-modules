@@ -68,7 +68,8 @@ describe("the phases", () => {
     expect(JOURNEY_WORDS.afterSignUp).toBe("after sign-up");
     expect(JOURNEY_WORDS.notOpenYet).toBe("coming soon");
     expect(JOURNEY_WORDS.youAreHere).toBe("YOU ARE HERE");
-    expect(JOURNEY_WORDS.journeyTitle).toBe("Your journey, phase by phase");
+    expect(JOURNEY_WORDS).not.toHaveProperty("journeyTitle");
+    expect(JOURNEY_WORDS).not.toHaveProperty("listLabel");
     expect(JOURNEY_WORDS.levels).toEqual({ home: "HOME", project: "PROJECT", manage: "MANAGE" });
   });
 });
@@ -274,10 +275,10 @@ describe("railView (rules 4, 9 and 10)", () => {
 type Node = { type: unknown; props: Record<string, unknown> };
 /** Expands the function components in a tree (the rail uses no hooks), so a test can find a control and press it. */
 const internals = (React as unknown as Record<string, { H: unknown }>)["__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE"]!;
-/** Runs a function with a hooks dispatcher that only holds the first value of each state, for a one-pass expansion. */
+/** Runs a function with a hooks dispatcher that only holds the first value of each state and runs no effect, for a one-pass expansion. */
 function withHooks<T>(run: () => T): T {
   const before = internals.H;
-  internals.H = { useState: (v: unknown) => [typeof v === "function" ? (v as () => unknown)() : v, () => {}] };
+  internals.H = { useState: (v: unknown) => [typeof v === "function" ? (v as () => unknown)() : v, () => {}], useRef: (v: unknown) => ({ current: v }), useEffect: () => {} };
   try { return run(); } finally { internals.H = before; }
 }
 function expandAll(node: unknown): unknown {
@@ -307,13 +308,13 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     expect(html.indexOf("Project record")).toBeLessThan(html.indexOf('data-phase="eligibility"'));
     expect((html.match(/A made-up project/g) ?? []).length).toBe(1);
   });
-  it("lists tools and documents together, on every tab, under one label above the journey's title", () => {
+  it("lists tools and documents together, on every tab, with no heading above the phases", () => {
     const html = rail("quantify");
-    expect(html).toContain("Tools and documents");
+    expect(html).not.toContain("Tools and documents");
+    expect(html).not.toContain("Your journey, phase by phase");
     expect(html).toContain("A made-up carbon tool");
     expect(html).toContain("A made-up carbon output");
     expect(html.indexOf("A made-up carbon tool")).toBeLessThan(html.indexOf("A made-up carbon output"));
-    expect(html.indexOf("Tools and documents")).toBeLessThan(html.indexOf("Your journey, phase by phase"));
     for (const name of CONSOLE_STEPS) expect(html).toContain(name);
   });
   it("every phase is a fold that opens, on every current phase: none is a plain row, whatever its state", () => {
@@ -350,11 +351,14 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     expect(html).not.toMatch(/data-phase="quantify"[^>]*data-current=""/);
     expect(rail(null)).not.toContain("YOU ARE HERE");
   });
-  it("every phase is a fold that starts open, on every current phase, and the later phases are pale but open", () => {
-    for (const current of [null, "eligibility", "quantify", "communicate"] as const) {
+  it("every phase is a fold, folded at first except the current one, and the later phases are pale", () => {
+    for (const current of ["eligibility", "quantify", "communicate"] as const) {
       const html = rail(current);
-      expect((html.match(/<details open=""/g) ?? []).length).toBe(6);
+      expect((html.match(/<details/g) ?? []).length).toBe(6);
+      expect((html.match(/<details open=""/g) ?? []).length).toBe(1);
+      expect(html).toMatch(new RegExp(`<details open=""[^>]*data-phase="${current}"`));
     }
+    expect((rail(null).match(/<details open=""/g) ?? []).length).toBe(0);
     const early = rail("eligibility");
     expect(early).toMatch(/data-phase="quantify"[^>]*data-later=""/);
   });
