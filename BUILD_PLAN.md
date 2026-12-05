@@ -73,7 +73,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
 
-**Where things stand (2026-12-01):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, closed on 2026-12-01: core's part is released, from core 0.6.0 (#72) to core 0.6.6 (#90). What it left is under family 4 in "More open items, by family" and in "Found in the Console and surfaces sprint". The latest release is core 0.6.6, Calvin 0.11.2, Violet 0.12.1, Phoebe 0.5.0, Bridget 0.4.2 and Wellington 0.3.1, all on commit `4b1a784` (#90), one tag each. Core's next round is open as one draft pull request, #92: F4.7 and Phoebe's progress at 14 pixels. Its fixes collect there, and it releases only on the maintainer's word. Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on: the rail, the Agent Commons page and the labels each site writes. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
+**Where things stand (2026-12-01):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, closed on 2026-12-01: core's part is released, from core 0.6.0 (#72) to core 0.6.6 (#90). What it left is under family 4 in "More open items, by family" and in "Found in the Console and surfaces sprint". The latest release is core 0.7.3, Phoebe 0.8.0 and Bridget 0.5.0, on commit `03bb043` (#100), one tag each, released on the maintainer's word on 4 Dec; they break a site's code, and the notes list what a site must change. Calvin 0.13.0 and Violet 0.13.0 (released on 4 Dec with core 0.7.1, #97) are unchanged, and so is Wellington 0.3.2 (released on 3 Dec with core 0.7.0). Core's next round has no open pull request yet. Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on: the rail, the Agent Commons page and the labels each site writes. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
 **Sources still to find:** in the source sweep, M10.4.
 
@@ -377,7 +377,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       now declares what it brings, and core filters it by the project's methods (core 0.7.1, F4.9); the old shared
       list and its source-and-page test are gone, so the sprint adds the checked names to each package's declaration,
       and brings the source-and-page test back for them.
-- [~] **F4.9** (In the open pull request for core's new-look round, which releases only on the maintainer's word.) *The new
+- [~] **F4.9** (Core's part released on 2026-12-04, #97. The sites' own pieces are still to build.) *The new
       look, core's round (the maintainer, 3 Dec, from the pictures and `NEW_LOOK_RULES.md`).* Core ships the shared
       pieces both sites build the new look from: the left rail that follows the tab (Library lists formal outputs,
       Workspace lists activities, inputs and tools, any other tab lists the phases only; the second round, F4.11, makes every phase list both on every tab), with the head, the check,
@@ -387,7 +387,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       the Library keeper is plum, #5848A8, registrar and librarian (the maintainer, 3 Dec, section 11); he is not built.
 - [ ] **F4.10 (found by the outside attack on #97; the maintainer's rule: the small spaced labels are 12 px, every other word 14 px or more)** Text still under 14 px that this round did not change, because changing it would alter a calculator, a report or an export the maintainer has already checked, or it is not rail or label text. `.eyebrow` is now 12 px (`--wb-label`); Calvin's screens already set `.t-caption`, `.text-caption` and `.eyebrow` to 14 px (`calvin/styles.css`). Still to decide: (1) Phoebe's `EligibilityWorksheet.tsx`: its `.t-caption` lines (12 px from `base.css`) and inline 11.5, 12 and 13 px sizes (lines 56, 138, 281, 365); (2) Calvin's `ReportView.tsx`: inline 9, 9.5, 10 and 11 px notes and section labels in the checked report; (3) Calvin's `FallbackDial.tsx`: 9, 10 and 11 px; (4) core's `report.css`: 11 px in the one report's kicker, intro, prepared and directional lines. `.t-caption` and `.text-caption` in `base.css` stay 12 px until the maintainer decides these.
 
-- [~] **F4.11** (In the open pull request for core's second new-look round, which releases only on the maintainer's word.)
+- [~] **F4.11** (Core's second round released on 2026-12-04 as core 0.7.2, #99. The sites' own pieces are still to build.)
       *What the maintainer's walk of the paid preview found that is core's (4 Dec).* Every phase folds open on every tab
       (the rail's old `list` option made a phase a plain row where the tab listed nothing), lists both its tools and its
       documents, and tells the site which shelf an item belongs to (`onOpen(itemId, shelf)`); a phase with nothing real
@@ -396,7 +396,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       control. The bar's right end takes the bar's colour. Not done in that round: the partners agent's map was not
       declared in her package, so Partners stayed "coming soon" (F4.12 declares it; the rights check was finished on 26 Nov).
 
-- [~] **F4.12** (In the open pull request for core's third new-look round, which releases only on the maintainer's word.)
+- [~] **F4.12** (Core's third round released on 2026-12-04 as core 0.7.3, with Phoebe 0.8.0 and Bridget 0.5.0, #100. The sites' own pieces are still to build.)
       *The maintainer's second walk of the paid preview (4 Dec; rules, section 12).* One width rule in the frame: the
       right rail grows from 352 to 450 px on a wide screen, the centre has one measure for every page, and no page sets a
       width. The team lead's hero chat is one piece (his greeting, his conversation, the typing box, the dispatches

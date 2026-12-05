@@ -83,3 +83,45 @@ pin. Each release gets one row. Rows are only ever added. Never rewrite a row.
 Calvin 0.1.0 holds both views: the ex-ante view with sliders, and the full ex-post view. The engine is version
 0.19.0, and every made-up test case gives the same answer as when the seed landed. The release carries the two packed
 files, `SHA256SUMS.txt` and its release notes. The release notes say what was checked before release.
+
+### Release of 2026-12-03 (the console's second pass, slice 1; #92 and #95)
+
+All six on commit `31648df`, packed twice with the same result, every file of every package scanned for names.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.7.0 | `core-v0.7.0` | `baacc9f5c53f49da7b2bbe14806f4a0b126dbc3310b59f570e0c09e067d1f606` |
+| Calvin 0.12.0 | `calvin-v0.12.0` | `4c08e5a05f992dbeb07df3c54fc2b392b770e7c062957bda158acff6c02d9fb2` |
+| Phoebe 0.6.0 | `phoebe-v0.6.0` | `ae74d35c8044502c2d31d051854421c3814d00a26d9847558c08be9269599a8e` |
+| Violet 0.12.3 | `violet-v0.12.3` | `28c5974cd363696173de165f13d47d0e0abff8c62359ea79d71d05c5897402d3` |
+| Bridget 0.4.3 | `bridget-v0.4.3` | `23a3a840b035af97ca8d1c35f40eb0993b801edf7fff125a9de82a118c5def28` |
+| Wellington 0.3.2 | `wellington-v0.3.2` | `49570b69dd4a8b302c4535cd3eca1791427c2e6d5b2a0d16dd94346ebe594cfe` |
+
+### Release of 2026-12-04 (the new look, core's round; #97)
+
+Four packages on commit `aec5365`, packed twice with the same result, every file of every package scanned for names. Bridget 0.4.3 and Wellington 0.3.2 are unchanged and were not released again.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.7.1 | `core-v0.7.1` | `9105c809052638407165cb9e8de774a214e6650d036e24d7f91d4dca2ed98b56` |
+| Calvin 0.13.0 | `calvin-v0.13.0` | `29c63bd34d0e6665dc64fcbc2d66b2677ead1e21cd8174be6bdaf9a9506ab25f` |
+| Phoebe 0.7.0 | `phoebe-v0.7.0` | `aae6d532c1be63d9d9965aa73a8ee661d67ba2a6c20b7abc2d6234ab327c6acf` |
+| Violet 0.13.0 | `violet-v0.13.0` | `1db14af8c71b2548cd02bcd232d1fac62031bf90c18ffb9c4e9b5145984c928e` |
+
+### Release of 2026-12-04, later (the new look, core's second round; #99)
+
+One package on commit `bbd55e3`, packed twice with the same result, every file scanned for names. Calvin, Violet, Phoebe, Bridget and Wellington are unchanged and were not released again.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.7.2 | `core-v0.7.2` | `b63942bab2d55f0eb033ca469ed7b2692d4d485c40079366e989c71d611878a6` |
+
+### Release of 2026-12-04, last (the new look, core's third round; #100)
+
+Three packages on commit `03bb043`, packed twice with the same result, every file of every package scanned for names. Calvin, Violet and Wellington are unchanged and were not released again.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.7.3 | `core-v0.7.3` | `9ce2c2f61f5dcf0509e7f78d5b05cbc1efdfe048683e4630058ce48d3cdd3ded` |
+| Phoebe 0.8.0 | `phoebe-v0.8.0` | `b8a3afc6d18df250bb5155d73ff74082b06b131dd9a6935e3313f6af0405d00d` |
+| Bridget 0.5.0 | `bridget-v0.5.0` | `15553198858c62c0b6dad54ae552f8f0b84e27779e8143e60df7c1ade5e79639` |
