@@ -411,3 +411,55 @@ describe("a citation's address is drawn as a link only when it is safe", () => {
     expect(html).toContain("A made-up document");
   });
 });
+
+describe("a citation can be one plain line and a page, and no field shows another's words", () => {
+  const lined = (citation: object): Evidence => ({ id: "made-up-2", label: "A made-up rule", plainEnglish: "A made-up rule.", citation }) as unknown as Evidence;
+  it("draws the source line whole, then the page, and no version or section", () => {
+    const html = renderToStaticMarkup(<CiteLine item={lined({ source: "A made-up guide - Appendix D - part 2", page: "p. 44" })} />);
+    expect(html).toContain("<span>A made-up guide - Appendix D - part 2</span>");
+    expect(html).toContain("<span>p. 44</span>");
+    expect((html.match(/<span>/g) ?? []).length).toBe(2);
+  });
+  it("draws no page when the site has none, and no link when it has no address", () => {
+    const html = renderToStaticMarkup(<CiteLine item={lined({ source: "A made-up guide" })} />);
+    expect(html).toContain("<span>A made-up guide</span>");
+    expect(html).not.toContain("<a ");
+    expect((html.match(/<span>/g) ?? []).length).toBe(1);
+  });
+  it("an empty or blank source line draws no line at all, whatever else the citation holds", () => {
+    for (const source of ["", "   ", "\n\t"]) {
+      expect(renderToStaticMarkup(<CiteLine item={lined({ source, page: "p. 1", href: "https://example.org/a" })} />)).toBe("");
+    }
+  });
+  it("the four-part shape is drawn as before", () => {
+    const html = renderToStaticMarkup(<CiteLine item={lined({ document: "A made-up document", version: "Version 1", section: "Section 1", page: "p. 1", href: "https://example.org/a", full: "x" })} />);
+    expect(html).toContain("<span>A made-up document</span>");
+    expect(html).toContain("<span>Version 1</span>");
+    expect(html).toContain("<span>Section 1</span>");
+  });
+});
+
+describe("the host's two places in the chat: under an answer, and the source passage", () => {
+  const cited = { id: "made-up-3", label: "A made-up rule", plainEnglish: "A made-up rule.", citation: { source: "A made-up guide", page: "p. 2" } } as unknown as Evidence;
+  const chat = conversation({ turns: [{ role: "user", text: "A made-up question." }, { role: "agent", text: "A made-up answer [1].", evidence: [cited] }] });
+  it("draws nothing of either when the host passes nothing", () => {
+    const html = renderToStaticMarkup(<HeroChat host={host} chat={chat} composerId="made-up-chat" />);
+    expect(html).not.toContain("wb-answer-slot");
+    expect(html).not.toContain(FRAME_WORDS.seePassage);
+  });
+  it("draws what the host returns under each of the agent's answers, and nothing when it returns null", () => {
+    const html = renderToStaticMarkup(<AgentPanel host={host} chat={chat} composerId="made-up-panel" underAnswer={(turn, where) => <button type="button">Made-up control {where.index} {String(where.latest)}</button>} />);
+    expect(html).toContain("wb-answer-slot");
+    expect(html).toContain("Made-up control 1 true");
+    expect(html).not.toContain("Made-up control 0");
+    expect(renderToStaticMarkup(<AgentPanel host={host} chat={chat} composerId="made-up-panel" underAnswer={() => null} />)).not.toContain("wb-answer-slot");
+  });
+  it("draws one control on a citation line when the host gives a way to show the passage", () => {
+    const html = renderToStaticMarkup(<HeroChat host={host} chat={chat} composerId="made-up-chat" onSeePassage={() => {}} />);
+    expect(html).toContain(FRAME_WORDS.seePassage);
+  });
+  it("never offers the answer slot for the team lead's note about the dispatches", () => {
+    const html = renderToStaticMarkup(<HeroChat host={host} chat={chat} composerId="made-up-chat" dispatches={[dispatch()]} underAnswer={() => <i>made-up-slot</i>} />);
+    expect((html.match(/made-up-slot/g) ?? []).length).toBe(1);
+  });
+});

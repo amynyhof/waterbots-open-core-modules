@@ -17,20 +17,36 @@
  * contents or its order changes, and a card with a page still shows one.
  */
 
+import { useContext } from 'react';
+import { FRAME_WORDS } from '../consoleWords.js';
 import { safeHref } from '../links.js';
-import type { Evidence } from './evidence.js';
+import { HostSlotsContext } from './hostSlots.js';
+import type { Citation, Evidence } from './evidence.js';
+
+/** A one-line citation whose source is empty or blank has nothing to say, so no line is drawn for it. */
+export function citationDrawsLine(citation: Citation): boolean {
+  return citation.source === undefined || citation.source.trim() !== '';
+}
 
 export default function CiteLine({ item, id }: { item: Evidence; id?: string }) {
   const { citation } = item;
+  const { seePassage } = useContext(HostSlotsContext);
+  if (!citationDrawsLine(citation)) return null;
 
   const href = safeHref(citation.href);
   return (
-    <div className="wb-cite-line" id={id} title={citation.full}>
-      <span>{citation.document}</span>
-      <span aria-hidden="true">·</span>
-      <span>{citation.version}</span>
-      <span aria-hidden="true">·</span>
-      <span>{citation.section}</span>
+    <div className="wb-cite-line" id={id} title={citation.full ?? citation.source}>
+      {citation.source === undefined ? (
+        <>
+          <span>{citation.document}</span>
+          <span aria-hidden="true">·</span>
+          <span>{citation.version}</span>
+          <span aria-hidden="true">·</span>
+          <span>{citation.section}</span>
+        </>
+      ) : (
+        <span>{citation.source}</span>
+      )}
       {citation.page && (
         <>
           <span aria-hidden="true">·</span>
@@ -44,6 +60,11 @@ export default function CiteLine({ item, id }: { item: Evidence; id?: string }) 
             ↗
           </span>
         </a>
+      )}
+      {seePassage !== undefined && (
+        <button type="button" className="wb-cite-link wb-cite-passage" onClick={() => seePassage(item)}>
+          {FRAME_WORDS.seePassage}
+        </button>
       )}
     </div>
   );

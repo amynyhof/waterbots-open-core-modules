@@ -12,11 +12,11 @@
  * Design approved by the maintainer on 2026-11-22, with the lobby chat added.
  */
 import type { StandardId } from "./standards.js";
-import type { Door, Place } from "./places.js";
+import type { Door, TeamLeadPlace } from "./places.js";
 // The ".js" lets the built file load in plain Node, such as a host serving an agent's tool through MCP.
 import type { Ask } from "./chat";
 import { KIND_ASKS, NO_CALCULATOR_YET } from "./projectKinds.js";
-import { type AgentId, type ProjectFacts, type ProjectRecord, type Reading, type WaterSupply, AGENTS, DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, emptyRecord, needsHomeUse, projectExists, recordCarbon, recordWaterSupply } from "./record.js";
+import { type AgentId, type KindTicket, type ProjectFacts, type ProjectRecord, type Reading, type WaterSupply, AGENTS, DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, addKindTicket, emptyRecord, kindTicket, needsHomeUse, projectExists, recordCarbon, recordWaterSupply } from "./record.js";
 
 /** The map's version. A record notes the version it was last mapped with. */
 export const AGENT_MAP_VERSION = 4 as const;
@@ -216,6 +216,82 @@ export function rulingFactsChanged(record: Pick<ProjectRecord, "ruling" | "facts
   return [...new Set([...Object.keys(now), ...Object.keys(then)])].some((k) => now[k] !== then[k]);
 }
 
+// ── Her ruling crosses with a screening ──────────────────────────────────────────────────────────────────────────────
+// A screening carried from the free site to the paid site brings her saved ruling as it is: the pathways, the method or methods, the
+// facts she read and the version of the rule (the maintainer, 5 Dec: there is one place the calculation exists). Nothing rules again on
+// arrival and nothing is worked out again; the receiving site reads the ruling onto the project record with one call.
+
+const RULING_BECAUSE: readonly PathwayRuling["because"][] = ["reading", "project facts", "no reading"];
+const NO_METHODS: readonly NoMethod[] = ["not covered yet", "not set up yet", "another kind of project", "waiting for basic facts"];
+
+function plain(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Reads a ruling out of plain values, as a ticket stores it. Returns a copy that says exactly what was there, or null when
+ * it is not a ruling of this rule's version, or any part of it does not hold. It rules nothing.
+ */
+export function readRuling(value: unknown): Ruling | null {
+  if (!plain(value) || value.version !== RULING_VERSION || !plain(value.factsRead) || !plain(value.pathways)) return null;
+  const factsRead: Record<string, string> = {};
+  for (const [key, said] of Object.entries(value.factsRead)) {
+    if (!(RULED_FACTS as readonly string[]).includes(key) || typeof said !== "string") return null;
+    factsRead[key] = said;
+  }
+  const pathways = {} as Record<StandardId, PathwayRuling>;
+  for (const p of PATHWAYS) {
+    const one = value.pathways[p];
+    if (!plain(one) || typeof one.inPlay !== "boolean" || !RULING_BECAUSE.includes(one.because as PathwayRuling["because"]) || !Array.isArray(one.methods)) return null;
+    const methods: MethodId[] = [];
+    for (const m of one.methods) {
+      if (!METHODS.some((entry) => entry.id === m && entry.pathway === p)) return null;
+      methods.push(m as MethodId);
+    }
+    if (one.noMethod !== undefined && !NO_METHODS.includes(one.noMethod as NoMethod)) return null;
+    pathways[p] = { inPlay: one.inPlay, because: one.because as PathwayRuling["because"], methods, ...(one.noMethod === undefined ? {} : { noMethod: one.noMethod as NoMethod }) };
+  }
+  if (Object.keys(value.pathways).some((k) => !(PATHWAYS as readonly string[]).includes(k))) return null;
+  return { version: RULING_VERSION, factsRead, pathways };
+}
+
+/** What a site puts in its screening ticket: the kind facts, and her saved ruling, or `null` when her check had not ended. Plain values. */
+export interface ScreeningTicket extends KindTicket {
+  ruling: Ruling | null;
+}
+
+/**
+ * THE SENDING SITE: call this where the screening's ticket is made, on the record after her check (`addPhoebeResults`). It holds the
+ * kind facts (`kindTicket`) and the ruling exactly as saved. A screening made before her check ended has no ruling, and the ticket
+ * says so with `ruling: null`.
+ */
+export function screeningTicket(record: Pick<ProjectRecord, "facts" | "ruling">): ScreeningTicket {
+  return { ...kindTicket(record), ruling: record.ruling === undefined ? null : structuredClone(record.ruling) };
+}
+
+/**
+ * What came of the ruling in a ticket. `carried`: it was read onto the record as it was. `none`: the screening carries no ruling (her
+ * check had not ended, or the ticket is an older one that never held one); the project has none until her check runs on it.
+ * `kept`: the record already had a ruling and it stays. `unreadable`: the ticket holds something that is not a ruling of this rule's
+ * version; nothing was written.
+ */
+export type RulingArrival = "carried" | "none" | "kept" | "unreadable";
+
+/**
+ * THE RECEIVING SITE: call this where a screening's ticket is read onto the project record. It adds the kind facts as
+ * `addKindTicket` does, and the ruling unchanged. It never rules again; a ruling already on the record stays.
+ */
+export function addScreeningTicket(record: ProjectRecord, ticket: unknown): { record: ProjectRecord; ruling: RulingArrival } {
+  const out = addKindTicket(record, ticket);
+  const held = plain(ticket) ? ticket.ruling : undefined;
+  if (out.ruling !== undefined) return { record: out, ruling: "kept" };
+  if (held === undefined || held === null) return { record: out, ruling: "none" };
+  const read = readRuling(held);
+  if (read === null) return { record: out, ruling: "unreadable" };
+  out.ruling = read;
+  return { record: out, ruling: "carried" };
+}
+
 // ── The basic facts ──────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The facts Wellington gathers before the eligibility agent reads the pathways. */
@@ -242,7 +318,7 @@ function missingBasicFacts(record: ProjectRecord): BasicFact[] {
 // ── What the map gives back ──────────────────────────────────────────────────────────────────────────────────────
 
 export interface MapInput {
-  place: Place;
+  place: TeamLeadPlace;
   /** The site's record. In the Agent Commons, the agent's temporary record, if it keeps one. Ignored in the lobby chat. */
   record?: ProjectRecord;
   /**
@@ -349,7 +425,7 @@ export type NextStep =
 
 export interface AgentMap {
   mapVersion: typeof AGENT_MAP_VERSION;
-  place: Place;
+  place: TeamLeadPlace;
   /** Every agent, in the same order each time, called or not. */
   agents: AgentCall[];
   /** The steps this project has on this site, in order. Empty where one agent works alone, and in the lobby chat. */
@@ -386,6 +462,7 @@ const LOBBY_DOORS: Door[] = ["free-site", "paid-site", "agent-commons"];
 /** Reads the record and the place, and says who is called, which method applies and what comes next. */
 export function agentMap(input: MapInput): AgentMap {
   if (input.place === "lobby-chat") return lobbyChat(input);
+  if (input.place === "home") return signedInHome(input);
   if (input.place === "agent-commons" || input.place === "mcp") return alone(input, input.place);
   return site(input, input.place);
 }
@@ -409,6 +486,25 @@ function lobbyChat(input: MapInput): AgentMap {
     rulingFactsChanged: false,
     tellVisitor: [],
     next: { step: "answer questions", doors: [...LOBBY_DOORS] },
+    ask: null,
+  };
+}
+
+/**
+ * The signed-in Home: only Wellington, no record, nothing calculated, nothing saved. He directs and answers questions, and sends the
+ * person into a project to act. There is no door to point to.
+ */
+function signedInHome(input: MapInput): AgentMap {
+  const met = input.met ?? [];
+  return {
+    mapVersion: AGENT_MAP_VERSION,
+    place: "home",
+    agents: AGENTS.map((a) => (a === "wellington" ? { agent: a, called: true, introduce: !met.includes(a) } : notHere(a))),
+    steps: [],
+    pathways: [],
+    rulingFactsChanged: false,
+    tellVisitor: [],
+    next: { step: "answer questions", doors: [] },
     ask: null,
   };
 }
