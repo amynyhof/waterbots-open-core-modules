@@ -5,9 +5,9 @@ history keeps everything older and every longer entry.
 
 ---
 
-- 2026-12-05 — Family 4, core's fifth round (core 0.7.5; open pull request, released only on the maintainer's word; no agent package moves): the close walk. A citation in an answer is one small "ref" that opens one pop-up core draws; the faint thumbs under an answer are core's; the rail has no heading and its phases start folded except the current one; a half-written marker is never shown. Filed: F1.59 (the tool follows the agent), the "Next agent release" list (F1.60, F1.61), F4.16.
-  **What a site must change (core 0.7.5, from core 0.7.4; no agent package moves, and Calvin, Violet, Phoebe, Bridget and Wellington are not released again; it removes names, so code that uses them stops compiling):**
-  1. **Install** core 0.7.5. Every package's pin on core already takes it.
+- 2026-12-05 — Family 4, core's fifth round (core 0.7.5 and Phoebe 0.9.0; open pull request, released only on the maintainer's word; no other agent package moves): the close walk. A citation in an answer is one small "ref" that opens one pop-up core draws; the faint thumbs under an answer are core's; the rail has no heading and its phases start folded except the current one; a half-written marker is never shown. Phoebe 0.9.0 joins it (the maintainer, 5 Dec): no next-stop box or map button in her worksheet, her "checking" note ends with her check, her criteria total stays fixed, and she names her tool as the eligibility check in the middle of the screen. Filed: F1.59 (the tool follows the agent), the "Next agent release" list (F1.60, the partners agent's half left), F4.16.
+  **What a site must change (core 0.7.5 and Phoebe 0.9.0, from core 0.7.4 and Phoebe 0.8.0; only these two move, and Calvin, Violet, Bridget and Wellington are not released again; it removes names, so code that uses them stops compiling):**
+  1. **Install** core 0.7.5 and Phoebe 0.9.0. Every package's pin on core already takes core 0.7.5.
   2. **Citations: draw nothing of your own.** In an answer a citation is one small "ref" beside the line it supports ("ref 1", "ref 2" when there are more), and
      nothing else: no source box, no repeated line, no "Source" and no "See the passage". Choosing it opens one pop-up that core draws, with the citation's name and
      place (document, version, section, page), a link to the source, the plain English and the passage. Both shapes, `SplitCitation` and `LineCitation`, draw this way.
@@ -26,7 +26,17 @@ history keeps everything older and every longer entry.
   5. **The rail:** `JOURNEY_WORDS.listLabel` ("Tools and documents") and `JOURNEY_WORDS.journeyTitle` ("Your journey, phase by phase") are gone, and the two lines are no
      longer drawn; if you drew either yourself, delete it. Every phase now starts **folded**, except the current one, which starts open and opens itself when it becomes
      current (so keep passing `current`). Any phase can still be opened and shut, and the person's own opening and closing stand through every redraw.
-  6. **Nothing else changes for you.** The agent's answer text and the person's message are now the same size (16 px) in the chat; a half-written `[[marker]]` at the
+  6. **Phoebe 0.9.0: her worksheet and her words.** Install `@waterbots/phoebe` 0.9.0 (it takes core 0.7.x; her pin stays `~0.7.3`).
+     **Gone:** the `onOpenMap` prop of `EligibilityWorksheet`, and the "This pathway reads likely — next stop: Partners" box with the "Open the map" button; delete the prop
+     where you pass it. The next step lives in the chat only (the hand-off chip). **Her note** at the top of the worksheet says "Phoebe is checking your project against
+     these criteria." only while her check runs; once it has ended it says "Phoebe has finished checking your project against these criteria." The worksheet reads that from the
+     sheet; if you know her check ended some other way (she handed the visitor on), pass `checkEnded` (optional, a boolean). **Her count** (`eligibilityProgress`,
+     `eligibilityLine`, `recordEligibilityLine`, "N of M criteria met") keeps one total from the start of her check to its end; only the number met moves. A row that does
+     not apply to the facts so far is counted as not yet checked, not dropped, so the total no longer falls (12, 11, 10) when the class is learned. Nothing for you to do for it;
+     a site that stored or compared the old total should expect it to be the larger, fixed one. **Her words:** she says she fills in the eligibility check "in the middle of the
+     screen", not "on my Tool tab" (her answer's `showTool` flag keeps its name, and what it means is the same). If you wrote a line of your own naming a Tool tab for her, change it.
+     The partners agent's "Map tab" wording is not fixed here; it waits for the next agent release.
+  7. **Nothing else changes for you.** The agent's answer text and the person's message are now the same size (16 px) in the chat; a half-written `[[marker]]` at the
      end of a reply that is still arriving is not shown (core never printed a reply's JSON: if a tail of reply markup or an answer-chip list shows, the text your
      adapter handed the chat held it, so look there).
 - 2026-12-05 — **Release** `core-v0.7.4` and `wellington-v0.4.0` on `1c64b43` (#101), one tag each, on the maintainer's word. Calvin 0.13.0, Violet 0.13.0, Phoebe 0.8.0 and Bridget 0.5.0 were unchanged and not released again. Nothing in it breaks a site's code except the type of a citation (a site that reads a citation's four parts checks for the one-line shape first); a site handles no new `again` case. The list of what a site must change is the first thing in each release's notes and in the entry below. **Carry:** packed to the handoff folder; fingerprints in `SEEDS.md`.

@@ -59,13 +59,11 @@ how agents read the project's facts, write them, and talk about them while the p
 ## Next agent release
 
 Small agent-package items collect here and ship only when the list has substance or an item is critical (the maintainer, 5 Dec).
-Nothing on this list is in a pull request yet.
+One item is left, and nothing on this list is in a pull request yet.
 
-- [ ] **F1.60** The eligibility agent says she fills in the quiz "on my Tool tab", and the partners agent says to pin it "on the Map tab". Neither
-      tab exists; the work is in the center of the console. Fix the words in both packages (the close walk of 5 Dec, finding 5).
-- [ ] **F1.61** Phoebe's worksheet, on the free site (the close walk of 5 Dec, finding 7): the criteria counter changes its total while she works
-      (12, then 11, then 10), and "Phoebe is checking your project against these criteria." stays after she has finished
-      (`packages/phoebe/src/EligibilityWorksheet.tsx`).
+- [ ] **F1.60** The partners agent says to pin it "on the Map tab". There is no Map tab; the work is in the center of the console. Fix her words
+      (the close walk of 5 Dec, finding 5). The eligibility agent's half, "on my Tool tab", is built in Phoebe 0.9.0 (F4.16), with her criteria
+      counter and her "checking" note (the old F1.61), which the maintainer moved into this round on 5 Dec.
 
 ## Road to v1
 
@@ -467,8 +465,9 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       (never stand-in words). A faint thumbs up and down, which core draws, shows on hover under each agent answer; the host passes what a pick does.
       This replaces the two places of F4.14 (`underAnswer`, `onSeePassage`). The rail loses its two headings, its phases start folded except
       the current one, and the agent's text is the same size as the person's. A reply still arriving never shows the start of a marker. The paid
-      lobby's raw reply markup is not core's: core draws the text an adapter hands it and never reads a reply's JSON. Core 0.7.5; no agent package
-      moves. *Not built, and why:* F4.4 (after v1, and Phoebe's package), F4.8 (a later sprint, and each package's declaration), F4.10 (the
+      lobby's raw reply markup is not core's: core draws the text an adapter hands it and never reads a reply's JSON. Core 0.7.5, and Phoebe 0.9.0 with it (the maintainer, 5 Dec: her
+      worksheet draws no "next stop" box and no map button, her "checking" note ends when her check ends, her criteria total stays fixed through her check, and she names her tool
+      as the eligibility check in the middle of the screen, not a Tool tab); no other agent package moves. *Not built, and why:* F4.4 (after v1, and Phoebe's package), F4.8 (a later sprint, and each package's declaration), F4.10 (the
       maintainer decides; most of it is inside checked reports and agent packages), F4.13 (version 2) and the sites' own pieces of F4.1 to F4.15.
 
 **Family 6, Data and map**
