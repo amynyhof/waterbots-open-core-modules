@@ -83,6 +83,10 @@ A site tells the screens where Calvin is working with `place` (`"free-site"`, `"
 The build bundles the entry into `dist/agent.js`, beside the screen. The two share one copy of the engine and its data, in `dist/chunks/`. `@waterbots/core` stays outside them.
 `scripts/check-screen-entry.mjs` loads it from the packed files and runs his tool there.
 
+## Changes in 0.14.1
+
+(The free site's gaps in core 0.8.0; the maintainer, 6 Dec 2026; **not released**.) Nothing he does changed. His built files had relative imports with no extension, which plain Node cannot load; the build now gives each one its extension (`scripts/fix-dist-imports.mjs`), and a test loads the packed package under plain Node. **`technologyToMethod` is exported from his agent entry** (`@waterbots/calvin/agent`): CWS is Method 1, HWT is Method 2, anything else none. It is the one copy; a site deletes its own and imports his.
+
 ## Changes in 0.14.0
 
 One record, the whole journey (the maintainer, 5 Dec 2026). It needs core 0.8.0 (pin `~0.8.0`). **The pathways in play are her saved ruling:** `calvinProjectFromRecord` reads `record.ruling` (the eligibility agent's one ruling), never the raw readings, so a project the rule puts in play from the project's facts is no longer missed (F1.57). A record with no ruling has no pathway in play. **The region is gone:** the record no longer holds one and nothing read it. **The country:** core works it out from the pin; with no pin he asks it once, when he needs it. No sum, no screen and no prompt changed.

@@ -48,6 +48,16 @@ describe("the eligibility worksheet on screen", () => {
 });
 
 describe("the tool follows the agent: each row can be named", () => {
+  test("the screen entry and the package entry both export the keys, so a site can name a row (0.10.1)", async () => {
+    const screen = await import("./screen");
+    const sheet = await import("./EligibilityWorksheet");
+    expect(screen.worksheetToolKeys).toBe(sheet.worksheetToolKeys);
+    expect(screen.rowToolKey).toBe(sheet.rowToolKey);
+    expect(screen.worksheetToolKeys().length).toBeGreaterThan(0);
+    const entry = await import("./index");
+    expect(entry.worksheetToolKeys).toBe(sheet.worksheetToolKeys);
+    expect(entry.rowToolKey).toBe(sheet.rowToolKey);
+  });
   test("a drawn row carries its key, and every key an agent may name is a row that can be drawn", async () => {
     const { rowToolKey, worksheetToolKeys } = await import("./EligibilityWorksheet");
     const { readFocus } = await import("@waterbots/core/toolFocus");

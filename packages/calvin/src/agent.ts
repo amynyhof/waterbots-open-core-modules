@@ -7,6 +7,8 @@
 // `@waterbots/core` stays outside the bundle: the site installs it, and there is only ever one copy.
 // His chat reads the one calculator run (the maintainer, 29 Nov): the tools take no value the model typed.
 export { FACTS_RUN_TOOL, GS4GG_CALCULATOR_VERSION, GS4GG_CARBON_TOOLS, READ_RUN_TOOL, calvinFactsTool, calvinRecordTools, calvinRunTools, calvinToolsFor, projectFromGiven, readRun } from "./modules/calvin/agent/tools.js";
+// Which of the carbon method's two ways a project runs: CWS is Method 1, HWT is Method 2, anything else none. One copy: a site imports it from here.
+export { technologyToMethod } from "./modules/calvin/screen/method.js";
 export { calculatorRun, projectRun, screenSeed, type CalculatorRun, type ScreenSeedOptions } from "./modules/calvin/screen/run.js";
 export {
   CALVIN_NEEDS,

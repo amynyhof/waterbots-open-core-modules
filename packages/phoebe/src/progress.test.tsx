@@ -154,6 +154,6 @@ describe("eligibility progress (rules 54 and 59)", () => {
   });
   it("is gone as a rail block: her screen part is the worksheet alone", async () => {
     const screen = await import("./screen.js");
-    expect(Object.keys(screen).sort()).toEqual(["EligibilityWorksheet", "FundingPaths", "citationSource", "fundingSources", "phoebeReportPart"]);
+    expect(Object.keys(screen).sort()).toEqual(["EligibilityWorksheet", "FundingPaths", "citationSource", "fundingSources", "phoebeReportPart", "rowToolKey", "worksheetToolKeys"]);
   });
 });

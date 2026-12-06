@@ -128,7 +128,7 @@ export const EXPECT = {
 };
 export const NAMES = ["useCalculatorState", "CalculatorWork", "ReportView", "VersionTabs"];
 /** What the agent entry must export, and the tool it registers where there is no record. */
-export const AGENT_NAMES = ["GS4GG_CARBON_TOOLS", "calvinFactsTool", "calvinRunTools", "calvinRecordTools", "projectRun", "calvinProjectFromRecord", "addCalvinFacts", "addCalvinResults", "CALVIN_COMMONS_CHOICES"];
+export const AGENT_NAMES = ["GS4GG_CARBON_TOOLS", "calvinFactsTool", "calvinRunTools", "calvinRecordTools", "projectRun", "calvinProjectFromRecord", "addCalvinFacts", "addCalvinResults", "CALVIN_COMMONS_CHOICES", "technologyToMethod"];
 export const AGENT_TOOLS = ["calc/gs4gg-carbon.runFromFacts"];
 
 /** Compares what the installed entry rendered with what each view must show. Returns the problems found. */
