@@ -14,7 +14,7 @@ A family close happens once, when the family's sprint is finished. Every session
 2. Clear finished work. When an item is done and merged, it leaves the build plan and becomes one line in the build log. The build log keeps only the last three months; older entries are deleted (GitHub's history keeps them).
 3. Review the build plan. Read what is left: is each item still wanted, is it in the right family, is its v1 mark still right? List anything that needs the maintainer.
 4. Tidy what you touched. Remove dead code and stale wording in the files this sprint changed. Do not go wider.
-5. Check for private things. Run the name scan and the secret scans over the whole repo, and say what they found.
+5. Check for private things. Run the name scan over the whole repo, and say what it found. The secret scans run on every pull request; there is no full-history secret scan at a close.
 6. Match GitHub. Confirm the main branch on the computer equals the one on GitHub, with nothing left unpushed.
 7. Name the friction. List every check you ran and every rule or check that slowed the sprint down, one line each, with your view: keep, change or retire. The maintainer rules on them.
 8. Update the status sheet. Tell the coach what this family finished, so the one build status sheet says what is live and what is coming.

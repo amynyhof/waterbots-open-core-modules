@@ -52,6 +52,10 @@ In force from 22 Nov 2026.
 - A session stops for anything touching rules, real data, names, money, security or site wording. For anything else it takes the choice it recommends and lists it.
 - No new check, gate or approval step without the maintainer's yes.
 - Never build, plan or propose a shortcut as if this were a demo. We are building a secure, reliable, production-ready site.
+- Plan numbering: each family keeps its own count, under its own heading, so two pull requests never change the same numbering line.
+- No stacked pull requests. A log line goes inside the change it logs; a release's log goes inside the release.
+- A carried file stays an exact copy, except for a one-line fix the maintainer approves by name. The session records the file's new fingerprint and says so in its report. No run-time swaps to work around a carried file.
+- Checks: before a push, a session runs the checks its changed files touch. GitHub runs every check on every pull request.
 - Keep it light: short pull requests; log only carries, releases and one line for each finished item; delete dead rules and dead code without making an archive copy, because GitHub's history already keeps them.
 - Aim for one pull request per session per family, and one release per family. Avoid a pull request or a release for a single small change. Use judgement when that does not fit.
 - Sessions do every step they can themselves. The maintainer only gives the word.
