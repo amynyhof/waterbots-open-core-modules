@@ -1,6 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.62, F2.5, F3.12, F4.18, F5.1, F6.2, F7.2, F8.4, F9.4 and F10.3; N19 for an open question.
+**Next free number:** F1.66, F2.5, F3.12, F4.20, F5.1, F6.2, F7.2, F8.5, F9.4 and F10.4; N19 for an open question.
 A pull request that files an item takes its number here and moves this line on.
 
 ## The v1 finish line
@@ -62,8 +62,10 @@ Small agent-package items collect here and ship only when the list has substance
 One item is left, and nothing on this list is in a pull request yet.
 
 - [ ] **F1.60** The partners agent says to pin it "on the Map tab". There is no Map tab; the work is in the center of the console. Fix her words
-      (the close walk of 5 Dec, finding 5). **At the next carry of her tool text** (the free site fixes its own copy this round, so the carry then brings clean words), remove `toolWords` from `packages/phoebe/src/instructions.ts`; her door test, which fails on any "Tool tab" in the built instructions, stays. The eligibility agent's half, "on my Tool tab", is built in Phoebe 0.9.0 (F4.16), with her criteria
-      counter and her "checking" note (the old F1.61), which the maintainer moved into this round on 5 Dec.
+      (the close walk of 5 Dec, finding 5). The eligibility agent's half, "on my Tool tab", is built (Phoebe 0.9.0, F4.16).
+- [ ] **F1.64** Remove `toolWords` from `packages/phoebe/src/instructions.ts` once the open site's copy of her tool text is carried clean (the open
+      site fixes its own copy; the next carry then brings clean words). Her door test, which fails on any "Tool tab" in the instructions she is
+      given, stays (the attack on #103, 5 Dec).
 
 ## Road to v1
 
@@ -82,7 +84,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
 
-**Where things stand (2026-12-01):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces, closed on 2026-12-01: core's part is released, from core 0.6.0 (#72) to core 0.6.6 (#90). What it left is under family 4 in "More open items, by family" and in "Found in the Console and surfaces sprint". The latest release is core 0.7.3, Phoebe 0.8.0 and Bridget 0.5.0, on commit `03bb043` (#100), one tag each, released on the maintainer's word on 4 Dec; they break a site's code, and the notes list what a site must change. Calvin 0.13.0 and Violet 0.13.0 (released on 4 Dec with core 0.7.1, #97) are unchanged, and so is Wellington 0.3.2 (released on 3 Dec with core 0.7.0). Core's next round has no open pull request yet. Core releases once per walk round (CLAUDE.md). When substantial work is found, the maintainer may say it ships as soon as it is ready (her words of 30 Nov). The sites' own family 4 work goes on: the rail, the Agent Commons page and the labels each site writes. A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
+**Where things stand (2026-12-05):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces: the desktop console pass closed on 2026-12-05 (core 0.6.0 (#72) to core 0.7.5 (#103), both sites installed and merged, the free-to-paid crossing proved on the live sites). The latest release is core 0.7.5 and Phoebe 0.9.0, on commit `813dafb` (#103), one tag each, released on the maintainer's word on 5 Dec; Calvin 0.13.0, Violet 0.13.0, Wellington 0.4.0 and Bridget 0.5.0 are unchanged. Core's next change is F4.18 (with F4.17); the mobile sprint is F4.19. Core releases once per walk round (CLAUDE.md). A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
 **Sources still to find:** in the source sweep, M10.4.
 
@@ -132,6 +134,17 @@ left is below. `[!]` waits on the maintainer.
       looking at (the eligibility check, the calculators, every tool). And a strategy for when and how the person can change an answer
       or give an input in the center tool without breaking the screening: the agent responds to the change, and it is clear which answer
       is saved. This belongs with "who may write each fact, and what happens when two writes meet", and with how the agents explain their tools.
+- [ ] **F1.62 (the close-out of the desktop sprint, 5 Dec; v1 mark: open)** One repair for model markup that leaks into a reply, in core's shared model adapter, so
+      both sites run the same repair (paid #392, open S45). Today each site has its own. The close walk saw the end of a reply's markup and its answer-chip
+      list printed as raw text after the team lead's last sentence, and no chips; core's chat never reads a reply's JSON, so the repair belongs once, where
+      the reply is read. Waits on nothing; core builds it, then each site drops its own.
+- [ ] **F1.63 (the close-out of the desktop sprint, 5 Dec; v1 mark: open; with the maintainer's ruling on where it lives)** The seal's shape lives in core, in one place, and
+      the free site, the paid site and any third site write and read it from there, so the bridge cannot drift again. Found 5 Dec: the paid site refused every
+      seal from 26 Nov to 5 Dec because the free site moved to a new shape and the two sides each kept their own copy. Core holds the shape (its parts, its
+      version name, what a reader must accept) and one write and one read; `screeningTicket` and `addScreeningTicket` already cross the ruling. The
+      country as its own fact goes in the same change (F10.3). The seal itself (its key, its time stamp, its refusal) is the engineer's (F10.2).
+- [ ] **F1.65 (the walks of 4 and 5 Dec; not this sprint)** A new project on the paid site opens straight on the eligibility check. It should start as the
+      free site does: the team lead gathers the project's facts first, then the eligibility check (the maintainer, 5 Dec). Filed in the paid repo's plan too.
 - [ ] **(V1) F1.1** An agent may tell the visitor it wrote a fact down when the guard refused it. Seen on the open
       site's first walk on 2026-11-26. The visitor sees no line about the refusal; the agent asks again in its own
       words.
@@ -342,6 +355,12 @@ evidence.
       Two limits: the seal does not prove the facts are true; the secret key lives in a server's private settings and
       never in a repo.
 
+- [ ] **F10.3 (the close-out of the desktop sprint, 5 Dec; with F1.63)** The country as its own fact in the screening ticket. The live crossing worked (a made-up screening
+      ran to the end of her check on the free site, was saved, and arrived on the paid site with her ruling, the new source, central treatment and 1,200 people served), but
+      the person had written "a rural district of Tanzania" and the country did not cross, so the team lead asked "where is this project?" again. No country is guessed from free
+      text any more, so the free site asks for the country as its own fact and sends it in the seal, so it crosses as given. This is part of the carry-over test; it moves into
+      core's one seal shape if F1.63 is built.
+
 ## More open items, by family
 
 From the coach's list of 26 Nov 2026. Each is not chased yet. v1 mark: open, unless it says otherwise. `[!]` waits on
@@ -383,7 +402,13 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       benefit". It is a carried file, held to the carry's SHA-256, so it is not changed here. Its words are fixed at the
       source on the paid site and come over in the next carry (the maintainer, 1 Dec). It waits.
 
-**Family 4, Console and surfaces** (closed 2026-12-01; what it left. The shared page first; both sites together)
+**Family 4, Console and surfaces** (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+
+**The desktop pass of family 4 is closed (2026-12-05).** Core's part ran from core 0.6.0 (#72) to core 0.7.5 (#103); both sites installed core 0.7.5 and Phoebe 0.9.0 and
+merged; the coach's two close walks (5 Dec) found it working, and the free-to-paid crossing was proved on the live sites. **Still open in family 4:** core's next change
+(F4.18, with F4.17); the mobile sprint (F4.19) and every phone check (M5.3, M5.5); F4.1, F4.5 and F4.6 (the sites' own rail and labels, not looked at by the walks); F4.7 (the words, in draft);
+F4.8 (the lists each package brings, a later sprint); F4.10 (text under 14 px, the maintainer decides); F4.3 and Calvin's "Save changes" (the maintainer); and the after-v1 and version 2 items
+(F4.4, F4.13, M5.5). The items below that are marked `[x]` were walked and found working.
 
 - [~] **F4.1** *v1 (coach, for the maintainer, 26 Nov).* (Core's part released in Phoebe 0.3.0 on 2026-11-27, #72. The sites' rail is still to build.) Phoebe's tally leaves the chat for the left rail, which holds the progress of the current work. The
       shared page comes first and both sites build the rail. Core's part: Phoebe stops writing her tally in the chat
@@ -413,7 +438,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       now declares what it brings, and core filters it by the project's methods (core 0.7.1, F4.9); the old shared
       list and its source-and-page test are gone, so the sprint adds the checked names to each package's declaration,
       and brings the source-and-page test back for them.
-- [~] **F4.9** (Core's part released on 2026-12-04, #97. The sites' own pieces are still to build.) *The new
+- [x] **F4.9** (Core's part released on 2026-12-04, #97. The sites' pieces are built and were seen working on the close walks of 5 Dec.) *The new
       look, core's round (the maintainer, 3 Dec, from the pictures and `NEW_LOOK_RULES.md`).* Core ships the shared
       pieces both sites build the new look from: the left rail that follows the tab (Library lists formal outputs,
       Workspace lists activities, inputs and tools, any other tab lists the phases only; the second round, F4.11, makes every phase list both on every tab), with the head, the check,
@@ -423,7 +448,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       the Library keeper is plum, #5848A8, registrar and librarian (the maintainer, 3 Dec, section 11); he is not built.
 - [ ] **F4.10 (found by the outside attack on #97; the maintainer's rule: the small spaced labels are 12 px, every other word 14 px or more)** Text still under 14 px that this round did not change, because changing it would alter a calculator, a report or an export the maintainer has already checked, or it is not rail or label text. `.eyebrow` is now 12 px (`--wb-label`); Calvin's screens already set `.t-caption`, `.text-caption` and `.eyebrow` to 14 px (`calvin/styles.css`). Still to decide: (1) Phoebe's `EligibilityWorksheet.tsx`: its `.t-caption` lines (12 px from `base.css`) and inline 11.5, 12 and 13 px sizes (lines 56, 138, 281, 365); (2) Calvin's `ReportView.tsx`: inline 9, 9.5, 10 and 11 px notes and section labels in the checked report; (3) Calvin's `FallbackDial.tsx`: 9, 10 and 11 px; (4) core's `report.css`: 11 px in the one report's kicker, intro, prepared and directional lines. `.t-caption` and `.text-caption` in `base.css` stay 12 px until the maintainer decides these.
 
-- [~] **F4.11** (Core's second round released on 2026-12-04 as core 0.7.2, #99. The sites' own pieces are still to build.)
+- [x] **F4.11** (Core's second round released on 2026-12-04 as core 0.7.2, #99. The sites' pieces are built and were seen working on the close walks of 5 Dec.)
       *What the maintainer's walk of the paid preview found that is core's (4 Dec).* Every phase folds open on every tab
       (the rail's old `list` option made a phase a plain row where the tab listed nothing), lists both its tools and its
       documents, and tells the site which shelf an item belongs to (`onOpen(itemId, shelf)`); a phase with nothing real
@@ -432,17 +457,17 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       control. The bar's right end takes the bar's colour. Not done in that round: the partners agent's map was not
       declared in her package, so Partners stayed "coming soon" (F4.12 declares it; the rights check was finished on 26 Nov).
 
-- [~] **F4.15** (Core's fourth round, released on 2026-12-05 as core 0.7.4 with Wellington 0.4.0, #101. The sites' own pieces are still to build.) *The team lead on the signed-in
+- [x] **F4.15** (Core's fourth round, released on 2026-12-05 as core 0.7.4 with Wellington 0.4.0, #101. The paid site's Home was seen working on the close walk of 5 Dec.) *The team lead on the signed-in
       Home (the maintainer, 4 Dec: "He just directs and answers questions"; reported by the paid site, #382).* Core has a place for it
       (`HOME`, `TeamLeadPlace`; `Place` unchanged) whose facts say he directs and answers only, gathers no project fact, sends the person to
       a project and keeps nothing. His package (0.4.0) has a slot for the person's projects and the asks waiting on each, an answer shape with no
       facts to save, and his own Home lines; the list reaches him fenced, made safe and capped, as data and never an instruction. Nothing is kept from a Home chat; which limit it
       counts against is the paid site's to decide. The site's wiring is still to build.
-- [~] **F4.14** (Core's fourth round, released on 2026-12-05 as core 0.7.4 with Wellington 0.4.0, #101. The sites' own pieces are still to build.) *Two places the paid site
+- [x] **F4.14** (Core's fourth round, released on 2026-12-05 as core 0.7.4 with Wellington 0.4.0, #101. Replaced by F4.16 in core 0.7.5: the control and the pop-out are core's now.) *Two places the paid site
       needs in the chat (5 Dec).* A place under each agent answer that a host fills (the paid site's per-answer feedback control; core draws
       nothing when it is left empty), and a citation shape a site can fill with one source line and a page, with a place for a host's own
       pop-out of the source passage. Neither is built on the paid site yet.
-- [~] **F4.12** (Core's third round released on 2026-12-04 as core 0.7.3, with Phoebe 0.8.0 and Bridget 0.5.0, #100. The sites' own pieces are still to build.)
+- [x] **F4.12** (Core's third round released on 2026-12-04 as core 0.7.3, with Phoebe 0.8.0 and Bridget 0.5.0, #100. The sites' pieces are built and were seen working on the close walks of 5 Dec.)
       *The maintainer's second walk of the paid preview (4 Dec; rules, section 12).* One width rule in the frame: the
       right rail grows from 352 to 450 px on a wide screen, the centre has one measure for every page, and no page sets a
       width. The team lead's hero chat is one piece (his greeting, his conversation, the typing box, the dispatches
@@ -459,7 +484,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [ ] **F4.13 (version 2)** The eligibility agent stays aware of the project record and flags a change that makes a project
       ineligible, or eligible for more pathways (the maintainer, 4 Dec). Filed, not built: today only a plain flag says the facts
       changed since her ruling.
-- [~] **F4.16** (In the open pull request for core's fifth round, which releases only on the maintainer's word.) *Quieter citations and feedback,
+- [x] **F4.16** (Core's fifth round, released on 2026-12-05 as core 0.7.5 with Phoebe 0.9.0, #103. Both sites installed it; the coach's second walk found it working: chips and no raw code, the "ref" and the pop-up, the faint thumbs, the folded rail, and her whole check on the paid site.) *Quieter citations and feedback,
       and a calmer rail (the maintainer's close walk, 5 Dec).* In an answer a citation is one small "ref" and nothing else; one pop-up core draws holds
       the name and place, the link, the plain English and the passage, and says so in plain words while one is being made or when it cannot be
       (never stand-in words). A faint thumbs up and down, which core draws, shows on hover under each agent answer; the host passes what a pick does.
@@ -469,7 +494,14 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       worksheet draws no "next stop" box and no map button, her "checking" note ends when her check ends, her criteria total stays fixed through her check, and she names her tool
       as the eligibility check in the middle of the screen, not a Tool tab); no other agent package moves. *Not built, and why:* F4.4 (after v1, and Phoebe's package), F4.8 (a later sprint, and each package's declaration), F4.10 (the
       maintainer decides; most of it is inside checked reports and agent packages), F4.13 (version 2) and the sites' own pieces of F4.1 to F4.15.
-- [ ] **F4.17** (Filed by the attack on pull request 103, 5 Dec; not built.) Trim the "Gone" lists in the core README's "What a site must change" entries (0.7.2 to 0.7.5). They are the sites' install notes, so they stay until both sites have installed core 0.7.5. Do it in the first core change after both sites install.
+- [ ] **F4.17** (Filed by the attack on pull request 103, 5 Dec; not built.) Trim the "Gone" lists in the core README's "What a site must change" entries (0.7.2 to 0.7.5). They are the sites' install notes, so they stayed until both sites installed core 0.7.5. Both have (5 Dec), so it is due at core's next change, with F4.18.
+- [ ] **F4.18 (core's next change; the coach's second walk after core 0.7.5, 5 Dec evening, paid preview at 1440)** Three things core owns: (1) in the rail, a phase's
+      "Items due" line sits under its name and crowds the fold arrow; it should sit on the same line, or line up under the name. (2) The pop-up repeats the citation's title as its
+      first "Where it comes from" line (the document's name is the title); show it once. (3) The pop-up is a native dialog that a site's style reset can push into a
+      corner (the open site found this and added one rule); core centres it itself, so no site needs a style rule for it. Waits on nothing.
+- [ ] **F4.19 (the mobile sprint; the maintainer's, not started)** The console on a phone: the rail, the chat, the pop-up, the center's width, and every phone check that waits
+      here (M5.3's tap size, M5.5). Phone items found in the desktop sprint wait for this sprint; none was built. A phone has no hover, so core already draws the thumbs
+      always; the rest is to walk and fix.
 
 **Family 6, Data and map**
 
@@ -494,6 +526,9 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       two workflows use the trigger safely: the rule and scanner read from `main`, the pull request's files only as
       data, the least token permission each job needs (the lane label job may not need `issues: write`), and a fork's
       pull request failing closed.
+- [ ] **F8.4** *(for the engineer; the close walk of 5 Dec.)* The preview sites ask for a Vercel sign-in, and the free preview's Save goes to the live paid site, so the two
+      previews cannot be walked as a pair. Make a free preview and a paid preview walkable together: a screening saved on one is claimed on the other, with no sign-in
+      wall for the coach.
 
 **Family 9, Experts and partners**
 
@@ -743,7 +778,7 @@ the maintainer.
 - [ ] *Family: Security and hygiene.* **Old names kept for the sites.** Marked deprecated this sprint and kept so a
       site keeps working until it moves: core's old report part (`report.tsx`) and its old hand-off label
       (`consoleWords.ts`), Calvin's `calvinToolsFor` and a `buildCheck.ts` export, and Violet's two old chat tools.
-      Each leaves once both sites say they no longer call it.
+      Each leaves once both sites say they no longer call it. Both sites have installed core 0.7.5 (5 Dec): ask each to confirm, then remove them at core's next change.
 
 ---
 
