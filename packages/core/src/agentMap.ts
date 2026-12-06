@@ -707,7 +707,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   });
 
   const isCalled = (a: AgentId): boolean => agents.some((c) => c.agent === a && c.called);
-  // A NEW OR ALTERNATIVE SUPPLY IS ASKED FIRST whether people use the water at home (ruled 2026-11-24). Asked once the water
+  // A NEW OR ALTERNATIVE SUPPLY IS ASKED FIRST whether people use the water for household needs, wherever they collect it (ruled 2026-11-24; widened 6 Dec to the guidebook's scope, D-3, p.45). Asked once the water
   // pathway is in play, so nobody is asked for nothing.
   const askHomeUse = here("violet") && needsHomeUse(record.facts) && pathways.some((p) => p.pathway === "vwba" && p.inPlay);
   const nextAgent = (["bridget", "calvin", "violet"] as const).find((a) => isCalled(a) && record.agents[a]?.done !== true);

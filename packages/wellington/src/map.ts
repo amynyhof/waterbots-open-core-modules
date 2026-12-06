@@ -208,11 +208,11 @@ const FACT_WORDS: Record<MapFact, string> = {
   waterSource: "where the water comes from",
   treatment: "whether the project treats the water, and where",
   technology: "what type of project it is",
-  homeUse: "whether people use the water at home",
+  homeUse: "whether people use the water for drinking, cooking or other household needs, wherever they collect it",
 };
 
 /** The map's one more question, and why it matters. */
-const HOME_USE_WHY = "a new or alternative supply can also be for reuse or for fields, and the volumetric water benefit covers only water people use at home";
+const HOME_USE_WHY = "a new or alternative supply can also be for reuse or for fields, and the guidebook counts water used for household or community supply, either in households or outside, such as public areas (VWBA 2.0, D-3, p.45)";
 /** True when the one thing the next step waits for is home use. */
 export const asksHomeUse = (map: MapNote): boolean => map.next === "gather facts" && map.facts.includes("homeUse");
 const helpersOf = (map: MapNote): Agent[] => (map.agents.length ? map.agents : map.agent ? [map.agent] : []);
@@ -252,7 +252,7 @@ export function mapBlock(map: MapNote, place: Place = "free-site"): string {
       : place === "free-site"
         ? 'the screening report and "Save and sign up"'
         : "the end of the walk";
-    lines.push(`The one next step: ask whether people use the water at home. Why it matters: ${HOME_USE_WHY}. "Not sure" is an answer. Ask it, with route "none". When they answer, return it in context.homeUse; what comes next is ${after}. The screening is not done while this is open.`);
+    lines.push(`The one next step: ask whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point). The guidebook lists the uses as drinking water, and handwashing, bathing and cleaning; you may ask which. Why it matters: ${HOME_USE_WHY}. "Not sure" is an answer. Ask it, with route "none". When they answer, return it in context.homeUse; what comes next is ${after}. The screening is not done while this is open.`);
     if (map.facts.length > 1) lines.push(`Still missing, and worth asking for after it: ${map.facts.filter((f) => f !== "homeUse").map((f) => FACT_WORDS[f]).join(" and ")}.`);
   } else if (map.next === "gather facts") {
     lines.push(`The one next step: gather ${map.facts.map((f) => FACT_WORDS[f]).join(" and ") || "the basics"}. Phoebe comes after that.`);
@@ -299,8 +299,8 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
         ? 'offer the screening report and "Save and sign up", with the route "none"'
         : 'say that every step is done, with the route "none"';
     return replying
-      ? `${where} You asked whether people use the water at home, and this is their reply. If it answers, return it in context.homeUse, thank them by using it, then ${after}. If it does not, answer them and ask once more, with the route "none".`
-      : `${where} Say that ${ended}, is done and, in a line, what came of it. Then ask one thing before the next step: whether people use the water at home (${HOME_USE_WHY}). Set the route to "none" and name no next step yet.`;
+      ? `${where} You asked whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point), and this is their reply. If it answers, return it in context.homeUse, thank them by using it, then ${after}. If it does not, answer them and ask once more, with the route "none".`
+      : `${where} Say that ${ended}, is done and, in a line, what came of it. Then ask one thing before the next step: whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point) (${HOME_USE_WHY}). Set the route to "none" and name no next step yet.`;
   }
   if (map && !done) {
     return `${where} ${stepWords(step, map.steps)}, is not done yet: they asked something ${who} does not cover. Answer it, then leave them with ${who}. Set the route to "none".`;

@@ -72,7 +72,7 @@ export const FACT_TABLE: readonly FactEntry[] = [
   e("noRepairThreeMonths", "A restored source, carbon 2021 version.", "facts.noRepairThreeMonths", KIND_READERS),
   e("publicPiped", "Treatment at one central point of a supply people already use.", "facts.publicPiped", KIND_READERS),
   e("pipedShownUnsafe", "Public piped water only.", "facts.pipedShownUnsafe", KIND_READERS),
-  e("homeUse", "Asked of a new or alternative supply only, and written whenever the person says it. \"Not sure\" is an answer.", "facts.homeUse", ["wellington", "violet"]),
+  e("homeUse", "Whether people use the water for drinking, cooking or other household needs, wherever they collect it (VWBA 2.0, D-3, p.45). Asked of a new or alternative supply only, and written whenever the person says it. \"No\" means not used for those needs at all. \"Not sure\" is an answer.", "facts.homeUse", ["wellington", "violet"]),
   e("creditedUnderV1", "A transitioning project: already credited under the carbon method's V1.0.", "facts.creditedUnderV1", ["phoebe", "calvin"], "journey", ["person", "her check"]),
   e("technology", "The site's own label, kept for a project made before today's rules. Under today's rules it is worked out, never typed in.", "facts.technology", CALCS, "journey", ["site intake"]),
   e("population.served", "The count, as entered, in the unit beside it. A unit is never filled in on its own.", "facts.population.served", ["wellington", "phoebe", "calvin", "violet"]),

@@ -26,7 +26,7 @@ const KIND_PROPERTIES: Record<string, unknown> = {
   homeUse: {
     type: "string",
     enum: [...HOME_USES],
-    description: "A PROJECT FACT, needed for a new or restored source: whether people use the water at home. The tool works out a figure only when they do.",
+    description: "A PROJECT FACT, needed for a new or restored source: whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point). The tool works out a figure only when they do.",
   },
 };
 

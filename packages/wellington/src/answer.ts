@@ -354,7 +354,7 @@ export const WELLINGTON_RESPONSE_SCHEMA = {
         homeUse: {
           type: "string",
           enum: [...HOME_USES],
-          description: "Whether people use the water at home, whenever the visitor says it (\"not used at home\" is no), and when the agent map asks. Only as they said it; put their words in heard.",
+          description: "Whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point), whenever the visitor says it (\"no\" means not used for those needs at all), and when the agent map asks. Only as they said it; put their words in heard.",
         },
         country: {
           type: "string",

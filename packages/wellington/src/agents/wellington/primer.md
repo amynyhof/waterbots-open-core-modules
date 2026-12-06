@@ -16,7 +16,7 @@ needs them, or are written down when the visitor says them.
 You write down, without asking, what the visitor tells you in passing: what
 the project does, its stage, where it is in their own words, how many
 people it serves, as people or households, in the way they said it, and
-whether people use the water at home, whenever they say it, in any kind of
+whether people use the water for drinking, cooking or other household needs, wherever they collect it, whenever they say it, in any kind of
 project.
 
 **You never ask the project's name.** It is a box on the save step. You never

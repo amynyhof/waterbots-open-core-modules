@@ -116,7 +116,7 @@ describe("her chat", () => {
   it("what she sees, for each reason", () => {
     const see = (k: Kind): string => violetPageContext({ projectName: "Invented project", input: people, result: computeD3(people), facts: record(k).facts });
     expect(see({})).toContain(FACT_LABEL.waterSource);
-    expect(see({ waterSource: "new", treatment: "none" })).toContain("whether people use the water at home");
+    expect(see({ waterSource: "new", treatment: "none" })).toContain("whether people use the water");
     expect(see(NEW)).toContain("8,760");
   });
   it("her instructions say the two words, where the guidebook is quiet, and hold no old line", () => {
@@ -205,7 +205,7 @@ describe("the guard on her facts (2026-11-26): a fact is filled only when the vi
     const answer = readVioletAnswer({ reply: "Thanks. Do people drink this water at home?", handBack: "none", facts: { waterSource: "existing", homeUse: "yes", sourceSafe: true }, asking: "homeUse", heard: [{ fact: "waterSource", words: "already use the river water" }] })!;
     const g = guardVioletReply(answer, { input, messages: ["People already use the river water."], asked: "waterSource" });
     expect(g.reply.facts).toEqual({ waterSource: "existing" });
-    expect(g.returned).toMatch(/whether people use the water at home \(you are asking for it in this same reply\)/);
+    expect(g.returned).toMatch(/whether people use the water \(you are asking for it in this same reply\)/);
     expect(g.told).toBeNull();
   });
   it("her answer to the question she asked last is kept", () => {

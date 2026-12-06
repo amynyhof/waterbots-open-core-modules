@@ -4,7 +4,7 @@ import { checkAnswerFacts } from "./factGuard";
 import { wordsSay } from "./factWords";
 import { COUNTRY_SETTLED_NOTE, addPinCountry, countryClash, countryClashLine, countryFromWords, countryIsoFor, settleCountry, withoutPinCountry } from "./country";
 import { openingFacts } from "./opening";
-import { TREATMENT_LABEL, TREATMENTS, kindRow, knownKindFacts, waterAnswerFor } from "./projectKinds";
+import { KIND_ASKS, TREATMENT_LABEL, TREATMENTS, kindRow, knownKindFacts, waterAnswerFor } from "./projectKinds";
 import { agentMap, joiningCalculators, ruleOn } from "./agentMap";
 import { addGivenFacts, newProjectRecord } from "./record";
 import { trackChanges } from "./changes";
@@ -32,9 +32,13 @@ describe("the words that say a fact (items 1 and 2)", () => {
     expect(wordsSay("treatment", "central", "A filter at the school and chlorine dosing at the pumps")).toBe(false);
     expect(wordsSay("treatment", "none", "The pump")).toBe(false);
   });
-  test("home use: not used at home is no, used at home is yes, a bare answer counts, nothing else does", () => {
-    expect(wordsSay("homeUse", "no", "The water is not used at home")).toBe(true);
-    expect(wordsSay("homeUse", "no", "Nobody uses it at home, they collect it at the pumps")).toBe(true);
+  test("home use (VWBA 2.0, D-3, p.45, the maintainer 6 Dec): collected at a community point and used is yes, not used at all is no, words about the home alone say neither", () => {
+    expect(wordsSay("homeUse", "yes", "Nobody uses it at home, they collect it at the pumps and drink it")).toBe(true);
+    expect(wordsSay("homeUse", "no", "Nobody uses it at home, they collect it at the pumps and drink it")).toBe(false);
+    expect(wordsSay("homeUse", "yes", "People collect it at the community pumps")).toBe(true);
+    expect(wordsSay("homeUse", "no", "The water is not used for drinking or cooking")).toBe(true);
+    expect(wordsSay("homeUse", "no", "Nobody uses the water")).toBe(true);
+    expect(wordsSay("homeUse", "no", "The water is not used at home")).toBe(false);
     expect(wordsSay("homeUse", "yes", "The water is not used at home")).toBe(false);
     expect(wordsSay("homeUse", "yes", "People drink it at home")).toBe(true);
     expect(wordsSay("homeUse", "yes", "Yes")).toBe(true);
@@ -51,8 +55,10 @@ describe("the words that say a fact (items 1 and 2)", () => {
     expect(checkAnswerFacts([fact], { messages, asked: "waterSource" }).refused[0]?.why).toBe("their words do not say it");
     const yes = checkAnswerFacts([fact], { messages: ["We are building a new well."], heard: [{ fact: "waterSource", words: "building a new well" }] });
     expect(yes.kept).toEqual(["waterSource"]);
-    const home = checkAnswerFacts([{ key: "homeUse", name: "home use", value: "no" }], { messages: ["The water is not used at home."], heard: [{ fact: "homeUse", words: "not used at home" }] });
+    const home = checkAnswerFacts([{ key: "homeUse", name: "home use", value: "no" }], { messages: ["Nobody uses the water."], heard: [{ fact: "homeUse", words: "Nobody uses the water" }] });
     expect(home.kept).toEqual(["homeUse"]);
+    const athome = checkAnswerFacts([{ key: "homeUse", name: "home use", value: "no" }], { messages: ["The water is not used at home."], heard: [{ fact: "homeUse", words: "not used at home" }] });
+    expect(athome.kept).toEqual([]);
   });
 });
 
@@ -182,5 +188,38 @@ describe("open items at the end of her check (the coach, 6 Dec, on the maintaine
     const noneMap = agentMap({ place: "paid-site", record: none });
     expect(noneMap.openItems).toBeUndefined();
     expect(noneMap.next).toEqual({ step: "point to the WaterBots team" });
+  });
+});
+
+describe("community supply counts (VWBA 2.0, D-3, p.45, the maintainer, 6 Dec): the walk's project re-run", () => {
+  const BY = { by: "person", note: "made up for a test" } as const;
+  const rd = (reading: "likely" | "unlikely") => ({ reading, reason: "r", wouldChange: "w", source: { by: "phoebe", note: "made up" } as const });
+  /** An existing source, not safe, treated at the community pumps, used for drinking. */
+  function walk(type: string, homeUse: "yes" | "no" | "not sure") {
+    const r = addGivenFacts(newProjectRecord(), "wellington", { type, waterSource: "existing", treatment: "central", sourceSafe: false, homeUse } as never).record;
+    r.place.country = { value: "XKX", source: BY };
+    r.pathways = { carbon: rd("unlikely"), vwba: rd("likely"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
+    r.agents = { phoebe: { done: true } } as never;
+    r.ruling = ruleOn(r);
+    return r;
+  }
+  test("used for drinking at the pumps (home use yes): method vwba-d3, Violet is called and joins under Quantify", () => {
+    for (const type of ["C-19", "C-11"]) {
+      const r = walk(type, "yes");
+      expect(r.ruling!.pathways.vwba, type).toMatchObject({ inPlay: true, methods: ["vwba-d3"] });
+      const map = agentMap({ place: "paid-site", record: r });
+      expect(joiningCalculators(map.pathways), type).toEqual(["violet"]);
+      expect(map.steps.find((s) => s.id === "quantify")?.agents, type).toEqual(["violet"]);
+      expect(map.agents.find((a) => a.agent === "violet")).toMatchObject({ agent: "violet" });
+    }
+  });
+  test("not used for those needs at all (no) is another kind of project; not sure holds", () => {
+    expect(walk("C-11", "no").ruling!.pathways.vwba).toMatchObject({ methods: [], noMethod: "another kind of project" });
+    expect(walk("C-11", "not sure").ruling!.pathways.vwba.methods).toEqual([]);
+  });
+  test("the question asks what the guidebook asks, and cites p.45", () => {
+    expect(KIND_ASKS.homeUse.about).toMatch(/drinking, cooking or other household needs, wherever they collect it/);
+    expect(KIND_ASKS.homeUse.about).toMatch(/public or community point/);
+    expect(KIND_ASKS.homeUse.why).toMatch(/VWBA 2\.0, D-3, p\.45/);
   });
 });

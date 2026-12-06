@@ -15,6 +15,7 @@ We copy no text from it. Every summary below is in our own words.
   chlorine where people collect it): counted, as the maintainer's reading of p.45, adopted 6 Dec 2026, to be reviewed in the
   VWBA work. The safe water provided without the project is zero, so the whole treated volume is the volume provided. When
   the source is safe, or its safety is not given, it is not covered yet.
+- Water people use for drinking, cooking or other household needs counts wherever they collect it, at home or at a public or community point (Appendix D, D-3, p.45: "either in households or outside (e.g., public areas)"). The home-use question asks that; "no" means not used for those needs at all.
 - **Not covered yet:** irrigation supply (Appendix D, Table D3.2, p.45), and rainwater harvesting. The guidebook
   works out rainwater harvesting with the Recharge method, D-4 (p.45). Both come in later pull requests (plan items
   M8.3 and M8.4).

@@ -6,7 +6,7 @@
  * source is new", and the guard kept it, because the words really were in the person's message.
  *
  * So for the facts whose answer is a choice from a short list, the person's words must also SAY that choice: the source (new, brought
- * back, or one people already use), where the water is treated, and whether people use it at home. The check reads words and calls no
+ * back, or one people already use), where the water is treated, and whether people use it for household needs, wherever they collect it. The check reads words and calls no
  * model. It is deliberately plain, and it errs on the side of blank: words that fit two answers, or none, give nothing, and the agent
  * asks. A fact left blank costs one question. A fact filled wrongly puts a guess in the person's mouth.
  *
@@ -44,9 +44,14 @@ const TREATMENT: Says = {
 
 const MORE_THAN_ONE = /\b(?:more than one|several places|both|as well as)\b/;
 
-/** Whether people use the water at home. */
-const HOME_NO = /\b(?:not|never|isnt|arent|dont|doesnt|wont|no one|nobody|none)\b(?:\s+\w+){0,4}\s+(?:at|in|for|inside)\s+(?:the\s+|their\s+)?(?:homes?|houses?|households?|home use)\b/;
-const HOME_YES = /\b(?:used|use|uses|using|drink|drinks|drunk|drinking|cook|cooks|cooking|wash|washes|washing|piped|pipes?|piping)\b(?:\s+\w+){0,4}\s+(?:at|in|to|into|inside)\s+(?:the\s+|their\s+)?(?:homes?|houses?|households?)\b/;
+/**
+ * Whether people use the water for drinking, cooking or other household needs, wherever they collect it (VWBA 2.0, D-3, p.45: "either in
+ * households or outside (e.g., public areas)", the maintainer, 6 Dec). Words about the HOME alone ("not used at home") say neither: water
+ * collected at a pump is used all the same, so they fill nothing and the agent asks which. "No" is not used for those needs at all.
+ */
+const NOT_AT_HOME = /\b(?:not|never|isnt|arent|dont|doesnt|wont|no one|nobody|none)\b(?:\s+\w+){0,4}\s+(?:at|in|into|to|for|inside)\s+(?:the\s+|their\s+|peoples\s+)?(?:homes?|houses?|households?|home use)\b/g;
+const HOME_NO = /\b(?:no one|nobody|not used|isnt used|arent used|never used|unused|no use|not for (?:drinking|cooking|household|anything)|dont use it|doesnt use it|not being used)\b/;
+const HOME_YES = /\b(?:drink\w*|cook\w*|wash\w*|bath\w*|clean\w*|household needs|domestic|collect\w*|fetch\w*|used|use|uses|using)\b/;
 const NOT_SURE = /\b(?:not sure|unsure|not certain|dont know|do not know|no idea|no clue|cant say|cannot say)\b/;
 
 const matching = (says: Says, words: string): string[] => Object.keys(says).filter((k) => says[k]!.test(words));
@@ -71,8 +76,9 @@ export function wordsSay(key: string, value: string | boolean, words: string): b
   }
   if (key === "homeUse") {
     if (value === "not sure") return NOT_SURE.test(w);
-    const no = HOME_NO.test(w) || /^(?:no|nope|not really|they dont|people dont|it isnt)\b/.test(w);
-    const yes = (HOME_YES.test(w) || /^(?:yes|yeah|yep|yup|they do|people do|it is)\b/.test(w)) && !no;
+    const rest = w.replace(NOT_AT_HOME, " ").replace(/\s+/g, " ").trim();
+    const no = HOME_NO.test(rest) || /^(?:no|nope|not really|they dont|people dont|it isnt)\b/.test(rest);
+    const yes = (HOME_YES.test(rest) || /^(?:yes|yeah|yep|yup|they do|people do|it is)\b/.test(rest)) && !no;
     return value === "no" ? no : yes;
   }
   return true;

@@ -137,8 +137,9 @@ export const KIND_ASKS: Record<KindFact | "homeUse", Ask> = {
   },
   homeUse: {
     key: "homeUse",
-    about: "whether people use the water at home",
-    why: "a new or alternative supply can also be reuse or irrigation, and only water people use at home is counted",
+    about: "whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point)",
+    // THE GUIDEBOOK'S OWN SCOPE (the maintainer, 6 Dec, over the rule of 24 Nov): VWBA 2.0, D-3, p.45, counts water for household or community supply, used "either in households or outside (e.g., public areas)".
+    why: "a new or alternative supply can also be reuse or irrigation, and the guidebook counts water used for household or community supply, either in households or outside, such as public areas (VWBA 2.0, D-3, p.45)",
     from: "who the water is for, in the project's plan",
     needed: true,
   },
@@ -477,7 +478,7 @@ export const FACT_LABEL: Record<KindFact | "homeUse", string> = {
   noRepairThreeMonths: "whether repair was planned within 3 months",
   publicPiped: "whether it is public piped water",
   pipedShownUnsafe: "whether the piped water was shown unsafe",
-  homeUse: "whether people use the water at home",
+  homeUse: "whether people use the water",
 };
 
 /** A short label for an answer that gives no figure yet: the fact still to be said, or the condition not met. */

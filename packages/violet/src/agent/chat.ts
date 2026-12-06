@@ -240,7 +240,7 @@ export const VIOLET_ANSWER_SCHEMA: Record<string, unknown> = {
       description: "Project facts for the record, only what the visitor has just said or changed.",
       properties: {
         ...KIND_FACT_SCHEMA,
-        homeUse: { type: "string", enum: [...HOME_USES], description: "Whether people use the water at home." },
+        homeUse: { type: "string", enum: [...HOME_USES], description: "Whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point). No means not used for those needs at all." },
       },
     },
     values: {
@@ -457,7 +457,7 @@ export function violetKnown(input: D3Input, facts?: ProjectFacts): string[] {
   const out: string[] = [];
   if (facts !== undefined && underTodaysRules(facts)) out.push(...knownKindFacts(facts));
   else if (facts?.technology !== undefined) out.push(`Kind of project: ${facts.technology.label}`);
-  if (facts?.homeUse !== undefined) out.push(`People use the water at home: ${facts.homeUse.value}`);
+  if (facts?.homeUse !== undefined) out.push(`People use the water for household needs, wherever they collect it: ${facts.homeUse.value}`);
   const pop = input.population;
   if (pop?.served !== undefined) out.push(`${pop.mode === "households" ? "Households" : pop.mode === "people" ? "People" : "People or households, not said which,"} served: ${pop.served.toLocaleString("en")}`);
   if (pop?.householdSize !== undefined) out.push(`People per household: ${pop.householdSize}`);

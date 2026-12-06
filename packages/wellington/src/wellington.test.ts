@@ -182,7 +182,7 @@ describe("the map's steps (carried)", () => {
   test("home use is asked before the next step is named, and then the next agent follows", () => {
     const homeUse = at({ next: "gather facts", facts: ["homeUse"], agent: "bridget", agents: ["bridget"], done: ["eligibility"] });
     expect([asksHomeUse(homeUse), stepEndRoute("eligibility", homeUse), afterHomeUse(homeUse)]).toEqual([true, "none", "map"]);
-    expect(stepEndNote("eligibility", homeUse)).toMatch(/whether people use the water at home/);
+    expect(stepEndNote("eligibility", homeUse)).toMatch(/whether people use the water for drinking, cooking or other household needs/);
     expect(stepEndNote("eligibility", homeUse, true)).toMatch(/return it in context\.homeUse/);
   });
   test("a route to a desk the map has closed is none", () => {
@@ -439,7 +439,7 @@ describe("on the signed-in Home: he directs and answers, and keeps nothing", () 
 
 // ── The paid preview's walk of 6 Dec (core 0.8.2) ──────────────────────────────────────────────────────────────────
 describe("the walk of 6 Dec: a fact is filled only when the words say it", () => {
-  const HAND_PUMPS = "It is community hand pumps. We put chlorine in at the pumps where people collect the water, around the community. The water is not used at home.";
+  const HAND_PUMPS = "It is community hand pumps. We put chlorine in at the pumps where people collect the water, around the community. People collect the water at the pumps and drink it.";
   const turnOf = (context: Record<string, unknown>, extra: Record<string, unknown>, known: Record<string, unknown> = {}) =>
     validate({ reply: "Thank you. What stage is it at?", route: "none", abstained: false, context, ...extra }, { place: "free-site", messages: [HAND_PUMPS], ...known });
 
@@ -469,14 +469,16 @@ describe("the walk of 6 Dec: a fact is filled only when the words say it", () =>
     expect(PROMPT_MD).not.toMatch(/is a new source unless/);
     expect(PROMPT_MD).toMatch(/never whether the source is new/);
   });
-  test("item 2: the water is not used at home, said in passing, fills home use with their words, in any kind of project", () => {
+  test("item 2 (VWBA 2.0, D-3, p.45): water collected at the pumps and drunk is home use yes, said in passing, in any kind of project; not used at home alone says neither", () => {
     for (const type of ["C-19", "C-11"] as const) {
-      const a = validate({ reply: "Thanks. What stage is it at?", route: "none", abstained: false, context: { type, homeUse: "no" }, heard: [{ fact: "homeUse", words: "The water is not used at home" }] }, { place: "free-site", messages: [HAND_PUMPS] });
-      expect(a?.context?.homeUse, type).toBe("no");
-      expect(addWellingtonFacts(newProjectRecord(), a!.context!).record.facts.homeUse?.value, type).toBe("no");
+      const a = validate({ reply: "Thanks. What stage is it at?", route: "none", abstained: false, context: { type, homeUse: "yes" }, heard: [{ fact: "homeUse", words: "People collect the water at the pumps and drink it" }] }, { place: "free-site", messages: [HAND_PUMPS] });
+      expect(a?.context?.homeUse, type).toBe("yes");
+      expect(addWellingtonFacts(newProjectRecord(), a!.context!).record.facts.homeUse?.value, type).toBe("yes");
     }
-    // Words that do not say it fill nothing, and "yes" against "not used at home" is refused.
-    expect(turnOf({ homeUse: "yes" }, { heard: [{ fact: "homeUse", words: "The water is not used at home" }] })?.context?.homeUse).toBeUndefined();
+    // Words that do not say it fill nothing: "no" against water that is collected and drunk, and either answer against "not used at home" alone.
+    expect(turnOf({ homeUse: "no" }, { heard: [{ fact: "homeUse", words: "People collect the water at the pumps and drink it" }] })?.context?.homeUse).toBeUndefined();
+    const athome = "The water is not used at home.";
+    for (const v of ["yes", "no"] as const) expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { homeUse: v }, heard: [{ fact: "homeUse", words: athome }] }, { place: "free-site", messages: [athome] })?.context?.homeUse).toBeUndefined();
     expect(turnOf({ homeUse: "no" }, { heard: [{ fact: "homeUse", words: "community hand pumps" }] })?.context?.homeUse).toBeUndefined();
     // As the answer to his own question, a plain yes still works.
     expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { homeUse: "yes" } }, { place: "free-site", asked: "homeUse", messages: ["Yes"] })?.context?.homeUse).toBe("yes");

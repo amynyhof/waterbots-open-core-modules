@@ -25,7 +25,7 @@ What D-3 is, in our own words, with where to look:
   safe before treatment, where the project treats the water (for example chlorine where people collect it), the safe water
   provided without the project is zero, so the whole treated volume counts as volume provided. When the source is safe, or
   its safety is not given, this does not apply, and it is held for now.
-- D-3 also counts irrigation (p.45). Counting only water people use at home is WaterBots' scope for now.
+- D-3 also counts irrigation (p.45). WaterBots counts water for household or community supply, used "either in households or outside (e.g., public areas)" (p.45), the same wherever people collect it. Irrigation is not counted yet.
 
 The guidebook: Volumetric Water Benefit Accounting 2.0, World Resources Institute, 2025,
 https://doi.org/10.46830/wrigb.23.00112 (CC BY 4.0).
