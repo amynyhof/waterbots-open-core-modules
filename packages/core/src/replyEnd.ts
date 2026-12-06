@@ -25,6 +25,11 @@
  * our own fields, each opened and closed, with nothing but space between them and nothing after the last. A tail that stops short, an
  * opening tag that is never closed, a stray word, or any other tag leaves the text as it was, and `kept` says so. The text before it must
  * end a sentence too. A person's own prose that names a tag ("close it with </reply>.") is kept: the tag is followed by words.
+ *
+ * THE LEAKED TOOL-CALL FORM, the same way. When the model's tool call leaks into the text, each field is a parameter
+ * (`</parameter><parameter name="answers">[...]</parameter>`, then perhaps `</invoke>`). It is cleaned like the tag form: from the first
+ * `</parameter>` or `<parameter name="...">` of one of our own fields, only a tail that is whole (parameters that open and close, then
+ * perhaps the close of the call) after a finished sentence. A parameter of any other name, or words anywhere inside the tail, keeps the text.
  */
 
 /** The answer's own field names, as a tail may begin with one. */
@@ -47,26 +52,36 @@ function endsInProse(text: string): boolean {
   return /[.!?…]["'”’)\]]*$/.test(text);
 }
 
-/** Where one of our own tags can start a tail: the reply's closing tag, or an opening tag of one of the answer's other fields. */
-const TAG_START = new RegExp(`</reply\\s*>|<(?:${FIELDS.join("|")})\\s*>`, "gi");
+/** The names of the answer's other fields, as an alternation. */
+const NAMES = FIELDS.join("|");
 
-/** True when the tail is whole tag markup: an optional closing reply tag, then whole elements of our own fields, and nothing else. */
+/** Where one of our own tags can start a tail: the reply's closing tag, or an opening tag of one of the answer's other fields, in either form (`<answers>` or `<parameter name="answers">`). */
+const TAG_START = new RegExp(`</(?:reply|parameter)\\s*>|<(?:${NAMES})\\s*>|<parameter\\s+name\\s*=\\s*["'](?:${NAMES})["']\\s*>`, "gi");
+
+/** What may close a leaked tool call after its last field. */
+const ENVELOPE_END = /^(?:<\/(?:invoke|function_calls|antml:invoke|antml:function_calls)\s*>\s*)+$/i;
+
+/** True when the tail is whole tag markup: an optional closing tag of the reply, then whole elements of our own fields, an optional close of the tool call, and nothing else. */
 function isWholeTagTail(tail: string): boolean {
   let rest = tail.replace(/\s*```\s*$/, "").trimStart();
-  rest = rest.replace(/^<\/reply\s*>\s*/i, "");
+  const lead = /^<\/(?:reply|parameter)\s*>\s*/i.exec(rest);
+  if (lead !== null) rest = rest.slice(lead[0].length);
   let elements = 0;
   while (rest.length > 0) {
-    const open = /^<(handBack|leftForNow|answers)\s*>/i.exec(rest);
-    if (open === null) return false;
-    const name = open[1]!;
-    const close = new RegExp(`</${name}\\s*>`, "i").exec(rest.slice(open[0].length));
+    // One element: `<answers>...</answers>` or `<parameter name="answers">...</parameter>`.
+    const plain = new RegExp(`^<(${NAMES})\\s*>`, "i").exec(rest);
+    const param = new RegExp(`^<parameter\\s+name\\s*=\\s*["'](${NAMES})["']\\s*>`, "i").exec(rest);
+    const open = plain ?? param;
+    if (open === null) return elements > 0 || lead !== null ? ENVELOPE_END.test(rest) : false;
+    const closer = plain !== null ? `</${plain[1]}\\s*>` : "</parameter\\s*>";
+    const after = rest.slice(open[0].length);
+    const close = new RegExp(closer, "i").exec(after);
     if (close === null) return false;
-    const body = rest.slice(open[0].length, open[0].length + close.index);
-    if (!isWholeBody(body)) return false;
-    rest = rest.slice(open[0].length + close.index + close[0].length).trimStart();
+    if (!isWholeBody(after.slice(0, close.index))) return false;
+    rest = after.slice(close.index + close[0].length).trimStart();
     elements++;
   }
-  return elements > 0 || /^<\/reply\s*>\s*$/i.test(tail.replace(/\s*```\s*$/, "").trimStart());
+  return elements > 0 || lead !== null;
 }
 
 /** A field's body is JSON, or plain words with no tag in it, or tags that open and close in order. */

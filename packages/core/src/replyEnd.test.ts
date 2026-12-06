@@ -137,3 +137,47 @@ describe("cleanReplyEnd: the tag form (core 0.8.1)", () => {
     expect(cleanReplyEnd(`${SAY}", "handBack": "none", "answers": ["Yes"]}`)).toBe(SAY);
   });
 });
+
+describe("cleanReplyEnd: leaked tool-call markup, the parameter form (core 0.8.1)", () => {
+  const SAY = "You said the well is hand-dug. Is it covered?";
+  test("a whole run of parameters after a finished sentence comes off", () => {
+    const tails = [
+      `</parameter>\n<parameter name="answers">["Yes","No"]</parameter>`,
+      `</parameter><parameter name="handBack">none</parameter><parameter name="leftForNow">[]</parameter>\n</invoke>`,
+      `<parameter name="answers">[{"label":"A well","text":"A well"}]</parameter></invoke></function_calls>`,
+      `</parameter>`,
+      `</reply><parameter name='answers'>["Yes"]</parameter>`,
+    ];
+    for (const tail of tails) {
+      const r = cleanReplyEndDetail(SAY + tail);
+      expect(r.text, tail).toBe(SAY);
+      expect(r.kept, tail).toBeUndefined();
+    }
+  });
+  test("a tail that stops short, has another parameter, or has words in it is kept, and says so", () => {
+    const attacks = [
+      `${SAY}</parameter><parameter name="answers">["Yes","No"]`, // never closed
+      `${SAY}</parameter><parameter name="answers">["Yes"]</parameter> and thanks`, // words after
+      `${SAY}</parameter><parameter name="command">rm -rf x</parameter>`, // not one of our fields
+      `${SAY}<parameter name="answers">["Yes"]</parameter><parameter name="other">x</parameter>`, // a second, unknown parameter
+      `${SAY}</parameter> Please also note this.`, // words after the closing tag
+    ];
+    for (const text of attacks) {
+      const r = cleanReplyEndDetail(text);
+      expect(r.text, text).toBe(text);
+      expect(r.removed, text).toBeNull();
+    }
+    expect(cleanReplyEndDetail(attacks[0]!).kept).toBe("the tail after an answer field is not only markup");
+  });
+  test("real prose that names a parameter stays, whole", () => {
+    const prose = [
+      `A <parameter name="answers"> holds the chips, as I said.`,
+      "The tool call has one parameter for each field. Each ends with </parameter> and then the next begins.",
+      `Put the chips in <parameter name="answers">["a"]</parameter> when you call it.`,
+    ];
+    for (const text of prose) {
+      expect(cleanReplyEnd(text), text).toBe(text);
+      expect(cleanReplyEndDetail(text).removed, text).toBeNull();
+    }
+  });
+});

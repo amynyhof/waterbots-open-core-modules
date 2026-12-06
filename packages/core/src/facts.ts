@@ -113,6 +113,8 @@ export interface PartEntry {
 export const RECORD_PARTS: readonly PartEntry[] = [
   { part: "each pathway's reading", home: "pathways", writer: "the eligibility agent (`addPhoebeResults`)", note: "likely, more to learn, unlikely" },
   { part: "the worksheet's rows", home: "eligibility", writer: "the eligibility agent only; the person answers or explains, and she rules on it", note: "core's seven row states" },
+  { part: "the calculators' packs a seal carried", home: "packs", writer: "`readSeal` only; the answers are the person's, as typed", note: "answers as words, never a figure; read with `sealedLines`" },
+  { part: "an older seal's worksheet rows", home: "olderRows", writer: "`readSeal` only", note: "three states as that shape had them, never turned into core's seven; read with `sealedLines`" },
   { part: "her saved ruling", home: "ruling", writer: "her check only (`ruleOn`, run in `addPhoebeResults`)", note: "stamped with the revision she ruled at" },
   { part: "each agent's own part", home: "agents.<agent>", writer: "that agent (`setAgentResults`); core takes an estimate off when a fact change makes it not fit", note: "inputs, estimate, questions asked, done" },
   { part: "the person's notes on values", home: "agents.<agent>.notes", writer: "the person", note: "an agent never writes here" },

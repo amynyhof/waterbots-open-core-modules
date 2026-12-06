@@ -34,7 +34,9 @@ import {
   type Basin,
   type EligibilitySheet,
   type GivenFacts,
+  type OlderRow,
   type ProjectRecord,
+  type RecordPack,
   type RowState,
 } from "./record.js";
 
@@ -66,14 +68,8 @@ export const SEAL_LIMITS = {
   routeForward: 600,
 } as const;
 
-/** One calculator's pack as a seal carries it: a label for its standing, and the answers as typed. Never a figure. */
-export interface SealPack {
-  key: string;
-  name: string;
-  status: "complete" | "incomplete" | "pending" | "blocked";
-  workedExample: boolean;
-  answers: Record<string, string>;
-}
+/** One calculator's pack as a seal carries it: a label for its standing, and the answers as typed. Never a figure. The record holds the same (`RecordPack`). */
+export type SealPack = RecordPack;
 
 const PACK_STATUS: readonly SealPack["status"][] = ["complete", "incomplete", "pending", "blocked"];
 
@@ -170,7 +166,8 @@ export function sealFacts(record: ProjectRecord): SealFacts {
  */
 export function writeSeal(input: SealInput): Seal {
   const { record } = input;
-  const packs = (input.packs ?? []).slice(0, SEAL_LIMITS.packs).flatMap((p) => {
+  // The packs a site hands in, or else the ones the record holds from a seal it read.
+  const packs = (input.packs ?? record.packs ?? []).slice(0, SEAL_LIMITS.packs).flatMap((p) => {
     const one = cleanPack(p);
     return one === null ? [] : [one];
   });
@@ -187,13 +184,6 @@ export function writeSeal(input: SealInput): Seal {
 }
 
 // ── Read ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** A row of the older worksheet: three states, as that shape carried them. Kept as it came; core does not guess a seven-state row from it. */
-export interface OlderRow {
-  number: number;
-  state: "unchecked" | "met" | "not-yet";
-  routeForward?: string;
-}
 
 export type SealRead =
   | {
@@ -453,6 +443,11 @@ export function readSeal(value: unknown): SealRead {
     const one = cleanPack(p);
     return one === null ? [] : [one];
   });
+  // A HOME IN THE RECORD (core 0.8.1): the packs' answers and an older seal's worksheet rows are on the record, so an agent reads them as it
+  // reads any other fact. An older row stays an older row; core never guesses a state of its own seven from it.
+  if (packs.length > 0) record.packs = structuredClone(packs);
+  const rows = older ? olderRows(s.worksheet) : [];
+  if (rows.length > 0) record.olderRows = structuredClone(rows);
   const wants = s.wantsHuman === true;
   return {
     ok: true,
@@ -464,8 +459,25 @@ export function readSeal(value: unknown): SealRead {
     shape: older ? OLDER_SEAL_SHAPES[0] : SEAL_SHAPE,
     older,
     ruling: arrived.ruling,
-    olderRows: older ? olderRows(s.worksheet) : [],
+    olderRows: rows,
   };
+}
+
+/**
+ * WHAT A SEAL CARRIED, IN WORDS FOR AN AGENT (core 0.8.1): one line for each calculator pack (its standing and the answers the person typed) and one
+ * for each older worksheet row (its number and its three-state word, as it came). Empty when the record holds neither. A site puts these lines in an
+ * agent's context beside the facts. An answer is words the person typed, never a figure, and an older row is never turned into a state of core's seven.
+ */
+export function sealedLines(record: Pick<ProjectRecord, "packs" | "olderRows">): string[] {
+  const lines: string[] = [];
+  for (const p of record.packs ?? []) {
+    const answers = Object.entries(p.answers).map(([k, v]) => `${k}: ${v}`);
+    lines.push(`The person's answers in the ${p.name} calculator (${p.status}${p.workedExample ? ", a worked example" : ""}): ${answers.length > 0 ? answers.join("; ") : "none typed"}.`);
+  }
+  for (const r of record.olderRows ?? []) {
+    lines.push(`Older worksheet row ${r.number}: ${r.state}${r.routeForward === undefined ? "" : `; the way forward it gave: “${r.routeForward}”`}.`);
+  }
+  return lines;
 }
 
 /** Core's seven row states, for a site that shows what a seal's worksheet may hold. */

@@ -274,6 +274,25 @@ export function setEligibilitySheet(record: ProjectRecord, pack: string, sheet: 
   return out;
 }
 
+/**
+ * ONE CALCULATOR'S PACK as the record holds it (core 0.8.1): a label for its standing, and the answers as the person typed them. Never a
+ * figure. A seal carries it from the free site; `readSeal` puts it here, so the agents read it as they read any other fact (`sealedLines`).
+ */
+export interface RecordPack {
+  key: string;
+  name: string;
+  status: "complete" | "incomplete" | "pending" | "blocked";
+  workedExample: boolean;
+  answers: Record<string, string>;
+}
+
+/** A row of the older worksheet: three states, as that shape carried them. Kept as it came; core does not guess a seven-state row from it. */
+export interface OlderRow {
+  number: number;
+  state: "unchecked" | "met" | "not-yet";
+  routeForward?: string;
+}
+
 export interface ProjectRecord {
   recordVersion: typeof RECORD_VERSION;
   facts: ProjectFacts;
@@ -288,6 +307,10 @@ export interface ProjectRecord {
   agents: Partial<Record<AgentId, AgentPart>>;
   /** The eligibility worksheet, by its pack: Phoebe's rows as she set them. The reading comes from them, never from her words. */
   eligibility?: Record<string, EligibilitySheet>;
+  /** The calculators' packs a seal carried (core 0.8.1): the answers the person typed there, by pack. Written by `readSeal` only. */
+  packs?: RecordPack[];
+  /** An older seal's worksheet rows, as they came (core 0.8.1), never turned into core's seven states. Written by `readSeal` only. */
+  olderRows?: OlderRow[];
   /** The version of the agent map last run on this record. */
   mapVersion?: number;
   /** Which screening this is (section 1b). A record with none is a project's first screening. */

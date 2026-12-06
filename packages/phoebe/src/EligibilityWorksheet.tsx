@@ -14,6 +14,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { safeHref } from "@waterbots/core/links";
 import { toolKey } from "@waterbots/core/toolFocus";
+import { rowToolKey } from "./toolKeys.js";
 import { CONSIDERATIONS, CONSIDERATION_GROUPS, cardFor, routeFor, type Citation, type Consideration, type RowCard } from "./cards.js";
 import { PATHWAY_STATE_LABEL, READINESS_LABEL, TOOL_SECTIONS, askedRows, isPathwayRow, shownGroups, type ToolRow, type ToolSection } from "./generated/worksheet.generated.js";
 import { STATE_LABEL, contextFor, nothingLeftToAsk, pathwayName, pathwayState, phoebeDone, readiness, stateColour, stateOf, type RowStateId, type RowStatus, type Sheet } from "./worksheet.js";
@@ -206,15 +207,7 @@ function LaterSection({ pack, children }: { pack: string; children: ReactNode })
   );
 }
 
-/** The key an agent names to point at one row (`data-tool-key`; core's `toolFocus.tsx`). */
-export function rowToolKey(pack: string, id: string): string {
-  return `wb-row-${pack}-${id}`;
-}
-
-/** Every row the worksheet can show, by its key: the only names an agent may use to point at one (`readFocus`). */
-export function worksheetToolKeys(): string[] {
-  return TOOL_SECTIONS.flatMap((s) => s.rows.map((r) => rowToolKey(s.pack, r.id)));
-}
+export { rowToolKey, worksheetToolKeys } from "./toolKeys.js";
 
 function Row({ pack, row, status }: { pack: string; row: ToolRow; status: RowStatus }) {
   const [open, setOpen] = useState(false);
