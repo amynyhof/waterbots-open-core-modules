@@ -46,3 +46,22 @@ describe("the eligibility worksheet on screen", () => {
     expect(renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={[W]} />)).toContain("Phoebe does not read this pathway’s cards yet");
   });
 });
+
+describe("the tool follows the agent: each row can be named", () => {
+  test("a drawn row carries its key, and every key an agent may name is a row that can be drawn", async () => {
+    const { rowToolKey, worksheetToolKeys } = await import("./EligibilityWorksheet");
+    const { readFocus } = await import("@waterbots/core/toolFocus");
+    const html = renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={HER_PACKS} />);
+    const keys = worksheetToolKeys();
+    expect(keys.length).toBeGreaterThan(0);
+    const first = TOOL_SECTIONS.find((s) => s.rows.length > 0)!;
+    const key = rowToolKey(first.pack, first.rows[0]!.id);
+    expect(keys).toContain(key);
+    expect(readFocus(key, "the eligibility check", keys)).toEqual({ tool: "the eligibility check", key });
+    expect(readFocus("wb-row-nonsense", "the eligibility check", keys)).toBeNull();
+    // A row she shows has its key on it. A row hidden for the project's class is not drawn, so only a drawn one is checked.
+    const drawn = [...html.matchAll(/data-tool-key="([^"]+)"/g)].map((m) => m[1]!);
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const d of drawn) expect(keys).toContain(d);
+  });
+});

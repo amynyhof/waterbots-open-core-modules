@@ -239,11 +239,11 @@ export function recordRows(record: Pick<ProjectRecord, "facts" | "place">, optio
     rows.push({ title: RECORD_TITLES.served, value: `${pop.served.toLocaleString("en-GB")}${unit}` });
   }
   const country = place.country ? (options.countryName?.(place.country.value) ?? place.country.value) : undefined;
-  // The record's Location shows the place and its region; the basin's details are Bridget's section (the coach, 29 Nov).
-  // The region and the country are left out where the person's own words already name them (the coach, 30 Nov).
+  // The record's Location shows the place; the basin's details are Bridget's section (the coach, 29 Nov).
+  // The country is left out where the person's own words already name it (the coach, 30 Nov). The region is gone: nothing read it (5 Dec).
   const words = place.words?.value;
   const named = (v: string) => words !== undefined && fold(words).includes(fold(v));
-  const location = [words, ...[place.region?.value, country].filter((v) => v !== undefined && !named(v))].filter((v): v is string => v !== undefined && v !== "");
+  const location = [words, ...[country].filter((v) => v !== undefined && !named(v))].filter((v): v is string => v !== undefined && v !== "");
   if (location.length > 0) rows.push({ title: RECORD_TITLES.location, value: location.join(", ") });
   return rows;
 }

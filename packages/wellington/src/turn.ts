@@ -13,6 +13,8 @@ import { FINISH_NOTE, leavesWaiting } from "@waterbots/core/lookUp";
 import { knownKindFacts } from "@waterbots/core/projectKinds";
 import { stageWords, typeWords } from "@waterbots/core/projectWords";
 import { doorBlock, type DoorFacts, type Place, type TeamLeadPlace } from "@waterbots/core/places";
+import type { ChangeLog } from "@waterbots/core/changes";
+import { openingFacts } from "@waterbots/core/opening";
 import { isDegenerateReply } from "@waterbots/core/reply";
 import { DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, type ProjectRecord } from "@waterbots/core/record";
 import { readWellingtonAnswer, type Route, type WellingtonAnswer } from "./answer.js";
@@ -141,7 +143,7 @@ export const OPEN_NOTE =
 
 /** What he is told when the visitor reached a colleague's page by another way than his hand-off. */
 export function handoffNote(to: Joined): string {
-  return `# Where you are speaking\n\nThe visitor has just opened ${HAND_TO[to]}'s page, and you have not handed them over yet. Do it now, the way you hand the visitor to any colleague: fill the introduction field, which heads ${HAND_TO[to]}'s page, and set the route to "${to}". Your reply is kept on your own desk: the same hand-off, in one short sentence. Ask nothing.`;
+  return `# Where you are speaking\n\nThe visitor has just opened ${HAND_TO[to]}'s page, and you have not handed them over yet. Do it now, the way you hand the visitor to any colleague: set the route to "${to}". ${HAND_TO[to]} reads the project record itself, so retell nothing of it. Your reply is kept on your own desk: the same hand-off, in one short sentence. Ask nothing.`;
 }
 
 /** What opened this turn, when the visitor did not type it. */
@@ -268,6 +270,9 @@ export interface TurnInput {
   asked?: string;
   /** The door's plain facts, from the site. */
   door?: DoorFacts;
+  /** The project's change list, and the revision he last saw: with them he is told what someone else changed since his last turn. */
+  changes?: ChangeLog;
+  lastSeen?: number;
 }
 
 /** On Home: his facts, what the person can see, and where he is speaking. He has no record, no map and no Phoebe here. */
@@ -290,6 +295,12 @@ export function wellingtonBlocks(t: TurnInput): string[] {
   if (visit) out.push(visit);
   const door = doorBlock(t.place, t.door);
   if (door) out.push(door);
+  // HOW HE OPENS (the maintainer, 5 Dec): from facts. Once he has spoken in this visit he never names himself again, and never says welcome back.
+  if (!lobby && t.record) {
+    const spoken = (t.messages?.length ?? 0) > 0;
+    const facts = openingFacts({ agent: "wellington", record: t.record, ...(t.changes === undefined ? {} : { changes: t.changes }), ...(t.lastSeen === undefined ? {} : { lastSeen: t.lastSeen }) });
+    out.push(["# How you open", "", ...facts.map((f) => `- ${f}`), ...(spoken ? ["- You have already spoken in this visit: do not say who you are or what the team does again."] : [])].join("\n"));
+  }
   const found = lobby ? null : phoebeFoundBlock(t.found);
   if (found) out.push(found);
   const map = lobby ? null : (t.map ?? null);
@@ -318,8 +329,8 @@ function pick(value: unknown, key: string): unknown {
 
 /**
  * Checks his answer as it came from the model. On a hand-off the route is that page's; at the end of a step it is the
- * map's next one, so a hand-off never hangs on his remembering it. A desk the map has closed is never routed to, and an
- * introduction goes with its route. He has two calls at most: on the second, a reply that still promises a look-up is a
+ * map's next one, so a hand-off never hangs on his remembering it. A desk the map has closed is never routed to. A hand-off
+ * carries a pointer and the open question, never a summary (`handoff.ts` in core). He has two calls at most: on the second, a reply that still promises a look-up is a
  * fault, and one that calls the screening done too soon is shown.
  */
 export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome {
@@ -341,10 +352,9 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   });
   if (!checked) return { ok: false, fault: "empty" };
   const route = map ? guardRoute(checked.route, map) : checked.route;
-  const { introduction, ...rest } = checked;
-  const answer: WellingtonAnswer = { ...rest, route, ...(introduction !== undefined && route === checked.route ? { introduction } : {}) };
-  // On a hand-off his line to the colleague is what is shown; his reply beside it may be one short sentence.
-  if (isDegenerateReply(answer.reply) && !(handTo && answer.introduction)) return { ok: false, fault: "too short" };
+  const answer: WellingtonAnswer = { ...checked, route };
+  // On a hand-off his reply is the hand-off itself, and may be one short sentence.
+  if (isDegenerateReply(answer.reply) && !handTo) return { ok: false, fault: "too short" };
   const tooSoon = map !== null && map.next !== "report or sign-up" && saysAllDone(answer.reply);
   // A route draws the next step under his message, so the visitor is never left waiting there.
   const waits = answer.route === "none" && leavesWaiting(answer.reply);

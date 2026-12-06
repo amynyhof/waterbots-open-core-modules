@@ -62,7 +62,7 @@ One item is left, and nothing on this list is in a pull request yet.
 
 - [ ] **F1.60** The partners agent says to pin it "on the Map tab". There is no Map tab; the work is in the center of the console. Fix her words
       (the close walk of 5 Dec, finding 5). The eligibility agent's half, "on my Tool tab", is built (Phoebe 0.9.0, F4.16).
-- [ ] **F1.64** Remove `toolWords` from `packages/phoebe/src/instructions.ts` at core's next change. The one-line fix to the carried tool file (`generated/tool.generated.ts`) is approved by the maintainer and recorded with its new fingerprint (the rule of 5 Dec, `CLAUDE.md`, "A carry"), so no swap of words at run time is needed. The fix goes back to the open site, so its next carry is clean. Her door test, which fails on any "Tool tab" in the instructions she is
+- [ ] **F1.64 (one record, 5 Dec: checked, and it stays)** Remove `toolWords` from `packages/phoebe/src/instructions.ts` at core's next change. The latest carried tool text (`handoff/carry-B-to-C/files/api/_tool.generated.ts`) still says "on the Tool tab of your screen", so it is not clean yet and `toolWords` stays in Phoebe 0.10.0. The one-line fix to the carried tool file (`generated/tool.generated.ts`) is approved by the maintainer and recorded with its new fingerprint (the rule of 5 Dec, `CLAUDE.md`, "A carry"), so no swap of words at run time is needed. The fix goes back to the open site, so its next carry is clean. Her door test, which fails on any "Tool tab" in the instructions she is
       given, stays (the attack on #103, 5 Dec).
 
 ## Road to v1
@@ -83,6 +83,8 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 | V8 | Experts and partners | [x] (Merged, pull request #18. Still to come: the outside expert's check, and N14 and N15 for the outside expert group. The D-3 input list is ready; the email to the outside expert waits for the maintainer's word.) D-3, the water-supply module, inside Violet (M8.1). | It does not wait for the activity-type signature or N6: D-3 is a prototype the outside expert checks later. | Violet's D-3 tests are hand-worked cases, with every step cited to the guidebook (cited, not copied). The VWBA spec is written alongside the build, in `docs/`, and the maintainer reviews it then. An outside expert checks the module once the prototype is up. |
 | V14 | v1 proof and grading | The same-numbers check: a project saved by the screening, read back the way the paid site reads it, gives the same numbers, or a list of what changed and why. | J3, J4, J5. | A test passes here on invented projects. The private side runs it on both real filings with the pinned release and reports pass. |
 | V15 | v1 proof and grading | The v1 release: a GitHub release that both sites pin. | V8, V14; the maintainer's approval. | Both sites run the same pinned file. The maintainer confirms the whole journey on the live sites, and the average question count is reported. |
+
+**One record, the whole journey (5 Dec):** the maintainer approved the design and her rulings, and core's part is built in one pull request (core 0.8.0, Calvin 0.14.0, Phoebe 0.10.0, Wellington 0.5.0, Violet 0.13.1, Bridget 0.5.1; nothing released). What a site must change is the first thing in core's README entry for 0.8.0.
 
 **Where things stand (2026-12-05):** Family 1, Agent orchestration, closed on 2026-11-26. Family 4, Console and surfaces: the desktop console pass closed on 2026-12-05 (core 0.6.0 (#72) to core 0.7.5 (#103), both sites installed and merged, the free-to-paid crossing proved on the live sites). The latest release is core 0.7.5 and Phoebe 0.9.0, on commit `813dafb` (#103), one tag each, released on the maintainer's word on 5 Dec; Calvin 0.13.0, Violet 0.13.0, Wellington 0.4.0 and Bridget 0.5.0 are unchanged. Core's next change is F4.18 (with F4.17); the mobile sprint is F4.19. Core releases once per walk round (CLAUDE.md). A package's number moves only when that package changes. What family 1 left open is in "Family 1: what is left". Finished steps are in the build log.
 
@@ -107,7 +109,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 
 ## Family 1: what is left (Agent orchestration, closed 2026-11-26)
 
-**Family 1, next free number:** F1.66.
+**Family 1, next free number:** F1.68.
 
 *Family: Agent orchestration.* During a visit: how agents read the project's facts, write them, and talk about them
 while the person is there.
@@ -125,26 +127,33 @@ left is below. `[!]` waits on the maintainer.
       (pathways, method, the facts she read, the rule's version), or says it carries none; core reads it onto the project record in one call
       (`screeningTicket`, `addScreeningTicket`), and nothing rules again on arrival. Each site's send and receive steps are in core's README
       (0.7.4). The sites' own wiring is still to build.
-- [ ] **(Check first when this family reopens) F1.57** The eligibility agent’s saved ruling is the one source for
+- [~] **(One record, 5 Dec: built in core 0.8.0 and Calvin 0.14.0, not released) F1.57** The eligibility agent’s saved ruling is the one source for
       pathways and method (maintainer, 4 Dec). When family 1 reopens, audit every reader in core and in each agent
       package. List any that still decides a pathway or a method for itself.
       Also look up again at the start of the next Agent orchestration sprint (one record, one home for each fact, a named
       writer for each fact): `claude/AGENT_ORCHESTRATION_BEST_PRACTICE_4-Dec-2026.md` and
       `claude/SPRINT_PLAN_after-console_4-Dec-2026.md`, in the maintainer's Project. They hold the plan for that sprint.
-- [ ] **F1.59 (design piece, filed not built; the close walk of 5 Dec)** THE TOOL FOLLOWS THE AGENT, AND THE PERSON CAN WORK IN THE TOOL TOO.
+      The audit of the readers found one that decided for itself: Calvin's `calvinProjectFromRecord` read the raw readings. It reads her ruling now
+      (Calvin 0.14.0). The two sites' own readers are in the one-record audits (`handoff/one-record/A_AUDIT.md`, `B_AUDIT.md`).
+- [~] **F1.59 (the close walk of 5 Dec; core's part built in core 0.8.0, not released; each tool's wiring and each site's still to build)** THE TOOL FOLLOWS THE AGENT, AND THE PERSON CAN WORK IN THE TOOL TOO.
+      Built in core: `toolKey`, `readFocus`, `ToolFocusFrame`, `FOCUS_FIELD` (an agent names a row or input the tool really has, and the tool scrolls to it and marks it), and
+      `writeByPerson` (a person's change in the tool is the person's own write; the agent is told at its next turn; only the eligibility agent rules on a row, and her ruling
+      never blocks the person). Phoebe's worksheet rows carry their keys (Phoebe 0.10.0). Calvin's and Violet's inputs and the two sites' wiring are still to build.
       When an agent asks about a row or an input, the center tool scrolls to it and marks it, so the person sees what the agent is
       looking at (the eligibility check, the calculators, every tool). And a strategy for when and how the person can change an answer
       or give an input in the center tool without breaking the screening: the agent responds to the change, and it is clear which answer
       is saved. This belongs with "who may write each fact, and what happens when two writes meet", and with how the agents explain their tools.
-- [ ] **F1.62 (the close-out of the desktop sprint, 5 Dec; v1 mark: open)** One repair for model markup that leaks into a reply, in core's shared model adapter, so
+- [x] **F1.62 (built in core 0.8.0 as `cleanReplyEnd`, not released; each site drops its own)** (the close-out of the desktop sprint, 5 Dec; v1 mark: open) One repair for model markup that leaks into a reply, in core's shared model adapter, so
       both sites run the same repair (paid #392, open S45). Today each site has its own. The close walk saw the end of a reply's markup and its answer-chip
       list printed as raw text after the team lead's last sentence, and no chips; core's chat never reads a reply's JSON, so the repair belongs once, where
       the reply is read. Waits on nothing; core builds it, then each site drops its own.
-- [ ] **F1.63 (the close-out of the desktop sprint, 5 Dec; v1 mark: open; with the maintainer's ruling on where it lives)** The seal's shape lives in core, in one place, and
+- [x] **F1.63 (built in core 0.8.0 as `writeSeal` and `readSeal`, not released; each site swaps its own for them)** (the close-out of the desktop sprint, 5 Dec; v1 mark: open; with the maintainer's ruling on where it lives) The seal's shape lives in core, in one place, and
       the free site, the paid site and any third site write and read it from there, so the bridge cannot drift again. Found 5 Dec: the paid site refused every
       seal from 26 Nov to 5 Dec because the free site moved to a new shape and the two sides each kept their own copy. Core holds the shape (its parts, its
       version name, what a reader must accept) and one write and one read; `screeningTicket` and `addScreeningTicket` already cross the ruling. The
       country as its own fact goes in the same change (F10.3). The seal itself (its key, its time stamp, its refusal) is the engineer's (F10.2).
+- [ ] **F1.66 (one record, 5 Dec; the maintainer's ruling 7)** Remove the two older seal shapes from `readSeal` (`OLDER_SEAL_SHAPES`, the shape the free site sent before core held one, with her ruling in the ticket and without it) at the v1 launch. Until then both stay readable.
+- [ ] **F1.67 (one record, 5 Dec; the maintainer's ruling 8)** The journey test's live layer: a run of the real models through every agent on each site, on the one test workspace capped at 20 dollars a month for both sites. Built only when the maintainer asks; each live run reports its cost. The recorded-answers layer is built (`walk.ts`, core 0.8.0).
 - [ ] **F1.65 (the walks of 4 and 5 Dec; not this sprint)** A new project on the paid site opens straight on the eligibility check. It should start as the
       free site does: the team lead gathers the project's facts first, then the eligibility check (the maintainer, 5 Dec). Filed in the paid repo's plan too.
 - [ ] **(V1) F1.1** An agent may tell the visitor it wrote a fact down when the guard refused it. Seen on the open
@@ -359,7 +368,7 @@ evidence.
       Two limits: the seal does not prove the facts are true; the secret key lives in a server's private settings and
       never in a repo.
 
-- [ ] **F10.3 (the close-out of the desktop sprint, 5 Dec; with F1.63)** The country as its own fact in the screening ticket. The live crossing worked (a made-up screening
+- [x] **F10.3 (built in core 0.8.0, not released: the seal carries the country as its own fact, and core works it out from the pin with open country-border data, `country.ts`)** (the close-out of the desktop sprint, 5 Dec; with F1.63) The country as its own fact in the screening ticket. The live crossing worked (a made-up screening
       ran to the end of her check on the free site, was saved, and arrived on the paid site with her ruling, the new source, central treatment and 1,200 people served), but
       the person had written "a rural district of Tanzania" and the country did not cross, so the team lead asked "where is this project?" again. No country is guessed from free
       text any more, so the free site asks for the country as its own fact and sends it in the seal, so it crosses as given. This is part of the carry-over test; it moves into

@@ -1,6 +1,6 @@
 {
   "name": "@waterbots/wellington",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "WaterBots open core module: wellington (the Team Lead). His instructions, the project types, the checks on what he heard, and his reading of the agent map. Not published.",
   "license": "Apache-2.0",
@@ -37,6 +37,6 @@
     "build:agent-files": "node -e \"for (const f of ['prompt.md', 'primer.md', 'free-site.md', 'paid-site.md', 'lobby-chat.md', 'home.md', 'config.yaml']) require('node:fs').copyFileSync('src/agents/wellington/' + f, 'dist/' + f)\""
   },
   "dependencies": {
-    "@waterbots/core": "0.7.x"
+    "@waterbots/core": "0.8.x"
   }
 }

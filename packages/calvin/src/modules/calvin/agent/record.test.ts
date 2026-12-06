@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ruleOn } from "@waterbots/core/agentMap";
 import { emptyRecord, type ProjectRecord } from "@waterbots/core/record";
 import { computeScenario } from "../engine";
 import { seedCalcState, toSavedAnalysis, toScenarioInput, missingProjectFacts } from "../screen/state";
@@ -21,13 +22,16 @@ function gathered(): ProjectRecord {
   r.place.country = { value: "LSO", source: intake };
   r.facts.population = { value: { served: 1200 }, source: intake };
   r.pathways.carbon = { reading: "likely", reason: "made up", wouldChange: "made up", source: { by: "phoebe", note: "made up" } };
+  // The pathways in play are her saved ruling, not the raw readings.
+  r.ruling = ruleOn(r);
   return r;
 }
 
 describe("Calvin reads the record first", () => {
   it("takes the facts the record holds, and fills in nothing it does not", () => {
     const p = calvinProjectFromRecord(gathered());
-    expect(p).toEqual({ name: "Invented test project", standards: ["carbon"], technology: "CWS", country: "LSO", population: { served: 1200 } });
+    // Her ruling puts the water pathway in play too: a community supply is a project fact the rule cites, with no reading of it.
+    expect(p).toEqual({ name: "Invented test project", standards: ["carbon", "vwba"], technology: "CWS", country: "LSO", population: { served: 1200 } });
     // People served keep the way they were entered: no unit is filled in on its own.
     expect(seedCalcState(p).populationMode).toBeNull();
     expect(missingProjectFacts(seedCalcState(p)).map((f) => f.key)).toEqual(["countedAs"]);
@@ -42,7 +46,16 @@ describe("Calvin reads the record first", () => {
   it("an unlikely pathway is not one of the project's standards", () => {
     const r = gathered();
     r.pathways.vwba = { reading: "unlikely", reason: "made up", wouldChange: "made up", source: { by: "phoebe", note: "made up" } };
+    r.ruling = ruleOn(r);
     expect(calvinProjectFromRecord(r).standards).toEqual(["carbon"]);
+  });
+
+  it("reads the pathways from her ruling, not from the raw readings", () => {
+    const r = gathered();
+    delete r.ruling;
+    expect(calvinProjectFromRecord(r).standards).toEqual([]);
+    r.ruling = ruleOn({ ...r, pathways: { vwba: { reading: "likely", reason: "made up", wouldChange: "made up", source: { by: "phoebe", note: "made up" } } } });
+    expect(calvinProjectFromRecord(r).standards).toEqual(["vwba"]);
   });
 
   it("names a count below zero as wrong, not as missing (W1)", () => {
@@ -164,5 +177,21 @@ describe("the agent entry", () => {
       }
     }
     expect([...seen].some((f) => f.endsWith(".tsx"))).toBe(false);
+  });
+});
+
+describe("the same numbers on both sites: a record that crosses in a seal gives him the same project and the same figure", () => {
+  it("reads one record before and after the seal", async () => {
+    const { writeSeal, readSeal } = await import("@waterbots/core/seal");
+    const { addGivenFacts } = await import("@waterbots/core/record");
+    const base = addGivenFacts(gathered(), "calvin", { population: { mode: "people" } }).record;
+    base.ruling = ruleOn(base);
+    const read = readSeal(JSON.parse(JSON.stringify(writeSeal({ record: base, sealedAt: "2026-12-05T10:00:00.000Z" }))));
+    if (!read.ok) throw new Error(read.why);
+    expect(read.record.ruling?.pathways).toEqual(base.ruling.pathways);
+    // The seal carries the facts and her ruling; his project is read from them, so it is the same on either site.
+    const { name: _name, ...project } = calvinProjectFromRecord(base);
+    const { name: _n2, ...crossed } = calvinProjectFromRecord(read.record);
+    expect(crossed).toEqual(project);
   });
 });

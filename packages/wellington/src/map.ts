@@ -16,7 +16,7 @@
  * one small question about them is core's (`KIND_ASKS`). Nobody is asked for a kind or a class.
  */
 import type { AgentMap } from "@waterbots/core/agentMap";
-import { KIND_ASKS } from "@waterbots/core/projectKinds";
+import { KIND_ASKS, TYPE_ASK } from "@waterbots/core/projectKinds";
 import type { Place } from "@waterbots/core/places";
 import { needsHomeUse, recordTechnology, type AgentId, type ProjectRecord } from "@waterbots/core/record";
 import type { StandardId } from "@waterbots/core/standards";
@@ -28,7 +28,7 @@ const AGENTS = ["wellington", "phoebe", "bridget", "calvin", "violet"] as const 
 type Agent = (typeof AGENTS)[number];
 const NEXTS = ["gather facts", "call", "point to the WaterBots team", "report or sign-up"] as const;
 /** The facts the map may ask him to gather. "technology" only for a screening made before the kinds were worked out. */
-export const MAP_FACTS = ["waterSource", "treatment", "technology", "country", "homeUse"] as const;
+export const MAP_FACTS = ["type", "waterSource", "treatment", "technology", "homeUse"] as const;
 type MapFact = (typeof MAP_FACTS)[number];
 const READINGS = ["likely", "more to learn", "unlikely"] as const;
 const PATHWAYS = { vwba: "Volumetric water benefits", carbon: "Carbon credits" } as const;
@@ -200,10 +200,10 @@ export function mapNote(record: ProjectRecord, map: AgentMap, options: { reads?:
 const NAME: Record<Agent, string> = { wellington: "Wellington", phoebe: "Phoebe", bridget: "Bridget", calvin: "Calvin", violet: "Violet" };
 const ROUTE_OF: Partial<Record<Agent, Route>> = { phoebe: "eligibility", bridget: "map", calvin: "quantification", violet: "water" };
 const FACT_WORDS: Record<MapFact, string> = {
+  type: "which kind of project it is, from the list",
   waterSource: "where the water comes from",
   treatment: "whether the project treats the water, and where",
   technology: "what type of project it is",
-  country: "which country it is in",
   homeUse: "whether people use the water at home",
 };
 
@@ -218,8 +218,8 @@ export const MAP_HEADING = "What the agent map says";
 
 /** The one small question about the source or the treatment, from core: what it is about, what it is for, where it comes from. */
 function smallQuestion(fact: MapFact | undefined): string | null {
-  if (fact !== "waterSource" && fact !== "treatment") return null;
-  const ask = KIND_ASKS[fact];
+  if (fact !== "type" && fact !== "waterSource" && fact !== "treatment") return null;
+  const ask = fact === "type" ? TYPE_ASK : KIND_ASKS[fact];
   return `The one small question: ${ask.about}. It matters because ${ask.why}. The answer usually comes from ${ask.from}. Ask about that fact only, in plain words, never as a list of kinds.`;
 }
 
@@ -281,7 +281,7 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
   if (map && asksHomeUse(map) && done) {
     const helpers = helpersOf(map);
     const after = helpers.length
-      ? `name ${stepWords(STEP_OF[helpers[0]!] ?? 2, map.steps)}, and what it helps them decide, introduce ${helpers.map((a) => NAME[a]).join(" and ")}, set the route to "${ROUTE_OF[helpers[0]!] ?? "none"}" and fill the introduction field for ${NAME[helpers[0]!]}`
+      ? `name ${stepWords(STEP_OF[helpers[0]!] ?? 2, map.steps)}, and what it helps them decide, introduce ${helpers.map((a) => NAME[a]).join(" and ")}, and set the route to "${ROUTE_OF[helpers[0]!] ?? "none"}"`
       : place === "free-site"
         ? 'offer the screening report and "Save and sign up", with the route "none"'
         : 'say that every step is done, with the route "none"';
@@ -296,8 +296,8 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
   if (!map || (map.next === "call" && map.agent)) {
     const helpers = map?.agents.length ? map.agents : map?.agent ? [map.agent] : [];
     const next = helpers.length
-      ? `${STEP_OF[helpers[0]!] === step ? "Then say the same step goes on, and what it helps them decide." : `Then name ${stepWords(STEP_OF[helpers[0]!] ?? step + 1, map?.steps)}, and what it helps them decide.`} Then introduce ${helpers.map((a) => NAME[a]).join(" and ")} and what each does for them, the way you introduced Phoebe. Set the route to "${ROUTE_OF[helpers[0]!] ?? "none"}" and fill the introduction field for ${NAME[helpers[0]!]}.`
-      : "Then name the next step and what it helps them decide, introduce who helps there, set the route and fill the introduction field.";
+      ? `${STEP_OF[helpers[0]!] === step ? "Then say the same step goes on, and what it helps them decide." : `Then name ${stepWords(STEP_OF[helpers[0]!] ?? step + 1, map?.steps)}, and what it helps them decide.`} Then introduce ${helpers.map((a) => NAME[a]).join(" and ")} and what each does for them, the way you introduced Phoebe. Set the route to "${ROUTE_OF[helpers[0]!] ?? "none"}".`
+      : "Then name the next step and what it helps them decide, introduce who helps there and set the route.";
     return `${where} ${says} ${next} The site draws the button.`;
   }
   if (map.next === "point to the WaterBots team") {

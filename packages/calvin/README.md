@@ -83,6 +83,10 @@ A site tells the screens where Calvin is working with `place` (`"free-site"`, `"
 The build bundles the entry into `dist/agent.js`, beside the screen. The two share one copy of the engine and its data, in `dist/chunks/`. `@waterbots/core` stays outside them.
 `scripts/check-screen-entry.mjs` loads it from the packed files and runs his tool there.
 
+## Changes in 0.14.0
+
+One record, the whole journey (the maintainer, 5 Dec 2026). It needs core 0.8.0 (pin `~0.8.0`). **The pathways in play are her saved ruling:** `calvinProjectFromRecord` reads `record.ruling` (the eligibility agent's one ruling), never the raw readings, so a project the rule puts in play from the project's facts is no longer missed (F1.57). A record with no ruling has no pathway in play. **The region is gone:** the record no longer holds one and nothing read it. **The country:** core works it out from the pin; with no pin he asks it once, when he needs it. No sum, no screen and no prompt changed.
+
 ## Changes in 0.13.0
 
 Family 4, the new look, core's round (the maintainer, 3 Dec). It needs core 0.7.1 (pin `~0.7.1`). **He declares what he

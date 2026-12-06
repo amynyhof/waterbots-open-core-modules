@@ -30,6 +30,10 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
+## Changes in 0.13.1
+
+One record, the whole journey (the maintainer, 5 Dec 2026). Nothing she does changed. Only the dependency on core moves, to the 0.8 series (pin `~0.8.0`), because core 0.8.0 removes the region and changes who asks for each fact. Home use stays with the team lead.
+
 ## Changes in 0.13.0
 
 Family 4, the new look, core's round (the maintainer, 3 Dec). It needs core 0.7.1 (pin `~0.7.1`). **She declares what she

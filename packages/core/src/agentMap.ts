@@ -15,7 +15,8 @@ import type { StandardId } from "./standards.js";
 import type { Door, TeamLeadPlace } from "./places.js";
 // The ".js" lets the built file load in plain Node, such as a host serving an agent's tool through MCP.
 import type { Ask } from "./chat";
-import { KIND_ASKS, NO_CALCULATOR_YET } from "./projectKinds.js";
+import { changesSince, type ChangeEntry, type ChangeLog } from "./changes.js";
+import { KIND_ASKS, NO_CALCULATOR_YET, TYPE_ASK } from "./projectKinds.js";
 import { type AgentId, type KindTicket, type ProjectFacts, type ProjectRecord, type Reading, type WaterSupply, AGENTS, DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, addKindTicket, emptyRecord, kindTicket, needsHomeUse, projectExists, recordCarbon, recordWaterSupply } from "./record.js";
 
 /** The map's version. A record notes the version it was last mapped with. */
@@ -166,6 +167,11 @@ export interface Ruling {
   /** What each fact the rule reads said when she ruled (`RULED_FACTS`). A fact that was blank is not listed. */
   factsRead: Record<string, string>;
   pathways: Record<StandardId, PathwayRuling>;
+  /**
+   * The record's revision when she ruled (`ProjectRecord.revision`). It says which changes came after (`rulingAgain`). It belongs to the
+   * record the ruling was made on: a ticket does not carry it, and a receiving record stamps its own (`addScreeningTicket`).
+   */
+  revision?: number;
 }
 
 /** What the rule's facts say now, as plain text by name. */
@@ -185,7 +191,7 @@ function ruledFacts(facts: ProjectFacts): Record<string, string> {
  * with no reading of it, in play when a project fact the rule cites says so (`FACT_RULES`). Then the methods that count this
  * project (`METHODS`), or why none does. The same record always gives the same ruling: no clock, no chance, no model.
  */
-export function ruleOn(record: Pick<ProjectRecord, "facts" | "pathways">): Ruling {
+export function ruleOn(record: Pick<ProjectRecord, "facts" | "pathways" | "revision">): Ruling {
   const transitioning = isTransitioning(record.facts);
   const pathways = Object.fromEntries(
     PATHWAYS.map((p): [StandardId, PathwayRuling] => {
@@ -197,7 +203,7 @@ export function ruleOn(record: Pick<ProjectRecord, "facts" | "pathways">): Rulin
       return [p, { inPlay, because, methods: inPlay ? methodsFor(p, transitioning, record.facts) : [], ...(none === null ? {} : { noMethod: none }) }];
     }),
   ) as Record<StandardId, PathwayRuling>;
-  return { version: RULING_VERSION, factsRead: ruledFacts(record.facts), pathways };
+  return { version: RULING_VERSION, factsRead: ruledFacts(record.facts), pathways, revision: record.revision ?? 0 };
 }
 
 /** The saved ruling, or null when her check has not ended yet: then there is no pathway and no method. */
@@ -214,6 +220,32 @@ export function rulingFactsChanged(record: Pick<ProjectRecord, "ruling" | "facts
   const now = ruledFacts(record.facts);
   const then = record.ruling.factsRead;
   return [...new Set([...Object.keys(now), ...Object.keys(then)])].some((k) => now[k] !== then[k]);
+}
+
+/** Why she rules once more: which facts her ruling read now say something else, and the changes that did it. */
+export interface RulingAgain {
+  /** The facts her ruling read that now say something else (`RULED_FACTS`). */
+  facts: string[];
+  /** The changes made by someone else since she ruled, from the change list. Empty when the site keeps no list: the facts alone say it. */
+  changes: ChangeEntry[];
+}
+
+/**
+ * SHE RULES AGAIN ON HER OWN, ONCE (the maintainer, 5 Dec). At her next turn, after a fact her ruling reads was changed by the person
+ * or by another agent, she rules once on the facts as they stand, and says in one line what changed (`changeWords`). Her own write never
+ * sets her off: a change made by her check is left out, and a fact changed and changed back is no change. Once she has ruled, the
+ * ruling holds the facts as they stand and this is null. It blocks nobody: the map calls her, and the others carry on or wait as they did.
+ * Null with no ruling: her first ruling is her job already.
+ */
+export function rulingAgain(record: Pick<ProjectRecord, "ruling" | "facts">, log?: ChangeLog): RulingAgain | null {
+  const ruling = record.ruling;
+  if (ruling === undefined) return null;
+  const now = ruledFacts(record.facts);
+  const facts = [...new Set([...Object.keys(now), ...Object.keys(ruling.factsRead)])].filter((k) => now[k] !== ruling.factsRead[k]);
+  if (facts.length === 0) return null;
+  if (ruling.revision === undefined || log === undefined) return { facts, changes: [] };
+  const changes = changesSince(log, ruling.revision, ["her check"]).filter((c) => (RULED_FACTS as readonly string[]).includes(c.fact));
+  return changes.length === 0 ? null : { facts, changes };
 }
 
 // ── Her ruling crosses with a screening ──────────────────────────────────────────────────────────────────────────────
@@ -288,31 +320,35 @@ export function addScreeningTicket(record: ProjectRecord, ticket: unknown): { re
   if (held === undefined || held === null) return { record: out, ruling: "none" };
   const read = readRuling(held);
   if (read === null) return { record: out, ruling: "unreadable" };
-  out.ruling = read;
+  // The revision belongs to the record that was ruled on. The ruling arrives holding the facts as they are here, so it is stamped here.
+  out.ruling = { ...read, revision: out.revision ?? 0 };
   return { record: out, ruling: "carried" };
 }
 
 // ── The basic facts ──────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The facts Wellington gathers before the eligibility agent reads the pathways. */
-export const BASIC_FACTS = ["waterSource", "treatment", "country"] as const;
+/** The facts the team lead gathers before the eligibility agent reads the pathways. */
+export const BASIC_FACTS = ["type", "waterSource", "treatment"] as const;
 /** "technology" is only for a project that already exists and never had one. */
 export type BasicFact = (typeof BASIC_FACTS)[number] | "technology";
-/** A fact Wellington may be asked to gather: a basic fact, or the one thing a pathway in play still needs. */
+/** A fact the team lead may be asked to gather: a basic fact, or the one thing a pathway in play still needs. */
 export type GatheredFact = BasicFact | "homeUse";
 
 /**
- * NOBODY IS ASKED FOR A KIND (2026-11-25). A new project's basic facts are its source and its treatment, unless it is not a
- * drinking-water project at all. A project that already exists is asked what it was asked before.
+ * WHAT THE TEAM LEAD NEEDS TO HAND THE PROJECT OVER, in the order he asks it (the maintainer, 5 Dec). The type first, from core's
+ * list: he never assumes it is a drinking-water project. The source and the treatment follow only for a drinking-water type, and for
+ * a new or alternative supply, which is counted the same way. A project that already exists is asked for its technology only when it
+ * has none. The name is never asked (it is a box on the save step), and the country is not his: it comes from the pin, or the carbon
+ * agent asks it once.
  */
-function missingBasicFacts(record: ProjectRecord): BasicFact[] {
-  const { facts, place } = record;
-  const country: BasicFact[] = place.country === undefined ? ["country"] : [];
-  if (projectExists(record)) return [...(facts.technology === undefined ? (["technology"] as const) : []), ...country];
+export function handOverFacts(record: ProjectRecord): BasicFact[] {
+  const { facts } = record;
+  if (projectExists(record)) return facts.technology === undefined ? ["technology"] : [];
   const type = facts.type?.value;
-  const other = facts.technology?.code === "other" || (type !== undefined && type !== DRINKING_WATER_TYPE && type !== NEW_SUPPLY_TYPE);
-  const own = other ? [] : (["waterSource", "treatment"] as const).filter((f) => facts[f] === undefined);
-  return [...own, ...country];
+  if (type === undefined) return ["type"];
+  const supply = type === DRINKING_WATER_TYPE || type === NEW_SUPPLY_TYPE;
+  if (!supply || facts.technology?.code === "other") return [];
+  return (["waterSource", "treatment"] as const).filter((f) => facts[f] === undefined);
 }
 
 // ── What the map gives back ──────────────────────────────────────────────────────────────────────────────────────
@@ -337,6 +373,8 @@ export interface MapInput {
   saved?: boolean;
   /** The agents this site has. One it does not have is never called and nobody waits for it. Left out, all five. */
   crew?: readonly AgentId[];
+  /** The project's change list, when the site keeps one (`changes.ts`). With it, she rules again only for a change someone else made. */
+  changes?: ChangeLog;
 }
 
 /** Why an agent is not called. */
@@ -433,6 +471,8 @@ export interface AgentMap {
   pathways: PathwayPlan[];
   /** True when a fact her ruling rests on has changed since she ruled. The ruling stays as it was (`rulingFactsChanged`). */
   rulingFactsChanged: boolean;
+  /** Set when she rules once more on her own at her next turn (`rulingAgain`); she is called, and the others are not stopped. Null otherwise. */
+  rulingAgain: RulingAgain | null;
   tellVisitor: TellVisitor[];
   /** The one next step, for Wellington on the sites, or for the one agent working alone. */
   next: NextStep;
@@ -443,9 +483,10 @@ export interface AgentMap {
   ask: Ask | null;
 }
 
-/** The question for the first fact to gather that has one. The country has none of its own here. */
+/** The question for the first fact to gather that has one. A technology has none of its own here. */
 function askOf(next: NextStep): Ask | null {
   const fact = next.step === "gather facts" ? next.facts[0] : undefined;
+  if (fact === "type") return TYPE_ASK;
   return fact === "waterSource" || fact === "treatment" || fact === "homeUse" ? KIND_ASKS[fact] : null;
 }
 
@@ -484,6 +525,7 @@ function lobbyChat(input: MapInput): AgentMap {
     steps: [],
     pathways: [],
     rulingFactsChanged: false,
+    rulingAgain: null,
     tellVisitor: [],
     next: { step: "answer questions", doors: [...LOBBY_DOORS] },
     ask: null,
@@ -503,6 +545,7 @@ function signedInHome(input: MapInput): AgentMap {
     steps: [],
     pathways: [],
     rulingFactsChanged: false,
+    rulingAgain: null,
     tellVisitor: [],
     next: { step: "answer questions", doors: [] },
     ask: null,
@@ -535,6 +578,7 @@ function alone(input: MapInput, place: "agent-commons" | "mcp"): AgentMap {
     steps: [],
     pathways,
     rulingFactsChanged: rulingFactsChanged(record),
+    rulingAgain: null,
     tellVisitor: [],
     next: opened === undefined ? { step: "choose an agent" } : { step: "work alone", agent: opened },
     ask: null,
@@ -568,7 +612,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
     };
   });
 
-  const missing = missingBasicFacts(record);
+  const missing = handOverFacts(record);
   const everyRead = reads.length > 0 && reads.every((p) => record.pathways[p] !== undefined);
   const anyInPlay = pathways.some((p) => p.inPlay);
   const noPathwayForward = everyRead && !anyInPlay;
@@ -579,7 +623,8 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   // record says so. On a saved project the walk is over, so nobody waits.
   const here = (a: AgentId): boolean => input.crew === undefined || input.crew.includes(a);
   const walking = !(place === "paid-site" && input.saved === true);
-  const phoebeDone = everyRead && record.agents.phoebe?.done !== false;
+  const again = rulingAgain(record, input.changes);
+  const phoebeDone = everyRead && record.agents.phoebe?.done !== false && again === null;
   const finished = (a: "phoebe" | "bridget"): boolean => !walking || !here(a) || (a === "phoebe" ? phoebeDone : record.agents.bridget?.done === true);
 
   const call = (agent: AgentId): AgentCall => {
@@ -589,7 +634,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
     if (!here(agent)) return no("not at this place");
     if (agent === "phoebe") {
       if (missing.length > 0) return no("waiting for basic facts");
-      return everyRead && (!walking || phoebeDone) ? no("every pathway has a reading") : yes();
+      return everyRead && again === null && (!walking || phoebeDone) ? no("every pathway has a reading") : yes();
     }
     if (noPathwayForward && finished("phoebe")) return no("no pathway forward");
     if (agent === "bridget") return !anyInPlay ? no("no pathway in play yet") : finished("phoebe") ? yes() : no("waiting for the agent before");
@@ -637,5 +682,5 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
               ? { step: "call", agent: nextAgent }
               : { step: "report or sign-up" };
 
-  return { mapVersion: AGENT_MAP_VERSION, place, agents, steps, pathways, rulingFactsChanged: rulingFactsChanged(record), tellVisitor, next, ask: askOf(next) };
+  return { mapVersion: AGENT_MAP_VERSION, place, agents, steps, pathways, rulingFactsChanged: rulingFactsChanged(record), rulingAgain: again, tellVisitor, next, ask: askOf(next) };
 }

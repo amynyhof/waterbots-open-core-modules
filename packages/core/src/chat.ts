@@ -111,6 +111,11 @@ export interface ChatContextInput {
   introduce?: boolean;
   /** The visitor has talked with this agent before in this visit. Left out: this is the agent's first turn with them. */
   talkedBefore?: boolean;
+  /**
+   * The facts the agent opens from (`openingFacts`, `opening.ts`): new or worked on, why it is here, and what changed since its last turn.
+   * On a site, where the header names the agent, they take the place of any self-introduction.
+   */
+  opening?: readonly string[];
   /** The door's plain facts, from the site (`places.ts`). Its own values replace the package's in "Values you do not ask for". */
   door?: DoorFacts;
   /** What the record already holds, as lines. Left out where there is no record. */
@@ -148,6 +153,7 @@ export function chatContext(c: ChatContextInput): string {
           : "The visitor has just opened your chat. Wellington has told them who you are, and this is your first turn with them: you have not talked before. Speak first, from what you see on their record.",
     );
   }
+  if (c.opened && c.opening !== undefined && c.opening.length > 0) lines.push("", "## How you open", ...c.opening.map((o) => `- ${o}`));
   if (hasProjectRecord(c.place)) {
     lines.push("", "## Already on the project record", ...(c.known && c.known.length > 0 ? c.known.map((k) => `- ${k}`) : ["- Nothing yet."]));
   }

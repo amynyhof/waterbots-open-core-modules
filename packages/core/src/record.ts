@@ -147,9 +147,11 @@ export const TEXT_LIMITS = { name: 160, does: 280, placeWords: 160 } as const;
 
 /** Place facts. Bridget adds the basin. */
 export interface PlaceFacts {
-  /** ISO 3166-1 alpha-3. */
+  /**
+   * ISO 3166-1 alpha-3. Worked out from the pin's location (`countryAt`, `country.ts`) when the person pins the project; otherwise
+   * the carbon calculator agent asks once, when he needs it (the maintainer, 5 Dec).
+   */
   country?: Fact<string>;
-  region?: Fact<string>;
   /** Where it is, in the visitor's own words. Never used to look a value up. */
   words?: Fact<string>;
   /** The river basin the person pinned on Bridget's map, with the map's own reading of it. */
@@ -162,6 +164,8 @@ export interface Basin {
   id: number;
   /** The size of basin the map was showing. */
   level: 4 | 6;
+  /** Where the person pinned it, in degrees. The country is worked out from it (`countryOfPin`). Left out when the site has none. */
+  point?: { lat: number; lng: number };
   areaKm2: number;
   /** The map's water-stress label, word for word. */
   stressLabel: string;
@@ -288,6 +292,12 @@ export interface ProjectRecord {
   mapVersion?: number;
   /** Which screening this is (section 1b). A record with none is a project's first screening. */
   screening?: Screening;
+  /**
+   * THE RECORD'S REVISION: a whole number that goes up by one with every write that changes a fact (`addGivenFacts`, `changeFacts`,
+   * `writeByPerson`). A record with none is at revision 0. The change list (`changes.ts`) says what each revision changed. A site
+   * saves it and hands it back as it came.
+   */
+  revision?: number;
 }
 
 // ── Screenings (the maintainer, 2026-11-25: an update never changes a screening) ────────────────────────────────
@@ -554,7 +564,6 @@ export const FACT_KEYS = [
   "accessLevel",
   "withoutProjectM3PerYear",
   "country",
-  "region",
   "basin",
   "does",
   "type",
@@ -578,7 +587,6 @@ export interface GivenFacts extends GivenKindFacts {
   accessLevel?: "full" | "limited";
   withoutProjectM3PerYear?: number;
   country?: string;
-  region?: string;
   basin?: Basin;
   does?: string;
   type?: ProjectTypeId;
@@ -606,8 +614,6 @@ export function isBlank(record: ProjectRecord, key: FactKey): boolean {
       return pop?.householdSize === undefined;
     case "country":
       return place.country === undefined;
-    case "region":
-      return place.region === undefined;
     case "basin":
       return place.basin === undefined;
     case "placeWords":
@@ -631,6 +637,73 @@ export interface AddedFacts {
   refused: Array<Extract<EntryCheck, { ok: false }>>;
   /** Facts left out whole: a text too long, a word not on its list, or a class beside a type that has none. */
   dropped: FactKey[];
+  /**
+   * Facts offered that the record already held with a different value. The held value stays; the agent says the record already
+   * holds it (the maintainer's design, 5 Dec: a person's fact is never overwritten by an agent).
+   */
+  kept: FactKey[];
+}
+
+/** Where a write was made. A person's write in a tool is not a question an agent asked. */
+export type Via = "chat" | "tool" | "record page" | "site intake" | "her check" | "core";
+
+/** How a write is recorded: where it was made, and whether it counts as a question an agent asked. */
+export interface WriteOptions {
+  /** Default "chat". */
+  via?: Via;
+  /** Default true for a chat. A write in the tool is never a question. */
+  asked?: boolean;
+}
+
+/** A fact's value as plain text, or undefined when it is blank. The one reading both the change list and the kept list use. */
+export function factText(record: Pick<ProjectRecord, "facts" | "place">, key: FactKey): string | undefined {
+  const { facts, place } = record;
+  const pop = facts.population?.value;
+  const plain = (v: unknown): string | undefined => (v === undefined ? undefined : typeof v === "object" && v !== null ? JSON.stringify(v) : String(v));
+  switch (key) {
+    case "name":
+      return facts.name;
+    case "technology":
+      return facts.technology === undefined ? undefined : plain({ label: facts.technology.label, code: facts.technology.code });
+    case "population.served":
+      return plain(pop?.served);
+    case "population.mode":
+      return plain(pop?.mode);
+    case "population.householdSize":
+      return plain(pop?.householdSize);
+    case "country":
+      return plain(place.country?.value);
+    case "basin":
+      return place.basin === undefined ? undefined : plain({ id: place.basin.value.id, level: place.basin.value.level, stressLabel: place.basin.value.stressLabel });
+    case "placeWords":
+      return plain(place.words?.value);
+    default:
+      return plain((facts[key] as Fact<unknown> | undefined)?.value);
+  }
+}
+
+/** The same reading of what a person gave an agent: undefined when that fact was not given. */
+function givenText(given: GivenFacts, key: FactKey): string | undefined {
+  const plain = (v: unknown): string | undefined => (v === undefined ? undefined : typeof v === "object" && v !== null ? JSON.stringify(v) : String(v));
+  switch (key) {
+    case "technology":
+      return given.technology === undefined ? undefined : plain({ label: given.technology.label, code: given.technology.code });
+    case "population.served":
+      return plain(given.population?.served);
+    case "population.mode":
+      return plain(given.population?.mode);
+    case "population.householdSize":
+      return plain(given.population?.householdSize);
+    case "basin":
+      return given.basin === undefined ? undefined : plain({ id: given.basin.id, level: given.basin.level, stressLabel: given.basin.stressLabel });
+    default:
+      return plain((given as Record<string, unknown>)[key]);
+  }
+}
+
+/** Goes up by one: the record's revision after a write that changed a fact. */
+function nextRevision(record: Pick<ProjectRecord, "revision">): number {
+  return (record.revision ?? 0) + 1;
 }
 
 /** The first fact about what kind of project it is puts a blank record under today's rules. */
@@ -649,12 +722,14 @@ function setKindFact(facts: ProjectFacts, key: KindFact, value: WaterSource | Tr
  * fact added. A project that already exists takes no fact about its kind here: its owner gives it on the Project Record
  * page (`changeFacts`), so nothing said in a chat changes its answer.
  */
-export function addGivenFacts(record: ProjectRecord, agent: AgentId, given: GivenFacts): AddedFacts {
+export function addGivenFacts(record: ProjectRecord, agent: AgentId, given: GivenFacts, options: WriteOptions = {}): AddedFacts {
   const out = structuredClone(record);
   const added: FactKey[] = [];
   const refused: AddedFacts["refused"] = [];
   const dropped: FactKey[] = [];
-  const source: Source = { by: "person", note: `given to ${agent}` };
+  const via = options.via ?? "chat";
+  const where = via === "tool" ? "the tool" : via === "record page" ? "the Project Record page" : agent;
+  const source: Source = { by: "person", note: via === "site intake" ? "carried over from the screening" : via === "tool" || via === "record page" ? `given in ${where}` : `given to ${agent}` };
   const checked = (fact: CheckedFact, value: number): boolean => {
     const c = checkEntry(fact, value);
     if (!c.ok) refused.push(c);
@@ -752,7 +827,7 @@ export function addGivenFacts(record: ProjectRecord, agent: AgentId, given: Give
     if (added.length > before) {
       // One source for the count: a part already on the record keeps who gave it, and the note says what was added.
       const was = facts.population?.source;
-      const note = `${added.slice(before).join(", ")} given to ${agent}`;
+      const note = `${added.slice(before).join(", ")} ${source.note}`;
       facts.population = { value: pop, source: was === undefined ? source : { by: was.by, note: `${was.note}; ${note}` } };
     }
   }
@@ -780,10 +855,6 @@ export function addGivenFacts(record: ProjectRecord, agent: AgentId, given: Give
     place.country = { value: given.country, source };
     added.push("country");
   }
-  if (given.region !== undefined && blank("region")) {
-    place.region = { value: given.region, source };
-    added.push("region");
-  }
   const words = text("placeWords", given.placeWords);
   if (words !== undefined) {
     place.words = { value: words, source };
@@ -794,11 +865,22 @@ export function addGivenFacts(record: ProjectRecord, agent: AgentId, given: Give
     added.push("basin");
   }
 
+  // A fact the record already held, offered again with another value: the held one stays, and the agent is told.
+  const kept = FACT_KEYS.filter((k) => {
+    if (added.includes(k) || dropped.includes(k)) return false;
+    const offered = givenText(given, k);
+    const held = factText(record, k);
+    return offered !== undefined && held !== undefined && offered !== held;
+  });
   if (added.length > 0) {
-    const part = out.agents[agent] ?? {};
-    out.agents[agent] = { ...part, questionsAsked: (part.questionsAsked ?? 0) + added.length };
+    // A person's change in a tool is not a question an agent asked.
+    if (options.asked ?? via === "chat") {
+      const part = out.agents[agent] ?? {};
+      out.agents[agent] = { ...part, questionsAsked: (part.questionsAsked ?? 0) + added.length };
+    }
+    out.revision = nextRevision(record);
   }
-  return { record: out, added, refused, dropped };
+  return { record: out, added, refused, dropped, kept };
 }
 
 // ── When the facts change (2026-11-25) ───────────────────────────────────────────────────────────────────────────
@@ -851,7 +933,7 @@ const TOUCHED: readonly FactKey[] = [...KIND_FACTS, "type", "technology", "techn
  * all: it stays as it was, and the facts are listed in `newScreening`. Facts that are not about the kind are added as
  * ever, only where blank. Returns a new record.
  */
-export function changeFacts(record: ProjectRecord, agent: AgentId, given: GivenFacts, options: { saved?: boolean; by?: "agent" | "owner" } = {}): ChangedFacts {
+export function changeFacts(record: ProjectRecord, agent: AgentId, given: GivenFacts, options: { saved?: boolean; by?: "agent" | "owner"; via?: Via; asked?: boolean } = {}): ChangedFacts {
   const owner = options.by === "owner";
   const start = structuredClone(record);
   const wanted = readKindFacts(given);
@@ -891,7 +973,9 @@ export function changeFacts(record: ProjectRecord, agent: AgentId, given: GivenF
   }
   const rest: GivenFacts = { ...given };
   for (const key of [...onRecordPage, ...later]) delete rest[key];
-  const out = addGivenFacts(start, agent, rest);
+  const out = addGivenFacts(start, agent, rest, { ...(options.via === undefined ? {} : { via: options.via }), ...(options.asked === undefined ? {} : { asked: options.asked }) });
+  // A kind fact changed with nothing else added is still one change: the revision goes up once for the whole write.
+  if (changed.length > 0 && out.added.length === 0) out.record.revision = nextRevision(record);
   const touched = changed.length > 0 || out.added.some((k) => TOUCHED.includes(k));
   return { ...out, changed, onRecordPage, newScreening: later, figuresOff: touched ? takeOff(record, out.record) : [], readingsOff };
 }
