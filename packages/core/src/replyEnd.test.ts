@@ -76,3 +76,64 @@ describe("cleanReplyEnd: real words are never cut", () => {
     expect(cleanReplyEnd(text)).toBe(text);
   });
 });
+
+describe("cleanReplyEnd: the tag form (core 0.8.1)", () => {
+  const SAY = "You said the well is hand-dug. Is it covered?";
+  const tails = [
+    `</reply><answers>["Yes","No","Not sure"]</answers>`,
+    `</reply>\n<answers>[{"label":"A well","text":"A well"}]</answers>\n<handBack>none</handBack>\n<leftForNow>[]</leftForNow>`,
+    `</reply><handBack>wellington</handBack>`,
+    `</reply>`,
+    `</REPLY><Answers>["a"]</Answers>`,
+    `<answers><chip>A well</chip><chip>A pump</chip></answers>`,
+    `</reply><answers>["Yes","No"]</answers>\n\`\`\``,
+  ];
+  test("a whole tail of tags after a finished sentence comes off, and every word before it stays", () => {
+    for (const tail of tails) {
+      const r = cleanReplyEndDetail(`${SAY}${tail.startsWith("<answers") ? " " : ""}${tail}`);
+      expect(r.text, tail).toBe(SAY);
+      expect(r.removed, tail).not.toBeNull();
+      expect(r.kept, tail).toBeUndefined();
+    }
+  });
+  test("a tail that stops short, never closes, has a stray word, another tag or anything after it is kept, and says so", () => {
+    const attacks = [
+      `${SAY}</reply><answers>["Yes","No"`, // stops short
+      `${SAY}</reply><answers>["Yes","No"]`, // never closed
+      `${SAY}</reply><answers>["Yes","No"]</answers> thanks`, // a word after it
+      `${SAY}</reply> Thanks for your patience.`, // words after the closing tag
+      `${SAY}</reply><answers>["Yes"]</answers><script>x</script>`, // another tag
+      `${SAY}</reply><answers>[Yes, "No"]</answers>`.replace("[Yes, ", "<b>Yes</i> ["), // a body whose tags do not match
+      `${SAY}</reply><answers>one</answers><answers>two`, // the second never closes
+    ];
+    for (const text of attacks) {
+      const r = cleanReplyEndDetail(text);
+      expect(r.text, text).toBe(text);
+      expect(r.removed, text).toBeNull();
+      expect(r.kept, text).toBe("the tail after an answer field is not only markup");
+    }
+  });
+  test("real prose that names a tag stays, whole", () => {
+    const prose = [
+      "To close the reply you write </reply> and then list the chips.",
+      "The <answers> element holds the chips, and <handBack> says who goes next.",
+      "She asked whether </reply><answers> was a typo, and I said it was.",
+      "Use <leftForNow> for the asks she set aside. Use <answers> for the chips.",
+      `Short and sweet. <answers>`,
+    ];
+    for (const text of prose) {
+      expect(cleanReplyEnd(text), text).toBe(text);
+      expect(cleanReplyEndDetail(text).removed, text).toBeNull();
+    }
+  });
+  test("the text before the tail must end a sentence, or nothing is cut", () => {
+    const text = `Is the well covered, or is it${"</reply>"}<answers>["Yes"]</answers>`;
+    expect(cleanReplyEnd(text)).toBe(text);
+    expect(cleanReplyEndDetail(text).kept).toBeDefined();
+  });
+  test("a tag in the middle of a reply stays, and the JSON form still works beside it", () => {
+    const middle = `Write </reply> to close it. Then wait.`;
+    expect(cleanReplyEnd(middle)).toBe(middle);
+    expect(cleanReplyEnd(`${SAY}", "handBack": "none", "answers": ["Yes"]}`)).toBe(SAY);
+  });
+});
