@@ -2,10 +2,12 @@
 // (scripts/check-wellington.mjs, commit 0f16957), with its file checks left out: those read the open site's screens.
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { STEPS, agentMap } from "@waterbots/core/agentMap";
+import { STEPS, agentMap, joiningCalculators, ruleOn } from "@waterbots/core/agentMap";
 import { FINISH_NOTE, FINISH_RULE } from "@waterbots/core/lookUp";
 import { KIND_ASKS, TYPE_ASK } from "@waterbots/core/projectKinds";
 import { PLACES } from "@waterbots/core/places";
+import { trackChanges } from "@waterbots/core/changes";
+import { addPinCountry } from "@waterbots/core/country";
 import { PROJECT_TYPE_IDS, addGivenFacts, emptyRecord, newProjectRecord, setAgentResults, type ProjectRecord } from "@waterbots/core/record";
 import {
   HIS_KIND_FACTS,
@@ -140,7 +142,7 @@ describe("the source, the treatment and the water's safety, as plain facts", () 
   });
   test("his shape asks for them by core's own words, and for no class", () => {
     const c = WELLINGTON_RESPONSE_SCHEMA.properties.context.properties as Record<string, { description?: string }>;
-    expect(Object.keys(c)).toEqual(["does", "name", "place", "type", "waterSource", "treatment", "sourceSafe", "stage", "served", "homeUse"]);
+    expect(Object.keys(c)).toEqual(["does", "name", "place", "type", "waterSource", "treatment", "sourceSafe", "stage", "served", "homeUse", "country"]);
     expect(c.waterSource!.description).toMatch(/never asked as a list/);
   });
   test("what he heard goes on the record through core: kind facts, a count as said, the place in their words", () => {
@@ -211,7 +213,10 @@ describe("from core's map, on the shared record", () => {
   });
   test("the lobby chat has no map block and no record", () => {
     expect(mapNote(newProjectRecord(), agentMap({ place: "lobby-chat" }))).toBeNull();
-    expect(wellingtonBlocks({ place: "lobby-chat", record: addGivenFacts(newProjectRecord(), "wellington", { does: "x".repeat(20) }).record })).toEqual([]);
+    // No record, no map: his only block in the lobby says the header names him.
+    const lobbyBlocks = wellingtonBlocks({ place: "lobby-chat", record: addGivenFacts(newProjectRecord(), "wellington", { does: "x".repeat(20) }).record });
+    expect(lobbyBlocks).toHaveLength(1);
+    expect(lobbyBlocks[0]).toMatch(/header names you/);
     expect(validate({ reply: "Happy to help with that.", route: "eligibility", context: { does: "A made-up borehole." }, abstained: false }, { place: "lobby-chat" })).toEqual({
       reply: "Happy to help with that.",
       answers: [],
@@ -274,7 +279,10 @@ describe("one turn", () => {
     expect(first).not.toMatch(/already spoken/);
     const later = wellingtonBlocks({ place: "free-site", record, messages: ["It is a borehole."] }).find((b) => b.startsWith("# How you open"))!;
     expect(later).toMatch(/already spoken in this visit: do not say who you are/);
-    expect(wellingtonBlocks({ place: "lobby-chat" }).some((b) => b.startsWith("# How you open"))).toBe(false);
+    // The lobby has a header that names him too: he is told so, and nothing about a record.
+    const lobby = wellingtonBlocks({ place: "lobby-chat" }).find((b) => b.startsWith("# How you open"))!;
+    expect(lobby).toMatch(/header names you/);
+    expect(lobby).not.toMatch(/already spoken|record holds/);
   });
   test("with no type on the record, the map's one small question is the type, from core's list", () => {
     const blank = emptyRecord();
@@ -342,7 +350,8 @@ describe("on the signed-in Home: he directs and answers, and keeps nothing", () 
     expect(blocks[0]).toContain("Nothing from this chat is kept");
     expect(blocks[0]).toContain("gather no project facts");
     expect(blocks.join("\n")).not.toContain("What this visit already holds");
-    expect(blocks).toHaveLength(2);
+    expect(blocks).toHaveLength(3);
+    expect(blocks.join("\n")).toMatch(/header names you/);
   });
   test("the slot lists the person's projects, where each opens and the asks in order, and nothing else", () => {
     const text = homeBlock(view);
@@ -425,5 +434,140 @@ describe("on the signed-in Home: he directs and answers, and keeps nothing", () 
   test("his answer goes through the same check as everywhere, and keeps the Home shape", () => {
     const out = checkWellingtonTurn({ reply: "Your first ask is on the borehole, from Calvin: the carbon figures need a second look.", route: "eligibility", context: { does: "A made-up borehole." }, openProject: "p-1", abstained: false }, turn);
     expect(out).toEqual({ ok: true, answer: { reply: "Your first ask is on the borehole, from Calvin: the carbon figures need a second look.", answers: [], route: "none", abstained: false, openProject: "p-1" } });
+  });
+});
+
+// ── The paid preview's walk of 6 Dec (core 0.8.2) ──────────────────────────────────────────────────────────────────
+describe("the walk of 6 Dec: a fact is filled only when the words say it", () => {
+  const HAND_PUMPS = "It is community hand pumps. We put chlorine in at the pumps where people collect the water, around the community. The water is not used at home.";
+  const turnOf = (context: Record<string, unknown>, extra: Record<string, unknown>, known: Record<string, unknown> = {}) =>
+    validate({ reply: "Thank you. What stage is it at?", route: "none", abstained: false, context, ...extra }, { place: "free-site", messages: [HAND_PUMPS], ...known });
+
+  test("item 1: the source stays blank when the words do not say it, whoever filled it and however it was cited", () => {
+    // The model fills "new" and cites the person's own words: they are in the message, but they do not say "new".
+    expect(turnOf({ waterSource: "new" }, { heard: [{ fact: "waterSource", words: "community hand pumps" }] })?.context?.waterSource).toBeUndefined();
+    // The question just asked was the source, and the answer did not say which: still blank.
+    expect(turnOf({ waterSource: "new" }, {}, { asked: "waterSource" })?.context?.waterSource).toBeUndefined();
+    // No words at all: blank, as before.
+    expect(turnOf({ waterSource: "new" }, {})?.context?.waterSource).toBeUndefined();
+    // Words that fit two answers fill nothing.
+    const two = "We are drilling a new borehole to replace the old one that people already use.";
+    expect(validate({ reply: "Thanks. Is it treated?", route: "none", abstained: false, context: { waterSource: "new" }, heard: [{ fact: "waterSource", words: two }] }, { place: "free-site", messages: [two] })?.context?.waterSource).toBeUndefined();
+  });
+  test("item 1: words that say it fill it, and the person is the source", () => {
+    const said = "We are drilling a new borehole.";
+    const a = validate({ reply: "Thanks. Is it treated?", route: "none", abstained: false, context: { waterSource: "new" }, heard: [{ fact: "waterSource", words: "drilling a new borehole" }] }, { place: "free-site", messages: [said] });
+    expect(a?.context?.waterSource).toBe("new");
+    const r = addWellingtonFacts(newProjectRecord(), a!.context!).record;
+    expect(r.facts.waterSource?.value).toBe("new");
+    expect(r.facts.waterSource?.source.by).toBe("person");
+    // The answer path keeps working with the person's words: a chip's words say it too.
+    expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { waterSource: "existing" } }, { place: "free-site", asked: "waterSource", messages: ["One people already use"] })?.context?.waterSource).toBe("existing");
+    expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { waterSource: "restored" } }, { place: "free-site", asked: "waterSource", messages: ["It stopped working last year"] })?.context?.waterSource).toBe("restored");
+  });
+  test("item 1: his own instructions no longer turn a borehole or a well into a new source", () => {
+    expect(PROMPT_MD).not.toMatch(/is a new source unless/);
+    expect(PROMPT_MD).toMatch(/never whether the source is new/);
+  });
+  test("item 2: the water is not used at home, said in passing, fills home use with their words, in any kind of project", () => {
+    for (const type of ["C-19", "C-11"] as const) {
+      const a = validate({ reply: "Thanks. What stage is it at?", route: "none", abstained: false, context: { type, homeUse: "no" }, heard: [{ fact: "homeUse", words: "The water is not used at home" }] }, { place: "free-site", messages: [HAND_PUMPS] });
+      expect(a?.context?.homeUse, type).toBe("no");
+      expect(addWellingtonFacts(newProjectRecord(), a!.context!).record.facts.homeUse?.value, type).toBe("no");
+    }
+    // Words that do not say it fill nothing, and "yes" against "not used at home" is refused.
+    expect(turnOf({ homeUse: "yes" }, { heard: [{ fact: "homeUse", words: "The water is not used at home" }] })?.context?.homeUse).toBeUndefined();
+    expect(turnOf({ homeUse: "no" }, { heard: [{ fact: "homeUse", words: "community hand pumps" }] })?.context?.homeUse).toBeUndefined();
+    // As the answer to his own question, a plain yes still works.
+    expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { homeUse: "yes" } }, { place: "free-site", asked: "homeUse", messages: ["Yes"] })?.context?.homeUse).toBe("yes");
+  });
+  test("item 2: the fact table says home use is written whenever the person says it", () => {
+    expect(String(WELLINGTON_RESPONSE_SCHEMA.properties.context.properties.homeUse.description)).toMatch(/whenever the visitor says it/);
+  });
+});
+
+describe("the walk of 6 Dec: the lobby, his header, the change he noticed and the country", () => {
+  test("item 4: no answer chip repeats a lobby button", () => {
+    const chips = ["I'd like to start the screening", "Start screening", "Sign up", "Tell me what it costs", "Sign me up", "Create an account"];
+    const a = validate({ reply: "That sounds like a real project. Would you like to start the screening or sign up?", route: "none", abstained: false, answers: chips }, { place: "lobby-chat" });
+    expect(a?.answers).toEqual(["Tell me what it costs"]);
+    // Elsewhere his chips are untouched.
+    expect(validate({ reply: "Shall we start the screening?", route: "none", abstained: false, answers: ["Start screening"] }, { place: "free-site" })?.answers).toEqual(["Start screening"]);
+    expect(LOBBY_CHAT_MD).toMatch(/Start screening/);
+  });
+  test("item 5: no self-introduction under his header, anywhere", () => {
+    const said = (reply: string, place: "lobby-chat" | "free-site" | "paid-site") => validate({ reply, route: "none", abstained: false }, { place })?.reply;
+    expect(said("I'm Wellington, the Team Lead, and our team here matches water projects with funding. Is the borehole for drinking?", "lobby-chat")).toBe("Our team here matches water projects with funding. Is the borehole for drinking?");
+    expect(said("Hello! I'm Wellington, the Team Lead. Tell me about your project.", "paid-site")).toBe("Tell me about your project.");
+    expect(said("Yes, I can help with that. Our team matches water projects with funding.", "lobby-chat")).toBe("Yes, I can help with that. Our team matches water projects with funding.");
+    expect(said("I'm Wellington, the Team Lead.", "lobby-chat")).toBe("I'm Wellington, the Team Lead.");
+    expect(PROMPT_MD).toMatch(/Never say your name or your role/);
+    for (const place of ["lobby-chat", "home"] as const) expect(wellingtonBlocks({ place }).join("\n"), place).toMatch(/header names you/);
+  });
+  test("item 6: he is told to say he noticed a change the person made, from core's change list", () => {
+    const base = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none" }).record;
+    const after = { ...structuredClone(base), revision: (base.revision ?? 0) + 1 };
+    after.facts.waterSource = { value: "existing", source: { by: "person", note: "changed on the Project Record page" } };
+    const tracked = trackChanges(base, after, { via: "record page" });
+    const block = wellingtonBlocks({ place: "paid-site", record: tracked.record, changes: tracked.log, lastSeen: base.revision ?? 0 }).find((b) => b.startsWith("# How you open"))!;
+    expect(block).toMatch(/water source changed from new to existing/);
+    expect(block).toMatch(/Say in a few words that you noticed it/);
+    // Nothing changed since his last turn: no line.
+    expect(wellingtonBlocks({ place: "paid-site", record: tracked.record, changes: tracked.log, lastSeen: tracked.record.revision ?? 0 }).find((b) => b.startsWith("# How you open"))).not.toMatch(/noticed it/);
+  });
+
+  const COUNTRIES = [{ iso: "KEN", name: "Kenya" }, { iso: "UGA", name: "Uganda" }, { iso: "GIN", name: "Guinea" }, { iso: "GNB", name: "Guinea-Bissau" }];
+  const countryAnswer = (messages: string[], country: unknown) => validate({ reply: "Thank you. What stage is it at?", route: "none", abstained: false, context: { country } }, { place: "free-site", messages, countries: COUNTRIES })?.context?.country;
+  test("item 7: a country the person names exactly fills the country, with the person as its source", () => {
+    expect(countryAnswer(["The project is in Kenya."], "Kenya")).toBe("KEN");
+    expect(countryAnswer(["It is in Guinea-Bissau"], "Guinea-Bissau")).toBe("GNB");
+    const r = addWellingtonFacts(newProjectRecord(), { country: "KEN" }).record;
+    expect(r.place.country?.value).toBe("KEN");
+    expect(r.place.country?.source.by).toBe("person");
+  });
+  test("item 7: never from a city or a region, two countries, a country the person did not name, or with no list", () => {
+    expect(countryAnswer(["It is near Nairobi"], "Kenya")).toBeUndefined();
+    expect(countryAnswer(["Somewhere in East Africa"], "Kenya")).toBeUndefined();
+    expect(countryAnswer(["Kenya and Uganda"], "Kenya")).toBeUndefined();
+    expect(countryAnswer(["Kenyan hills"], "Kenya")).toBeUndefined();
+    expect(countryAnswer(["The project is in Uganda"], "Kenya")).toBeUndefined();
+    expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { country: "Kenya" } }, { place: "free-site", messages: ["Kenya"] })?.context?.country).toBeUndefined();
+  });
+  test("item 7: a country the person names takes the place of one worked out from the pin, and the two are then checked", () => {
+    const pinned = addPinCountry(addGivenFacts(newProjectRecord(), "bridget", { basin: { id: 1, level: 6, areaKm2: 100, stressLabel: "Low", point: { lat: -1.3, lng: 36.8 } } }).record);
+    // Nairobi's pin: Kenya, worked out. The person says Uganda.
+    expect(pinned.place.country?.value).toBe("KEN");
+    const said = addWellingtonFacts(pinned, { country: "UGA" }).record;
+    expect(said.place.country?.value).toBe("UGA");
+    expect(said.place.country?.source.by).toBe("person");
+    const block = wellingtonBlocks({ place: "paid-site", record: said, countries: COUNTRIES }).find((b) => b.startsWith("# How you open"))!;
+    expect(block).toMatch(/said the country is Uganda, and the pin they placed is in Kenya/);
+    expect(block).toMatch(/which is right/);
+  });
+});
+
+describe("the walk of 6 Dec, 5c: her saved ruling is the one answer, and the next step reaches him", () => {
+  const rd = (reading: "likely" | "unlikely") => ({ reading, reason: "made up", wouldChange: "made up", source: { by: "phoebe", note: "made up" } }) as const;
+  const base = () => {
+    const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, country: "XKX" }).record;
+    r.pathways = { carbon: rd("unlikely"), vwba: rd("likely"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
+    return r;
+  };
+  test("readings with no saved ruling are not 'no way forward': Phoebe is still called to finish, and he points there", () => {
+    const r = base();
+    const note = mapNote(r, agentMap({ place: "paid-site", record: r }))!;
+    expect(note.next).toBe("call");
+    expect(note.agent).toBe("phoebe");
+  });
+  test("with her ruling saved, the next step after her check is the next agent, and he is told", () => {
+    const r = base();
+    r.ruling = ruleOn(r);
+    r.agents.phoebe = { done: true };
+    const map = agentMap({ place: "paid-site", record: r });
+    const note = mapNote(r, map)!;
+    expect(["bridget", "violet"]).toContain(note.agent);
+    expect(note.next).toBe("call");
+    expect(mapBlock(note, "paid-site")).toMatch(/The one next step: Step \d of \d/);
+    expect(joiningCalculators(map.pathways)).toEqual(map.steps.find((s) => s.id === "quantify")?.agents ?? []);
   });
 });

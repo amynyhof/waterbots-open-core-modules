@@ -36,6 +36,7 @@ import {
   verdictRows,
   type RowContext,
 } from "./generated/worksheet.generated.js";
+import { worksheetToolKeys } from "./toolKeys.js";
 import { CARD_SETS, cardsBlock, setsFor, type CardSet, type PhoebeDoor } from "./instructions.js";
 import { classFor } from "./reading.js";
 import { contextFor, pathwayName, type Sheet } from "./worksheet.js";
@@ -164,6 +165,7 @@ export function worksheetBlock(sheet: Sheet, gsClass: string): string {
     }
     parts.push("", `The read from these rows: **${READINESS_LABEL[readinessOf(pack, states, context)]}**.`);
   }
+  parts.push("", `To mark a row for the visitor, set focus to its tool key, "wb-row-<pack>-<id>", on every question about a criterion, carbon rows included. The packs here: ${HER_PACKS.join(", ")}.`);
   return parts.join("\n");
 }
 
@@ -251,6 +253,11 @@ export interface PhoebeAnswer {
   pathways: { pack: string; id: string; state: string; because?: string }[];
   sorts: { pack: string; value: string }[];
   needCards: "none" | CardSet;
+  /**
+   * The row her question is about, as its tool key, when it is one the worksheet really has (`worksheetToolKeys`, core's `readFocus`). Carbon rows count like any
+   * other. Left out when she named none, or one that is not a row: nothing moves then. A site passes it to `EligibilityWorksheet` as `focusKey`.
+   */
+  focus?: string;
   handBack: HandBack;
   showTool: boolean;
   learnMore: string;
@@ -370,6 +377,7 @@ export function readPhoebeAnswer(value: unknown): PhoebeAnswer | null {
     pathways,
     sorts,
     needCards: needsOf(v),
+    ...(typeof v.focus === "string" && worksheetToolKeys().includes(v.focus.trim()) ? { focus: v.focus.trim() } : {}),
     handBack: readHandBack(v.handBack),
     showTool: v.showTool === true,
     learnMore: learnRaw.length <= MAX_LEARN_MORE_CHARS && !/[\n\r]/.test(learnRaw) ? learnRaw : "",
@@ -380,7 +388,8 @@ export function readPhoebeAnswer(value: unknown): PhoebeAnswer | null {
 
 /** Message 1 sets nothing: on the opened turn every row, test and sort she returns is dropped. */
 export function openedAnswer(answer: PhoebeAnswer): PhoebeAnswer {
-  return { ...answer, rows: [], pathways: [], sorts: [] };
+  const { focus: _named, ...rest } = answer;
+  return { ...rest, rows: [], pathways: [], sorts: [] };
 }
 
 /** The class her rows are sorted by, from the record, for a site that draws her worksheet. */

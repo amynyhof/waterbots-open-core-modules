@@ -1,6 +1,6 @@
 // The agent map: a test for each of its rules. Every project here is made up.
 import { describe, expect, test } from "vitest";
-import { AGENT_MAP_VERSION, METHODS, agentMap, ruleOn, stepOf, type AgentCall, type AgentMap, type MapInput } from "./agentMap";
+import { AGENT_MAP_VERSION, METHODS, agentMap, joiningCalculators, ruleOn, stepOf, type AgentCall, type AgentMap, type MapInput } from "./agentMap";
 import { emptyRecord, addGivenFacts, type AgentId, type PathwayReading, type ProjectRecord, type Reading } from "./record";
 import { TYPE_ASK } from "./projectKinds";
 import type { StandardId } from "./standards";
@@ -373,8 +373,22 @@ describe("the steps this project has", () => {
     expect(stepOf(map, "phoebe")).toMatchObject({ number: 1, of: 3 });
     expect(stepOf(map, "wellington")).toBeNull();
   });
-  test("before anything is read, all three are ahead", () => {
-    expect(steps(agentMap({ place: "free-site" })).map((x) => x[2])).toEqual(["Eligibility", "Partners", "Quantify"]);
+  test("before her ruling, no calculator is part of the project: two steps, and Quantify comes with her ruling (the walk of 6 Dec, 5c)", () => {
+    expect(steps(agentMap({ place: "free-site" })).map((x) => x[2])).toEqual(["Eligibility", "Partners"]);
+    // A reading with no saved ruling brings no calculator either.
+    const noRuling = { ...project({ pathways: readings({ carbon: "likely", vwba: "likely" }) }) };
+    delete noRuling.ruling;
+    expect(joiningCalculators(agentMap({ place: "free-site", record: noRuling }).pathways)).toEqual([]);
+    expect(agentMap({ place: "free-site", record: noRuling }).steps.map((s) => s.id)).toEqual(["eligibility", "partners"]);
+  });
+  test("her saved ruling is the one answer to which calculator agents join, and the Quantify step is the same answer", () => {
+    for (const [r, who] of [[{ carbon: "likely" }, ["calvin"]], [{ vwba: "likely" }, ["violet"]], [{ carbon: "likely", vwba: "likely" }, ["violet", "calvin"]]] as const) {
+      const map = agentMap({ place: "free-site", record: ("vwba" in r ? supply : project)({ pathways: readings(r) }) });
+      expect(joiningCalculators(map.pathways).sort(), JSON.stringify(r)).toEqual([...who].sort());
+      expect(map.steps.find((s) => s.id === "quantify")?.agents.sort()).toEqual([...who].sort());
+    }
+    // An unlikely pathway brings nobody.
+    expect(joiningCalculators(agentMap({ place: "free-site", record: supply({ pathways: readings({ carbon: "unlikely", vwba: "likely" }) }) }).pathways)).toEqual(["violet"]);
   });
   test("one pathway unlikely: its agent is not in the last step", () => {
     const map = agentMap({ place: "free-site", record: project({ pathways: readings({ carbon: "likely" }) }) });

@@ -509,6 +509,18 @@ export function stepOf(map: AgentMap, agent: AgentId): Step | null {
 /** The doors Wellington may point to from the lobby chat. */
 const LOBBY_DOORS: Door[] = ["free-site", "paid-site", "agent-commons"];
 
+/**
+ * THE ONE ANSWER TO "WHICH CALCULATOR AGENTS JOIN THIS PROJECT" (the walk of 6 Dec, 5c): from her saved ruling only. A calculator agent joins when a
+ * pathway her ruling puts in play names it (`PathwayPlan.agent`) and the reading is not unlikely. With no ruling, or while she is due to rule again,
+ * nobody joins. A site fills its left rail and its crew from `joiningCalculators(map.pathways)`, or from the Quantify step of `map.steps`, which is the same
+ * answer, and never from the project's type, a kind field or a reading on its own.
+ */
+export function joiningCalculators(pathways: readonly Pick<PathwayPlan, "inPlay" | "agent" | "reading">[]): AgentId[] {
+  const out: AgentId[] = [];
+  for (const p of pathways) if (p.inPlay && p.agent !== null && p.reading !== "unlikely" && !out.includes(p.agent)) out.push(p.agent);
+  return out;
+}
+
 /** Reads the record and the place, and says who is called, which method applies and what comes next. */
 export function agentMap(input: MapInput): AgentMap {
   if (input.place === "lobby-chat") return lobbyChat(input);
@@ -603,7 +615,11 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   // EVERYTHING HERE IS READ FROM HER SAVED RULING. With none, no pathway is in play and there is no method. While she is due to rule
   // again, the saved ruling is not the answer: the pathways are not yet known, and nothing downstream runs on the old one.
   const again = rulingAgain(record, input.changes);
-  const pending = again !== null;
+  // EVERY PATHWAY HAS A READING BUT HER RULING IS NOT SAVED (the walk of 6 Dec, 5c): her check has not ended, because it ends in the ruling.
+  // This is not "no pathway forward": nothing is in play yet, and she is called to finish. Without this a record with readings and no ruling
+  // read as a project with nowhere to go, and the next step never reached the person.
+  const unruled = reads.length > 0 && reads.every((p) => record.pathways[p] !== undefined) && record.ruling === undefined && again === null;
+  const pending = again !== null || unruled;
   const pathways: PathwayPlan[] = reads.map((p) => {
     const ruled = pending ? undefined : record.ruling?.pathways[p];
     const none = ruled?.noMethod ?? null;
@@ -628,6 +644,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   const everyRead = reads.length > 0 && reads.every((p) => record.pathways[p] !== undefined);
   const anyInPlay = pathways.some((p) => p.inPlay);
   const noPathwayForward = everyRead && !pending && !anyInPlay;
+
   const introduce = (a: AgentId): boolean => !(place === "paid-site" && input.saved === true) && !met.includes(a);
 
   // A LATER AGENT IS CALLED ONLY WHEN THE AGENT BEFORE IT HAS FINISHED (ruled 2026-11-24). Phoebe has finished when every
@@ -635,7 +652,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   // record says so. On a saved project the walk is over, so nobody waits.
   const here = (a: AgentId): boolean => input.crew === undefined || input.crew.includes(a);
   const walking = !(place === "paid-site" && input.saved === true);
-  const phoebeDone = everyRead && record.agents.phoebe?.done !== false && again === null;
+  const phoebeDone = everyRead && record.agents.phoebe?.done !== false && again === null && !unruled;
   const finished = (a: "phoebe" | "bridget"): boolean => !walking || !here(a) || (a === "phoebe" ? phoebeDone : record.agents.bridget?.done === true);
 
   const call = (agent: AgentId): AgentCall => {
@@ -645,7 +662,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
     if (!here(agent)) return no("not at this place");
     if (agent === "phoebe") {
       if (missing.length > 0) return no("waiting for basic facts");
-      return everyRead && again === null && (!walking || phoebeDone) ? no("every pathway has a reading") : yes();
+      return everyRead && again === null && !unruled && (!walking || phoebeDone) ? no("every pathway has a reading") : yes();
     }
     if (noPathwayForward && finished("phoebe")) return no("no pathway forward");
     if (agent === "bridget") return !anyInPlay ? no("no pathway in play yet") : finished("phoebe") ? yes() : no("waiting for the agent before");
@@ -663,7 +680,9 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
     if (!here(a)) return false;
     if (a === "phoebe") return true;
     if (noPathwayForward && finished("phoebe")) return false;
-    return a === "bridget" || pathways.some((p) => p.agent === a && p.reading !== "unlikely");
+    // A CALCULATOR JOINS ONLY ON HER SAVED RULING (the walk of 6 Dec, 5c): a pathway the ruling puts in play, with an agent that counts it.
+    // Before her ruling, or while she is due to rule again, no calculator is part of the project, whatever a reading or the type says.
+    return a === "bridget" || joiningCalculators(pathways).includes(a);
   };
   const open = STEPS.map((x) => ({ ...x, agents: x.agents.filter(works) })).filter((x) => x.agents.length > 0);
   const steps: Step[] = open.map((x, i) => ({ id: x.id, name: x.name, number: i + 1, of: open.length, agents: [...x.agents] }));

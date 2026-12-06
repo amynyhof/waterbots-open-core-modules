@@ -85,7 +85,7 @@ The build bundles the entry into `dist/agent.js`, beside the screen. The two sha
 
 ## Changes in 0.14.1
 
-(The free site's gaps in core 0.8.0; the maintainer, 6 Dec 2026; **not released**.) Nothing he does changed. His built files had relative imports with no extension, which plain Node cannot load; the build now gives each one its extension (`scripts/fix-dist-imports.mjs`), and a test loads the packed package under plain Node. **`technologyToMethod` is exported from his agent entry** (`@waterbots/calvin/agent`): CWS is Method 1, HWT is Method 2, anything else none. It is the one copy; a site deletes its own and imports his.
+(The free site's gaps in core 0.8.0; the maintainer, 6 Dec 2026; **released 6 Dec 2026**.) Nothing he does changed. His built files had relative imports with no extension, which plain Node cannot load; the build now gives each one its extension (`scripts/fix-dist-imports.mjs`), and a test loads the packed package under plain Node. **`technologyToMethod` is exported from his agent entry** (`@waterbots/calvin/agent`): CWS is Method 1, HWT is Method 2, anything else none. It is the one copy; a site deletes its own and imports his.
 
 ## Changes in 0.14.0
 

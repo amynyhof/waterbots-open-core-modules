@@ -32,6 +32,21 @@ export type WaterSource = (typeof WATER_SOURCES)[number];
 export const TREATMENTS = ["none", "central", "homes", "institution", "more than one"] as const;
 export type Treatment = (typeof TREATMENTS)[number];
 
+/**
+ * WHAT EACH CHOICE SAYS TO THE PERSON (the walk of 6 Dec, item 3). "central" is the choice for treatment the community shares: at one
+ * central point, or where people collect the water, such as chlorine put in at the pumps or taps around the community. The old label,
+ * "At one central point", read false for a person who described dosing at many pumps. The VALUE did not change; only what the choice says.
+ * Whether a dispenser at a pump is counted under this choice in the 2026 method is still an open question for the methodology sprint (N17):
+ * this label says what the person described, it does not rule on how the method counts it.
+ */
+export const TREATMENT_LABEL: Record<Treatment, string> = {
+  none: "Not treated",
+  central: "In the community: at one central point, or where people collect the water",
+  homes: "In homes",
+  institution: "At a school, clinic or other institution",
+  "more than one": "In more than one of these places",
+};
+
 /** The yes-or-no facts. Each is asked only when it applies. Unknown is left blank, as any missing fact is. */
 export const YES_NO_FACTS = [
   /** The water at the source is safe to drink. */
@@ -65,7 +80,7 @@ export const NEEDS_EVIDENCE: readonly KindFact[] = ["outThreeMonths", "repairPla
 /** The facts, as a JSON shape for an agent's answer or a tool. */
 export const KIND_FACT_SCHEMA: Record<KindFact, Record<string, unknown>> = {
   waterSource: { type: "string", enum: [...WATER_SOURCES], description: "The source: new; restored, brought back after it had stopped; or existing, one people already use." },
-  treatment: { type: "string", enum: [...TREATMENTS], description: "Where the project treats the water: none; central, at one central point; homes; institution, such as a school or a clinic; or more than one of these." },
+  treatment: { type: "string", enum: [...TREATMENTS], description: "Where the project treats the water: none; central, in the community, at one central point or where people collect the water (such as chlorine put in at the pumps or taps); homes; institution, such as a school or a clinic; or more than one of these." },
   sourceSafe: { type: "boolean", description: "Whether the water at the source is safe to drink." },
   outThreeMonths: { type: "boolean", description: "A restored source: whether it was out of action for at least three months before the work." },
   repairPlanned: { type: "boolean", description: "A restored source: whether there was already a plan to bring it back." },
@@ -85,7 +100,7 @@ export const KIND_ASKS: Record<KindFact | "homeUse", Ask> = {
   },
   treatment: {
     key: "treatment",
-    about: "whether the project treats the water and, if it does, where: at one central point, in homes, or at a school, clinic or other institution",
+    about: "whether the project treats the water and, if it does, where: in the community (at one central point, or where people collect the water), in homes, or at a school, clinic or other institution",
     why: "it says how the project is counted",
     from: "what the project builds or hands out",
     needed: true,
@@ -145,7 +160,7 @@ export const TYPE_ASK: Ask = {
 export function askFor(a: Extract<Answer, { says: "ask" }>): Ask {
   const ask = KIND_ASKS[a.fact];
   return a.fix
-    ? { ...ask, about: "where the water will be treated, because the water at the source is not safe to drink: at one central point, in homes, or at a school, clinic or other institution", why: "a supply whose water is not safe is counted only with treatment" }
+    ? { ...ask, about: "where the water will be treated, because the water at the source is not safe to drink: in the community (at one central point, or where people collect the water), in homes, or at a school, clinic or other institution", why: "a supply whose water is not safe is counted only with treatment" }
     : ask;
 }
 
@@ -179,7 +194,7 @@ export function knownKindFacts(facts: ProjectFacts): string[] {
   const out: string[] = [];
   if (f.waterSource !== undefined) out.push(`The source: ${{ new: "new", restored: "brought back after it had stopped", existing: "one people already use" }[f.waterSource]}`);
   if (f.treatment !== undefined) {
-    out.push(`Treatment: ${{ none: "none", central: "at one central point", homes: "in homes", institution: "at an institution", "more than one": "in more than one kind of place" }[f.treatment]}`);
+    out.push(`Treatment: ${{ none: "none", central: "in the community, at one central point or where people collect the water", homes: "in homes", institution: "at an institution", "more than one": "in more than one kind of place" }[f.treatment]}`);
   }
   const said = (k: YesNoFact, words: string): void => {
     if (f[k] !== undefined) out.push(`${words}: ${f[k] ? "yes" : "no"}`);

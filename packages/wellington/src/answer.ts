@@ -15,6 +15,10 @@
  * only as the answer to the question his last reply asked; the source and the treatment only with the visitor's own words.
  * A fact he asks about in the same reply is never filled. One that fails is dropped quietly, and stays blank: nothing in his
  * answer names it, and the map asks for it again as for any blank fact.
+ *
+ * THE WORDS MUST SAY IT (the walk of 6 Dec, items 1 and 2): for the source, the treatment and home use the person's words must also say
+ * the value (`factWords.ts`), so "community hand pumps" never fills "new". Home use is written whenever the person says it, in any
+ * kind of project, not only when it was asked. A country the person names exactly fills the country (`countryFromWords`).
  */
 import { ANSWERS_SCHEMA, readChips } from "@waterbots/core/chips";
 import { checkAnswerFacts, factFields, readAsking, readHeard, type AnswerFact } from "@waterbots/core/factGuard";
@@ -36,6 +40,7 @@ import {
   type ProjectTypeId,
 } from "@waterbots/core/record";
 import type { TeamLeadPlace } from "@waterbots/core/places";
+import { countryFromWords, withoutPinCountry, type CountryName } from "@waterbots/core/country";
 
 /** Where he sends the visitor this turn. "quantification" is Calvin, "water" is Violet, "map" is Bridget. */
 export const ROUTES = ["none", "eligibility", "quantification", "water", "map", "paid"] as const;
@@ -74,6 +79,8 @@ export interface Learned extends GivenKindFacts {
   stage?: ProjectStage;
   served?: Served;
   homeUse?: HomeUse;
+  /** The country the person named exactly, as its three-letter code. Never from a city or a region. */
+  country?: string;
 }
 
 export interface WellingtonAnswer {
@@ -105,6 +112,8 @@ export interface Known {
   asked?: string;
   /** The visitor's own messages in this chat, oldest first. Never his. Left out: no fact about the kind is filled. */
   messages?: readonly string[];
+  /** The countries, with their codes, that a country the person names is matched to. Left out: no country is filled from words. */
+  countries?: readonly CountryName[];
 }
 
 /** The facts the guard reads in his context. */
@@ -116,6 +125,23 @@ const WATER_TYPES: readonly string[] = [NEW_SUPPLY_TYPE, DRINKING_WATER_TYPE];
 /** True when the facts about the source and the treatment can be about this project: a water type, or no type yet. */
 function givesWater(type: string | undefined): boolean {
   return type === undefined || WATER_TYPES.includes(type);
+}
+
+/**
+ * His own name and role under a header that already names him (the walk of 6 Dec, item 5): "I'm Wellington, the Team Lead, and our team
+ * matches..." becomes "Our team matches...". Only a start of the reply is taken off, and only when words are left after it. The header
+ * names him in the lobby, on Home and at every door, so this holds everywhere.
+ */
+export function withoutSelfIntro(reply: string): string {
+  const intro = /^\s*(?:(?:hi|hello|hey)[\s,!.]*)?(?:i['’]m|i am|this is|my name is)\s+wellington\b[^,.!?]*(?:,\s*(?:the\s+)?team\s+lead\b)?[,;]?\s*(?:and\s+|[.!]\s*)?/i;
+  const rest = reply.replace(intro, "").trimStart();
+  if (rest === "" || rest === reply.trimStart()) return reply;
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
+/** True for an answer chip that repeats one of the two buttons the lobby shows, "Start screening" and "Sign up". */
+export function repeatsLobbyButton(chip: string): boolean {
+  return /^(?:the\s+)?(?:free\s+)?(?:start\s+)?(?:screening|sign\s*-?\s*up)$/i.test(chip.trim()) || /\b(?:start|begin|do|try|take|go\s+(?:for|with)|sign|register|create)\b[^.?!]{0,25}\b(?:screening|sign\s*-?\s*up|me\s+up|an?\s+account)\b/i.test(chip);
 }
 
 function text(value: unknown, limit: number): string {
@@ -163,25 +189,33 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
         if (allowed && kind[key] !== undefined) (out as Record<string, unknown>)[key] = kind[key];
       }
     }
-    // Home use: beside a new or alternative supply, or when the map asked for it.
+    // Home use: whenever the person says it, in any kind of project. The guard checks that their words say it.
     const homeUse = HOME_USES.find((h) => h === c.homeUse);
-    if (homeUse && (typeInForce === NEW_SUPPLY_TYPE || known.asked === "homeUse")) out.homeUse = homeUse;
+    if (homeUse) out.homeUse = homeUse;
     const facts: AnswerFact[] = GUARDED.flatMap((key) => {
       const value = (out as Record<string, string | boolean | undefined>)[key];
-      return value === undefined ? [] : [{ key, name: FACT_LABEL[key], value, ...((YES_NO_FACTS as readonly string[]).includes(key) || key === "homeUse" ? { onlyAsAnswer: true } : {}) }];
+      return value === undefined ? [] : [{ key, name: FACT_LABEL[key], value, ...((YES_NO_FACTS as readonly string[]).includes(key) ? { onlyAsAnswer: true } : {}) }];
     });
     const check = checkAnswerFacts(facts, { messages: known.messages ?? [], asked: known.asked, asking: readAsking(v.asking, GUARDED), heard: readHeard(v.heard, GUARDED) });
     for (const r of check.refused) delete (out as Record<string, unknown>)[r.fact.key];
+    // The country: only one the person's own messages name exactly, one country, never from a city or a region.
+    if (typeof c.country === "string" && known.countries !== undefined) {
+      const iso = countryFromWords(c.country, known.messages ?? [], known.countries);
+      if (iso !== null) out.country = iso;
+    }
     if (Object.keys(out).length > 0) context = out;
   }
 
   const abstained = v.abstained === true;
   const topic = typeof v.abstentionTopic === "string" ? v.abstentionTopic.trim() : "";
   const asking = readAsking(v.asking, GUARDED);
+  const reply = withoutSelfIntro(v.reply.trim());
+  // In the lobby the site draws "Start screening" and "Sign up": no answer chip says the same.
+  const given: unknown = lobby && Array.isArray(v.answers) ? v.answers.filter((c) => typeof c !== "string" || !repeatsLobbyButton(c)) : v.answers;
   return {
-    reply: v.reply.trim(),
+    reply,
     ...(asking !== undefined ? { asking } : {}),
-    answers: readChips(v.answers, v.reply),
+    answers: readChips(given, reply),
     route,
     ...(context ? { context } : {}),
     abstained,
@@ -194,9 +228,10 @@ function readHomeAnswer(v: Record<string, unknown>, reply: string, projectIds: r
   const abstained = v.abstained === true;
   const topic = typeof v.abstentionTopic === "string" ? v.abstentionTopic.trim() : "";
   const open = typeof v.openProject === "string" && projectIds.includes(v.openProject) ? v.openProject : undefined;
+  const said = withoutSelfIntro(reply.trim());
   return {
-    reply: reply.trim(),
-    answers: readChips(v.answers, reply),
+    reply: said,
+    answers: readChips(v.answers, said),
     route: "none",
     abstained,
     ...(abstained && topic ? { abstentionTopic: topic } : {}),
@@ -206,7 +241,7 @@ function readHomeAnswer(v: Record<string, unknown>, reply: string, projectIds: r
 
 /** The facts he learned, as core's record takes them. A count stays as said: households are never turned into people. */
 export function learnedFacts(learned: Learned): GivenFacts {
-  const { does, name, place, type, stage, served, homeUse, ...kind } = learned;
+  const { does, name, place, type, stage, served, homeUse, country, ...kind } = learned;
   return {
     ...readKindFacts(kind),
     ...(does !== undefined ? { does } : {}),
@@ -216,6 +251,7 @@ export function learnedFacts(learned: Learned): GivenFacts {
     ...(stage !== undefined ? { stage } : {}),
     ...(served !== undefined ? { population: { served: served.count, mode: served.unit } } : {}),
     ...(homeUse !== undefined ? { homeUse } : {}),
+    ...(country !== undefined ? { country } : {}),
   };
 }
 
@@ -225,7 +261,9 @@ export function learnedFacts(learned: Learned): GivenFacts {
  * a screening made before these rules takes none (`newScreening`). Everything else is added only where blank.
  */
 export function addWellingtonFacts(record: ProjectRecord, learned: Learned, options: { saved?: boolean } = {}): ChangedFacts {
-  return changeFacts(record, "wellington", learnedFacts(learned), options.saved === true ? { saved: true } : {});
+  // A country the person names takes the place of one that was only worked out from the pin; the two are then checked against each other.
+  const base = learned.country !== undefined ? withoutPinCountry(record) : record;
+  return changeFacts(base, "wellington", learnedFacts(learned), options.saved === true ? { saved: true } : {});
 }
 
 /** Why core's fact check refuses the count in his answer, or null. The count is never put on the record then. */
@@ -316,7 +354,11 @@ export const WELLINGTON_RESPONSE_SCHEMA = {
         homeUse: {
           type: "string",
           enum: [...HOME_USES],
-          description: "Once the agent map asks: whether people use the water at home, as the visitor said it.",
+          description: "Whether people use the water at home, whenever the visitor says it (\"not used at home\" is no), and when the agent map asks. Only as they said it; put their words in heard.",
+        },
+        country: {
+          type: "string",
+          description: "The country, only when the visitor names exactly one country in their own words, as they wrote it. Never from a city or a region, and never a guess.",
         },
       },
       additionalProperties: false,
