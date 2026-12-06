@@ -20,10 +20,14 @@ any of these. The masters of the three root pages are in the handoff folder.
 - `npm ci`, then `npm run check`. It builds each package once, then typechecks and tests. `npm run typecheck`,
   `npm test` and `npm run build` still run one at a time. `npm test` also runs the package, seed, entry and
   paid-code checks in `scripts/`.
-- A docs-only change (lane 1): skip the full local check and run only the name scan. GitHub still runs everything.
-- Locally, run only typecheck, test and build (`npm run check`), and the name scan before anything is posted. Do not run
-  locally the other checks GitHub runs anyway: the lane rule tests and the secret scans (the maintainer, 2 Dec). At a
-  family close, step 5's secret scans are GitHub's latest runs on `main`: start no full-history gitleaks run.
+- Each session runs the checks its changed files touch, and the name scan before anything is posted. GitHub still runs
+  everything (the maintainer, 5 Dec).
+  - Docs only (lane 1): the name scan alone.
+  - A change in a package's `src`: typecheck, build and test (`npm run check`). A change in core is a change for every
+    package, because they build on it.
+  - A change in `scripts/`, `.github/lanes/` or `SEEDS.md`: the tests of the script it changes, and the check that reads it.
+  - Do not run locally the secret scans (the maintainer, 2 Dec). At a family close, step 5's secret scans are GitHub's
+    latest runs on `main`: start no full-history gitleaks run.
 - Strict typing is on. `tsconfig.base.json` sets `strict` and extra checks, and every package extends it.
   `packages/calvin/tsconfig.json` leaves two of the extra checks off until the seed's code is brought up to them.
 - Every package is marked `private`. Nothing goes to npm yet. `scripts/check-packages.mjs` keeps each package
@@ -38,6 +42,9 @@ any of these. The masters of the three root pages are in the handoff folder.
 - Session C reads its pastes from `pastes\C.md`. It writes each report to `reports\C.md`, over the last one. It opens
   no other session's files there.
 - A carry: check each file's SHA-256 fingerprint, run the name scan on what it carries, and log it in `BUILD_LOG.md`.
+- A carried file keeps its words as it came. When one needs a fix, the maintainer may approve a one-line fix to the file
+  itself, instead of a swap of its words at run time. Record the fix beside the file's fingerprint (its new one) and the
+  maintainer's approval, in `BUILD_LOG.md`. The fix goes back to where the file was made, so the next carry brings it clean.
 
 ## The name scan
 
@@ -66,16 +73,23 @@ The lane label job picks each pull request's lane from its files. The rule is in
 - Mark your own pull request ready for review (`gh pr ready`) when it is done. The maintainer still does every merge.
 - Delete a branch, on this machine and on GitHub, once its pull request merged and the branch's tip matches that pull
   request's head. Keep every other branch.
-- `BUILD_PLAN.md` starts with a "Next free number" line. A pull request that files an item takes its number there and
-  moves the line on.
+- Each family in `BUILD_PLAN.md` keeps its own "Next free number" line, in its own section, and open questions keep one in
+  the "Open questions" section. A pull request that files an item takes its number from its family's line and moves only
+  that line on, so two pull requests in two families never touch the same line (the maintainer, 5 Dec).
+- No stacked pull requests. Cut every branch from the current `main`, and target `main`. Wait for a pull request to merge
+  before opening one that needs it (the maintainer, 5 Dec).
 
 ## Releases
 
-1. Pack each package twice from `main`, into the handoff folder. Both packs give the same fingerprints. Write
+1. Pack each package twice from the release branch, into the handoff folder. Both packs give the same fingerprints. Write
    `SHA256SUMS.txt`.
 2. Unpack each packed file into an empty folder. Run the name scan on every file inside, `.map` files included.
 3. GitHub's checks pass on the commit being released.
-4. Make the annotated tag locally. After "release it", push that one tag by name, never all tags. Then publish the
+4. The release log goes inside the release's own pull request, not in one after it: the `BUILD_LOG.md` entry and the
+   `SEEDS.md` row, with the fingerprints of the packs made from that branch (step 1). After it merges, pack again from
+   `main` and confirm the same fingerprints before the tag. The log names the tags and the fingerprints; the commit is
+   found from the tag (the maintainer, 5 Dec).
+5. Make the annotated tag locally. After "release it", push that one tag by name, never all tags. Then publish the
    GitHub release with the packed files and `SHA256SUMS.txt`.
 
 Core releases once per walk round, so small fixes don't each get a release. When substantial work is found, the

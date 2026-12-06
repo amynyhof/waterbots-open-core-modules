@@ -55,4 +55,4 @@ In force from 22 Nov 2026.
 - Keep it light: short pull requests; log only carries, releases and one line for each finished item; delete dead rules and dead code without making an archive copy, because GitHub's history already keeps them.
 - Aim for one pull request per session per family, and one release per family. Avoid a pull request or a release for a single small change. Use judgement when that does not fit.
 - Sessions do every step they can themselves. The maintainer only gives the word.
-- Every family starts and ends the way the "Opening and closing a family" page says. At the close, every session lists the rules that slowed it down and proposes which to retire.
+- Every family starts and ends the way the "Opening and closing a family" page says. That page is the only close-out list.
