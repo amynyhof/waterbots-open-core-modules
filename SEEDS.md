@@ -156,3 +156,13 @@ Six packages on commit `26e62b8`, packed twice with the same result, every file 
 | Calvin 0.14.0 | `calvin-v0.14.0` | `be9aee742483432f8797627c2cce7cd516b0385c22a210f526ae71fca8c03af8` |
 | Violet 0.13.1 | `violet-v0.13.1` | `31ebbf2689b570ae7f3bf4fc55a8ca6c96ffc375f326083767926013fa239030` |
 | Bridget 0.5.1 | `bridget-v0.5.1` | `bbb609a9cfa23849eb2efe42ab6e9e51a9c7275e9b2287c7486b4c02d11af85f` |
+
+### Release of 2026-12-06 (both sites' gaps in core 0.8.0; #109)
+
+Three packages on commit `e668a74`, packed twice with the same result, every file of every package scanned for names. Wellington, Violet and Bridget are unchanged and were not released again.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.8.1 | `core-v0.8.1` | `e4695f01c05d98a1c6e36a31e7814ffd11eb7e135570e5c95407b44fa2cd4242` |
+| Phoebe 0.10.1 | `phoebe-v0.10.1` | `c3eb4a3f162b2ab51967d26b80dd2819fc7a56e0ab8cb028dca0da1e60b70368` |
+| Calvin 0.14.1 | `calvin-v0.14.1` | `74a2095028ede435965e1e793e1e0b40a3e34369bfedec2711aba38ed7a2645a` |
