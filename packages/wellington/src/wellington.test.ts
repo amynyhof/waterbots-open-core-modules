@@ -219,6 +219,19 @@ describe("from core's map, on the shared record", () => {
       abstained: false,
     });
   });
+  test("the lobby is open chat, not an intake: he answers anything, offers the free screening or the sign-up, and asks no project question (6 Dec ruling)", () => {
+    const lobby = wellingtonInstructions("lobby-chat", SHARED);
+    expect(lobby).toContain(LOBBY_CHAT_MD);
+    expect(LOBBY_CHAT_MD).toMatch(/open chat, like open skate/);
+    expect(LOBBY_CHAT_MD).toMatch(/do not run an intake/);
+    expect(LOBBY_CHAT_MD).toMatch(/free screening/);
+    expect(LOBBY_CHAT_MD).toMatch(/sign up/);
+    expect(LOBBY_CHAT_MD).toMatch(/Ask no project question/);
+    expect(LOBBY_CHAT_MD).toMatch(/about 30 visitor messages/);
+    // He is given facts and rules, not lines to say: no quoted sentence for him to copy.
+    expect([...LOBBY_CHAT_MD.matchAll(/"([^"]*)"/g)].filter((m) => m[1]!.length > 25)).toEqual([]);
+    for (const place of ["free-site", "paid-site", "home"] as const) expect(wellingtonInstructions(place, SHARED)).not.toContain(LOBBY_CHAT_MD);
+  });
   test("the free site's own end words come at the free site only", () => {
     const done = readMap({ next: "report or sign-up" })!;
     expect(mapBlock(done, "free-site")).toMatch(/Save and sign up/);

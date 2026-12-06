@@ -109,7 +109,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 
 ## Family 1: what is left (Agent orchestration, closed 2026-11-26)
 
-**Family 1, next free number:** F1.68.
+**Family 1, next free number:** F1.69.
 
 *Family: Agent orchestration.* During a visit: how agents read the project's facts, write them, and talk about them
 while the person is there.
@@ -153,6 +153,7 @@ left is below. `[!]` waits on the maintainer.
       version name, what a reader must accept) and one write and one read; `screeningTicket` and `addScreeningTicket` already cross the ruling. The
       country as its own fact goes in the same change (F10.3). The seal itself (its key, its time stamp, its refusal) is the engineer's (F10.2).
 - [ ] **F1.66 (one record, 5 Dec; the maintainer's ruling 7)** Remove the two older seal shapes from `readSeal` (`OLDER_SEAL_SHAPES`, the shape the free site sent before core held one, with her ruling in the ticket and without it) at the v1 launch. Until then both stay readable.
+- [~] **F1.68 (6 Dec; the maintainer's ruling, in the one-record pull request: core's part built, the paid site's part is Session A's build round)** The lobby is open chat, like open skate. Wellington answers anything about water projects and funding and runs no intake; when it sounds like a real project he offers the free screening or sign-up and the visitor chooses. Built: Wellington's lobby text (`lobby-chat.md`) and the journey test's lobby case (`runLobby`: 0 project questions, before the ruling the live lobby asked 7). Core holds no chat limit: it is each site's. Paid site: the no-account limit (about 30 visitor messages a day) is never a dead end; its last reply always gives the way to the free screening and carries the facts already given where that is safe (the findings of 6 Dec, `handoff/one-record/FINDINGS_6-Dec.md`).
 - [ ] **F1.67 (one record, 5 Dec; the maintainer's ruling 8)** The journey test's live layer: a run of the real models through every agent on each site, on the one test workspace capped at 20 dollars a month for both sites. Built only when the maintainer asks; each live run reports its cost. The recorded-answers layer is built (`walk.ts`, core 0.8.0).
 - [ ] **F1.65 (the walks of 4 and 5 Dec; not this sprint)** A new project on the paid site opens straight on the eligibility check. It should start as the
       free site does: the team lead gathers the project's facts first, then the eligibility check (the maintainer, 5 Dec). Filed in the paid repo's plan too.

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { agentMap } from "./agentMap";
 import { addGivenFacts, newProjectRecord, type PathwayReading } from "./record";
 import { readSeal, writeSeal } from "./seal";
-import { countQuestions, differingFacts, runWalk, sameFacts, type WalkScript } from "./walk";
+import { countQuestions, differingFacts, runLobby, runWalk, sameFacts, type WalkScript } from "./walk";
 
 const by = { by: "phoebe" as const, note: "her check" };
 const likely = (): PathwayReading => ({ reading: "likely", reason: "A made-up reason.", wouldChange: "Nothing here.", source: by });
@@ -99,5 +99,25 @@ describe("the same numbers on both sites", () => {
     expect(runWalk({ answers: {}, readings: {} }).asked).toEqual([]);
     expect(newProjectRecord().revision).toBeUndefined();
     expect(addGivenFacts(newProjectRecord(), "wellington", {}).added).toEqual([]);
+  });
+});
+
+describe("the lobby: open chat, no intake (the maintainer's ruling of 6 Dec 2026)", () => {
+  /** What the live lobby asked before the ruling, in order (the findings of 6 Dec): new or repair, treated or not, at the pump or at home, stage, size, people or households, country. */
+  const BEFORE = ["new or repair", "treated or not", "at the pump or at home", "stage", "size", "people or households", "country"];
+
+  test("a visitor describes a project: no project question is asked, and the free screening or the sign-up is offered", () => {
+    const lobby = runLobby({ does: "A borehole and a tap stand for a made-up village" });
+    expect(BEFORE).toHaveLength(7);
+    expect(lobby.asked).toEqual([]);
+    expect(lobby.asked).toHaveLength(0);
+    expect(lobby.step).toBe("answer questions");
+    expect(lobby.offers).toEqual(["free screening", "sign-up"]);
+  });
+  test("what the visitor already said carries into the screening, and the screening does not ask it again", () => {
+    const lobby = runLobby({ does: "A borehole and a tap stand for a made-up village", stage: "building", type: "C-19" });
+    const screening = runWalk(SCRIPT, { from: lobby.carried });
+    expect(screening.asked.map((a) => a.fact)).not.toContain("type");
+    expect(screening.stuckOn).toBeNull();
   });
 });

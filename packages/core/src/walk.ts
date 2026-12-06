@@ -67,7 +67,7 @@ export interface WalkOptions {
 /** Runs the walk to its end, or to the first question with no recorded answer. */
 export function runWalk(script: WalkScript, options: WalkOptions = {}): WalkResult {
   const place = options.place ?? "free-site";
-  let record = options.from ?? addGivenFacts({ recordVersion: 1, facts: {}, pathways: {}, place: {}, agents: {} } as ProjectRecord, "wellington", {}).record;
+  let record = options.from ?? newRecord();
   let log = options.log ?? emptyChangeLog();
   const asked: Asked[] = [];
   const called: AgentId[] = [];
@@ -152,4 +152,41 @@ export function countQuestions(asked: readonly Asked[]): Partial<Record<AgentId,
   const out: Partial<Record<AgentId, number>> = {};
   for (const a of asked) out[a.agent] = (out[a.agent] ?? 0) + 1;
   return out;
+}
+
+/** What a visitor in the lobby chat is offered: the two ways forward the maintainer ruled on 6 Dec 2026. */
+export type LobbyOffer = "free screening" | "sign-up";
+
+export interface LobbyWalk {
+  /** Project questions the lobby asks. Always empty: the lobby is open chat and runs no intake. */
+  asked: Asked[];
+  /** The ways forward the map gives him to offer (the free screening is the Free site, signing up is the paid site). */
+  offers: LobbyOffer[];
+  /** What the map says he does here. */
+  step: string;
+  /** What the visitor said, kept as facts that can carry into the screening. He does not go looking for more. */
+  carried: ProjectRecord;
+}
+
+/**
+ * A visitor in the lobby describes a project (the maintainer's ruling of 6 Dec 2026). The lobby is open chat: the map holds no
+ * question for him to ask, he offers the free screening or the sign-up, and only what the visitor already said can carry.
+ */
+export function runLobby(said: GivenFacts = {}): LobbyWalk {
+  const map = agentMap({ place: "lobby-chat" });
+  const asks = asksFor(newRecord(), map);
+  const doors = map.next.step === "answer questions" ? map.next.doors : [];
+  const offers: LobbyOffer[] = [];
+  if (doors.includes("free-site")) offers.push("free screening");
+  if (doors.includes("paid-site")) offers.push("sign-up");
+  return {
+    asked: map.next.step === "gather facts" || map.next.step === "call" ? asks.now.map((a) => ({ agent: a.asker, fact: a.fact })) : [],
+    offers,
+    step: map.next.step,
+    carried: addGivenFacts(newRecord(), "wellington", said).record,
+  };
+}
+
+function newRecord(): ProjectRecord {
+  return addGivenFacts({ recordVersion: 1, facts: {}, pathways: {}, place: {}, agents: {} } as ProjectRecord, "wellington", {}).record;
 }
