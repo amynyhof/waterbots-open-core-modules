@@ -162,10 +162,11 @@ export function addPhoebeResults(record: ProjectRecord, sheet: Sheet, options: {
   });
   // Her answer after a fact changed has worked the readings out again from the facts as they stand (2026-11-26).
   delete out.agents.phoebe?.factsChanged;
-  // HER CHECK ENDS IN ONE SAVED RULING (the maintainer, 4 Dec): once every pathway she reads has a reading, the fixed rule runs on
-  // the facts she collected and its answer is saved. This is the only place the rule runs. Before then a ruling already saved
-  // stays as it was; with none, the project has no pathway and no method.
-  if (READ_HERE.every((p) => out.pathways[p] !== undefined)) out.ruling = ruleOn(out);
+  // HER CHECK ENDS IN ONE SAVED RULING (the maintainer, 4 Dec): once her check is done, the fixed rule runs on the facts she collected
+  // and its answer is saved. A reading of every pathway is not the end of her check (the walk of 6 Dec: carbon read "more to learn"
+  // before one carbon row was asked, and its calculators showed). This is the only place the rule runs. Before then a ruling already
+  // saved stays as it was; with none, the project has no pathway and no method.
+  if (out.agents.phoebe?.done === true) out.ruling = ruleOn(out);
   return out;
 }
 

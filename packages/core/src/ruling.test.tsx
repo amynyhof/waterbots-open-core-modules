@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { RULING_VERSION, addScreeningTicket, agentMap, readRuling, rulingFactsChanged, rulingOf, ruleOn, screeningTicket } from "./agentMap";
+import { RULING_VERSION, addScreeningTicket, agentMap, readRuling, rulingFactsChanged, rulingInForce, rulingOf, ruleOn, screeningTicket } from "./agentMap";
+import { trackChanges, type ChangeLog } from "./changes";
 import { JourneyRail } from "./JourneyRail";
 import { JOURNEY_WORDS } from "./consoleWords";
 import { gatherBrings, loadedFor, railView } from "./journey";
@@ -165,5 +166,46 @@ describe("her ruling crosses with a screening, as it is", () => {
   it("the kind facts cross in the same call", () => {
     const arrived = addScreeningTicket(newProjectRecord(), posted(screeningTicket(sent)));
     expect(arrived.record.facts.waterSource?.value).toBe("new");
+  });
+});
+
+describe("the rail takes the change list (the walk of 6 Dec, item 3)", () => {
+  const ruled = { ...readProject(), ruling: ruleOn(readProject()) };
+  const calcs = (r: ProjectRecord, changes?: ChangeLog) => loadedFor(r, brings, { door: "paid-site", ...(changes ? { changes } : {}) }).workspace.map((b) => b.id).sort();
+  it("while she is due to rule again, the rail shows no calculator, as rulingInForce says", () => {
+    const after = structuredClone(ruled);
+    after.facts.treatment = { value: "central", source: by };
+    const { record, log } = trackChanges(ruled, after, { via: "record page" });
+    expect(rulingInForce(record, log)).toBeNull();
+    expect(calcs(record, log)).toEqual(["made-up-check"]);
+    const view = railView(record, "quantify", { brings, changes: log });
+    expect(view.ruled).toBe(false);
+    expect(view.methods).toEqual([]);
+    expect(view.rail.find((p) => p.id === "quantify")!.eligibilityFirst).toBe(true);
+  });
+  it("a change her own check wrote is no change: the ruling holds and its calculators show", () => {
+    const after = structuredClone(ruled);
+    after.facts.treatment = { value: "central", source: by };
+    const { record, log } = trackChanges(ruled, after, { via: "her check", agent: "phoebe" });
+    expect(rulingInForce(record, log)).toBe(record.ruling);
+    expect(calcs(record, log)).toEqual(["made-up-calc", "made-up-check"]);
+    expect(railView(record, "quantify", { brings, changes: log }).ruled).toBe(true);
+  });
+  it("with no change list the facts alone say it, as before", () => {
+    const after = structuredClone(ruled);
+    after.facts.treatment = { value: "central", source: by };
+    expect(calcs(after)).toEqual(["made-up-check"]);
+    expect(calcs(ruled)).toEqual(["made-up-calc", "made-up-check"]);
+  });
+});
+
+describe("a pathway that reads more to learn is not in play (the walk of 6 Dec, item 1)", () => {
+  it("brings no calculator and no method; only likely does", () => {
+    const r = readProject();
+    r.pathways = { carbon: read("more to learn"), vwba: read("likely"), wqba: read("unlikely"), "wash-ba": read("unlikely") };
+    const ruling = ruleOn(r);
+    expect(ruling.pathways.carbon).toMatchObject({ inPlay: false, methods: [] });
+    expect(ruling.pathways.vwba.inPlay).toBe(true);
+    expect(loadedFor({ ...r, ruling }, brings, { door: "paid-site" }).workspace.map((b) => b.id)).toEqual(["made-up-check"]);
   });
 });

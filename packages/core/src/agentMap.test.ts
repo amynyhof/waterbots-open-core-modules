@@ -172,7 +172,7 @@ describe("rule 6: one entry for each carbon method, and the legacy calculator fo
 
 describe("rule 7: Bridget is called when at least one pathway is in play", () => {
   test("in play: called", () => {
-    expect(call(agentMap({ place: "free-site", record: project({ pathways: readings({ carbon: "more to learn" }) }) }), "bridget").called).toBe(true);
+    expect(call(agentMap({ place: "free-site", record: project({ pathways: readings({ carbon: "likely" }) }) }), "bridget").called).toBe(true);
   });
   test("nothing in play yet: not called", () => {
     expect(call(agentMap({ place: "free-site", record: project() }), "bridget")).toEqual({
@@ -297,7 +297,7 @@ describe("a site that reads two of the four pathways", () => {
 });
 
 describe("a later agent is called only when the agent before it has finished (ruled 2026-11-24)", () => {
-  const both = (extra: ProjectRecord["agents"] = {}) => supply({ pathways: readings({ carbon: "likely", vwba: "more to learn" }), agents: extra });
+  const both = (extra: ProjectRecord["agents"] = {}) => supply({ pathways: readings({ carbon: "likely", vwba: "likely" }), agents: extra });
   const waiting = { called: false, because: "waiting for the agent before" };
 
   test("a community water supply, with nothing read yet and no ruling: no pathway is in play, and only Phoebe is called", () => {

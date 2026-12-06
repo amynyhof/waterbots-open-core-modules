@@ -14,7 +14,8 @@
  * Only real things are declared: the eligibility check, the two calculators, and the carbon checklist and report.
  * An empty spot says "coming soon" once, never made-up items.
  */
-import { METHODS, PATHWAYS, agentMap, type MethodId } from "./agentMap.js";
+import { METHODS, PATHWAYS, agentMap, rulingInForce, type MethodId } from "./agentMap.js";
+import type { ChangeLog } from "./changes.js";
 import { CONSOLE_STEPS, JOURNEY_WORDS, type ConsoleStep } from "./consoleWords.js";
 import { isLive } from "./live.js";
 import type { Place } from "./places.js";
@@ -222,6 +223,11 @@ export interface RailOptions {
   /** The item open in the centre, or `RECORD_ITEM`. It is marked; it changes nothing else. */
   openItem?: string;
   /**
+   * The project's change list, when the site keeps one. While she is due to rule again (`rulingAgain`) the saved ruling is not the answer,
+   * so the rail shows no calculator: the same as `rulingInForce`. Left out, the facts alone say it.
+   */
+  changes?: ChangeLog;
+  /**
    * What the agents' packages bring, from `gatherBrings` (a hand-made list is refused). Left out, the rail lists no
    * items. An agent that is not live at the door, or whose things do not apply to the project's methods, brings nothing.
    */
@@ -337,10 +343,10 @@ export interface LoadedForProject {
  * (`agentMap`), never guesses, and keeps no list of its own: it filters what the packages declared. A thing shows when
  * its agent is live at the door and the project's methods or pathways (or none are named) allow it.
  */
-export function loadedFor(record: ProjectRecord, declared: GatheredBrings, options: Pick<RailOptions, "door" | "saved"> = {}): LoadedForProject {
+export function loadedFor(record: ProjectRecord, declared: GatheredBrings, options: Pick<RailOptions, "door" | "saved" | "changes"> = {}): LoadedForProject {
   if (!gathered.has(declared)) throw new BringsError(["The declarations did not come from gatherBrings."]);
   const door = options.door ?? "paid-site";
-  const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site" });
+  const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site", ...(options.changes === undefined ? {} : { changes: options.changes }) });
   const inPlay = map.pathways.filter((p) => p.inPlay);
   const standards = inPlay.map((p) => p.pathway);
   const methods = [...new Set(inPlay.flatMap((p) => p.methods))] as MethodId[];
@@ -380,7 +386,7 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
   const door = options.door ?? "paid-site";
   const open = openPhases(door);
   const shown = current === null ? null : open.includes(current) ? current : open[open.length - 1]!;
-  const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site" });
+  const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site", ...(options.changes === undefined ? {} : { changes: options.changes }) });
   const loaded = loadedFor(record, options.brings ?? NONE, options);
 
   const items: RailItem[] = [];
@@ -419,10 +425,10 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
       note: later ? (options.laterNote ?? (afterSignUp ? JOURNEY_WORDS.afterSignUp : null)) : afterSignUp ? JOURNEY_WORDS.afterSignUp : null,
       outputs, others,
       listed: { items: both, notOpenYet: both.length === 0 },
-      eligibilityFirst: p.id === "quantify" && record.ruling === undefined && both.length === 0,
+      eligibilityFirst: p.id === "quantify" && rulingInForce(record, options.changes) === null && both.length === 0,
     };
   });
-  return { door, current: shown, rail, recordWords: JOURNEY_WORDS.projectRecord, standards: loaded.standards, methods: loaded.methods, agents: loaded.agents.map((a) => a.agent), ruled: record.ruling !== undefined, rulingFactsChanged: map.rulingFactsChanged };
+  return { door, current: shown, rail, recordWords: JOURNEY_WORDS.projectRecord, standards: loaded.standards, methods: loaded.methods, agents: loaded.agents.map((a) => a.agent), ruled: rulingInForce(record, options.changes) !== null, rulingFactsChanged: map.rulingFactsChanged };
 }
 
 /**

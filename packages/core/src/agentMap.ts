@@ -187,7 +187,7 @@ function ruledFacts(facts: ProjectFacts): Record<string, string> {
 }
 
 /**
- * THE FIXED RULE, run by her check and by nothing else. For each pathway: in play when she read it as anything but unlikely;
+ * THE FIXED RULE, run by her check and by nothing else. For each pathway: in play when she read it as likely (not "more to learn", not unlikely);
  * with no reading of it, in play when a project fact the rule cites says so (`FACT_RULES`). Then the methods that count this
  * project (`METHODS`), or why none does. The same record always gives the same ruling: no clock, no chance, no model.
  */
@@ -198,7 +198,8 @@ export function ruleOn(record: Pick<ProjectRecord, "facts" | "pathways" | "revis
       const none = noMethodFor(p, record.facts);
       const read = record.pathways[p];
       const pointed = read === undefined && FACT_RULES.some((r) => r.pathway === p && r.applies(record.facts));
-      const inPlay = read !== undefined ? read.reading !== "unlikely" : pointed;
+      // Only a "likely" reading puts a pathway in play (the walk of 6 Dec): "more to learn" is not in play and brings no calculator.
+      const inPlay = read !== undefined ? read.reading === "likely" : pointed;
       const because = read !== undefined ? "reading" : pointed ? "project facts" : "no reading";
       return [p, { inPlay, because, methods: inPlay ? methodsFor(p, transitioning, record.facts) : [], ...(none === null ? {} : { noMethod: none }) }];
     }),
