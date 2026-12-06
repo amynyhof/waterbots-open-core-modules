@@ -88,6 +88,8 @@ export interface Seal {
   pin: Basin | null;
   eligibility: Record<string, EligibilitySheet>;
   packs: SealPack[];
+  /** The older worksheet rows a record holds from an older seal, so a person who crosses twice keeps them. Left out when there are none. */
+  olderRows?: OlderRow[];
   wantsHuman?: true;
   humanNote?: string;
 }
@@ -179,6 +181,7 @@ export function writeSeal(input: SealInput): Seal {
     pin: record.place.basin === undefined ? null : structuredClone(record.place.basin.value),
     eligibility: cleanSheets(record.eligibility ?? {}),
     packs,
+    ...(olderRowsOf(record).length > 0 ? { olderRows: olderRowsOf(record) } : {}),
     ...(input.wantsHuman === true ? { wantsHuman: true as const, humanNote: clip((input.humanNote ?? "").trim(), SEAL_LIMITS.humanNote) } : {}),
   };
 }
@@ -200,7 +203,7 @@ export type SealRead =
       older: boolean;
       /** What came of the ruling in the ticket (`addScreeningTicket`). */
       ruling: RulingArrival;
-      /** An older seal's worksheet rows, as they came. Empty for a current seal. */
+      /** The older worksheet rows, as they came: an older seal's worksheet, or the ones a current seal carries on from one. Never mapped to core's seven states. */
       olderRows: OlderRow[];
     }
   | { ok: false; why: "not a seal" | "unknown shape" | "no facts" | "too big" | "unknown key" | "over a limit"; detail?: string };
@@ -239,6 +242,7 @@ const SEAL_SPEC: Spec = {
   pin: BASIN_SPEC,
   eligibility: SHEET_SPEC,
   packs: PACK_SPEC,
+  olderRows: { [EACH]: { number: true, state: true, routeForward: true } },
   wantsHuman: true,
   humanNote: true,
 };
@@ -303,6 +307,11 @@ function overLimit(s: Record<string, unknown>, older: boolean): string | null {
       for (const r of rows) if (str(obj(r)?.routeForward, SEAL_LIMITS.routeForward)) return "routeForward";
     }
     return null;
+  }
+  const kept = s.olderRows;
+  if (Array.isArray(kept)) {
+    if (kept.length > SEAL_LIMITS.worksheetRows) return "older rows";
+    for (const r of kept) if (str(obj(r)?.routeForward, SEAL_LIMITS.routeForward)) return "older row routeForward";
   }
   const sheets = obj(s.eligibility);
   if (sheets !== null) {
@@ -386,6 +395,11 @@ function currentFacts(raw: unknown): GivenFacts {
   return out as GivenFacts;
 }
 
+/** The record's older rows, cleaned to the same caps the reader refuses past. Never mapped to core's seven states. */
+function olderRowsOf(record: Pick<ProjectRecord, "olderRows">): OlderRow[] {
+  return olderRows(record.olderRows ?? []).slice(0, SEAL_LIMITS.worksheetRows);
+}
+
 function olderRows(raw: unknown): OlderRow[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((x): OlderRow[] => {
@@ -446,7 +460,8 @@ export function readSeal(value: unknown): SealRead {
   // A HOME IN THE RECORD (core 0.8.1): the packs' answers and an older seal's worksheet rows are on the record, so an agent reads them as it
   // reads any other fact. An older row stays an older row; core never guesses a state of its own seven from it.
   if (packs.length > 0) record.packs = structuredClone(packs);
-  const rows = older ? olderRows(s.worksheet) : [];
+  // An older seal's rows come from its worksheet; a current seal carries the ones its record held, so a second crossing keeps them.
+  const rows = olderRows(older ? s.worksheet : s.olderRows);
   if (rows.length > 0) record.olderRows = structuredClone(rows);
   const wants = s.wantsHuman === true;
   return {
