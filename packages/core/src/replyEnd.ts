@@ -104,6 +104,37 @@ interface TagTail {
   answers?: string[];
 }
 
+/** The opening of one element at the start of the text: its field name, the pattern of its own closing tag, and how long the opening is. */
+interface Opening {
+  name: string;
+  closer: string;
+  length: number;
+}
+
+/** The TAG FORM opening, `<answers>`: only the answer's three own fields (`NAMES`) open this way, and the element closes with `</answers>`. */
+function openTag(rest: string): Opening | null {
+  const m = new RegExp(`^<(${NAMES})\\s*>`, "i").exec(rest);
+  return m === null ? null : { name: m[1]!, closer: `</${m[1]}\\s*>`, length: m[0].length };
+}
+
+/** The PARAMETER FORM opening, `<parameter name="answers">`: a field of the answer or one on the closed `PARAM_ONLY` list, closing with `</parameter>`. */
+function openParameter(rest: string): Opening | null {
+  const m = new RegExp(`^<parameter\\s+name\\s*=\\s*["'](${PARAM_NAMES})["']\\s*>`, "i").exec(rest);
+  return m === null ? null : { name: m[1]!, closer: "</parameter\\s*>", length: m[0].length };
+}
+
+/**
+ * THE LAST ELEMENT LEFT OPEN: whole only when it is the one element of the tail, its body (before any close of the call) parses as JSON, is
+ * not `handBack`, and is whole for its field. A word cut short never parses, so it is never taken for a whole value.
+ */
+function lastElementLeftOpen(name: string, after: string): TagTail {
+  const body = after.replace(ENVELOPE_TAIL, "").trim();
+  const json = (() => { try { JSON.parse(body); return true; } catch { return false; } })();
+  if (!json || /^handBack$/i.test(name) || !isWholeBody(name, body)) return { whole: false };
+  const chips = /^answers$/i.test(name) ? chipsIn(body) : undefined;
+  return { whole: true, ...(chips === undefined ? {} : { answers: chips }) };
+}
+
 /** True when the tail is whole tag markup: an optional closing tag of the reply, then whole elements of our own fields, an optional close of the tool call, and nothing else. */
 function readTagTail(tail: string): TagTail {
   let rest = tail.replace(/\s*```\s*$/, "").trimStart();
@@ -113,24 +144,12 @@ function readTagTail(tail: string): TagTail {
   let answers: string[] | undefined;
   const done = (): TagTail => ({ whole: true, ...(answers === undefined ? {} : { answers }) });
   while (rest.length > 0) {
-    // One element: `<answers>...</answers>` or `<parameter name="answers">...</parameter>`.
-    const plain = new RegExp(`^<(${NAMES})\\s*>`, "i").exec(rest);
-    const param = new RegExp(`^<parameter\\s+name\\s*=\\s*["'](${PARAM_NAMES})["']\\s*>`, "i").exec(rest);
-    const open = plain ?? param;
+    const open = openTag(rest) ?? openParameter(rest);
     if (open === null) return elements > 0 || lead !== null ? (ENVELOPE_END.test(rest) ? done() : { whole: false }) : { whole: false };
-    const name = open[1]!;
-    const closer = plain !== null ? `</${plain[1]}\\s*>` : "</parameter\\s*>";
-    const after = rest.slice(open[0].length);
-    const close = new RegExp(closer, "i").exec(after);
-    if (close === null) {
-      // ONE element may be left open, and only when it is the only one: a run that closes some elements and leaves the last open is kept.
-      // Its body must be JSON that parses (an array for the chips), so a word cut short is never taken for a whole value. Only the close of the call may follow.
-      const body = after.replace(ENVELOPE_TAIL, "").trim();
-      const json = (() => { try { JSON.parse(body); return true; } catch { return false; } })();
-      if (elements > 0 || !json || /^handBack$/i.test(name) || !isWholeBody(name, body)) return { whole: false };
-      if (/^answers$/i.test(name)) answers = chipsIn(body) ?? answers;
-      return done();
-    }
+    const name = open.name;
+    const after = rest.slice(open.length);
+    const close = new RegExp(open.closer, "i").exec(after);
+    if (close === null) return elements > 0 ? { whole: false } : lastElementLeftOpen(name, after);
     const body = after.slice(0, close.index);
     if (!isWholeBody(name, body)) return { whole: false };
     if (/^answers$/i.test(name)) answers = chipsIn(body.trim()) ?? answers;
@@ -206,31 +225,57 @@ function cutPoint(text: string, at: number): number {
   return end;
 }
 
-export function cleanReplyEndDetail(text: string): ReplyEnd {
+/** What one form found: whether it saw one of our fields at all, and the cleaned reply when it cut a whole tail. */
+interface FormResult {
+  sawField: boolean;
+  cut?: ReplyEnd;
+}
+
+/**
+ * THE JSON FORM: from a `"handBack":`, `"leftForNow":` or `"answers":` key, the tail (less a closing code fence) must parse as one whole
+ * object with its opening brace put back, and the text before it must end a sentence.
+ */
+function cutJsonForm(text: string): FormResult {
   START.lastIndex = 0;
   let found: RegExpExecArray | null;
   let sawField = false;
   while ((found = START.exec(text)) !== null) {
     sawField = true;
-    // A code fence that closes the markup is part of it.
     const object = objectOf(text.slice(found.index).replace(/\s*```\s*$/, ""));
     if (object === null) continue;
-    const end = cutPoint(text, found.index);
-    const kept = text.slice(0, end).trimEnd();
+    const kept = text.slice(0, cutPoint(text, found.index)).trimEnd();
     if (!endsInProse(kept)) continue;
     const answers = chipsOfObject(object);
-    return { text: kept, removed: text.slice(kept.length), ...(answers === undefined ? {} : { answers }) };
+    return { sawField, cut: { text: kept, removed: text.slice(kept.length), ...(answers === undefined ? {} : { answers }) } };
   }
+  return { sawField };
+}
+
+/**
+ * THE TAG AND PARAMETER FORMS: from a closing `</reply>`, an opening of one of our own fields, or a `</parameter>`, the tail must be whole
+ * elements (`readTagTail`: each opened and closed, the last one may be left open) with nothing after, and the text before it must end a sentence.
+ */
+function cutTagForm(text: string): FormResult {
   TAG_START.lastIndex = 0;
+  let found: RegExpExecArray | null;
+  let sawField = false;
   while ((found = TAG_START.exec(text)) !== null) {
     sawField = true;
     const tail = readTagTail(text.slice(found.index));
     if (!tail.whole) continue;
     const kept = text.slice(0, found.index).trimEnd();
     if (!endsInProse(kept)) continue;
-    return { text: kept, removed: text.slice(kept.length), ...(tail.answers === undefined ? {} : { answers: tail.answers }) };
+    return { sawField, cut: { text: kept, removed: text.slice(kept.length), ...(tail.answers === undefined ? {} : { answers: tail.answers }) } };
   }
-  return sawField ? { text, removed: null, kept: "the tail after an answer field is not only markup" } : { text, removed: null };
+  return { sawField };
+}
+
+export function cleanReplyEndDetail(text: string): ReplyEnd {
+  const json = cutJsonForm(text);
+  if (json.cut !== undefined) return json.cut;
+  const tags = cutTagForm(text);
+  if (tags.cut !== undefined) return tags.cut;
+  return json.sawField || tags.sawField ? { text, removed: null, kept: "the tail after an answer field is not only markup" } : { text, removed: null };
 }
 
 /** The reply without the answer's markup at its end. Text with no such markup comes back exactly as it was. */

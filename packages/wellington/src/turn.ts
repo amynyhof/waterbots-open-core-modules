@@ -372,31 +372,3 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   if (pass > 1) return { ok: false, fault: "no answer" };
   return { ok: false, again: waits ? "look-up" : "done too soon" };
 }
-
-// ── The country a place names ───────────────────────────────────────────────────────────────────────────────────
-
-/** How a place's words are folded before they are matched. */
-export function foldPlace(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-/** The code of the one country the place names, word for word, or null. The site gives the list of countries. */
-export function countryIsoFor(place: string, countries: readonly { iso: string; name: string }[]): string | null {
-  const text = ` ${foldPlace(place)} `;
-  if (text.trim() === "") return null;
-  const hits: { iso: string; start: number; end: number }[] = [];
-  for (const country of countries) {
-    const name = foldPlace(country.name);
-    if (!name) continue;
-    for (let at = text.indexOf(` ${name} `); at !== -1; at = text.indexOf(` ${name} `, at + 1)) hits.push({ iso: country.iso, start: at + 1, end: at + 1 + name.length });
-  }
-  // A name inside a longer name that also matched gives way to it.
-  const standing = hits.filter((h) => !hits.some((o) => o !== h && o.start <= h.start && o.end >= h.end && o.end - o.start > h.end - h.start));
-  const found = new Set(standing.map((h) => h.iso));
-  return found.size === 1 ? [...found][0]! : null;
-}

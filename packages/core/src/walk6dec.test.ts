@@ -20,6 +20,13 @@ describe("the words that say a fact (items 1 and 2)", () => {
     expect(wordsSay("waterSource", "new", "community hand pumps")).toBe(false);
     expect(wordsSay("waterSource", "new", "a borehole with a hand pump")).toBe(false);
     expect(wordsSay("waterSource", "existing", "We are drilling a new borehole where people already use the river")).toBe(false);
+    // "New" is kept only for words that make a source (the walk's own bug: putting things in at an existing source is not a new source).
+    for (const said of ["we installed filters at the pumps", "chlorine dosers were put in", "we put in chlorine at the pumps", "installing new filters at the spring", "built chlorinators at the spring", "a new treatment plant", "new filters"]) {
+      expect(wordsSay("waterSource", "new", said), said).toBe(false);
+    }
+    for (const said of ["we are digging a new well", "building a new borehole", "they built a spring box at a new spring", "drilled last year", "a new source", "New", "a new one"]) {
+      expect(wordsSay("waterSource", "new", said), said).toBe(true);
+    }
     expect(wordsSay("waterSource", "new", "")).toBe(true); // nothing to check: the guard asks for words before this
   });
   test("the treatment: dosing where people collect the water is the community choice, and two places are more than one", () => {
@@ -41,6 +48,14 @@ describe("the words that say a fact (items 1 and 2)", () => {
     expect(wordsSay("homeUse", "no", "The water is not used at home")).toBe(false);
     expect(wordsSay("homeUse", "yes", "The water is not used at home")).toBe(false);
     expect(wordsSay("homeUse", "yes", "People drink it at home")).toBe(true);
+    // Strip "not at home" first, then test what is left.
+    expect(wordsSay("homeUse", "yes", "they drink it, but not at home")).toBe(true);
+    expect(wordsSay("homeUse", "no", "they drink it, but not at home")).toBe(false);
+    // A double negative says neither, so the agent asks.
+    for (const said of ["It is not true that nobody uses the water", "Nobody does not use it", "it is not unused"]) {
+      expect(wordsSay("homeUse", "yes", said), said).toBe(false);
+      expect(wordsSay("homeUse", "no", said), said).toBe(false);
+    }
     expect(wordsSay("homeUse", "yes", "Yes")).toBe(true);
     expect(wordsSay("homeUse", "no", "No")).toBe(true);
     expect(wordsSay("homeUse", "no", "community hand pumps")).toBe(false);

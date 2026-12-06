@@ -7,7 +7,7 @@ import { FINISH_NOTE, FINISH_RULE } from "@waterbots/core/lookUp";
 import { KIND_ASKS, TYPE_ASK } from "@waterbots/core/projectKinds";
 import { PLACES } from "@waterbots/core/places";
 import { trackChanges } from "@waterbots/core/changes";
-import { addPinCountry } from "@waterbots/core/country";
+import { addPinCountry, countryIsoFor } from "@waterbots/core/country";
 import { PROJECT_TYPE_IDS, addGivenFacts, emptyRecord, newProjectRecord, setAgentResults, type ProjectRecord } from "@waterbots/core/record";
 import {
   HIS_KIND_FACTS,
@@ -23,7 +23,7 @@ import { STEP_NAMES, afterHomeUse, asksHomeUse, guardRoute, mapBlock, mapNote, r
 import { FREE_SITE_MD, HOME_MD, LOBBY_CHAT_MD, PAID_SITE_MD, PRIMER_MD, PROMPT_MD } from "./ownText.generated";
 import { PROJECT_TYPE_WORDS } from "@waterbots/core/projectWords";
 import { projectTypesText } from "./projectTypes";
-import { HOME_CAPS, HOME_FENCE_CLOSE, HOME_FENCE_OPEN, HOME_HEADING, checkWellingtonTurn, countryIsoFor, homeBlock, homeShown, openedLine, phoebeFoundBlock, stillBlank, visitBlock, wellingtonBlocks, type HomeView } from "./turn";
+import { HOME_CAPS, HOME_FENCE_CLOSE, HOME_FENCE_OPEN, HOME_HEADING, checkWellingtonTurn, homeBlock, homeShown, openedLine, phoebeFoundBlock, stillBlank, visitBlock, wellingtonBlocks, type HomeView } from "./turn";
 import { wellingtonResponseSchema } from "./answer";
 
 const own = (name: string): string => readFileSync(new URL(`./agents/wellington/${name}.md`, import.meta.url), "utf8").replace(/\r\n/g, "\n");

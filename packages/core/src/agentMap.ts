@@ -615,6 +615,18 @@ function alone(input: MapInput, place: "agent-commons" | "mcp"): AgentMap {
   };
 }
 
+// ── The states of a site's map, by name ──────────────────────────────────────────────────────────────────────────
+
+/** UNRULED: every pathway the site reads has a reading, her ruling is not saved, and she is not due to rule again. Her check has not ended. */
+function isUnruled(record: Pick<ProjectRecord, "pathways" | "ruling">, reads: readonly StandardId[], again: RulingAgain | null): boolean {
+  return reads.length > 0 && reads.every((p) => record.pathways[p] !== undefined) && record.ruling === undefined && again === null;
+}
+
+/** PENDING: the ruling is not the answer yet, because she is due to rule again or has not ruled. No pathway is in play and no calculator joins. */
+function isPending(again: RulingAgain | null, unruled: boolean): boolean {
+  return again !== null || unruled;
+}
+
 /** Free site and Paid site: Wellington leads, and the facts say who else is called. */
 function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   const record = input.record ?? emptyRecord();
@@ -627,8 +639,8 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   // EVERY PATHWAY HAS A READING BUT HER RULING IS NOT SAVED (the walk of 6 Dec, 5c): her check has not ended, because it ends in the ruling.
   // This is not "no pathway forward": nothing is in play yet, and she is called to finish. Without this a record with readings and no ruling
   // read as a project with nowhere to go, and the next step never reached the person.
-  const unruled = reads.length > 0 && reads.every((p) => record.pathways[p] !== undefined) && record.ruling === undefined && again === null;
-  const pending = again !== null || unruled;
+  const unruled = isUnruled(record, reads, again);
+  const pending = isPending(again, unruled);
   const pathways: PathwayPlan[] = reads.map((p) => {
     const ruled = pending ? undefined : record.ruling?.pathways[p];
     const none = ruled?.noMethod ?? null;
@@ -664,7 +676,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   // record says so. On a saved project the walk is over, so nobody waits.
   const here = (a: AgentId): boolean => input.crew === undefined || input.crew.includes(a);
   const walking = !(place === "paid-site" && input.saved === true);
-  const phoebeDone = everyRead && record.agents.phoebe?.done !== false && again === null && !unruled;
+  const phoebeDone = everyRead && record.agents.phoebe?.done !== false && !pending;
   const finished = (a: "phoebe" | "bridget"): boolean => !walking || !here(a) || (a === "phoebe" ? phoebeDone : record.agents.bridget?.done === true);
 
   const call = (agent: AgentId): AgentCall => {
@@ -674,7 +686,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
     if (!here(agent)) return no("not at this place");
     if (agent === "phoebe") {
       if (missing.length > 0) return no("waiting for basic facts");
-      return everyRead && again === null && !unruled && (!walking || phoebeDone) ? no("every pathway has a reading") : yes();
+      return everyRead && !pending && (!walking || phoebeDone) ? no("every pathway has a reading") : yes();
     }
     if (noPathwayForward && finished("phoebe")) return no("no pathway forward");
     if (agent === "bridget") return !anyInPlay ? no("no pathway in play yet") : finished("phoebe") ? yes() : no("waiting for the agent before");

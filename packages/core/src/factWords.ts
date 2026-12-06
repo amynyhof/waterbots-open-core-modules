@@ -26,9 +26,20 @@ function fold(s: string): string {
 
 type Says = Record<string, RegExp>;
 
+/**
+ * Words that make a NEW SOURCE: drilling, or a new or built source (a well, borehole or spring) within a word or two. "Installed", "put in"
+ * and a bare "new" are not enough: filters, dosers or pumps are put in at a source that is already there ("we installed filters at the pumps").
+ */
+const SOURCE_NOUN = String.raw`(?:wells?|boreholes?|bore holes?|tube ?wells?|springs?|sources?|water points?|water supply|water supplies)`;
+/** Up to two words between a creating word and the source, none of them a place word ("built chlorinators at the spring" is not a new spring). */
+const SOURCE_GAP = String.raw`(?:(?!at\b|on\b|in\b|by\b|to\b|for\b|with\b|from\b|near\b|next\b)\w+ ){0,2}`;
+const NEW_SOURCE = new RegExp(
+  String.raw`\b(?:drill\w*|new ${SOURCE_GAP}${SOURCE_NOUN}|(?:build|building|built|dig|digging|dug|sink|sinking|sunk|construct\w*) ${SOURCE_GAP}${SOURCE_NOUN})\b|^(?:a )?new(?: one)?$`,
+);
+
 /** The source: what the person must have said for each answer. */
 const SOURCE: Says = {
-  new: /\b(?:new|build|building|built|drill|drilled|drilling|dig|digging|dug|install|installed|installing|construct\w*|sink|sinking|put in)\b/,
+  new: NEW_SOURCE,
   restored: /\b(?:restor\w*|rehabilit\w*|repair\w*|fix|fixed|fixing|renovat\w*|revive\w*|brought back|bring it back|back into use|stopped|broken|not working|no longer works?|out of (?:action|use|order))\b/,
   existing: /\b(?:existing|already|in use|currently|presently|still|now use|use it now|people use|have used|has been used|for years|always used)\b/,
 };
@@ -52,6 +63,10 @@ const MORE_THAN_ONE = /\b(?:more than one|several places|both|as well as)\b/;
 const NOT_AT_HOME = /\b(?:not|never|isnt|arent|dont|doesnt|wont|no one|nobody|none)\b(?:\s+\w+){0,4}\s+(?:at|in|into|to|for|inside)\s+(?:the\s+|their\s+|peoples\s+)?(?:homes?|houses?|households?|home use)\b/g;
 const HOME_NO = /\b(?:no one|nobody|not used|isnt used|arent used|never used|unused|no use|not for (?:drinking|cooking|household|anything)|dont use it|doesnt use it|not being used)\b/;
 const HOME_YES = /\b(?:drink\w*|cook\w*|wash\w*|bath\w*|clean\w*|household needs|domestic|collect\w*|fetch\w*|used|use|uses|using)\b/;
+/** A negative that denies a negative ("it is not true that nobody uses it"): it says neither, so the agent asks. */
+const DOUBLE_NEGATIVE = new RegExp(
+  String.raw`\b(?:not|isnt|arent|never|dont|doesnt)\b(?:\s+\w+){0,3}\s+(?:no one|nobody|unused|not used|never used)\b|\b(?:no one|nobody)\b(?:\s+\w+){0,2}\s+(?:doesnt|dont|isnt|never|not)\b`,
+);
 const NOT_SURE = /\b(?:not sure|unsure|not certain|dont know|do not know|no idea|no clue|cant say|cannot say)\b/;
 
 const matching = (says: Says, words: string): string[] => Object.keys(says).filter((k) => says[k]!.test(words));
@@ -76,7 +91,9 @@ export function wordsSay(key: string, value: string | boolean, words: string): b
   }
   if (key === "homeUse") {
     if (value === "not sure") return NOT_SURE.test(w);
+    // Strip the "not at home" phrases FIRST, then test what is left: "they drink it, but not at home" keeps "drink" and says yes, and a bare "not at home" leaves nothing and says neither.
     const rest = w.replace(NOT_AT_HOME, " ").replace(/\s+/g, " ").trim();
+    if (DOUBLE_NEGATIVE.test(rest)) return false;
     const no = HOME_NO.test(rest) || /^(?:no|nope|not really|they dont|people dont|it isnt)\b/.test(rest);
     const yes = (HOME_YES.test(rest) || /^(?:yes|yeah|yep|yup|they do|people do|it is)\b/.test(rest)) && !no;
     return value === "no" ? no : yes;
