@@ -283,6 +283,13 @@ export function writeByPerson(
   const kept = overwritten.filter((k) => !done.added.includes(k));
   for (const k of kept) restore(done.record, record, k);
   const now = overwritten.filter((k) => done.added.includes(k));
+  // THE SOURCE SAYS THE PERSON GAVE IT. The count of people has one source for its parts. When the person changes a part, the fact's source is
+  // theirs, in their words of where (not the first words of the old note, such as "carried over from the screening", with a line added).
+  const parts = now.filter((k) => k.startsWith("population."));
+  if (parts.length > 0 && done.record.facts.population !== undefined) {
+    const where = via === "tool" ? "the tool" : via === "record page" ? "the Project Record page" : `${agent}'s chat`;
+    done.record.facts.population.source = { by: "person", note: `changed by the person: ${parts.join(", ")} given in ${where}` };
+  }
   // A refusal that took nothing off must not leave the revision moved.
   if (done.added.length === 0 && done.changed.length === 0) {
     if (record.revision === undefined) delete done.record.revision;
