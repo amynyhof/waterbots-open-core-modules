@@ -1,7 +1,6 @@
 # Build plan — the open core modules, steps M1 to M10
 
-**Next free number:** F1.66, F2.5, F3.12, F4.20, F5.1, F6.2, F7.2, F8.5, F9.4 and F10.4; N19 for an open question.
-A pull request that files an item takes its number here and moves this line on.
+Each family keeps its own "Next free number" line, in its own section. A pull request that files an item takes its number from its family's line and moves only that line on.
 
 ## The v1 finish line
 
@@ -63,11 +62,12 @@ One item is left, and nothing on this list is in a pull request yet.
 
 - [ ] **F1.60** The partners agent says to pin it "on the Map tab". There is no Map tab; the work is in the center of the console. Fix her words
       (the close walk of 5 Dec, finding 5). The eligibility agent's half, "on my Tool tab", is built (Phoebe 0.9.0, F4.16).
-- [ ] **F1.64** Remove `toolWords` from `packages/phoebe/src/instructions.ts` once the open site's copy of her tool text is carried clean (the open
-      site fixes its own copy; the next carry then brings clean words). Her door test, which fails on any "Tool tab" in the instructions she is
+- [ ] **F1.64** Remove `toolWords` from `packages/phoebe/src/instructions.ts` at core's next change. The one-line fix to the carried tool file (`generated/tool.generated.ts`) is approved by the maintainer and recorded with its new fingerprint (the rule of 5 Dec, `CLAUDE.md`, "A carry"), so no swap of words at run time is needed. The fix goes back to the open site, so its next carry is clean. Her door test, which fails on any "Tool tab" in the instructions she is
       given, stays (the attack on #103, 5 Dec).
 
 ## Road to v1
+
+**Family 5, next free number:** F5.1.
 
 This list holds only the work **in this repo** that v1 needs, in order. Wellington, the report and sign-up pages and
 both sites live in other repos. They appear here only as things a step waits on.
@@ -106,6 +106,8 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
   2021 version counts. Until then his tool gives that figure (the maintainer, 2026-11-25).
 
 ## Family 1: what is left (Agent orchestration, closed 2026-11-26)
+
+**Family 1, next free number:** F1.66.
 
 *Family: Agent orchestration.* During a visit: how agents read the project's facts, write them, and talk about them
 while the person is there.
@@ -321,6 +323,8 @@ From the maintainer's word of 1 Dec, for Calvin (filed 1 Dec, all v1; they wait)
 
 ## Family 10: Project data and evidence
 
+**Family 10, next free number:** F10.4.
+
 *Family: Project data and evidence.* After Save: what is kept, what comes across from a screening, versions and
 evidence.
 
@@ -366,7 +370,7 @@ evidence.
 From the coach's list of 26 Nov 2026. Each is not chased yet. v1 mark: open, unless it says otherwise. `[!]` waits on
 the maintainer.
 
-**Family 2, Calculators and methods**
+**Family 2, Calculators and methods.** Next free number: F2.5.
 
 - [!] **J7.** The maintainer signs off the first volumetric water benefits activity type (safe drinking water supply). No building.
       Moved from family 1 (round 2 of the plan sync).
@@ -375,7 +379,7 @@ the maintainer.
 - [ ] **F2.3 (after v1, parked)** A candidate for the next project type: utility water loss, VWBA D-2. Not the next
       piece of anything.
 
-**Family 3, Knowledge** (the maintainer plans a Knowledge pack review sprint)
+**Family 3, Knowledge.** Next free number: F3.12. (the maintainer plans a Knowledge pack review sprint)
 
 Phoebe's cards are sealed. They change only on the maintainer's word.
 
@@ -402,7 +406,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       benefit". It is a carried file, held to the carry's SHA-256, so it is not changed here. Its words are fixed at the
       source on the paid site and come over in the next carry (the maintainer, 1 Dec). It waits.
 
-**Family 4, Console and surfaces** (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+**Family 4, Console and surfaces.** Next free number: F4.20. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
 
 **The desktop pass of family 4 is closed (2026-12-05).** Core's part ran from core 0.6.0 (#72) to core 0.7.5 (#103); both sites installed core 0.7.5 and Phoebe 0.9.0 and
 merged; the coach's two close walks (5 Dec) found it working, and the free-to-paid crossing was proved on the live sites. **Still open in family 4:** core's next change
@@ -503,17 +507,17 @@ F4.8 (the lists each package brings, a later sprint); F4.10 (text under 14 px, t
       here (M5.3's tap size, M5.5). Phone items found in the desktop sprint wait for this sprint; none was built. A phone has no hover, so core already draws the thumbs
       always; the rest is to walk and fix.
 
-**Family 6, Data and map**
+**Family 6, Data and map.** Next free number: F6.2.
 
 - [ ] **F6.1** Bridget takes no place name, only a pin or GPS numbers, so on the paid site's final walk (29 Nov) she
       never finished. The visitor gave a place by name, as "near" a town.
 
-**Family 7, Paid platform**
+**Family 7, Paid platform.** Next free number: F7.2.
 
 - [ ] **F7.1 (after v1)** Bridget's "who works where" is the paid site's. Each of its data sources gets a rights check
       before it enters this repo, which is public.
 
-**Family 8, Security and hygiene**
+**Family 8, Security and hygiene.** Next free number: F8.5.
 
 - [!] **F8.1** *After v1 (coach, for the maintainer, 26 Nov).* One command to update the block list everywhere it is kept: the local list each session reads, and each
       repo's `NAMES_TO_BLOCK` secret. All three repos share it. It is a new tool, so it needs the maintainer's yes.
@@ -530,7 +534,7 @@ F4.8 (the lists each package brings, a later sprint); F4.10 (text under 14 px, t
       previews cannot be walked as a pair. Make a free preview and a paid preview walkable together: a screening saved on one is claimed on the other, with no sign-in
       wall for the coach.
 
-**Family 9, Experts and partners**
+**Family 9, Experts and partners.** Next free number: F9.4.
 
 - [ ] **(V1) F9.1** Violet's first question asks whether to count the water from what the system can supply or from the
       people it serves. What the VWBA guidebook (Volumetric Water Benefit Accounting) says about this needs a proper
@@ -783,6 +787,8 @@ the maintainer.
 ---
 
 ## Open questions
+
+**Open questions, next free number:** N19.
 
 - **Notes along a slider** *Family: Calculators and methods.* (Not v1.) Notes along a slider that say what a value
   means at a threshold, each with a cited source (the maintainer's idea, 2026-11-23).
