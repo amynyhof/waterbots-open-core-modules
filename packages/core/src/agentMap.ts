@@ -248,6 +248,15 @@ export function rulingAgain(record: Pick<ProjectRecord, "ruling" | "facts">, log
   return changes.length === 0 ? null : { facts, changes };
 }
 
+/**
+ * HER RULING, WHILE IT HOLDS: the saved ruling, or null while she is due to rule again (`rulingAgain`). The ruling that is waiting for a
+ * new one is not the answer any more, so nothing downstream reads it: the pathways are not yet known until she has ruled. Pass the change
+ * list when the site keeps one, so a fact her own check wrote does not count as a change.
+ */
+export function rulingInForce(record: Pick<ProjectRecord, "ruling" | "facts">, log?: ChangeLog): Ruling | null {
+  return rulingAgain(record, log) === null ? rulingOf(record) : null;
+}
+
 // ── Her ruling crosses with a screening ──────────────────────────────────────────────────────────────────────────────
 // A screening carried from the free site to the paid site brings her saved ruling as it is: the pathways, the method or methods, the
 // facts she read and the version of the rule (the maintainer, 5 Dec: there is one place the calculation exists). Nothing rules again on
@@ -567,7 +576,7 @@ function alone(input: MapInput, place: "agent-commons" | "mcp"): AgentMap {
       moreToLearn: reading === "more to learn",
       because: "opened by the user",
       agent: opened ?? null,
-      methods: record.ruling?.pathways[p].methods ?? [],
+      methods: rulingInForce(record)?.pathways[p].methods ?? [],
     };
   });
   return {
@@ -591,9 +600,12 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   const met = input.met ?? [];
   const reads = PATHWAYS.filter((p) => input.reads === undefined || input.reads.includes(p));
 
-  // EVERYTHING HERE IS READ FROM HER SAVED RULING. With none, no pathway is in play and there is no method.
+  // EVERYTHING HERE IS READ FROM HER SAVED RULING. With none, no pathway is in play and there is no method. While she is due to rule
+  // again, the saved ruling is not the answer: the pathways are not yet known, and nothing downstream runs on the old one.
+  const again = rulingAgain(record, input.changes);
+  const pending = again !== null;
   const pathways: PathwayPlan[] = reads.map((p) => {
-    const ruled = record.ruling?.pathways[p];
+    const ruled = pending ? undefined : record.ruling?.pathways[p];
     const none = ruled?.noMethod ?? null;
     // While the facts do not say yet, the agent is still ahead. Once they say it does not count, there is none.
     const agent = none === null || none === "waiting for basic facts" ? calculatorAgent(p) : null;
@@ -615,7 +627,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   const missing = handOverFacts(record);
   const everyRead = reads.length > 0 && reads.every((p) => record.pathways[p] !== undefined);
   const anyInPlay = pathways.some((p) => p.inPlay);
-  const noPathwayForward = everyRead && !anyInPlay;
+  const noPathwayForward = everyRead && !pending && !anyInPlay;
   const introduce = (a: AgentId): boolean => !(place === "paid-site" && input.saved === true) && !met.includes(a);
 
   // A LATER AGENT IS CALLED ONLY WHEN THE AGENT BEFORE IT HAS FINISHED (ruled 2026-11-24). Phoebe has finished when every
@@ -623,7 +635,6 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   // record says so. On a saved project the walk is over, so nobody waits.
   const here = (a: AgentId): boolean => input.crew === undefined || input.crew.includes(a);
   const walking = !(place === "paid-site" && input.saved === true);
-  const again = rulingAgain(record, input.changes);
   const phoebeDone = everyRead && record.agents.phoebe?.done !== false && again === null;
   const finished = (a: "phoebe" | "bridget"): boolean => !walking || !here(a) || (a === "phoebe" ? phoebeDone : record.agents.bridget?.done === true);
 

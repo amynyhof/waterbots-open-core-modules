@@ -191,13 +191,15 @@ export interface Asks {
 
 /**
  * WHO ASKS FOR EACH FACT, as a rule over this project's journey. Walks the called agents in order; each blank fact an agent's work
- * needs goes to the first one that needs it. A fact no called agent needs is not in the list. `later` holds the same for agents the
+ * needs goes to the first one that needs it. A fact no called agent needs is not in the list. In the lobby chat nothing is asked at all. `later` holds the same for agents the
  * map has not called yet, so a site can show what is coming without asking it early.
  *
  * `needs` lets an agent's package say what its work needs right now (for example the water calculator's option decides which of her
  * facts she needs); left out, the table above is used.
  */
 export function asksFor(record: ProjectRecord, map: AgentMap, needs: Partial<Record<AgentId, readonly Need[]>> = {}): Asks {
+  // The lobby is open chat: nothing is asked there, however blank the record, and no agent is next (the maintainer, 6 Dec 2026).
+  if (map.place === "lobby-chat") return { now: [], later: [] };
   const { called, waiting } = journeyOf(map);
   const taken = new Set<FactKey>();
   // The water calculator is not called while home use is blank, so no called agent needs it: the team lead asks it (the rule's second clause).

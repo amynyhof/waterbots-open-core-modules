@@ -9,10 +9,11 @@
  * THE RULE: it works on the END of the text only.
  * - It looks for the first place where one of the answer's own fields starts (`ANSWER_FIELDS`, `chat.ts`): `"handBack":`, `"leftForNow":`
  *   or `"answers":`, written the way JSON writes a key.
- * - It removes from there to the end only when everything from there to the end is made of JSON and nothing else: brackets, braces,
- *   colons, commas, quoted strings, numbers, true, false and null. A tail that stops short, mid-string, is that too.
- * - If anything else is there (a word outside quotes, a stray mark), the text is left exactly as it was, and `kept` says why, so a
- *   site can log the case.
+ * - It removes from there to the end only when two things hold. First, the tail is a COMPLETE JSON object: the tail, with the opening
+ *   brace the model's own string left behind put back, parses whole, as an object. A tail that stops short, or has a stray word, a
+ *   missing bracket or anything after the closing brace, does not parse. Second, the text before the cut ends a sentence (a full stop,
+ *   a question mark, an exclamation mark or an ellipsis, with any closing quote or bracket), so a cut never lands in the middle of prose.
+ * - If either fails, the text is left exactly as it was, and `kept` says why, so a site can log the case.
  * - What comes before the cut is never changed, except that the quote and the comma that closed the model's own string, and a code
  *   fence that opened the markup, go with the tail, and the space left at the end is trimmed.
  * It never cuts a sentence, a number, or a quote the model wrote as prose: prose that merely contains a quote, a bracket or a brace
@@ -24,26 +25,19 @@ const FIELDS = ["handBack", "leftForNow", "answers"] as const;
 
 const START = new RegExp(`"(?:${FIELDS.join("|")})"\\s*:`, "g");
 
-/** True when the whole of `tail` is JSON, or JSON that stops short at the end. */
-function isJsonOnly(tail: string): boolean {
-  let i = 0;
-  while (i < tail.length) {
-    const c = tail[i]!;
-    if (/\s/.test(c) || "{}[]:,".includes(c)) {
-      i++;
-    } else if (c === '"') {
-      // A string runs to its closing quote; one that never closes is the end of a cut-short reply.
-      let j = i + 1;
-      while (j < tail.length && tail[j] !== '"') j += tail[j] === "\\" ? 2 : 1;
-      if (j >= tail.length) return true;
-      i = j + 1;
-    } else {
-      const word = /^(?:-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/.exec(tail.slice(i));
-      if (word === null) return false;
-      i += word[0].length;
-    }
+/** True when the tail, with its opening brace put back, is one whole JSON object. A tail that stops short, or has anything after its end, is not. */
+function isWholeObject(tail: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse("{" + tail);
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed);
+  } catch {
+    return false;
   }
-  return true;
+}
+
+/** True when the text ends a sentence: a full stop, a question mark, an exclamation mark or an ellipsis, then any closing quote or bracket. */
+function endsInProse(text: string): boolean {
+  return /[.!?…]["'”’)\]]*$/.test(text);
 }
 
 /** What the cleanup did. */
@@ -80,9 +74,10 @@ export function cleanReplyEndDetail(text: string): ReplyEnd {
   while ((found = START.exec(text)) !== null) {
     sawField = true;
     // A code fence that closes the markup is part of it.
-    if (!isJsonOnly(text.slice(found.index).replace(/\s*```\s*$/, ""))) continue;
+    if (!isWholeObject(text.slice(found.index).replace(/\s*```\s*$/, ""))) continue;
     const end = cutPoint(text, found.index);
     const kept = text.slice(0, end).trimEnd();
+    if (!endsInProse(kept)) continue;
     return { text: kept, removed: text.slice(kept.length) };
   }
   return sawField ? { text, removed: null, kept: "the tail after an answer field is not only markup" } : { text, removed: null };

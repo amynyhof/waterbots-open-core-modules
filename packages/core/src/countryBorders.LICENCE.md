@@ -34,6 +34,12 @@ Files: `countryBorders.data.ts` (the data), `countryBorders.ts` (`countryAt`).
 - The larger limit is the source: 1:50m lines are generalised, and the dataset's own borders are drawn for a map.
   Treat any point within a few kilometres of a border (and any small island or enclave) as uncertain, and do not
   use this to settle which side of a border a site is on. This distance is a caution, not a measured figure.
+- **The margin used (6 Dec 2026):** `countryAt` also returns null for a point within 10 km (`BORDER_MARGIN_KM`) of the edge of a
+  different country's land, and for a point that lands in a different country when moved 0.05 degrees (`BORDER_JITTER_DEGREES`, about
+  5 km) north, south, east or west. The data is coarse (1:50m: a line is only known to a few kilometres), so within sight of a border
+  the country is left blank and the carbon agent asks it once. A coast with no other country near is not a border and still answers.
+  Size and cost: the data file is 264,240 bytes (about 264.8 KB built); the first lookup in a process decodes it in about 25 ms, and
+  every lookup after that takes about 0.07 ms (measured on the maintainer's machine, Node 24, 6 Dec 2026).
 - `countryAt` returns null where a point falls in two countries' polygons at once (right on a shared line),
   for open sea, and for latitude or longitude that is not a real number in range. It never takes the nearest country.
 

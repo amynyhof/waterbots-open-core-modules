@@ -21,9 +21,11 @@
  * worksheet has three states; they are read as they are, and nothing is guessed. The removal of both is filed for the v1 launch
  * (`OLDER_SEAL_SHAPES`). A carried seal is never read as a different shape than it names.
  */
-import { addScreeningTicket, screeningTicket, type RulingArrival, type ScreeningTicket } from "./agentMap.js";
+import { PATHWAYS, addScreeningTicket, screeningTicket, type RulingArrival, type ScreeningTicket } from "./agentMap.js";
+import { KIND_FACTS } from "./projectKinds.js";
 import { addPinCountry } from "./country.js";
 import {
+  BECAUSE_LIMIT,
   PROJECT_STAGES,
   PROJECT_TYPE_IDS,
   addGivenFacts,
@@ -42,7 +44,27 @@ export const SEAL_SHAPE = "waterbots-open-core/seal/1" as const;
 /** The shapes a site wrote before core held this one. `readSeal` reads them until the v1 launch; BUILD_PLAN item F10.4 removes them then. */
 export const OLDER_SEAL_SHAPES = ["waterbots-open-harness/handoff/2"] as const;
 
-export const SEAL_LIMITS = { packs: 10, answers: 40, answer: 200, humanNote: 280, label: 120 } as const;
+/**
+ * What a seal may hold. A seal that passes any of these, anywhere, is REFUSED whole by `readSeal`, never clipped to fit: a seal the
+ * writer made always passes, so one that does not was not made by `writeSeal`. `bytes` is the whole seal as JSON text. The number of
+ * eligibility packs and the rows in each are capped the way the calculators' packs are.
+ */
+export const SEAL_LIMITS = {
+  bytes: 150_000,
+  packs: 10,
+  answers: 40,
+  answer: 200,
+  humanNote: 280,
+  label: 120,
+  sheets: 10,
+  rows: 100,
+  routes: 8,
+  route: 120,
+  sorts: 8,
+  sort: 120,
+  worksheetRows: 100,
+  routeForward: 600,
+} as const;
 
 /** One calculator's pack as a seal carries it: a label for its standing, and the answers as typed. Never a figure. */
 export interface SealPack {
@@ -105,6 +127,21 @@ function cleanPack(raw: unknown): SealPack | null {
   return { key: clip(p.key, SEAL_LIMITS.label), name: clip(p.name, SEAL_LIMITS.label), status, workedExample: p.workedExample === true, answers };
 }
 
+/** The writer keeps to the same caps the reader refuses past, so a seal it writes is always one the reader accepts. */
+function cleanSheets(sheets: Record<string, EligibilitySheet>): Record<string, EligibilitySheet> {
+  const out: Record<string, EligibilitySheet> = {};
+  for (const [pack, sheet] of Object.entries(sheets).slice(0, SEAL_LIMITS.sheets)) {
+    const rows: EligibilitySheet["rows"] = {};
+    for (const [id, row] of Object.entries(sheet.rows).slice(0, SEAL_LIMITS.rows)) {
+      const routes = (row.routes ?? []).slice(0, SEAL_LIMITS.routes).map((r) => clip(r, SEAL_LIMITS.route));
+      rows[clip(id, SEAL_LIMITS.label)] = { state: row.state, ...(row.because === undefined ? {} : { because: row.because }), ...(routes.length === 0 ? {} : { routes }) };
+    }
+    const sorts = (sheet.sorts ?? []).slice(0, SEAL_LIMITS.sorts).map((s) => clip(s, SEAL_LIMITS.sort));
+    out[clip(pack, SEAL_LIMITS.label)] = { rows, ...(sorts.length === 0 ? {} : { sorts }) };
+  }
+  return out;
+}
+
 /** The facts a record holds, as the person gave them. */
 export function sealFacts(record: ProjectRecord): SealFacts {
   const { facts, place } = record;
@@ -143,7 +180,7 @@ export function writeSeal(input: SealInput): Seal {
     facts: sealFacts(record),
     ticket: screeningTicket(record),
     pin: record.place.basin === undefined ? null : structuredClone(record.place.basin.value),
-    eligibility: structuredClone(record.eligibility ?? {}),
+    eligibility: cleanSheets(record.eligibility ?? {}),
     packs,
     ...(input.wantsHuman === true ? { wantsHuman: true as const, humanNote: clip((input.humanNote ?? "").trim(), SEAL_LIMITS.humanNote) } : {}),
   };
@@ -176,7 +213,128 @@ export type SealRead =
       /** An older seal's worksheet rows, as they came. Empty for a current seal. */
       olderRows: OlderRow[];
     }
-  | { ok: false; why: "not a seal" | "unknown shape" | "no facts" };
+  | { ok: false; why: "not a seal" | "unknown shape" | "no facts" | "too big" | "unknown key" | "over a limit"; detail?: string };
+
+// ── What a seal may hold: its keys and its caps ──────────────────────────────────────────────────────────────────
+
+/** A shape: `true` is any plain value; an object names the keys allowed; `$each` is one shape for every key or every item. */
+type Spec = true | { [key: string]: Spec };
+const EACH = "$each";
+
+const PACK_SPEC: Spec = { [EACH]: { key: true, name: true, status: true, workedExample: true, answers: { [EACH]: true } } };
+const BASIN_SPEC: Spec = { id: true, level: true, areaKm2: true, stressLabel: true, point: { lat: true, lng: true } };
+const RULING_SPEC: Spec = {
+  version: true,
+  factsRead: { [EACH]: true },
+  revision: true,
+  pathways: Object.fromEntries(PATHWAYS.map((p) => [p, { inPlay: true, because: true, methods: true, noMethod: true }])),
+};
+const TICKET_SPEC: Spec = { ...Object.fromEntries(KIND_FACTS.map((k) => [k, true])), rules: true, ruling: RULING_SPEC };
+const SHEET_SPEC: Spec = { [EACH]: { rows: { [EACH]: { state: true, because: true, routes: true } }, sorts: true } };
+const FACTS_SPEC: Spec = {
+  ...Object.fromEntries(
+    ["name", "does", "type", "technologyClass", "stage", "homeUse", "placeWords", "country", "creditedUnderV1", "pumpPower", "accessLevel", "lpcd", "withoutProjectM3PerYear"].map((k) => [k, true]),
+  ),
+  population: { served: true, mode: true, householdSize: true },
+  technology: { label: true, code: true },
+};
+const OLDER_FACT: Spec = { value: true, source: true, unit: true };
+
+/** The keys each shape may carry, at every depth. A key not here refuses the seal. */
+const SEAL_SPEC: Spec = {
+  shape: true,
+  sealedAt: true,
+  facts: FACTS_SPEC,
+  ticket: TICKET_SPEC,
+  pin: BASIN_SPEC,
+  eligibility: SHEET_SPEC,
+  packs: PACK_SPEC,
+  wantsHuman: true,
+  humanNote: true,
+};
+const OLDER_SPEC: Spec = {
+  shape: true,
+  sealedAt: true,
+  record: { does: OLDER_FACT, type: OLDER_FACT, stage: OLDER_FACT, kind: OLDER_FACT, place: OLDER_FACT, name: OLDER_FACT, served: OLDER_FACT },
+  kindTicket: TICKET_SPEC,
+  pin: { hybasId: true, pfafId: true, level: true, stressLabel: true, subAreaKm2: true, stressDerived: true, point: { lat: true, lng: true } },
+  worksheet: { [EACH]: { number: true, state: true, routeForward: true } },
+  packs: PACK_SPEC,
+  wantsHuman: true,
+  humanNote: true,
+};
+
+/** Key names that would change an object's own prototype if copied into a plain object. Never a key of any seal. */
+const FORBIDDEN_KEYS: readonly string[] = ["__proto__", "constructor", "prototype"];
+
+/** The path of the first key the shape does not allow, or null. */
+function unknownKey(value: unknown, spec: Spec, path: string): string | null {
+  if (spec === true || typeof value !== "object" || value === null) return null;
+  const each = (spec as Record<string, Spec>)[EACH];
+  if (Array.isArray(value)) {
+    if (each === undefined) return null;
+    for (let i = 0; i < value.length; i++) {
+      const bad = unknownKey(value[i], each, `${path}[${i}]`);
+      if (bad !== null) return bad;
+    }
+    return null;
+  }
+  for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
+    if (FORBIDDEN_KEYS.includes(key)) return `${path}.${key}`;
+    const next = each ?? (Object.prototype.hasOwnProperty.call(spec, key) ? (spec as Record<string, Spec>)[key] : undefined);
+    if (next === undefined) return `${path}.${key}`;
+    const bad = unknownKey(inner, next, `${path}.${key}`);
+    if (bad !== null) return bad;
+  }
+  return null;
+}
+
+/** The first cap the seal passes, named, or null. A cap is checked on what the seal says, never after it is cut. */
+function overLimit(s: Record<string, unknown>, older: boolean): string | null {
+  const str = (v: unknown, max: number): boolean => typeof v === "string" && v.length > max;
+  if (str(s.humanNote, SEAL_LIMITS.humanNote)) return "humanNote";
+  const packs = s.packs;
+  if (Array.isArray(packs)) {
+    if (packs.length > SEAL_LIMITS.packs) return "packs";
+    for (const p of packs) {
+      const r = obj(p);
+      if (r === null) continue;
+      if (str(r.key, SEAL_LIMITS.label) || str(r.name, SEAL_LIMITS.label)) return "pack label";
+      const answers = obj(r.answers);
+      if (answers === null) continue;
+      if (Object.keys(answers).length > SEAL_LIMITS.answers) return "answers";
+      for (const [k, v] of Object.entries(answers)) if (k.length > SEAL_LIMITS.label || str(v, SEAL_LIMITS.answer)) return "answer";
+    }
+  }
+  if (older) {
+    const rows = s.worksheet;
+    if (Array.isArray(rows)) {
+      if (rows.length > SEAL_LIMITS.worksheetRows) return "worksheet rows";
+      for (const r of rows) if (str(obj(r)?.routeForward, SEAL_LIMITS.routeForward)) return "routeForward";
+    }
+    return null;
+  }
+  const sheets = obj(s.eligibility);
+  if (sheets !== null) {
+    if (Object.keys(sheets).length > SEAL_LIMITS.sheets) return "eligibility packs";
+    for (const [pack, raw] of Object.entries(sheets)) {
+      if (pack.length > SEAL_LIMITS.label) return "eligibility pack label";
+      const sheet = obj(raw);
+      const rows = obj(sheet?.rows);
+      if (rows !== null) {
+        if (Object.keys(rows).length > SEAL_LIMITS.rows) return "eligibility rows";
+        for (const [id, row] of Object.entries(rows)) {
+          const r = obj(row);
+          if (id.length > SEAL_LIMITS.label || str(r?.because, BECAUSE_LIMIT)) return "eligibility row";
+          if (Array.isArray(r?.routes) && (r.routes.length > SEAL_LIMITS.routes || r.routes.some((x) => str(x, SEAL_LIMITS.route)))) return "routes";
+        }
+      }
+      const sorts = sheet?.sorts;
+      if (Array.isArray(sorts) && (sorts.length > SEAL_LIMITS.sorts || sorts.some((x) => str(x, SEAL_LIMITS.sort)))) return "sorts";
+    }
+  }
+  return null;
+}
 
 function obj(v: unknown): Record<string, unknown> | null {
   return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
@@ -259,6 +417,19 @@ export function readSeal(value: unknown): SealRead {
   if (s === null) return { ok: false, why: "not a seal" };
   const older = (OLDER_SEAL_SHAPES as readonly string[]).includes(s.shape as string);
   if (s.shape !== SEAL_SHAPE && !older) return { ok: false, why: "unknown shape" };
+  // REFUSED WHOLE, NEVER CLIPPED (the coach's decision, 6 Dec): too big, a key the shape does not know, or anything past its cap.
+  // A site verifies the seal's signature BEFORE it calls this; this is the shape's own defence, not a signature check.
+  let size: number;
+  try {
+    size = new TextEncoder().encode(JSON.stringify(s)).length;
+  } catch {
+    return { ok: false, why: "not a seal" };
+  }
+  if (size > SEAL_LIMITS.bytes) return { ok: false, why: "too big", detail: `${size} bytes` };
+  const stray = unknownKey(s, older ? OLDER_SPEC : SEAL_SPEC, "seal");
+  if (stray !== null) return { ok: false, why: "unknown key", detail: stray };
+  const over = overLimit(s, older);
+  if (over !== null) return { ok: false, why: "over a limit", detail: over };
   const given = older ? olderFacts(s.record) : currentFacts(s.facts);
   if (Object.keys(given).length === 0 && obj(s.kindTicket ?? s.ticket) === null) return { ok: false, why: "no facts" };
 

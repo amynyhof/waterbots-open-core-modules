@@ -9,7 +9,7 @@
  *
  * Nothing here does a sum. The figure written to the record is the engine's answer, as it came.
  */
-import { PATHWAYS } from "@waterbots/core/agentMap";
+import { PATHWAYS, rulingInForce } from "@waterbots/core/agentMap";
 import type { StandardId } from "@waterbots/core/standards";
 import {
   blankFacts,
@@ -50,8 +50,8 @@ export function calvinNeeds(record: ProjectRecord): FactKey[] {
 export function calvinProjectFromRecord(record: ProjectRecord): CalvinProject {
   const { facts, place } = record;
   // The pathways in play are the eligibility agent's ruling, never worked out here from the raw readings (the maintainer, 4 Dec; F1.57).
-  // A record with no ruling yet has no pathway in play.
-  const standards: StandardId[] = PATHWAYS.filter((p) => record.ruling?.pathways[p]?.inPlay === true);
+  // A record with no ruling yet has no pathway in play, and while she is due to rule again the saved ruling is not read (`rulingInForce`).
+  const standards: StandardId[] = PATHWAYS.filter((p) => rulingInForce(record)?.pathways[p]?.inPlay === true);
   const project: CalvinProject = { name: facts.name ?? "", standards };
   // Under today's rules the one table decides, and the seat says what it says (2026-11-25). The seat's figure is V2.0's,
   // so its code is set only where the 2026 version counts the project. A project credited under V1.0 also gets the 2021

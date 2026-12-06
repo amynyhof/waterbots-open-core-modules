@@ -180,7 +180,7 @@ export function runLobby(said: GivenFacts = {}): LobbyWalk {
   if (doors.includes("free-site")) offers.push("free screening");
   if (doors.includes("paid-site")) offers.push("sign-up");
   return {
-    asked: map.next.step === "gather facts" || map.next.step === "call" ? asks.now.map((a) => ({ agent: a.asker, fact: a.fact })) : [],
+    asked: asks.now.map((a) => ({ agent: a.asker, fact: a.fact })),
     offers,
     step: map.next.step,
     carried: addGivenFacts(newRecord(), "wellington", said).record,

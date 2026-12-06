@@ -109,9 +109,11 @@ describe("the facts changed since this ruling: a plain flag, and the ruling is k
     expect(rulingFactsChanged(changed)).toBe(true);
     expect(agentMap({ place: "paid-site", record: changed }).rulingFactsChanged).toBe(true);
     expect(railView(changed, "quantify", { brings }).rulingFactsChanged).toBe(true);
-    // Kept as it was: the same pathways and methods, nothing worked out again.
+    // The saved ruling is kept as it was, nothing worked out again; but while she is due to rule again, nothing reads it (6 Dec).
     expect(changed.ruling).toEqual(ruled.ruling);
-    expect(agentMap({ place: "paid-site", record: changed }).pathways).toEqual(agentMap({ place: "paid-site", record: ruled }).pathways);
+    const waiting = agentMap({ place: "paid-site", record: changed });
+    expect(waiting.pathways.every((p) => !p.inPlay && p.methods.length === 0)).toBe(true);
+    expect(agentMap({ place: "paid-site", record: ruled }).pathways.some((p) => p.inPlay)).toBe(true);
   });
   it("a fact the rule does not read is no change", () => {
     const ruled = { ...readProject(), ruling: ruleOn(readProject()) };

@@ -86,13 +86,45 @@ function inRing(ring: Ring, x: number, y: number): boolean {
   return inside;
 }
 
-/**
- * The ISO 3166-1 alpha-3 code of the one country whose land polygon contains the point, else null.
- * Null for open sea, for numbers that are not a real latitude and longitude, and for a point that falls
- * in two countries' polygons at once (right on a shared border). Where the dataset has no ISO code the
- * code is the dataset's own (see countryBorders.LICENCE.md).
- */
-export function countryAt(lat: number, lng: number): string | null {
+/** A point this near (in kilometres) to the edge of a different country's land is too near a border to say which side it is on. */
+export const BORDER_MARGIN_KM = 10;
+
+/** A pin that lands in different countries when moved by this many degrees (about 5 km) north, south, east or west is on a border. */
+export const BORDER_JITTER_DEGREES = 0.05;
+
+const KM_PER_DEGREE = 111.2;
+
+/** The distance in kilometres from a point to the line between two points, on a flat map scaled for the latitude. Close enough for a few kilometres. */
+function segmentKm(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const k = Math.cos((py * Math.PI) / 180);
+  const dx = (bx - ax) * k;
+  const dy = by - ay;
+  const ex = (px - ax) * k;
+  const ey = py - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, (ex * dx + ey * dy) / len2));
+  return Math.hypot(ex - t * dx, ey - t * dy) * KM_PER_DEGREE;
+}
+
+/** True when the edge of any polygon of a different country, or any polygon of a different country the point is inside, is within the margin. */
+function nearOtherCountry(lat: number, lng: number, code: string): boolean {
+  const dLat = BORDER_MARGIN_KM / KM_PER_DEGREE;
+  const dLng = dLat / Math.max(0.05, Math.cos((lat * Math.PI) / 180));
+  for (const polygon of load()) {
+    if (polygon.code === code) continue;
+    if (lng < polygon.minX - dLng || lng > polygon.maxX + dLng || lat < polygon.minY - dLat || lat > polygon.maxY + dLat) continue;
+    for (const ring of polygon.rings) {
+      const { xs, ys } = ring;
+      for (let i = 0, j = xs.length - 1; i < xs.length; j = i, i += 1) {
+        if (segmentKm(lng, lat, xs[j] as number, ys[j] as number, xs[i] as number, ys[i] as number) < BORDER_MARGIN_KM) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** The one country whose land polygon contains the point, with no safety margin. Null for open sea, bad numbers and a point in two countries at once. */
+function containing(lat: number, lng: number): string | null {
   if (typeof lat !== "number" || typeof lng !== "number") return null;
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
@@ -105,4 +137,21 @@ export function countryAt(lat: number, lng: number): string | null {
     found = polygon.code;
   }
   return found;
+}
+
+/**
+ * The ISO 3166-1 alpha-3 code of the one country whose land polygon contains the point, else null. It never guesses and it never
+ * settles a border: the answer is null for open sea, for numbers that are not a real latitude and longitude, for a point in two
+ * countries' polygons at once, for a point within `BORDER_MARGIN_KM` of the edge of a different country's land, and for a point that lands
+ * in a different country when it is moved `BORDER_JITTER_DEGREES` north, south, east or west. A blank country is then asked, once, by the
+ * carbon agent. The data is 1:50m (`countryBorders.LICENCE.md`), so a border is only known to a few kilometres.
+ */
+export function countryAt(lat: number, lng: number): string | null {
+  const code = containing(lat, lng);
+  if (code === null) return null;
+  for (const [a, b] of [[BORDER_JITTER_DEGREES, 0], [-BORDER_JITTER_DEGREES, 0], [0, BORDER_JITTER_DEGREES], [0, -BORDER_JITTER_DEGREES]] as const) {
+    const other = containing(lat + a, lng + b);
+    if (other !== null && other !== code) return null;
+  }
+  return nearOtherCountry(lat, lng, code) ? null : code;
 }
