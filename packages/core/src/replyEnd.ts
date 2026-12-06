@@ -77,28 +77,33 @@ function isWholeTagTail(tail: string): boolean {
     const after = rest.slice(open[0].length);
     const close = new RegExp(closer, "i").exec(after);
     if (close === null) return false;
-    if (!isWholeBody(after.slice(0, close.index))) return false;
+    if (!isWholeBody((plain ?? param)![1]!, after.slice(0, close.index))) return false;
     rest = after.slice(close.index + close[0].length).trimStart();
     elements++;
   }
   return elements > 0 || lead !== null;
 }
 
-/** A field's body is JSON, or plain words with no tag in it, or tags that open and close in order. */
-function isWholeBody(body: string): boolean {
+/**
+ * A field's body must be what that field holds, whole. `handBack` is its one word. `answers` and `leftForNow` are a JSON array, or tags that open
+ * and close in order with only words between them. Plain words, or JSON that stops short or has a stray word, are not a whole body, so the tail is kept.
+ */
+function isWholeBody(name: string, body: string): boolean {
+  if (/^handBack$/i.test(name)) return /^\s*"?(?:none|wellington)"?\s*$/i.test(body);
   try {
-    JSON.parse(body);
-    return true;
+    return Array.isArray(JSON.parse(body));
   } catch {
-    // Not JSON: plain text, or nested tags.
+    // Not JSON: it may be tags.
   }
   const stack: string[] = [];
-  for (const m of body.matchAll(/<(\/?)([A-Za-z][\w-]*)\s*>|[<>]/g)) {
+  let tags = 0;
+  for (const m of body.matchAll(/<(\/?)([A-Za-z][\w-]*)\s*>|[<>[\]{}"]/g)) {
     if (m[2] === undefined) return false;
+    tags++;
     if (m[1] === "") stack.push(m[2].toLowerCase());
     else if (stack.pop() !== m[2].toLowerCase()) return false;
   }
-  return stack.length === 0;
+  return tags > 0 && stack.length === 0;
 }
 
 /** What the cleanup did. */

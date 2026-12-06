@@ -69,6 +69,18 @@ export interface PathwayReading {
 }
 
 /** People served, as they were entered. No unit is ever filled in on its own (J6). */
+/**
+ * The count of people, with one source for the fact and one for each part (core 0.8.1). `source` is where the fact first came from, and it says the
+ * person gave it only when every part was last given by the person. `partSources` says it part by part: when the person edits one part, only that
+ * part's source changes, and the others keep the sources they had. A part with no entry has the fact's `source` (`populationPartSource`).
+ */
+export type PopulationFact = Fact<Population> & { partSources?: Partial<Record<keyof Population, Source>> };
+
+/** Where one part of the count came from: its own source, or else the fact's. */
+export function populationPartSource(fact: PopulationFact, part: keyof Population): Source {
+  return fact.partSources?.[part] ?? fact.source;
+}
+
 export interface Population {
   /** Whether `served` counts people or households. Left out until the person says. */
   mode?: "people" | "households";
@@ -83,7 +95,7 @@ export interface ProjectFacts {
   name?: string;
   /** The site's own label, word for word, and the code the label list gives it (none when the list does not know it). */
   technology?: { label: string; code?: Technology; source: Source };
-  population?: Fact<Population>;
+  population?: PopulationFact;
   /** Litres per person a day, when the project has its own figure. */
   lpcd?: Fact<number>;
   pumpPower?: Fact<"hand" | "gravity" | "solar" | "diesel" | "grid">;
@@ -287,10 +299,25 @@ export interface RecordPack {
 }
 
 /** A row of the older worksheet: three states, as that shape carried them. Kept as it came; core does not guess a seven-state row from it. */
+declare const OLDER: unique symbol;
+/** An older worksheet row's three-state word. Not a `RowState`, even where the letters are the same: a string of this type cannot be passed where one of core's seven is expected. */
+export type OlderState = string & { readonly [OLDER]: "unchecked" | "met" | "not-yet" };
+/**
+ * A row of the older worksheet: three states, as that shape carried them. Kept as it came; core does not guess a seven-state row from it.
+ * It cannot be passed where a row of core's seven states (`EligibilityRow`) is expected, and its state cannot be passed where a `RowState` is
+ * (the brand is in the type, not in the data). Only `olderRow` makes one. No ruling path and no sheet merger reads `record.olderRows`.
+ */
 export interface OlderRow {
+  readonly [OLDER]: true;
   number: number;
-  state: "unchecked" | "met" | "not-yet";
+  state: OlderState;
   routeForward?: string;
+}
+
+/** Makes an older row. Anything but the three older words is "unchecked". The only way to make one. */
+export function olderRow(number: number, state: unknown, routeForward?: string): OlderRow {
+  const word = state === "met" || state === "not-yet" || state === "unchecked" ? state : "unchecked";
+  return { number, state: word as OlderState, ...(routeForward === undefined ? {} : { routeForward }) } as OlderRow;
 }
 
 export interface ProjectRecord {
@@ -851,7 +878,13 @@ export function addGivenFacts(record: ProjectRecord, agent: AgentId, given: Give
       // One source for the count: a part already on the record keeps who gave it, and the note says what was added.
       const was = facts.population?.source;
       const note = `${added.slice(before).join(", ")} ${source.note}`;
-      facts.population = { value: pop, source: was === undefined ? source : { by: was.by, note: `${was.note}; ${note}` } };
+      // One source for each part: a part already held keeps the one it had, and a part added now has this write's.
+      const partSources: NonNullable<PopulationFact["partSources"]> = { ...facts.population?.partSources };
+      for (const part of ["served", "mode", "householdSize"] as const) {
+        if (added.slice(before).includes(`population.${part}`)) partSources[part] = source;
+        else if (pop[part] !== undefined && partSources[part] === undefined && was !== undefined) partSources[part] = was;
+      }
+      facts.population = { value: pop, source: was === undefined ? source : { by: was.by, note: `${was.note}; ${note}` }, partSources };
     }
   }
   if (given.lpcd !== undefined && blank("lpcd") && checked("lpcd", given.lpcd)) {

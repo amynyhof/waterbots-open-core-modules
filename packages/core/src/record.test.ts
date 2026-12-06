@@ -77,7 +77,7 @@ describe("an agent adds the facts it asked for (agent rule 10)", () => {
     const r = emptyRecord();
     r.facts.population = { value: { served: 40 }, source: { by: "site intake", note: "screening" } };
     const { record } = addGivenFacts(r, "violet", { population: { mode: "people" } });
-    expect(record.facts.population).toEqual({ value: { served: 40, mode: "people" }, source: { by: "site intake", note: "screening; population.mode given to violet" } });
+    expect(record.facts.population).toEqual({ value: { served: 40, mode: "people" }, source: { by: "site intake", note: "screening; population.mode given to violet" }, partSources: { served: { by: "site intake", note: "screening" }, mode: { by: "person", note: "given to violet" } } });
   });
 
   test("a count below zero is refused, not added, and not counted (W1)", () => {

@@ -181,3 +181,43 @@ describe("cleanReplyEnd: leaked tool-call markup, the parameter form (core 0.8.1
     }
   });
 });
+
+describe("cleanReplyEnd: harder cases on the tag and parameter forms (coach decisions on 109)", () => {
+  const SAY = "You said the well is hand-dug. Is it covered?";
+  const KEPT = "the tail after an answer field is not only markup";
+  const stays = (text: string): void => {
+    const r = cleanReplyEndDetail(text);
+    // Nothing a person needs is cut: the text comes back exactly, and `kept` says why.
+    expect(r.text, text).toBe(text);
+    expect(r.removed, text).toBeNull();
+    expect(r.kept, text).toBe(KEPT);
+  };
+  test("a partly closed parameter run is kept", () => {
+    stays(`${SAY}</parameter><parameter name="answers">["Yes"]</parameter><parameter name="handBack">none`);
+    stays(`${SAY}</parameter><parameter name="answers">["Yes"]</parameter><parameter name="handBack">none</para`);
+    stays(`${SAY}<parameter name="answers">["Yes"]</parameter><parameter name="leftForNow">[]`);
+    stays(`${SAY}<parameter name="answers">["Yes"</parameter></invoke>`.replace('["Yes"</', '["Yes"</'));
+  });
+  test("nested tags that do not balance are kept", () => {
+    stays(`${SAY}</reply><answers><chip>A well</answers>`);
+    stays(`${SAY}</reply><answers><chip>A well</chip></chip></answers>`);
+    stays(`${SAY}</reply><answers><a><b>x</a></b></answers>`);
+    stays(`${SAY}</parameter><parameter name="answers"><chip>A well</parameter>`);
+  });
+  test("a body that is almost JSON with a stray word is kept", () => {
+    stays(`${SAY}</reply><answers>["Yes","No"] and maybe</answers>`.replace(" and maybe", " maybe]"));
+    stays(`${SAY}</parameter><parameter name="answers">["Yes", "No",]</parameter>`.replace("]</parameter>", "] stray</parameter>"));
+    stays(`${SAY}</reply><handBack>none, wellington</handBack><answers>[1,2</answers>`);
+  });
+  test("a sentence that ends right on the first tag of a tail that is not whole is kept, whole", () => {
+    stays(`${SAY}</reply><answers>["Yes"`);
+    stays(`${SAY}<answers>`);
+    stays(`${SAY}</parameter>and then she added a thought.`);
+    stays(`${SAY}<parameter name="answers">`);
+    stays(`${SAY}</reply><answers>["Yes"]</answers> Thanks.`);
+  });
+  test("a whole tail still comes off right after the same sentence, so the line between them is the tail's completeness only", () => {
+    expect(cleanReplyEnd(`${SAY}</reply><answers>["Yes"]</answers>`)).toBe(SAY);
+    expect(cleanReplyEnd(`${SAY}</parameter><parameter name="answers">["Yes"]</parameter>`)).toBe(SAY);
+  });
+});

@@ -167,7 +167,10 @@ function clear(out: ProjectRecord, key: FactKey): void {
     case "population.mode":
     case "population.householdSize": {
       const part = key.slice("population.".length) as "served" | "mode" | "householdSize";
-      if (facts.population !== undefined) delete facts.population.value[part];
+      if (facts.population !== undefined) {
+        delete facts.population.value[part];
+        if (facts.population.partSources !== undefined) delete facts.population.partSources[part];
+      }
       break;
     }
     case "country":
@@ -203,6 +206,8 @@ function restore(out: ProjectRecord, from: ProjectRecord, key: FactKey): void {
       if (held !== undefined) {
         facts.population = facts.population ?? { value: {}, source: was.facts.population!.source };
         (facts.population.value as Record<string, unknown>)[part] = held;
+        const heldSource = was.facts.population!.partSources?.[part];
+        if (heldSource !== undefined) facts.population.partSources = { ...facts.population.partSources, [part]: heldSource };
       }
       break;
     }
@@ -283,12 +288,18 @@ export function writeByPerson(
   const kept = overwritten.filter((k) => !done.added.includes(k));
   for (const k of kept) restore(done.record, record, k);
   const now = overwritten.filter((k) => done.added.includes(k));
-  // THE SOURCE SAYS THE PERSON GAVE IT. The count of people has one source for its parts. When the person changes a part, the fact's source is
-  // theirs, in their words of where (not the first words of the old note, such as "carried over from the screening", with a line added).
-  const parts = now.filter((k) => k.startsWith("population."));
-  if (parts.length > 0 && done.record.facts.population !== undefined) {
+  // THE SOURCE SAYS THE PERSON GAVE IT, PART BY PART (F10.2). The count of people has a source for each part. When the person changes a part, only that
+  // part's source is theirs, with where; the other parts keep the sources they had. The fact's own source says the person gave it only once every part is theirs.
+  const parts = now.flatMap((k) => (k.startsWith("population.") ? [k.slice("population.".length) as "served" | "mode" | "householdSize"] : []));
+  const pop = done.record.facts.population;
+  if (parts.length > 0 && pop !== undefined) {
     const where = via === "tool" ? "the tool" : via === "record page" ? "the Project Record page" : `${agent}'s chat`;
-    done.record.facts.population.source = { by: "person", note: `changed by the person: ${parts.join(", ")} given in ${where}` };
+    const partSources = { ...pop.partSources };
+    for (const part of parts) partSources[part] = { by: "person", note: `changed by the person: population.${part} given in ${where}` };
+    for (const part of ["served", "mode", "householdSize"] as const) if (pop.value[part] !== undefined && partSources[part] === undefined) partSources[part] = record.facts.population?.partSources?.[part] ?? record.facts.population?.source ?? pop.source;
+    pop.partSources = partSources;
+    const held = (["served", "mode", "householdSize"] as const).filter((part) => pop.value[part] !== undefined);
+    if (held.every((part) => partSources[part]?.note.startsWith("changed by the person") === true)) pop.source = { by: "person", note: `changed by the person: ${parts.map((p) => `population.${p}`).join(", ")} given in ${where}` };
   }
   // A refusal that took nothing off must not leave the revision moved.
   if (done.added.length === 0 && done.changed.length === 0) {
