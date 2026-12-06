@@ -129,6 +129,18 @@ export const KIND_ASKS: Record<KindFact | "homeUse", Ask> = {
   },
 };
 
+/**
+ * THE TEAM LEAD'S FIRST QUESTION (the maintainer, 5 Dec): which kind of project this is, from core's list (`PROJECT_TYPE_WORDS`). He never
+ * assumes it is a drinking-water project, and no other agent asks it.
+ */
+export const TYPE_ASK: Ask = {
+  key: "type",
+  about: "which kind of project this is, from the list WaterBots counts",
+  why: "it says which questions come next, and which agents have work to do",
+  from: "what the project does, in the project's own plan",
+  needed: true,
+};
+
 /** The question for an answer's one blank fact. A source whose water is not safe is asked where it will be treated. */
 export function askFor(a: Extract<Answer, { says: "ask" }>): Ask {
   const ask = KIND_ASKS[a.fact];

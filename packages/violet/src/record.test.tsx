@@ -93,3 +93,18 @@ describe("her screen opens on the record", () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*>Limited access/);
   });
 });
+
+describe("the same numbers on both sites: a record that crosses in a seal gives her the same inputs and the same figure", () => {
+  it("reads one record before and after the seal, and runs her engine on both", async () => {
+    const { writeSeal, readSeal } = await import("@waterbots/core/seal");
+    const { addGivenFacts } = await import("@waterbots/core/record");
+    const base = addGivenFacts(gathered(), "violet", { accessLevel: "limited", withoutProjectM3PerYear: 1200 }).record;
+    const seal = JSON.parse(JSON.stringify(writeSeal({ record: base, sealedAt: "2026-12-05T10:00:00.000Z" })));
+    const read = readSeal(seal);
+    if (!read.ok) throw new Error(read.why);
+    const before = d3InputFromRecord(base, "ex-ante");
+    const after = d3InputFromRecord(read.record, "ex-ante");
+    expect(after).toEqual(before);
+    expect(computeD3(after)).toEqual(computeD3(before));
+  });
+});

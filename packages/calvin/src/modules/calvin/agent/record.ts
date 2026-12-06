@@ -9,6 +9,7 @@
  *
  * Nothing here does a sum. The figure written to the record is the engine's answer, as it came.
  */
+import { PATHWAYS, rulingInForce } from "@waterbots/core/agentMap";
 import type { StandardId } from "@waterbots/core/standards";
 import {
   blankFacts,
@@ -47,11 +48,10 @@ export function calvinNeeds(record: ProjectRecord): FactKey[] {
 
 /** Calvin's project, read from the record. Nothing is filled in that the record does not hold. */
 export function calvinProjectFromRecord(record: ProjectRecord): CalvinProject {
-  const { facts, place, pathways } = record;
-  const standards = (Object.keys(pathways) as StandardId[]).filter((p) => {
-    const reading = pathways[p]?.reading;
-    return reading !== undefined && reading !== "unlikely";
-  });
+  const { facts, place } = record;
+  // The pathways in play are the eligibility agent's ruling, never worked out here from the raw readings (the maintainer, 4 Dec; F1.57).
+  // A record with no ruling yet has no pathway in play, and while she is due to rule again the saved ruling is not read (`rulingInForce`).
+  const standards: StandardId[] = PATHWAYS.filter((p) => rulingInForce(record)?.pathways[p]?.inPlay === true);
   const project: CalvinProject = { name: facts.name ?? "", standards };
   // Under today's rules the one table decides, and the seat says what it says (2026-11-25). The seat's figure is V2.0's,
   // so its code is set only where the 2026 version counts the project. A project credited under V1.0 also gets the 2021
@@ -67,7 +67,6 @@ export function calvinProjectFromRecord(record: ProjectRecord): CalvinProject {
     else if (facts.technology !== undefined && technologyCoverage(facts.technology.label) !== "not known") project.notCoveredYet = facts.technology.label;
   }
   if (place.country !== undefined) project.country = place.country.value;
-  if (place.region !== undefined) project.region = place.region.value;
   if (facts.population !== undefined) project.population = { ...facts.population.value };
   if (facts.lpcd !== undefined) project.lpcd = facts.lpcd.value;
   if (facts.creditedUnderV1 !== undefined) project.creditedUnderV1 = facts.creditedUnderV1.value;

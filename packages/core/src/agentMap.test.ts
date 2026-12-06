@@ -1,7 +1,8 @@
 // The agent map: a test for each of its rules. Every project here is made up.
 import { describe, expect, test } from "vitest";
 import { AGENT_MAP_VERSION, METHODS, agentMap, ruleOn, stepOf, type AgentCall, type AgentMap, type MapInput } from "./agentMap";
-import { emptyRecord, type AgentId, type PathwayReading, type ProjectRecord, type Reading } from "./record";
+import { emptyRecord, addGivenFacts, type AgentId, type PathwayReading, type ProjectRecord, type Reading } from "./record";
+import { TYPE_ASK } from "./projectKinds";
 import type { StandardId } from "./standards";
 import { HOME, PLACES, TEAM_LEAD_PLACES, doorBlock, hasProjectRecord } from "./places";
 
@@ -92,8 +93,14 @@ describe("rule 3: the eligibility agent is called once the basic facts are in, w
   test("with a basic fact blank, Phoebe waits and Wellington gathers it", () => {
     const map = agentMap({ place: "free-site", record: emptyRecord() });
     expect(call(map, "phoebe")).toEqual({ agent: "phoebe", called: false, because: "waiting for basic facts" });
-    // Nobody is asked for a kind: the basic facts are the source, the treatment and the country (2026-11-25).
-    expect(map.next).toEqual({ step: "gather facts", facts: ["waterSource", "treatment", "country"] });
+    // The team lead confirms the type first, from core's list; he never assumes it is drinking water (5 Dec). Nobody is asked for a kind.
+    expect(map.next).toEqual({ step: "gather facts", facts: ["type"] });
+    expect(map.ask).toEqual(TYPE_ASK);
+    // The source and the treatment follow only for a drinking-water type.
+    const water = addGivenFacts(emptyRecord(), "wellington", { type: "C-19" }).record;
+    expect(agentMap({ place: "free-site", record: water }).next).toEqual({ step: "gather facts", facts: ["waterSource", "treatment"] });
+    const other = addGivenFacts(emptyRecord(), "wellington", { type: "C-12" }).record;
+    expect(agentMap({ place: "free-site", record: other }).next).toEqual({ step: "call", agent: "phoebe" });
   });
   test("with the basic facts in and no readings, Phoebe is called next", () => {
     const map = agentMap({ place: "free-site", record: project() });

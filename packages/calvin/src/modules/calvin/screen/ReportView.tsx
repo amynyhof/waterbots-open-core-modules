@@ -933,7 +933,7 @@ export type CalvinReportProps = Parameters<typeof calvinReportPart>[0];
  */
 export function calvinRecordRows(project: CalvinProject, state: CalcState, tables?: SiteTables): RecordRow[] {
   const country = (project.country ? countryName(project.country, tables) : undefined) ?? state.countryIso;
-  const location = [project.region, country].filter((v): v is string => typeof v === "string" && v !== "");
+  const location = [country].filter((v): v is string => typeof v === "string" && v !== "");
   const count = peopleServed(state);
   return [
     { title: "Name", value: project.name },

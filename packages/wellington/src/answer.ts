@@ -83,8 +83,6 @@ export interface WellingtonAnswer {
   /** Chips that answer the question the reply ends with (core's `readChips`). */
   answers: string[];
   route: Route;
-  /** His one line to a colleague, at the head of their page. Only beside a route to them. */
-  introduction?: string;
   context?: Learned;
   abstained: boolean;
   abstentionTopic?: string;
@@ -94,9 +92,6 @@ export interface WellingtonAnswer {
    */
   openProject?: string;
 }
-
-/** His line to a colleague is one line; anything longer is not an introduction. */
-export const MAX_INTRODUCTION_CHARS = 300;
 
 /** What the record already holds, so a fact returned this turn can be checked against it. */
 export interface Known {
@@ -135,7 +130,7 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
   if (typeof v.reply !== "string" || v.reply.trim() === "") return null;
   const lobby = known.place === "lobby-chat";
   // HOME: he directs and answers only. His answer here has no context, no fact he heard, no question he asks for a fact and no
-  // route or introduction: they are not in its shape, so there is nothing to save and nothing to write to a record.
+  // route: they are not in its shape, so there is nothing to save and nothing to write to a record.
   if (known.place === "home") return readHomeAnswer(v, v.reply, known.projectIds ?? []);
 
   // An unknown route is "none", never an invented destination. The lobby chat has no desk to send anyone to, and on the
@@ -182,17 +177,12 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
 
   const abstained = v.abstained === true;
   const topic = typeof v.abstentionTopic === "string" ? v.abstentionTopic.trim() : "";
-  // Kept only on a route to a colleague, and only as one line.
-  const intro = typeof v.introduction === "string" ? v.introduction.trim() : "";
-  const introduction = route !== "none" && route !== "paid" && intro && intro.length <= MAX_INTRODUCTION_CHARS && !intro.includes("\n") ? intro : "";
-
   const asking = readAsking(v.asking, GUARDED);
   return {
     reply: v.reply.trim(),
     ...(asking !== undefined ? { asking } : {}),
     answers: readChips(v.answers, v.reply),
     route,
-    ...(introduction ? { introduction } : {}),
     ...(context ? { context } : {}),
     abstained,
     ...(abstained && topic ? { abstentionTopic: topic } : {}),
@@ -260,7 +250,7 @@ const kindProperty = (key: (typeof HIS_KIND_FACTS)[number]): Record<string, unkn
 });
 
 /**
- * The shape he returns on Home: no context, no fact he heard, no route and no introduction, because nothing here is saved and no
+ * The shape he returns on Home: no context, no fact he heard and no route, because nothing here is saved and no
  * project is open. `openProject` may only be one of the ids the site listed.
  */
 export function wellingtonHomeResponseSchema(projectIds: readonly string[]): Record<string, unknown> {
@@ -331,15 +321,10 @@ export const WELLINGTON_RESPONSE_SCHEMA = {
       },
       additionalProperties: false,
     },
-    introduction: {
-      type: "string",
-      description:
-        'On a handoff to Phoebe (route "eligibility"), Bridget ("map"), Calvin ("quantification") or Violet ("water"): one line Wellington says to that colleague at the top of their page, by name, summing up the project in one natural line — place, size, stage, as far as known — and, the first time, telling the visitor what that colleague will help them with. "" on every other turn.',
-    },
     ...factFields(GUARDED),
     abstained: { type: "boolean", description: "True only when the question falls outside every lane." },
     abstentionTopic: { type: "string", description: "A few words naming what was asked about, when abstaining." },
   },
-  required: ["reply", "answers", "route", "introduction", "abstained"],
+  required: ["reply", "answers", "route", "abstained"],
   additionalProperties: false,
 };

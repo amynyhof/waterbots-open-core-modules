@@ -1,7 +1,7 @@
 /**
  * BRIDGET'S PART OF THE ONE REPORT: section 3, partners and place (shared console page, family 4, rule 46; the coach,
  * 29 Nov 2026). It comes from her package, as the other agents' parts do, so the section is the same on both sites.
- * The record's Location shows the place and its region; her section keeps the basin's details: the basin pinned on the
+ * The record's Location shows the place and the country; her section keeps the basin's details: the basin pinned on the
  * map, its size, and the map's water-stress reading, word for word, with whether WRI published it or the site worked it
  * out. She names no partner herself: a site that holds its own partners passes them in.
  *

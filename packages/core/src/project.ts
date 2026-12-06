@@ -20,7 +20,6 @@ export interface ModuleProject<Analysis = unknown> {
   technology?: Technology;
   /** ISO 3166-1 alpha-3. Missing means a cited, labelled global default where the module has one. */
   country?: string;
-  region?: string;
   population?: {
     mode?: "people" | "households";
     /** The count on the record, in whichever `mode` it was entered. */

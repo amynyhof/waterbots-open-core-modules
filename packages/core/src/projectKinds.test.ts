@@ -7,6 +7,7 @@ import {
   KIND_FACT_SCHEMA,
   KIND_TABLE,
   NO_CALCULATOR_YET,
+  TYPE_ASK,
   METHOD_CONDITIONS,
   CONDITION_LABEL,
   CONDITION_OF,
@@ -238,12 +239,14 @@ const called = (m: ReturnType<typeof agentMap>, a: string) => m.agents.find((x) 
 describe("the map", () => {
   test("one small question at a time, about one fact, and never a kind", () => {
     const m = agentMap({ place: "free-site", record: newProjectRecord() });
-    expect(m.next).toEqual({ step: "gather facts", facts: ["waterSource", "treatment", "country"] });
-    expect(m.ask).toEqual(KIND_ASKS.waterSource);
-    const r = addGivenFacts(newProjectRecord(), "wellington", { waterSource: "new" }).record;
+    expect(m.next).toEqual({ step: "gather facts", facts: ["type"] });
+    expect(m.ask).toEqual(TYPE_ASK);
+    const typed = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19" }).record;
+    expect(agentMap({ place: "free-site", record: typed }).ask).toEqual(KIND_ASKS.waterSource);
+    const r = addGivenFacts(typed, "wellington", { waterSource: "new" }).record;
     expect(agentMap({ place: "free-site", record: r }).ask).toEqual(KIND_ASKS.treatment);
-    expect(map(project({ ...NEW, treatment: "central" })).ask).toEqual(KIND_ASKS.homeUse);
-    expect(map(project({ ...NEW, treatment: "central" }, { homeUse: "yes" })).ask).toBeNull();
+    expect(map(project({ ...NEW, treatment: "central" }, { type: "C-11" })).ask).toEqual(KIND_ASKS.homeUse);
+    expect(map(project({ ...NEW, treatment: "central" }, { type: "C-11", homeUse: "yes" })).ask).toBeNull();
   });
   test("a project that is not drinking water is not asked for a source", () => {
     expect(agentMap({ place: "free-site", record: project({}, { type: "C-12" }) }).next).toEqual({ step: "call", agent: "phoebe" });

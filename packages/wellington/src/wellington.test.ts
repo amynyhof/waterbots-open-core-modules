@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { STEPS, agentMap } from "@waterbots/core/agentMap";
 import { FINISH_NOTE, FINISH_RULE } from "@waterbots/core/lookUp";
-import { KIND_ASKS } from "@waterbots/core/projectKinds";
+import { KIND_ASKS, TYPE_ASK } from "@waterbots/core/projectKinds";
 import { PLACES } from "@waterbots/core/places";
 import { PROJECT_TYPE_IDS, addGivenFacts, emptyRecord, newProjectRecord, setAgentResults, type ProjectRecord } from "@waterbots/core/record";
 import {
@@ -88,14 +88,12 @@ describe("his instructions, for his place", () => {
 });
 
 describe("his answer, checked (carried)", () => {
-  test("W24: the introduction is kept on a route to a colleague, dropped elsewhere or past one line", () => {
-    const intro = "Phoebe, this is a borehole for 1,600 people in a made-up town, still on paper.";
-    expect(validate({ reply: "Let me introduce you to a colleague.", route: "eligibility", introduction: intro, abstained: false })?.introduction).toBe(intro);
-    expect(validate({ reply: "Tell me more about it, please.", route: "none", introduction: intro, abstained: false })?.introduction).toBeUndefined();
-    expect(validate({ reply: "Let me introduce you to a colleague.", route: "eligibility", introduction: "Phoebe,\nmeet them.", abstained: false })?.introduction).toBeUndefined();
-    expect(validate({ reply: "Let me introduce you to a colleague.", route: "map", introduction: "Bridget, this is a borehole.", abstained: false })?.introduction).toBe("Bridget, this is a borehole.");
-    expect(validate({ reply: "Let me introduce you to a colleague.", route: "water", introduction: "Violet, this is a borehole.", abstained: false })?.introduction).toBe("Violet, this is a borehole.");
-    expect(validate({ reply: "Saving is on the paid site.", route: "paid", introduction: "Nobody, this is a line.", abstained: false })?.introduction).toBeUndefined();
+  test("a hand-off carries a route and no summary: an introduction the model writes is not kept anywhere", () => {
+    const said = { reply: "Let me introduce you to a colleague.", route: "eligibility", introduction: "Phoebe, this is a borehole for 1,600 people.", abstained: false };
+    expect(validate(said)).toEqual({ reply: "Let me introduce you to a colleague.", answers: [], route: "eligibility", abstained: false });
+    expect("introduction" in (validate(said) ?? {})).toBe(false);
+    expect(Object.keys((wellingtonResponseSchema("free-site") as { properties: Record<string, unknown> }).properties)).not.toContain("introduction");
+    expect((wellingtonResponseSchema("free-site") as { required: string[] }).required).not.toContain("introduction");
   });
   test("an unknown route is none, and an empty reply is no answer", () => {
     expect(validate({ reply: "Hello there.", route: "nowhere", abstained: false })?.route).toBe("none");
@@ -221,6 +219,19 @@ describe("from core's map, on the shared record", () => {
       abstained: false,
     });
   });
+  test("the lobby is open chat, not an intake: he answers anything, offers the free screening or the sign-up, and asks no project question (6 Dec ruling)", () => {
+    const lobby = wellingtonInstructions("lobby-chat", SHARED);
+    expect(lobby).toContain(LOBBY_CHAT_MD);
+    expect(LOBBY_CHAT_MD).toMatch(/open chat, like open skate/);
+    expect(LOBBY_CHAT_MD).toMatch(/do not run an intake/);
+    expect(LOBBY_CHAT_MD).toMatch(/free screening/);
+    expect(LOBBY_CHAT_MD).toMatch(/sign up/);
+    expect(LOBBY_CHAT_MD).toMatch(/Ask no project question/);
+    expect(LOBBY_CHAT_MD).toMatch(/about 30 visitor messages/);
+    // He is given facts and rules, not lines to say: no quoted sentence for him to copy.
+    expect([...LOBBY_CHAT_MD.matchAll(/"([^"]*)"/g)].filter((m) => m[1]!.length > 25)).toEqual([]);
+    for (const place of ["free-site", "paid-site", "home"] as const) expect(wellingtonInstructions(place, SHARED)).not.toContain(LOBBY_CHAT_MD);
+  });
   test("the free site's own end words come at the free site only", () => {
     const done = readMap({ next: "report or sign-up" })!;
     expect(mapBlock(done, "free-site")).toMatch(/Save and sign up/);
@@ -250,17 +261,34 @@ describe("one turn", () => {
   test("the blocks come in the open site's order, and the second call is told to answer now", () => {
     const note = readMap({ next: "call", agent: "phoebe", agents: ["phoebe"] })!;
     const blocks = wellingtonBlocks({ place: "free-site", record, map: note, opened: { at: "open" }, pass: 2 });
-    expect(blocks.map((b) => b.split("\n")[0])).toEqual(["# What this visit already holds", "# This door", "# What the agent map says", "# Where you are speaking", "# Answer now"]);
+    expect(blocks.map((b) => b.split("\n")[0])).toEqual(["# What this visit already holds", "# This door", "# How you open", "# What the agent map says", "# Where you are speaking", "# Answer now"]);
     expect(blocks[1]).toContain("Say neither.");
     expect(wellingtonBlocks({ place: "free-site", record, door: { savedProject: false, changesKept: "never", recordPage: false } })[1]).toContain("has no Project Record page");
-    expect(blocks[4]).toBe(`${FINISH_NOTE} A step is still ahead, so never say the screening, or every step, is done.`);
+    expect(blocks[5]).toBe(`${FINISH_NOTE} A step is still ahead, so never say the screening, or every step, is done.`);
     expect(openedLine({ handoff: "map" })).toBe("(The visitor has opened Bridget's page. Wellington introduces them there.)");
+  });
+  test("how he opens is facts: new or worked on, no welcome back, and no second introduction once he has spoken", () => {
+    const first = wellingtonBlocks({ place: "free-site", record, map: readMap({ next: "call", agent: "phoebe", agents: ["phoebe"] })! }).find((b) => b.startsWith("# How you open"))!;
+    expect(first).toMatch(/header names you/);
+    expect(first).toMatch(/never say "welcome back"/);
+    expect(first).not.toMatch(/already spoken/);
+    const later = wellingtonBlocks({ place: "free-site", record, messages: ["It is a borehole."] }).find((b) => b.startsWith("# How you open"))!;
+    expect(later).toMatch(/already spoken in this visit: do not say who you are/);
+    expect(wellingtonBlocks({ place: "lobby-chat" }).some((b) => b.startsWith("# How you open"))).toBe(false);
+  });
+  test("with no type on the record, the map's one small question is the type, from core's list", () => {
+    const blank = emptyRecord();
+    const note = mapNote(blank, agentMap({ place: "free-site", record: blank }))!;
+    expect(note.next).toBe("gather facts");
+    expect(note.facts).toEqual(["type"]);
+    expect(mapBlock(note)).toContain(TYPE_ASK.about);
+    expect(mapBlock(note)).not.toMatch(/which country/);
   });
   test("after his answer: the route is the map's, a look-up goes again once, and done too soon goes again", () => {
     const note = readMap({ next: "call", agent: "bridget", agents: ["bridget"], done: ["eligibility"] })!;
     const reply = "Step 1, Eligibility, is done, and two paths look open. Bridget helps next with the map of your area.";
-    const ended = checkWellingtonTurn({ reply, route: "none", introduction: "Bridget, this is a made-up borehole.", abstained: false }, { place: "free-site", map: note, opened: { at: "eligibility" } });
-    expect(ended).toMatchObject({ ok: true, answer: { route: "map", introduction: "Bridget, this is a made-up borehole." } });
+    const ended = checkWellingtonTurn({ reply, route: "none", abstained: false }, { place: "free-site", map: note, opened: { at: "eligibility" } });
+    expect(ended).toMatchObject({ ok: true, answer: { route: "map" } });
     const waits = { reply: "Good question. Let me look into that for you before I answer.", route: "none", abstained: false };
     expect(checkWellingtonTurn(waits, { place: "free-site", map: note })).toEqual({ ok: false, again: "look-up" });
     expect(checkWellingtonTurn(waits, { place: "free-site", map: note, pass: 2 })).toEqual({ ok: false, fault: "no answer" });
@@ -270,13 +298,12 @@ describe("one turn", () => {
     expect(checkWellingtonTurn({ reply: "Hi.", route: "none", abstained: false }, { place: "free-site" })).toEqual({ ok: false, fault: "too short" });
     expect(checkWellingtonTurn(null, { place: "free-site" })).toEqual({ ok: false, fault: "empty" });
   });
-  test("a hand-off is that page's route, and a closed desk drops the route and its introduction", () => {
-    const handed = checkWellingtonTurn({ reply: "Over to Phoebe.", route: "none", introduction: "Phoebe, this is a made-up borehole.", abstained: false }, { place: "free-site", opened: { handoff: "eligibility" } });
-    expect(handed).toMatchObject({ ok: true, answer: { route: "eligibility", introduction: "Phoebe, this is a made-up borehole." } });
+  test("a hand-off is that page's route, and a closed desk drops the route", () => {
+    const handed = checkWellingtonTurn({ reply: "Over to Phoebe.", route: "none", abstained: false }, { place: "free-site", opened: { handoff: "eligibility" } });
+    expect(handed).toMatchObject({ ok: true, answer: { route: "eligibility" } });
     const closed = readMap({ next: "call", agent: "violet", agents: ["violet"], closed: ["calvin"] })!;
-    const out = checkWellingtonTurn({ reply: "Calvin can help you work out the carbon side next.", route: "quantification", introduction: "Calvin, a made-up borehole.", abstained: false }, { place: "free-site", map: closed });
+    const out = checkWellingtonTurn({ reply: "Calvin can help you work out the carbon side next.", route: "quantification", abstained: false }, { place: "free-site", map: closed });
     expect(out).toMatchObject({ ok: true, answer: { route: "none" } });
-    expect(out.ok && out.answer.introduction).toBeUndefined();
   });
 });
 
@@ -380,9 +407,9 @@ describe("on the signed-in Home: he directs and answers, and keeps nothing", () 
     expect(blocks.at(-1)).toMatch(/Speak first/);
     expect(blocks.join("\n")).not.toMatch(/Welcome|Hello|Hi there/);
   });
-  test("his answer here has nothing to save: no context, no fact heard, no route, no introduction", () => {
+  test("his answer here has nothing to save: no context, no fact heard, no route", () => {
     const answer = validate(
-      { reply: "Your first ask is on the borehole.", route: "eligibility", introduction: "Hi.", asking: "waterSource", heard: ["waterSource"], context: { does: "A made-up borehole.", waterSource: "new" }, abstained: false, openProject: "p-1" },
+      { reply: "Your first ask is on the borehole.", route: "eligibility", asking: "waterSource", heard: ["waterSource"], context: { does: "A made-up borehole.", waterSource: "new" }, abstained: false, openProject: "p-1" },
       { place: "home", projectIds: ["p-1", "p-2"] },
     );
     expect(answer).toEqual({ reply: "Your first ask is on the borehole.", answers: [], route: "none", abstained: false, openProject: "p-1" });

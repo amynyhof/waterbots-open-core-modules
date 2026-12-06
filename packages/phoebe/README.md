@@ -58,6 +58,8 @@ markers. A site that wants one hands it in `siteLines`.
 
 ## Versions
 
+- 0.10.0 (one record, the whole journey; the maintainer, 5 Dec 2026): it takes `@waterbots/core` 0.8.x (pin `~0.8.0`). **The tool follows her:** every row of the worksheet is marked with its key (`rowToolKey(pack, id)`, the same text as the row's `wb-row-...` id, set as `data-tool-key`), `worksheetToolKeys()` lists every key she may name, and a site checks what she names with core's `readFocus` before the tool scrolls to the row and marks it (`ToolFocusFrame`). **Her ruling carries the revision** she ruled at, and the map calls her once more, on her own, when a fact her ruling reads was changed by the person or by another agent (`rulingAgain`); her own writes never set her off. `toolWords` stays: the latest carried tool text still says "Tool tab of your screen".
+
 - 0.9.0 (family 4, core's fifth round; the maintainer, 5 Dec): it still takes `@waterbots/core` 0.7.x (pin `~0.7.3`), and releases with core 0.7.5. **Her worksheet draws no
   "next stop" box:** `ReadyBanner` ("This pathway reads likely — next stop: Partners") and the "Open the map" button are gone, and so is the `onOpenMap` prop of `EligibilityWorksheet`;
   the next step lives in the chat. **Her "checking" note ends:** it says "Phoebe is checking your project against these criteria." only while her check runs, and "Phoebe has finished

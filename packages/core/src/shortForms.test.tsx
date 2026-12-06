@@ -53,18 +53,17 @@ describe("short forms at first use (rule 49)", () => {
 
 describe("the record's Location", () => {
   const by = { by: "person", note: "made up" } as const;
-  it("leaves out the country and the region when the person's own words already name them", () => {
+  it("leaves out the country when the person's own words already name it", () => {
     const r = emptyRecord();
     r.place.words = { value: "Near a made-up town, Kenya", source: by };
-    r.place.region = { value: "A made-up county", source: by };
     r.place.country = { value: "KEN", source: by };
     const location = (rec = r) => recordRows(rec, { countryName: (c) => (c === "KEN" ? "Kenya" : c) }).find((row) => row.title === "Location")?.value;
-    expect(location()).toBe("Near a made-up town, Kenya, A made-up county");
+    expect(location()).toBe("Near a made-up town, Kenya");
     const named = structuredClone(r);
-    named.place.words = { value: "Near a made-up town, a made-up county, Kenya", source: by };
-    expect(location(named)).toBe("Near a made-up town, a made-up county, Kenya");
+    named.place.words = { value: "Near a made-up town, Kenya", source: by };
+    expect(location(named)).toBe("Near a made-up town, Kenya");
     const none = structuredClone(r);
     delete none.place.words;
-    expect(location(none)).toBe("A made-up county, Kenya");
+    expect(location(none)).toBe("Kenya");
   });
 });
