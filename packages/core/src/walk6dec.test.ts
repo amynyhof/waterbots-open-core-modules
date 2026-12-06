@@ -4,7 +4,8 @@ import { checkAnswerFacts } from "./factGuard";
 import { wordsSay } from "./factWords";
 import { COUNTRY_SETTLED_NOTE, addPinCountry, countryClash, countryClashLine, countryFromWords, countryIsoFor, settleCountry, withoutPinCountry } from "./country";
 import { openingFacts } from "./opening";
-import { TREATMENT_LABEL, TREATMENTS, knownKindFacts } from "./projectKinds";
+import { TREATMENT_LABEL, TREATMENTS, kindRow, knownKindFacts, waterAnswerFor } from "./projectKinds";
+import { agentMap, joiningCalculators, ruleOn } from "./agentMap";
 import { addGivenFacts, newProjectRecord } from "./record";
 import { trackChanges } from "./changes";
 
@@ -119,5 +120,67 @@ describe("a country the person names (item 7)", () => {
     // A later pin never takes a country the person gave.
     expect(addPinCountry(theirs).place.country?.value).toBe("UGA");
     expect(settleCountry(pin, "said")).toBe(pin);
+  });
+});
+
+describe("F1.70, the maintainer's ruling of 6 Dec: K4 counts when the source is not safe before treatment", () => {
+  const BY = { by: "person", note: "made up for a test" } as const;
+  const rd = (reading: "likely" | "more to learn" | "unlikely") => ({ reading, reason: "r", wouldChange: "w", source: { by: "phoebe", note: "made up" } as const });
+  /** An existing source, treated where people collect the water: the walk's project. */
+  function walkProject(given: Record<string, unknown>, reading: "likely" | "more to learn" = "likely") {
+    const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "existing", treatment: "central", technology: { label: "Community water supply", code: "CWS" }, ...given } as never).record;
+    r.place.country = { value: "XKX", source: BY };
+    r.pathways = { carbon: rd("unlikely"), vwba: rd(reading), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
+    r.agents = { phoebe: { done: true } } as never;
+    r.ruling = ruleOn(r);
+    return r;
+  }
+  test("not safe before treatment: the method is vwba-d3, Violet joins, and the whole treated volume counts", () => {
+    const r = walkProject({ sourceSafe: false });
+    expect(r.ruling!.pathways.vwba).toMatchObject({ inPlay: true, methods: ["vwba-d3"] });
+    expect(r.ruling!.pathways.vwba.noMethod).toBeUndefined();
+    const map = agentMap({ place: "paid-site", record: r });
+    expect(map.agents.find((a) => a.agent === "violet")).toMatchObject({ agent: "violet" });
+    expect(joiningCalculators(map.pathways)).toEqual(["violet"]);
+    expect(waterAnswerFor({ waterSource: "existing", treatment: "central", sourceSafe: false })).toEqual({ says: "counted" });
+  });
+  test("safe before treatment, or its safety not given: it stays not covered yet, and no calculator joins", () => {
+    for (const given of [{ sourceSafe: true }, {}]) {
+      const r = walkProject(given);
+      expect(r.ruling!.pathways.vwba).toMatchObject({ inPlay: true, methods: [], noMethod: "not covered yet" });
+      const map = agentMap({ place: "paid-site", record: r });
+      expect(map.agents.find((a) => a.agent === "violet")).toMatchObject({ called: false, because: "not covered yet" });
+      expect(joiningCalculators(map.pathways)).toEqual([]);
+    }
+  });
+  test("the table says whose reading it is, with the citation, and no longer says the guidebook gives no way", () => {
+    const k4 = kindRow("K4").water.source;
+    expect(k4).toMatch(/maintainer's reading of VWBA 2\.0, Appendix D, D-3, p\.45, adopted 6 Dec 2026, to be reviewed in the VWBA work/);
+    expect(k4).not.toMatch(/gives no way to count treatment by itself/);
+  });
+});
+
+describe("open items at the end of her check (the coach, 6 Dec, on the maintainer's ruling of 30 Nov)", () => {
+  test("a pathway at more to learn brings no calculator, and the map says open items, never no pathway forward", () => {
+    const BY = { by: "person", note: "made up for a test" } as const;
+    const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, technology: { label: "Community water supply", code: "CWS" } } as never).record;
+    r.place.country = { value: "XKX", source: BY };
+    const rd = (reading: "more to learn" | "unlikely") => ({ reading, reason: "r", wouldChange: "w", source: { by: "phoebe", note: "made up" } as const });
+    r.pathways = { carbon: rd("more to learn"), vwba: rd("more to learn"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
+    r.agents = { phoebe: { done: true } } as never;
+    r.ruling = ruleOn(r);
+    const map = agentMap({ place: "paid-site", record: r });
+    expect(map.openItems).toBe(true);
+    expect(map.next).toEqual({ step: "report or sign-up" });
+    expect(map.agents.find((a) => a.agent === "calvin")).toMatchObject({ called: false });
+    expect(map.agents.find((a) => a.agent === "violet")).toMatchObject({ called: false });
+    expect(map.agents.some((a) => !a.called && "because" in a && a.because === "no pathway forward")).toBe(false);
+    // Every pathway unlikely is still no pathway forward.
+    const none = structuredClone(r);
+    none.pathways = { carbon: rd("unlikely"), vwba: rd("unlikely"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
+    none.ruling = ruleOn(none);
+    const noneMap = agentMap({ place: "paid-site", record: none });
+    expect(noneMap.openItems).toBeUndefined();
+    expect(noneMap.next).toEqual({ step: "point to the WaterBots team" });
   });
 });

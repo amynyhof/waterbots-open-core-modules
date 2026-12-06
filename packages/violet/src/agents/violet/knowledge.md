@@ -20,8 +20,11 @@ What D-3 is, in our own words, with where to look:
   which holds. Taking the water off is WaterBots' reading.
 - Where a new supply also treats its water, the new supply's water is counted (p.44). The guidebook does not say what
   happens when a supply and treatment come together.
-- Treatment is named for D-3 (p.18, p.38, p.44), but the guidebook gives no way to count treatment by itself. It is held
-  for now: WaterBots' choice.
+- Treatment is named for D-3 (p.18, p.38, p.44). The guidebook does not print a sum for treatment by itself. The
+  maintainer's reading of p.45, adopted 6 Dec 2026 and to be reviewed in the VWBA work: for an existing source that is not
+  safe before treatment, where the project treats the water (for example chlorine where people collect it), the safe water
+  provided without the project is zero, so the whole treated volume counts as volume provided. When the source is safe, or
+  its safety is not given, this does not apply, and it is held for now.
 - D-3 also counts irrigation (p.45). Counting only water people use at home is WaterBots' scope for now.
 
 The guidebook: Volumetric Water Benefit Accounting 2.0, World Resources Institute, 2025,

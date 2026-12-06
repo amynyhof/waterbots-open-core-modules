@@ -276,7 +276,7 @@ export interface KindRow {
   /** What Calvin does. The safe-water carbon method: 2021 version (V1.0), 2026 version (V2.0). */
   carbon: { answer: (f: GivenKindFacts, version: CarbonVersion) => Answer; code: "CWS" | "HWT" | null; source: string };
   /** What Violet does. VWBA 2.0, D-3. */
-  water: { answer: Answer; source: string };
+  water: { answer: Answer; source: string; /** Where the facts change the answer: what Violet does with these facts. Left out: `answer` always. */ answerFor?: (f: GivenKindFacts) => Answer };
 }
 
 const CARBON = "The safe-water carbon method, 2021 version (sections 1 and 2.2.1, pp.3 to 5) and 2026 version (Table 2, pp.6 to 7; Table 3, p.9; section 3.2.6, p.11)";
@@ -341,7 +341,16 @@ export const KIND_TABLE: readonly KindRow[] = [
     kind: "K4",
     from: "Treatment at one central point, of a supply people already use",
     carbon: { answer: centralTreatment, code: "CWS", source: `${CARBON}. Community water treatment, Method 1, treatment only included. Decided 2026-11-25.` },
-    water: { answer: HELD, source: "WaterBots' choice. VWBA 2.0 (pp.18, 38, 44) gives no way to count treatment by itself." },
+    // THE MAINTAINER'S READING OF p.45, ADOPTED 6 DEC 2026, TO BE REVIEWED IN THE VWBA WORK (F1.70). A method rule with its citation, not a project number.
+    water: {
+      answer: HELD,
+      answerFor: (f) => (f.sourceSafe === false ? { says: "counted" } : HELD),
+      source:
+        "The maintainer's reading of VWBA 2.0, Appendix D, D-3, p.45, adopted 6 Dec 2026, to be reviewed in the VWBA work. Drinking water treatment facilities and improved supply are D-3 activities " +
+        "(Appendix C, Table C-1, pp.38 to 39; D-3, p.44). Water provided for household or community supply \"should be free from contamination and meet relevant local quality standards\", and " +
+        "VWB is the volume with the project less the volume without it (p.45). Where the source is not safe before treatment and the project treats the water, the safe water provided without the project is zero, " +
+        "so the whole treated volume counts as volume provided. When the source is safe, or its safety is not given, this does not apply: held for now.",
+    },
   },
   {
     kind: "K5",
@@ -384,7 +393,10 @@ export function carbonAnswerFor(f: GivenKindFacts, version: CarbonVersion = "202
  */
 export function waterAnswerFor(f: GivenKindFacts): Answer {
   const k = workOutKind(f);
-  if (k.kind !== null) return kindRow(k.kind).water.answer;
+  if (k.kind !== null) {
+    const row = kindRow(k.kind).water;
+    return row.answerFor?.(f) ?? row.answer;
+  }
   if ("none" in k) return HELD;
   return k.missing === "sourceSafe" ? kindRow(k.could[0]!).water.answer : { says: "ask", fact: k.missing };
 }

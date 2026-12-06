@@ -571,3 +571,42 @@ describe("the walk of 6 Dec, 5c: her saved ruling is the one answer, and the nex
     expect(joiningCalculators(map.pathways)).toEqual(map.steps.find((s) => s.id === "quantify")?.agents ?? []);
   });
 });
+
+describe("open items at the end of her check (the coach, 6 Dec, on the maintainer's ruling of 30 Nov)", () => {
+  const BY = { by: "person", note: "made up for a test" } as const;
+  const rd = (reading: "more to learn" | "unlikely") => ({ reading, reason: "r", wouldChange: "w", source: { by: "phoebe", note: "made up" } as const });
+  function open(): ProjectRecord {
+    const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, country: "XKX" }).record;
+    r.place.country = { value: "XKX", source: BY };
+    r.pathways = { carbon: rd("more to learn"), vwba: rd("more to learn"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
+    return setAgentResults({ ...r, ruling: ruleOn(r) }, "phoebe", { done: true });
+  }
+  test("he says some questions are open, that we recommend signing up and that the team helps, and never that no funding path goes forward", () => {
+    for (const place of ["free-site", "paid-site"] as const) {
+      const r = open();
+      const note = mapNote(r, agentMap({ place, record: r, reads: ["vwba", "carbon"] }))!;
+      expect(note).toMatchObject({ next: "report or sign-up", openItems: true, agents: [] });
+      const block = mapBlock(note, place);
+      expect(block).toMatch(/some questions are still open/);
+      expect(block).toMatch(/we recommend signing up and that the WaterBots team helps with the open items/);
+      expect(block).not.toMatch(/no funding path goes forward|Every step this project calls for is done/);
+      expect(stepEndNote("eligibility", note, false, place)).toMatch(/the WaterBots team helps with the open items/);
+      expect(readMap(JSON.parse(JSON.stringify(note)))?.openItems).toBe(true);
+    }
+  });
+  test("every pathway unlikely is still the team's box, not open items", () => {
+    const r = open();
+    r.pathways = { carbon: rd("unlikely"), vwba: rd("unlikely"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
+    r.ruling = ruleOn(r);
+    const note = mapNote(r, agentMap({ place: "free-site", record: r, reads: ["vwba", "carbon"] }))!;
+    expect(note).toMatchObject({ next: "point to the WaterBots team", openItems: false });
+  });
+});
+
+describe("no calculator for this kind of project: he says it in plain words (F1.70, the maintainer's ruling of 6 Dec)", () => {
+  test("the block and the step's end carry core's sentence", () => {
+    const note = readMap({ next: "report or sign-up", noWaterCalculator: true, done: ["eligibility"] })!;
+    expect(mapBlock(note)).toContain("We do not have a calculator for this kind of project yet.");
+    expect(stepEndNote("eligibility", note)).toContain("We do not have a calculator for this kind of project yet.");
+  });
+});

@@ -30,6 +30,10 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
+## Changes in 0.13.2
+
+The walk of 6 Dec 2026, F1.70 (the maintainer's ruling; **not released**; core 0.8.2 with it). Her calculator counts an existing water source that is not safe before treatment, where the project treats the water (for example chlorine where people collect it): the safe water provided without the project is zero, so the whole treated volume is the volume provided. It is the maintainer's reading of VWBA 2.0, Appendix D, D-3, p.45, adopted 6 Dec 2026, to be reviewed in the VWBA work. When the source is safe, or its safety is not given, it stays not covered yet. Her notes and the D-3 spec say so.
+
 ## Changes in 0.13.1
 
 One record, the whole journey (the maintainer, 5 Dec 2026). Nothing she does changed. Only the dependency on core moves, to the 0.8 series (pin `~0.8.0`), because core 0.8.0 removes the region and changes who asks for each fact. Home use stays with the team lead.
