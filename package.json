@@ -13,7 +13,7 @@
   },
   "scripts": {
     "typecheck": "npm run build -w @waterbots/core && npm run typecheck:built",
-    "test": "npm run build -w @waterbots/core && npm run build -w @waterbots/calvin && npm run test:built",
+    "test": "npm run build && npm run test:built",
     "build": "npm run build -w @waterbots/core && npm run build -w @waterbots/calvin -w @waterbots/phoebe -w @waterbots/wellington -w @waterbots/bridget -w @waterbots/violet",
     "check": "npm run build && npm run typecheck:built && npm run test:built",
     "typecheck:built": "npm run typecheck --workspaces",
