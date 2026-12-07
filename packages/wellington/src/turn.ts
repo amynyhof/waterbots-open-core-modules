@@ -14,7 +14,7 @@ import { knownKindFacts } from "@waterbots/core/projectKinds";
 import { stageWords, typeWords } from "@waterbots/core/projectWords";
 import { doorBlock, type DoorFacts, type Place, type TeamLeadPlace } from "@waterbots/core/places";
 import type { ChangeLog } from "@waterbots/core/changes";
-import { openingFacts } from "@waterbots/core/opening";
+import { NAMED_BY_HEADER, openingFacts } from "@waterbots/core/opening";
 import { isDegenerateReply } from "@waterbots/core/reply";
 import { DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, type ProjectRecord } from "@waterbots/core/record";
 import { readWellingtonAnswer, type Route, type WellingtonAnswer } from "./answer.js";
@@ -273,6 +273,8 @@ export interface TurnInput {
   /** The project's change list, and the revision he last saw: with them he is told what someone else changed since his last turn. */
   changes?: ChangeLog;
   lastSeen?: number;
+  /** The countries the site lists, with their codes: a country the person names exactly is matched to this list, and a pin's country is named from it. */
+  countries?: readonly { iso: string; name: string }[];
 }
 
 /** On Home: his facts, what the person can see, and where he is speaking. He has no record, no map and no Phoebe here. */
@@ -280,6 +282,9 @@ function homeBlocks(t: TurnInput): string[] {
   const out: string[] = [];
   const door = doorBlock("home");
   if (door) out.push(door);
+  out.push(`# How you open
+
+- ${NAMED_BY_HEADER}`);
   out.push(homeBlock(t.home));
   if (t.opened && "at" in t.opened && t.opened.at === "open") out.push(HOME_OPEN_NOTE);
   if ((t.pass ?? 1) > 1) out.push(FINISH_NOTE);
@@ -295,10 +300,14 @@ export function wellingtonBlocks(t: TurnInput): string[] {
   if (visit) out.push(visit);
   const door = doorBlock(t.place, t.door);
   if (door) out.push(door);
+  // In the lobby a header names him as well: he never introduces himself under it (the walk of 6 Dec, item 5).
+  if (lobby) out.push(`# How you open
+
+- ${NAMED_BY_HEADER}`);
   // HOW HE OPENS (the maintainer, 5 Dec): from facts. Once he has spoken in this visit he never names himself again, and never says welcome back.
   if (!lobby && t.record) {
     const spoken = (t.messages?.length ?? 0) > 0;
-    const facts = openingFacts({ agent: "wellington", record: t.record, ...(t.changes === undefined ? {} : { changes: t.changes }), ...(t.lastSeen === undefined ? {} : { lastSeen: t.lastSeen }) });
+    const facts = openingFacts({ agent: "wellington", record: t.record, ...(t.changes === undefined ? {} : { changes: t.changes }), ...(t.lastSeen === undefined ? {} : { lastSeen: t.lastSeen }), ...(t.countries === undefined ? {} : { countries: t.countries }) });
     out.push(["# How you open", "", ...facts.map((f) => `- ${f}`), ...(spoken ? ["- You have already spoken in this visit: do not say who you are or what the team does again."] : [])].join("\n"));
   }
   const found = lobby ? null : phoebeFoundBlock(t.found);
@@ -348,6 +357,7 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
     ...(t.record?.facts.type ? { type: t.record.facts.type.value } : {}),
     ...(t.asked !== undefined ? { asked: t.asked } : {}),
     messages: t.messages ?? [],
+    ...(t.countries !== undefined ? { countries: t.countries } : {}),
     ...(t.place === "home" ? { projectIds: homeShown(t.home).map((p) => homePiece(p.id, HOME_CAPS.id)) } : {}),
   });
   if (!checked) return { ok: false, fault: "empty" };
@@ -361,32 +371,4 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   if (!waits && (!tooSoon || pass > 1)) return { ok: true, answer };
   if (pass > 1) return { ok: false, fault: "no answer" };
   return { ok: false, again: waits ? "look-up" : "done too soon" };
-}
-
-// ── The country a place names ───────────────────────────────────────────────────────────────────────────────────
-
-/** How a place's words are folded before they are matched. */
-export function foldPlace(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-/** The code of the one country the place names, word for word, or null. The site gives the list of countries. */
-export function countryIsoFor(place: string, countries: readonly { iso: string; name: string }[]): string | null {
-  const text = ` ${foldPlace(place)} `;
-  if (text.trim() === "") return null;
-  const hits: { iso: string; start: number; end: number }[] = [];
-  for (const country of countries) {
-    const name = foldPlace(country.name);
-    if (!name) continue;
-    for (let at = text.indexOf(` ${name} `); at !== -1; at = text.indexOf(` ${name} `, at + 1)) hits.push({ iso: country.iso, start: at + 1, end: at + 1 + name.length });
-  }
-  // A name inside a longer name that also matched gives way to it.
-  const standing = hits.filter((h) => !hits.some((o) => o !== h && o.start <= h.start && o.end >= h.end && o.end - o.start > h.end - h.start));
-  const found = new Set(standing.map((h) => h.iso));
-  return found.size === 1 ? [...found][0]! : null;
 }

@@ -21,6 +21,11 @@ import { STATE_LABEL, contextFor, nothingLeftToAsk, pathwayName, pathwayState, p
 
 export interface EligibilityWorksheetProps {
   sheet: Sheet;
+  /**
+   * The row she named (`focus`, checked by `readPhoebeFocus`), so a folded part that holds it opens: the section of rows shown for later is folded, and a row that is not
+   * on the screen cannot be scrolled to. The site also puts the worksheet inside core's `ToolFocusFrame` with the same key.
+   */
+  focusKey?: string | null;
   /** The carbon class the record gives, in her packs' word (`classFor`), or "". */
   gsClass: string;
   /** The packs she reads. A pack she does not read says so here. */
@@ -41,7 +46,7 @@ const card: CSSProperties = { background: "var(--card)", border: "1px solid var(
 const tag: CSSProperties = { display: "inline-block", border: "1px solid var(--line)", borderRadius: "var(--radius-sm)", padding: "1px 6px", fontSize: 11, color: "var(--fg-2)" };
 const bullets: CSSProperties = { margin: "0 0 14px", paddingLeft: 18, lineHeight: 1.65, listStyle: "disc" };
 
-export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrait, resetsOnReload = false, checkEnded }: EligibilityWorksheetProps) {
+export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrait, resetsOnReload = false, checkEnded, focusKey = null }: EligibilityWorksheetProps) {
   const ended = checkEnded ?? (phoebeDone(sheet, gsClass) || nothingLeftToAsk(sheet, gsClass));
   return (
     <div style={{ height: "100%", overflowY: "auto" }}>
@@ -90,7 +95,7 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrai
         </header>
 
         {TOOL_SECTIONS.map((part) => (
-          <PathwaySection key={part.pack} part={part} sheet={sheet} gsClass={gsClass} hers={herPacks.includes(part.pack)} resetsOnReload={resetsOnReload} />
+          <PathwaySection key={part.pack} part={part} sheet={sheet} gsClass={gsClass} hers={herPacks.includes(part.pack)} resetsOnReload={resetsOnReload} focusKey={focusKey} />
         ))}
 
         <div style={{ borderTop: "1px solid var(--line)", margin: "38px 0 0" }} />
@@ -127,12 +132,14 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrai
   );
 }
 
-function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload }: { part: ToolSection; sheet: Sheet; gsClass: string; hers: boolean; resetsOnReload: boolean }) {
+function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload, focusKey }: { part: ToolSection; sheet: Sheet; gsClass: string; hers: boolean; resetsOnReload: boolean; focusKey: string | null }) {
   const context = contextFor(sheet, part.pack, gsClass);
   const asked = askedRows(part.pack, context);
   const groups = shownGroups(part.pack, context);
   const state = pathwayState(sheet, part.pack, context);
   const read = readiness(sheet, part.pack, context);
+  // A row named by her that sits in the folded part: the part opens, so the row is on the screen to scroll to.
+  const holdsFocus = focusKey !== null && groups.some((g) => g.rows.some((r) => rowToolKey(part.pack, r.id) === focusKey));
   const worked = asked.some((row) => stateOf(sheet, part.pack, row.id).state !== "unchecked");
   return (
     <section aria-labelledby={`wb-pathway-${part.sectionId}`} style={{ marginTop: 28, opacity: hers ? 1 : 0.85 }}>
@@ -169,7 +176,7 @@ function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload }: { part: 
               </li>
             ))}
           </ol>
-          <LaterSection pack={part.pack}>
+          <LaterSection pack={part.pack} forceOpen={holdsFocus}>
             <p className="t-caption" style={{ margin: "0 0 12px", lineHeight: 1.65, maxWidth: "66ch" }}>
               These are not asked here and are never counted against a project. They are listed so nothing on the pathway is a surprise later.
             </p>
@@ -187,14 +194,15 @@ function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload }: { part: 
   );
 }
 
-function LaterSection({ pack, children }: { pack: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+function LaterSection({ pack, children, forceOpen = false }: { pack: string; children: ReactNode; forceOpen?: boolean }) {
+  const [opened, setOpen] = useState(false);
+  const open = opened || forceOpen;
   const panelId = `wb-later-${pack}`;
   return (
     <div style={{ marginTop: 22 }}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={panelId}
         style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: 0, marginBottom: open ? 8 : 0, background: "transparent", border: 0, cursor: "pointer", textAlign: "left", font: "inherit" }}
@@ -298,7 +306,7 @@ function ShownGroup({ pack, label, seats, rows }: { pack: string; label: string;
           {rows.map((row) => {
             const found = cardFor(pack, row.card);
             return (
-              <li key={row.id} style={{ marginBottom: 4 }}>
+              <li key={row.id} {...toolKey(rowToolKey(pack, row.id))} style={{ marginBottom: 4 }}>
                 {row.title}
                 {found ? ` — ${found.citation.section}` : ""}
               </li>

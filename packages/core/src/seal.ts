@@ -207,7 +207,7 @@ export type SealRead =
       /** The older worksheet rows, as they came: an older seal's worksheet, or the ones a current seal carries on from one. Never mapped to core's seven states. */
       olderRows: OlderRow[];
     }
-  | { ok: false; why: "not a seal" | "unknown shape" | "no facts" | "too big" | "unknown key" | "over a limit"; detail?: string };
+  | { ok: false; why: "not a seal" | "unknown shape" | "no facts" | "too big" | "unknown key" | "over a limit" | "bad value"; detail?: string };
 
 // ── What a seal may hold: its keys and its caps ──────────────────────────────────────────────────────────────────
 
@@ -376,6 +376,27 @@ function olderFacts(raw: unknown): GivenFacts {
   return out;
 }
 
+/** The first fact of a current seal whose value has the wrong kind (a text where a number goes, a mode that is neither), or null. */
+function badFactType(raw: unknown): string | null {
+  const r = obj(raw);
+  if (r === null) return raw === undefined ? null : "facts";
+  const pop = r.population;
+  if (pop !== undefined) {
+    const p = obj(pop);
+    if (p === null) return "population";
+    if (p.served !== undefined && typeof p.served !== "number") return "population.served";
+    if (p.mode !== undefined && p.mode !== "people" && p.mode !== "households") return "population.mode";
+    if (p.householdSize !== undefined && typeof p.householdSize !== "number") return "population.householdSize";
+  }
+  const tech = r.technology;
+  if (tech !== undefined) {
+    const t = obj(tech);
+    if (t === null || typeof t.label !== "string") return "technology";
+    if (t.code !== undefined && typeof t.code !== "string") return "technology.code";
+  }
+  return null;
+}
+
 function currentFacts(raw: unknown): GivenFacts {
   const r = obj(raw) ?? {};
   // addGivenFacts checks every value (a word on its list, a number in range, a text within its limit); this only keeps the right types.
@@ -438,13 +459,20 @@ export function readSeal(value: unknown): SealRead {
   if (Object.keys(given).length === 0 && obj(s.kindTicket ?? s.ticket) === null) return { ok: false, why: "no facts" };
 
   let record = emptyRecord();
-  record = addGivenFacts(record, "wellington", given, { via: "site intake", asked: false }).record;
+  // A BAD VALUE OF A KNOWN KEY REFUSES THE WHOLE SEAL (the coach's decision, 6 Dec), the same as an unknown key: never dropped and read on.
+  const wrongType = older ? null : badFactType(s.facts);
+  if (wrongType !== null) return { ok: false, why: "bad value", detail: wrongType };
+  const added = addGivenFacts(record, "wellington", given, { via: "site intake", asked: false });
+  if (added.refused.length > 0 || added.dropped.length > 0) return { ok: false, why: "bad value", detail: [...added.refused.map((r) => r.fact), ...added.dropped].join(", ") };
+  record = added.record;
   const arrived = addScreeningTicket(record, older ? s.kindTicket : s.ticket);
+  if (arrived.ruling === "unreadable") return { ok: false, why: "bad value", detail: "ticket.ruling" };
   record = arrived.record;
   // A seal made before the project rules has no rules number: reading its facts must not put the project under them (`stampRules`).
   const ticketRules = obj(older ? s.kindTicket : s.ticket)?.rules;
   if (typeof ticketRules !== "number") delete record.facts.rules;
   const pin = readBasin(s.pin, older);
+  if (pin === null && s.pin !== undefined && s.pin !== null) return { ok: false, why: "bad value", detail: "pin" };
   if (pin !== null) record = addGivenFacts(record, "bridget", { basin: pin }, { via: "site intake", asked: false }).record;
   const sheets: Record<string, EligibilitySheet> = {};
   if (!older) {

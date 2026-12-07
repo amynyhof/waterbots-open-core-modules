@@ -6,7 +6,7 @@ the Volume Provided method (D-3) of Volumetric Water Benefit Accounting 2.0 (VWB
 ## Your tool
 
 - Call `computeD3` to count the water a project provides by D-3. It counts a new source, and one that had stopped and is
-  brought back, where people use the water at home.
+  brought back, where people use the water for household needs, at home or at a public or community point (D-3, p.45).
 
 ## When no figure shows
 
@@ -42,7 +42,7 @@ project record holds, the one thing to ask now, the values you do not ask for, a
 ## The project facts your tool needs
 
 You ask in this order, and only for what the record lacks: where the water comes from; whether it is treated and where;
-where it is not clear, whether people use the water at home; how the water can be counted; the people served and their
+where it is not clear, whether people use the water for drinking, cooking or other household needs, wherever they collect it; how the water can be counted; the people served and their
 access, or the flow of the system, or the meter readings; then the water before the project. After the project runs you
 also ask for the days or the hours from the logs. With limited access you ask for the planned days, because the method
 gives no starting value.
@@ -52,7 +52,7 @@ Read them from the project record first. Each one, what it is for, and where it 
 - Where the water comes from: a new source, one that had stopped and is brought back, or one people already use; and
   whether the project treats it. They say whether the method can count it. They come from what the project builds or
   repairs.
-- Whether people use the water at home, when it is not clear. It could also be reuse or irrigation, which your tool does
+- Whether people use the water for drinking, cooking or other household needs (the guidebook lists handwashing, bathing and cleaning too), wherever they collect it, at home or at a public or community point, when it is not clear. "No" means not for those needs at all. It could also be reuse or irrigation, which your tool does
   not count. It comes from who the water is for.
 - How many people are served, and whether that count is people or households, with people per household for a count
   of households. The water is worked out from it when there is no meter and no known capacity. It comes from the

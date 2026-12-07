@@ -11,12 +11,16 @@
  *   last message must be an answer, not a question, and not "not sure".
  * - Any other fact is taken only when the agent hands the visitor's own words for it, and those words are in the
  *   visitor's own messages.
+ * - For the source, the treatment and home use, the words must also SAY the value (`factWords.ts`, the walk of 6 Dec): words that
+ *   fit another answer, two answers or none fill nothing. This holds on the answer path too: the visitor's last message must say it.
  * - A fact that fails is dropped quietly. It stays blank, so no figure rests on it, and the visitor sees nothing about
  *   it: an agent may never guess, so no line is needed (the maintainer, 2026-11-26). The agent is told once, in the same
  *   turn, that the fact is still blank, so it asks for it in its own words, as for any blank fact.
  *
  * It reads words, and calls no model. The site makes the call, and passes what was asked.
  */
+
+import { hasWordsCheck, wordsSay } from "./factWords.js";
 
 /** One fact in an agent's answer. */
 export interface AnswerFact {
@@ -48,7 +52,7 @@ export interface ChatFacts {
   heard?: readonly Heard[] | undefined;
 }
 
-export type FactFault = "asked in this reply" | "not the question just asked" | "not an answer" | "not sure" | "not in the visitor's words";
+export type FactFault = "asked in this reply" | "not the question just asked" | "not an answer" | "not sure" | "not in the visitor's words" | "their words do not say it";
 
 export interface FactCheck {
   /** Kept: the visitor gave them. */
@@ -97,16 +101,20 @@ export function checkAnswerFacts(facts: readonly AnswerFact[], chat: ChatFacts):
     const refuse = (why: FactFault): void => {
       out.refused.push({ fact: f, why });
     };
+    // Words that say this value: only for the facts that are a choice from a short list.
+    const says = (texts: readonly string[]): boolean => !hasWordsCheck(f.key) || texts.some((x) => wordsSay(f.key, f.value, x));
     if (f.held !== undefined && f.held !== null && f.held === f.value) out.held.push(f.key);
     else if (chat.asking !== undefined && chat.asking === f.key) refuse("asked in this reply");
     else if (chat.asked !== undefined && chat.asked === f.key) {
       if (last === undefined || onlyQuestions(last)) refuse("not an answer");
       else if (UNSURE.test(last) && f.value !== "not sure") refuse("not sure");
       else if (words.length > 0 && !words.some((w) => holds(last, w))) refuse("not in the visitor's words");
+      else if (!says([last, ...words.filter((w) => holds(last, w))])) refuse("their words do not say it");
       else out.kept.push(f.key);
     } else if (f.onlyAsAnswer === true) refuse("not the question just asked");
-    else if (words.some((w) => typed.some((m) => holds(m, w)))) out.kept.push(f.key);
-    else refuse("not in the visitor's words");
+    else if (!words.some((w) => typed.some((m) => holds(m, w)))) refuse("not in the visitor's words");
+    else if (!says(words.filter((w) => typed.some((m) => holds(m, w))))) refuse("their words do not say it");
+    else out.kept.push(f.key);
   }
   return out;
 }
@@ -117,6 +125,7 @@ const WHY: Record<FactFault, string> = {
   "not an answer": "their last message did not answer it",
   "not sure": "they are not sure",
   "not in the visitor's words": "it is not in the visitor's messages",
+  "their words do not say it": "what they said does not say which one it is",
 };
 
 /**

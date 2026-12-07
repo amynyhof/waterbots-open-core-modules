@@ -231,7 +231,7 @@ export const CALVIN_ANSWER_SCHEMA: Record<string, unknown> = {
         },
         pumpPower: { type: "string", enum: ["hand", "gravity", "solar", "diesel", "grid"] },
         ...KIND_FACT_SCHEMA,
-        homeUse: { type: "string", enum: [...HOME_USES], description: "Whether people use the water at home." },
+        homeUse: { type: "string", enum: [...HOME_USES], description: "Whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point). No means not used for those needs at all." },
       },
     },
     values: {
@@ -417,7 +417,7 @@ export function setCalvinDone(record: ProjectRecord, done: boolean): ProjectReco
 /** What the record already holds that he reads, as lines. */
 export function calvinKnown(state: CalcState, facts?: ProjectFacts): string[] {
   const out: string[] = facts !== undefined && underTodaysRules(facts) ? knownKindFacts(facts) : [];
-  if (facts?.homeUse !== undefined) out.push(`People use the water at home: ${facts.homeUse.value}`);
+  if (facts?.homeUse !== undefined) out.push(`People use the water for household needs, wherever they collect it: ${facts.homeUse.value}`);
   if (out.length === 0 && state.method !== null) out.push(`Technology: ${state.method === 1 ? "a community water supply" : "household water treatment"}`);
   if (state.countryIso !== null) out.push(`Country: ${state.countryIso}`);
   if (state.populationCount !== null) out.push(`${state.populationMode === "households" ? "Households" : state.populationMode === "people" ? "People" : "People or households, not said which,"} served: ${state.populationCount.toLocaleString("en")}`);

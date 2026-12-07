@@ -300,15 +300,36 @@ describe("the seal", () => {
     for (const v of [null, undefined, 5, "x", [], {}, { shape: "something else" }]) expect(readSeal(v).ok).toBe(false);
     expect(readSeal({ shape: SEAL_SHAPE })).toEqual({ ok: false, why: "no facts" });
   });
-  test("a seal's own text cannot make a value that fails the check", () => {
+  test("a bad value of a known key refuses the whole seal, with why, and is never dropped and read on (the coach, 6 Dec)", () => {
     const s = writeSeal({ record: record(), sealedAt: "t" });
-    const bad = JSON.parse(JSON.stringify(s));
-    bad.facts.population.served = -1;
-    bad.facts.type = "C-99";
-    const read = readSeal(bad);
+    const refuse = (change: (seal: any) => void, detail: string): void => {
+      const bad = JSON.parse(JSON.stringify(s));
+      change(bad);
+      const read = readSeal(bad);
+      expect(read).toMatchObject({ ok: false, why: "bad value" });
+      if (!read.ok) expect(read.detail).toContain(detail);
+    };
+    refuse((x) => { x.facts.population.served = -1; }, "population");
+    refuse((x) => { x.facts.type = "C-99"; }, "type");
+    refuse((x) => { x.facts.population.served = "many"; }, "population.served");
+    refuse((x) => { x.facts.population.mode = "crowds"; }, "population.mode");
+    refuse((x) => { x.facts.technology = { label: 5 }; }, "technology");
+    refuse((x) => { x.pin = { id: "nope" }; }, "pin");
+    refuse((x) => { x.ticket.ruling = { version: 99 }; }, "ticket.ruling");
+  });
+  test("a crossing ruling carries no revision: the ticket holds the ruling without it, and the receiving record stamps its own", () => {
+    const r = record();
+    r.revision = 7;
+    r.ruling = ruleOn(r);
+    expect(r.ruling.revision).toBe(7);
+    const seal = writeSeal({ record: r, sealedAt: "t" });
+    expect(seal.ticket.ruling).not.toBeNull();
+    expect("revision" in (seal.ticket.ruling as object)).toBe(false);
+    expect(r.ruling.revision).toBe(7);
+    const read = readSeal(JSON.parse(JSON.stringify(seal)));
     if (!read.ok) throw new Error(read.why);
-    expect(read.record.facts.population?.value.served).toBeUndefined();
-    expect(read.record.facts.type).toBeUndefined();
+    expect(read.ruling).toBe("carried");
+    expect(read.record.ruling?.revision).toEqual(expect.any(Number));
   });
 });
 

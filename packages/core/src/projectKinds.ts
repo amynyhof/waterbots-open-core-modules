@@ -32,6 +32,21 @@ export type WaterSource = (typeof WATER_SOURCES)[number];
 export const TREATMENTS = ["none", "central", "homes", "institution", "more than one"] as const;
 export type Treatment = (typeof TREATMENTS)[number];
 
+/**
+ * WHAT EACH CHOICE SAYS TO THE PERSON (the walk of 6 Dec, item 3). "central" is the choice for treatment the community shares: at one
+ * central point, or where people collect the water, such as chlorine put in at the pumps or taps around the community. The old label,
+ * "At one central point", read false for a person who described dosing at many pumps. The VALUE did not change; only what the choice says.
+ * Whether a dispenser at a pump is counted under this choice in the 2026 method is still an open question for the methodology sprint (N17):
+ * this label says what the person described, it does not rule on how the method counts it.
+ */
+export const TREATMENT_LABEL: Record<Treatment, string> = {
+  none: "Not treated",
+  central: "In the community: at one central point, or where people collect the water",
+  homes: "In homes",
+  institution: "At a school, clinic or other institution",
+  "more than one": "In more than one of these places",
+};
+
 /** The yes-or-no facts. Each is asked only when it applies. Unknown is left blank, as any missing fact is. */
 export const YES_NO_FACTS = [
   /** The water at the source is safe to drink. */
@@ -65,7 +80,7 @@ export const NEEDS_EVIDENCE: readonly KindFact[] = ["outThreeMonths", "repairPla
 /** The facts, as a JSON shape for an agent's answer or a tool. */
 export const KIND_FACT_SCHEMA: Record<KindFact, Record<string, unknown>> = {
   waterSource: { type: "string", enum: [...WATER_SOURCES], description: "The source: new; restored, brought back after it had stopped; or existing, one people already use." },
-  treatment: { type: "string", enum: [...TREATMENTS], description: "Where the project treats the water: none; central, at one central point; homes; institution, such as a school or a clinic; or more than one of these." },
+  treatment: { type: "string", enum: [...TREATMENTS], description: "Where the project treats the water: none; central, in the community, at one central point or where people collect the water (such as chlorine put in at the pumps or taps); homes; institution, such as a school or a clinic; or more than one of these." },
   sourceSafe: { type: "boolean", description: "Whether the water at the source is safe to drink." },
   outThreeMonths: { type: "boolean", description: "A restored source: whether it was out of action for at least three months before the work." },
   repairPlanned: { type: "boolean", description: "A restored source: whether there was already a plan to bring it back." },
@@ -85,7 +100,7 @@ export const KIND_ASKS: Record<KindFact | "homeUse", Ask> = {
   },
   treatment: {
     key: "treatment",
-    about: "whether the project treats the water and, if it does, where: at one central point, in homes, or at a school, clinic or other institution",
+    about: "whether the project treats the water and, if it does, where: in the community (at one central point, or where people collect the water), in homes, or at a school, clinic or other institution",
     why: "it says how the project is counted",
     from: "what the project builds or hands out",
     needed: true,
@@ -122,8 +137,9 @@ export const KIND_ASKS: Record<KindFact | "homeUse", Ask> = {
   },
   homeUse: {
     key: "homeUse",
-    about: "whether people use the water at home",
-    why: "a new or alternative supply can also be reuse or irrigation, and only water people use at home is counted",
+    about: "whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point)",
+    // THE GUIDEBOOK'S OWN SCOPE (the maintainer, 6 Dec, over the rule of 24 Nov): VWBA 2.0, D-3, p.45, counts water for household or community supply, used "either in households or outside (e.g., public areas)".
+    why: "a new or alternative supply can also be reuse or irrigation, and the guidebook counts water used for household or community supply, either in households or outside, such as public areas (VWBA 2.0, D-3, p.45)",
     from: "who the water is for, in the project's plan",
     needed: true,
   },
@@ -145,7 +161,7 @@ export const TYPE_ASK: Ask = {
 export function askFor(a: Extract<Answer, { says: "ask" }>): Ask {
   const ask = KIND_ASKS[a.fact];
   return a.fix
-    ? { ...ask, about: "where the water will be treated, because the water at the source is not safe to drink: at one central point, in homes, or at a school, clinic or other institution", why: "a supply whose water is not safe is counted only with treatment" }
+    ? { ...ask, about: "where the water will be treated, because the water at the source is not safe to drink: in the community (at one central point, or where people collect the water), in homes, or at a school, clinic or other institution", why: "a supply whose water is not safe is counted only with treatment" }
     : ask;
 }
 
@@ -179,7 +195,7 @@ export function knownKindFacts(facts: ProjectFacts): string[] {
   const out: string[] = [];
   if (f.waterSource !== undefined) out.push(`The source: ${{ new: "new", restored: "brought back after it had stopped", existing: "one people already use" }[f.waterSource]}`);
   if (f.treatment !== undefined) {
-    out.push(`Treatment: ${{ none: "none", central: "at one central point", homes: "in homes", institution: "at an institution", "more than one": "in more than one kind of place" }[f.treatment]}`);
+    out.push(`Treatment: ${{ none: "none", central: "in the community, at one central point or where people collect the water", homes: "in homes", institution: "at an institution", "more than one": "in more than one kind of place" }[f.treatment]}`);
   }
   const said = (k: YesNoFact, words: string): void => {
     if (f[k] !== undefined) out.push(`${words}: ${f[k] ? "yes" : "no"}`);
@@ -261,7 +277,7 @@ export interface KindRow {
   /** What Calvin does. The safe-water carbon method: 2021 version (V1.0), 2026 version (V2.0). */
   carbon: { answer: (f: GivenKindFacts, version: CarbonVersion) => Answer; code: "CWS" | "HWT" | null; source: string };
   /** What Violet does. VWBA 2.0, D-3. */
-  water: { answer: Answer; source: string };
+  water: { answer: Answer; source: string; /** Where the facts change the answer: what Violet does with these facts. Left out: `answer` always. */ answerFor?: (f: GivenKindFacts) => Answer };
 }
 
 const CARBON = "The safe-water carbon method, 2021 version (sections 1 and 2.2.1, pp.3 to 5) and 2026 version (Table 2, pp.6 to 7; Table 3, p.9; section 3.2.6, p.11)";
@@ -326,7 +342,16 @@ export const KIND_TABLE: readonly KindRow[] = [
     kind: "K4",
     from: "Treatment at one central point, of a supply people already use",
     carbon: { answer: centralTreatment, code: "CWS", source: `${CARBON}. Community water treatment, Method 1, treatment only included. Decided 2026-11-25.` },
-    water: { answer: HELD, source: "WaterBots' choice. VWBA 2.0 (pp.18, 38, 44) gives no way to count treatment by itself." },
+    // THE MAINTAINER'S READING OF p.45, ADOPTED 6 DEC 2026, TO BE REVIEWED IN THE VWBA WORK (F1.70). A method rule with its citation, not a project number.
+    water: {
+      answer: HELD,
+      answerFor: (f) => (f.sourceSafe === false ? { says: "counted" } : HELD),
+      source:
+        "The maintainer's reading of VWBA 2.0, Appendix D, D-3, p.45, adopted 6 Dec 2026, to be reviewed in the VWBA work. Drinking water treatment facilities and improved supply are D-3 activities " +
+        "(Appendix C, Table C-1, pp.38 to 39; D-3, p.44). Water provided for household or community supply \"should be free from contamination and meet relevant local quality standards\", and " +
+        "VWB is the volume with the project less the volume without it (p.45). Where the source is not safe before treatment and the project treats the water, the safe water provided without the project is zero, " +
+        "so the whole treated volume counts as volume provided. When the source is safe, or its safety is not given, this does not apply: held for now.",
+    },
   },
   {
     kind: "K5",
@@ -369,7 +394,10 @@ export function carbonAnswerFor(f: GivenKindFacts, version: CarbonVersion = "202
  */
 export function waterAnswerFor(f: GivenKindFacts): Answer {
   const k = workOutKind(f);
-  if (k.kind !== null) return kindRow(k.kind).water.answer;
+  if (k.kind !== null) {
+    const row = kindRow(k.kind).water;
+    return row.answerFor?.(f) ?? row.answer;
+  }
   if ("none" in k) return HELD;
   return k.missing === "sourceSafe" ? kindRow(k.could[0]!).water.answer : { says: "ask", fact: k.missing };
 }
@@ -450,7 +478,7 @@ export const FACT_LABEL: Record<KindFact | "homeUse", string> = {
   noRepairThreeMonths: "whether repair was planned within 3 months",
   publicPiped: "whether it is public piped water",
   pipedShownUnsafe: "whether the piped water was shown unsafe",
-  homeUse: "whether people use the water at home",
+  homeUse: "whether people use the water",
 };
 
 /** A short label for an answer that gives no figure yet: the fact still to be said, or the condition not met. */

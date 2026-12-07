@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { cleanReplyEnd, cleanReplyEndDetail } from "./replyEnd";
+import { cleanReplyAndChips, cleanReplyEnd, cleanReplyEndDetail } from "./replyEnd";
 
 const SAID = "Thanks. Which kind of project is this?";
 
@@ -99,7 +99,7 @@ describe("cleanReplyEnd: the tag form (core 0.8.1)", () => {
   test("a tail that stops short, never closes, has a stray word, another tag or anything after it is kept, and says so", () => {
     const attacks = [
       `${SAY}</reply><answers>["Yes","No"`, // stops short
-      `${SAY}</reply><answers>["Yes","No"]`, // never closed
+      `${SAY}</reply><answers>["Yes","No"]</answers> thanks and bye`.replace("</answers> thanks and bye", "</answers>x"), // a stray letter after it
       `${SAY}</reply><answers>["Yes","No"]</answers> thanks`, // a word after it
       `${SAY}</reply> Thanks for your patience.`, // words after the closing tag
       `${SAY}</reply><answers>["Yes"]</answers><script>x</script>`, // another tag
@@ -156,7 +156,7 @@ describe("cleanReplyEnd: leaked tool-call markup, the parameter form (core 0.8.1
   });
   test("a tail that stops short, has another parameter, or has words in it is kept, and says so", () => {
     const attacks = [
-      `${SAY}</parameter><parameter name="answers">["Yes","No"]`, // never closed
+      `${SAY}</parameter><parameter name="answers">["Yes","No"`, // stops short
       `${SAY}</parameter><parameter name="answers">["Yes"]</parameter> and thanks`, // words after
       `${SAY}</parameter><parameter name="command">rm -rf x</parameter>`, // not one of our fields
       `${SAY}<parameter name="answers">["Yes"]</parameter><parameter name="other">x</parameter>`, // a second, unknown parameter
@@ -219,5 +219,62 @@ describe("cleanReplyEnd: harder cases on the tag and parameter forms (coach deci
   test("a whole tail still comes off right after the same sentence, so the line between them is the tail's completeness only", () => {
     expect(cleanReplyEnd(`${SAY}</reply><answers>["Yes"]</answers>`)).toBe(SAY);
     expect(cleanReplyEnd(`${SAY}</parameter><parameter name="answers">["Yes"]</parameter>`)).toBe(SAY);
+  });
+});
+
+describe("cleanReplyEnd: the three cases from the paid site's pull request 392 (the walk of 6 Dec)", () => {
+  const SAY = "Grants help.";
+  test("an unclosed leak at the end comes off, and the chips come with it", () => {
+    const text = `${SAY}</reply>
+<parameter name="answers">["More"]`;
+    const r = cleanReplyEndDetail(text);
+    expect(r.text).toBe(SAY);
+    expect(r.removed).toContain("answers");
+    expect(r.kept).toBeUndefined();
+    expect(r.answers).toEqual(["More"]);
+    const tag = cleanReplyEndDetail(`${SAY}</reply><answers>["More","Less"]`);
+    expect(tag.text).toBe(SAY);
+    expect(tag.answers).toEqual(["More", "Less"]);
+  });
+  test("an open last element is cut only when it is the only one, and only when its body is a whole array or value", () => {
+    for (const text of [
+      `${SAY}</reply><parameter name="answers">["More"`, // the array stops short
+      `${SAY}</reply><parameter name="answers">More`, // not an array
+      `${SAY}</reply><parameter name="handBack">none`, // a bare word may be a word cut short
+      `${SAY}</reply><parameter name="answers">["More"]</parameter><parameter name="leftForNow">[]`, // a run with a last element left open
+      `${SAY}</reply><parameter name="answers">["More"] and then some words`,
+    ]) {
+      const r = cleanReplyEndDetail(text);
+      expect(r.text, text).toBe(text);
+      expect(r.removed, text).toBeNull();
+    }
+  });
+  test("a leaked field with another name (such as place) comes off, whole, and only from the closed list", () => {
+    const text = `${SAY}</reply><parameter name="place">Kenya</parameter><parameter name="answers">["More"]</parameter></invoke>`;
+    const r = cleanReplyEndDetail(text);
+    expect(r.text).toBe(SAY);
+    expect(r.answers).toEqual(["More"]);
+    expect(cleanReplyEnd(`${SAY}<parameter name="route">"none"</parameter>`)).toBe(SAY);
+    for (const stays of [
+      `${SAY}<parameter name="command">rm -rf x</parameter>`, // a name not on the list
+      `${SAY}<parameter name="place">Kenya <b>and more</b></parameter>`, // a tag inside the value
+      `${SAY}<parameter name="place">${"x".repeat(200)}</parameter>`, // too long to be a value
+      `${SAY}<parameter name="place">Kenya</parameter> and some words`, // words after it
+      `The tool has a <parameter name="place">Kenya</parameter> field.`, // prose that names one
+    ]) {
+      expect(cleanReplyEnd(stays), stays).toBe(stays);
+    }
+  });
+  test("the chips are not lost when a whole leak is cut", () => {
+    const text = `Is it covered?</reply><parameter name="answers">["Yes","No"]</parameter>`;
+    const r = cleanReplyAndChips(text, []);
+    expect(r.text).toBe("Is it covered?");
+    expect(r.chips).toEqual(["Yes", "No"]);
+    // The model's own field wins when it gave chips that hold; a chip is still checked as readChips checks it.
+    expect(cleanReplyAndChips(text, ["Not sure"]).chips).toEqual(["Not sure"]);
+    expect(cleanReplyAndChips("Grants help.</reply><answers>[\"More\"]", []).chips).toEqual([]);
+    const json = cleanReplyAndChips(`Is it covered?", "handBack": "none", "answers": ["Yes", "No"]}`, undefined);
+    expect(json.text).toBe("Is it covered?");
+    expect(json.chips).toEqual(["Yes", "No"]);
   });
 });

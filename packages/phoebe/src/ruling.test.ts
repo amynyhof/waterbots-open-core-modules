@@ -37,3 +37,23 @@ describe("her check ends in one saved ruling", () => {
     expect(rulingFactsChanged(again)).toBe(true);
   });
 });
+
+describe("her ruling is saved when her check is done, not when every pathway has a reading (the walk of 6 Dec, item 1)", () => {
+  test("carbon reads while a carbon row is still unasked: her check is not done, so there is no ruling", async () => {
+    const { TOOL_SECTIONS } = await import("./generated/worksheet.generated");
+    const carbon = TOOL_SECTIONS.find((s) => s.pack === C)!;
+    const open = applyUpdates(EMPTY_SHEET, {
+      pathways: [{ pack: W, id: "W1", state: "applies" }, { pack: W, id: "W2", state: "applies" }, { pack: C, id: "T2", state: "applies" }],
+      rows: [...rows(W, ["1", "2", "4"]), { pack: C, id: carbon.rows[0]!.id, state: "met" as const }],
+    });
+    const out = addPhoebeResults(BOREHOLE, open);
+    expect(out.agents.phoebe?.done).not.toBe(true);
+    expect(out.ruling).toBeUndefined();
+    // Once her check is handed on, the ruling is saved, and a pathway that reads "more to learn" is not in play.
+    const ended = addPhoebeResults(BOREHOLE, open, { handedOn: true });
+    expect(ended.agents.phoebe?.done).toBe(true);
+    expect(ended.ruling).toBeDefined();
+    expect(ended.pathways.carbon?.reading).toBe("more to learn");
+    expect(ended.ruling!.pathways.carbon).toMatchObject({ inPlay: false, methods: [] });
+  });
+});

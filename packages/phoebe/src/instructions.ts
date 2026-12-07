@@ -306,6 +306,10 @@ export const PHOEBE_ANSWER_SCHEMA = {
         additionalProperties: false,
       },
     },
+    focus: {
+      type: "string",
+      description: "The tool key of the row your question is about, \"wb-row-<pack>-<id>\" (for example the key of the row G12 in the pack you ask about), so the worksheet scrolls to it and marks it. Set it on EVERY question about a criterion, carbon rows included. Leave it out when the question is about no row.",
+    },
     handBack: {
       type: "string",
       enum: [...HAND_BACKS],

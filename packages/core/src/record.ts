@@ -112,7 +112,7 @@ export interface ProjectFacts {
   technologyClass?: Fact<TechnologyClass>;
   /** Where the project is in its life. */
   stage?: Fact<ProjectStage>;
-  /** Whether people use the water at home. Asked of a new or alternative supply, which could be reuse or irrigation. */
+  /** Whether people use the water for drinking, cooking or other household needs, wherever they collect it (VWBA 2.0, D-3, p.45). Asked of a new or alternative supply, which could be reuse or irrigation. */
   homeUse?: Fact<HomeUse>;
   /**
    * THE VERSION OF THE PROJECT RULES these facts were given under (`PROJECT_RULES`). A new project has it from the start
@@ -133,7 +133,7 @@ export interface ProjectFacts {
   pipedShownUnsafe?: Fact<boolean>;
 }
 
-/** Whether people use the water at home. "not sure" is an answer: nobody is asked again, and nothing is counted yet. */
+/** Whether people use the water for household needs, at home or at a public or community point. "no" means not for those needs at all, not "not piped into homes". "not sure" is an answer: nobody is asked again, and nothing is counted yet. */
 export const HOME_USES = ["yes", "no", "not sure"] as const;
 export type HomeUse = (typeof HOME_USES)[number];
 

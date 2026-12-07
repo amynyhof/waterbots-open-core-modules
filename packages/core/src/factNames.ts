@@ -20,7 +20,7 @@ export const FACT_NAMES: Record<FactKey, string> = {
   noRepairThreeMonths: "whether no repair was planned for three months",
   publicPiped: "whether the supply is public piped water",
   pipedShownUnsafe: "whether the piped water was shown not to be safe",
-  homeUse: "whether people use the water at home",
+  homeUse: "whether people use the water",
   technology: "the old project's technology label",
   "population.served": "the people served",
   "population.mode": "whether the count is people or households",
