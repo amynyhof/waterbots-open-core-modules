@@ -103,10 +103,10 @@ describe("the export's table", () => {
   });
 
   it("names a note by the label it keeps, and leaves out the amount column when no line has one", () => {
-    const notes = withNote({}, "eq:EF_b", "From the survey.", at, "EF_b, emissions per litre boiled");
-    expect(notes["eq:EF_b"]?.label).toBe("EF_b, emissions per litre boiled");
+    const notes = withNote({}, "eq:EF_b", "From the survey.", at, "EF_b, emissions per liter boiled");
+    expect(notes["eq:EF_b"]?.label).toBe("EF_b, emissions per liter boiled");
     const lines = labelledNoteLines(notes);
-    expect(lines).toEqual([{ key: "eq:EF_b", label: "EF_b, emissions per litre boiled", amount: "", text: "From the survey.", by: "person" }]);
+    expect(lines).toEqual([{ key: "eq:EF_b", label: "EF_b, emissions per liter boiled", amount: "", text: "From the survey.", by: "person" }]);
     const html = renderToStaticMarkup(<NotesOnValues lines={lines} agent="Calvin" />);
     expect(html).not.toContain(NOTE_WORDS.amount);
   });

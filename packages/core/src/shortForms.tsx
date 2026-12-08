@@ -59,7 +59,7 @@ export const SHORT_FORMS: readonly ShortForm[] = [
   { short: "kJ", long: "kilojoules" },
   { short: "TJ", long: "terajoules" },
   { short: "ML", long: "megalitres" },
-  { short: "L/p/d", long: "litres per person per day" },
+  { short: "L/p/d", long: "liters per person per day" },
 ];
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");

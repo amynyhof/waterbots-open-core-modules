@@ -60,7 +60,8 @@ describe("items 1 and 2: what the person tells her goes into the record", () => 
   });
   test("her instructions say what goes in the record, and in whose words", () => {
     expect(PHOEBE_PROMPT_MD).toMatch(/What the visitor tells you goes into the record/);
-    expect(PHOEBE_PROMPT_MD).toMatch(/`stage`: a start date in the past means running/);
+    expect(PHOEBE_PROMPT_MD).toMatch(/`startDate`, the year, or "2023-03"; a start date means it is running/);
+    expect(PHOEBE_PROMPT_MD).toMatch(/settle the started-within-a-year row, G12, from it/);
   });
 });
 
@@ -83,5 +84,18 @@ describe("item 4: American spelling", () => {
     expect(got?.reply).toBe("Can your organization fund it?");
     expect(got?.answers).toEqual(["Our organization"]);
     expect(got?.learnMore).toBe("baseline organization");
+  });
+});
+
+describe("the start date (9th paste, 7 Dec): a fact any agent can hear", () => {
+  test("a start date she was told is kept with the person's words, and it fills a blank stage with running", () => {
+    const got = reply({ context: { startDate: "2023" }, heard: [{ fact: "startDate", words: "They started running in early 2023" }] });
+    expect(got?.context).toEqual({ startDate: "2023" });
+    const record = addPhoebeFacts(newProjectRecord(), got!.context!).record;
+    expect(record.facts.startDate).toMatchObject({ value: "2023", source: { by: "person", note: "given to phoebe" } });
+    expect(record.facts.stage).toMatchObject({ value: "running" });
+  });
+  test("a year the person never said is not kept", () => {
+    expect(reply({ context: { startDate: "2019" }, heard: [{ fact: "startDate", words: "They started running in early 2023" }] })?.context?.startDate).toBeUndefined();
   });
 });

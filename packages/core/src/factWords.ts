@@ -94,6 +94,8 @@ export function wordsSay(key: string, value: string | boolean, words: string): b
   const w = fold(words);
   if (key === "sourceSafe" && typeof value === "boolean") return w !== "" && sourceSafeSays(value, words, w);
   if (w === "" || typeof value !== "string") return true;
+  // A start date: the year it gives must be in the words ("early 2023" says 2023). A year the person never said is never filled.
+  if (key === "startDate") return new RegExp(String.raw`(?:^| )${value.slice(0, 4)}(?: |$)`).test(w);
   if (key === "waterSource") {
     const said = matching(SOURCE, w);
     return said.length === 1 && said[0] === value;
@@ -119,5 +121,5 @@ export function wordsSay(key: string, value: string | boolean, words: string): b
 
 /** True when this fact's words are checked against its value. */
 export function hasWordsCheck(key: string): boolean {
-  return key === "waterSource" || key === "treatment" || key === "homeUse" || key === "sourceSafe";
+  return key === "waterSource" || key === "treatment" || key === "homeUse" || key === "sourceSafe" || key === "startDate";
 }

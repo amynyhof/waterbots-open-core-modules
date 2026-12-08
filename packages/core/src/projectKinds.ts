@@ -105,7 +105,7 @@ export const KIND_ASKS: Record<KindFact | "homeUse", Ask> = {
     from: "what the project builds or hands out",
     needed: true,
   },
-  sourceSafe: { key: "sourceSafe", about: "whether the water at the source is safe to drink", why: "a supply with no treatment is counted only when its water is safe", from: "a water test at the source", needed: true },
+  sourceSafe: { key: "sourceSafe", about: "whether the water at the source is safe to drink", why: "it decides how the project is counted: a supply with no treatment counts only when its water is safe, and the water a project treats counts as water provided when the source is not safe", from: "a water test at the source, or the people who use it", needed: true },
   outThreeMonths: {
     key: "outThreeMonths",
     about: "whether the source had been out of action for at least three months before the work",
@@ -345,12 +345,12 @@ export const KIND_TABLE: readonly KindRow[] = [
     // THE MAINTAINER'S READING OF p.45, ADOPTED 6 DEC 2026, TO BE REVIEWED IN THE VWBA WORK (F1.70). A method rule with its citation, not a project number.
     water: {
       answer: HELD,
-      answerFor: (f) => (f.sourceSafe === false ? { says: "counted" } : HELD),
+      answerFor: (f) => (f.sourceSafe === undefined ? { says: "ask", fact: "sourceSafe" } : f.sourceSafe === false ? { says: "counted" } : HELD),
       source:
         "The maintainer's reading of VWBA 2.0, Appendix D, D-3, p.45, adopted 6 Dec 2026, to be reviewed in the VWBA work. Drinking water treatment facilities and improved supply are D-3 activities " +
         "(Appendix C, Table C-1, pp.38 to 39; D-3, p.44). Water provided for household or community supply \"should be free from contamination and meet relevant local quality standards\", and " +
         "VWB is the volume with the project less the volume without it (p.45). Where the source is not safe before treatment and the project treats the water, the safe water provided without the project is zero, " +
-        "so the whole treated volume counts as volume provided. When the source is safe, or its safety is not given, this does not apply: held for now.",
+        "so the whole treated volume counts as volume provided. When the source is safe, this does not apply: held for now. When its safety is not given, it decides, so it is asked (the maintainer, 7 Dec 2026).",
     },
   },
   {

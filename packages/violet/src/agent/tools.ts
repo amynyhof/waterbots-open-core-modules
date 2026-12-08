@@ -47,7 +47,7 @@ const D3_PROPERTIES: Record<string, unknown> = {
         householdSize: { type: "number", exclusiveMinimum: 0, description: "A PROJECT FACT, needed only when mode is households: people per household." },
       },
     },
-    accessLevel: { type: "string", enum: ["full", "limited"], description: "A PROJECT FACT: full access (at home or nearby, all year) or limited access (for example a school). It picks the default litres per person." },
+    accessLevel: { type: "string", enum: ["full", "limited"], description: "A PROJECT FACT: full access (at home or nearby, all year) or limited access (for example a school). It picks the default liters per person." },
     meteredM3PerYear: { type: "number", minimum: 0, description: "Ex-post, option metered: the metered volume for the year, in m³." },
     flowM3PerHour: { type: "number", minimum: 0, description: "A PROJECT FACT: the system's design delivery or pumping capacity, or its expected average flow, in m³ per hour." },
     operatingHoursPerYear: { type: "number", minimum: 0, maximum: 8760, description: "Hours a year the system runs at that flow. Ex-ante: the user's planned figure. Ex-post: from operating logs." },

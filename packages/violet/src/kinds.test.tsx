@@ -28,7 +28,7 @@ function mount(options: D3StateOptions): { state: D3State; html: string } {
 }
 const NEW: Kind = { waterSource: "new", treatment: "none", homeUse: "yes" };
 const RESTORED: Kind = { waterSource: "restored", treatment: "none", homeUse: "yes" };
-const HELD: Kind[] = (["central", "homes", "institution", "more than one", "none"] as const).map((treatment) => ({ waterSource: "existing", treatment }));
+const HELD: Kind[] = (["homes", "institution", "more than one", "none"] as const).map((treatment) => ({ waterSource: "existing", treatment }));
 
 describe("her screen", () => {
   it("a new source, with or without treatment, is counted, and she never asks whether the water is safe", () => {
@@ -52,6 +52,14 @@ describe("her screen", () => {
     expect(state.fill({ accessLevel: "limited" })).toMatchObject({ filled: [], refused: [] });
     expect(state.pageContext()).toContain("held for now");
     expect(html.replace(/<[^>]*>/g, " ") + state.pageContext()).not.toMatch(/\bK[1-6]\b|experts|not covered yet/);
+  });
+  it("treated at one point, safety unsaid (7 Dec): no figure, and she asks whether the source water is safe; said safe, held for now; said not safe, counted", () => {
+    const central: Kind = { waterSource: "existing", treatment: "central", homeUse: "yes" };
+    const blank = mount({ place: "agent-commons", record: record(central) });
+    expect(blank.html).not.toMatch(/8,760/);
+    expect(blank.state.asks.map((a) => a.key)).toContain("sourceSafe");
+    expect(mount({ place: "agent-commons", record: record({ ...central, sourceSafe: true }) }).html).toContain(NO_CALCULATOR_YET);
+    expect(mount({ place: "agent-commons", record: record({ ...central, sourceSafe: false }) }).html).toContain("8,760");
   });
   it("not for home use: not set up yet, in the same sentence", () => {
     const { html, state } = mount({ place: "agent-commons", record: record({ ...NEW, homeUse: "no" }) });
@@ -172,8 +180,8 @@ describe("the guards on her numbers", () => {
     expect(g.reply.values).toEqual({ population: { served: 900, mode: "people" } });
     // With no words of theirs for it, the unit is not filled: "people" is never filled in on its own (J6).
     expect(guard({ population: { served: 900, mode: "people" } }, ["It serves nine hundred people."]).reply.values).toEqual({ population: { served: 900 } });
-    expect(g.returned).toMatch(/Flow of the system 4; Litres per person a day 25/);
-    expect(g.told).toContain("Flow of the system and Litres per person a day: not filled in");
+    expect(g.returned).toMatch(/Flow of the system 4; Liters per person a day 25/);
+    expect(g.told).toContain("Flow of the system and Liters per person a day: not filled in");
   });
   it("what the screen holds is dropped with no fault", () => {
     const g = guard({ population: { served: 1200 } }, ["Yes."], undefined, people);

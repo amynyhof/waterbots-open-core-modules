@@ -18,7 +18,7 @@
 import type { AgentMap } from "@waterbots/core/agentMap";
 import { KIND_ASKS, NO_CALCULATOR_YET, TYPE_ASK } from "@waterbots/core/projectKinds";
 import type { Place } from "@waterbots/core/places";
-import { needsHomeUse, recordTechnology, type AgentId, type ProjectRecord } from "@waterbots/core/record";
+import { recordTechnology, waterAsk, type AgentId, type ProjectRecord } from "@waterbots/core/record";
 import type { StandardId } from "@waterbots/core/standards";
 import { technologyCoverage } from "@waterbots/core/technologyLabels";
 import type { Route } from "./answer.js";
@@ -28,7 +28,7 @@ const AGENTS = ["wellington", "phoebe", "bridget", "calvin", "violet"] as const 
 type Agent = (typeof AGENTS)[number];
 const NEXTS = ["gather facts", "call", "point to the WaterBots team", "report or sign-up"] as const;
 /** The facts the map may ask him to gather. "technology" only for a screening made before the kinds were worked out. */
-export const MAP_FACTS = ["type", "waterSource", "treatment", "technology", "homeUse"] as const;
+export const MAP_FACTS = ["type", "waterSource", "treatment", "technology", "homeUse", "sourceSafe"] as const;
 type MapFact = (typeof MAP_FACTS)[number];
 const READINGS = ["likely", "more to learn", "unlikely"] as const;
 const PATHWAYS = { vwba: "Volumetric water benefits", carbon: "Carbon credits" } as const;
@@ -139,10 +139,17 @@ function closedBy(map: AgentMap, agent: AgentId): boolean {
   return call !== undefined && !call.called && (call.because === "pathway unlikely" || call.because === "no pathway forward" || noCalculatorFor(map, agent));
 }
 
-/** The map's own rule for asking home use, read where a missing country would otherwise stand in front of it. */
-function homeUseAsked(record: ProjectRecord, map: AgentMap): boolean {
-  if (map.next.step === "gather facts" && map.next.facts.includes("homeUse")) return true;
-  return record.agents.phoebe?.done === true && needsHomeUse(record.facts) && map.pathways.some((p) => p.pathway === "vwba" && p.inPlay);
+/** The facts that decide whether Violet can count the project, which he asks once Phoebe's part is ended. */
+type DecidingFact = "homeUse" | "sourceSafe";
+const DECIDING: readonly DecidingFact[] = ["homeUse", "sourceSafe"];
+
+/** The map's own rule for asking the fact that decides the water method (home use, or whether the source water is safe), read where a missing country would otherwise stand in front of it. */
+function decidingAsked(record: ProjectRecord, map: AgentMap): DecidingFact | null {
+  if (map.next.step === "gather facts") {
+    const named = DECIDING.find((f) => map.next.step === "gather facts" && map.next.facts.includes(f));
+    if (named) return named;
+  }
+  return record.agents.phoebe?.done === true && map.pathways.some((p) => p.pathway === "vwba" && p.inPlay) ? waterAsk(record.facts) : null;
 }
 
 /**
@@ -156,7 +163,7 @@ export function mapNote(record: ProjectRecord, map: AgentMap, options: { reads?:
   const called = (agent: AgentId) => callOf(map, agent)?.called === true;
   const ahead = (agent: AgentId) => called(agent) && record.agents[agent]?.done !== true;
   const phoebeDone = record.agents.phoebe?.done === true;
-  const askHome = homeUseAsked(record, map);
+  const askDeciding = decidingAsked(record, map);
   let next: MapNote["next"];
   let agents: Agent[] = [];
   if (!phoebeDone) {
@@ -169,9 +176,9 @@ export function mapNote(record: ProjectRecord, map: AgentMap, options: { reads?:
   else {
     const calculators = (["calvin", "violet"] as const).filter(ahead);
     agents = ahead("bridget") ? ["bridget"] : [...calculators];
-    next = askHome ? "gather facts" : agents.length ? "call" : "report or sign-up";
+    next = askDeciding ? "gather facts" : agents.length ? "call" : "report or sign-up";
   }
-  const facts: MapFact[] = [...(map.next.step === "gather facts" ? map.next.facts.filter((f) => f !== "homeUse") : []), ...(askHome && phoebeDone ? (["homeUse"] as const) : [])];
+  const facts: MapFact[] = [...(map.next.step === "gather facts" ? map.next.facts.filter((f) => f !== "homeUse" && f !== "sourceSafe") : []), ...(askDeciding && phoebeDone ? [askDeciding] : [])];
   const done: StepKey[] = [
     ...(phoebeDone ? (["eligibility"] as const) : []),
     ...(phoebeDone && record.agents.bridget?.done === true ? (["partners"] as const) : []),
@@ -209,12 +216,24 @@ const FACT_WORDS: Record<MapFact, string> = {
   treatment: "whether the project treats the water, and where",
   technology: "what type of project it is",
   homeUse: "whether people use the water for drinking, cooking or other household needs, wherever they collect it",
+  sourceSafe: "whether the water at the source is safe to drink",
 };
 
 /** The map's one more question, and why it matters. */
 const HOME_USE_WHY = "a new or alternative supply can also be for reuse or for fields, and the guidebook counts water used for household or community supply, either in households or outside, such as public areas (VWBA 2.0, D-3, p.45)";
 /** True when the one thing the next step waits for is home use. */
 export const asksHomeUse = (map: MapNote): boolean => map.next === "gather facts" && map.facts.includes("homeUse");
+/** True when the one thing the next step waits for is whether the source water is safe. */
+export const asksSourceSafe = (map: MapNote): boolean => map.next === "gather facts" && map.facts.includes("sourceSafe");
+/** True when the next step waits for either fact that decides the water method. */
+export const asksDeciding = (map: MapNote): boolean => asksHomeUse(map) || asksSourceSafe(map);
+const SOURCE_SAFE_WHY = "a supply with no treatment counts only when its water is safe, and the water a project treats counts as water provided when the source is not safe (VWBA 2.0, D-3)";
+/** The question, and where its answer goes, for the fact asked. */
+function decidingWords(map: MapNote): { ask: string; why: string; field: string } {
+  return asksSourceSafe(map)
+    ? { ask: "whether the water at the source is safe to drink (a water test at the source, or what the people who use it say, tells you)", why: SOURCE_SAFE_WHY, field: "sourceSafe" }
+    : { ask: "whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point)", why: HOME_USE_WHY, field: "homeUse" };
+}
 const helpersOf = (map: MapNote): Agent[] => (map.agents.length ? map.agents : map.agent ? [map.agent] : []);
 
 /** The heading his instructions name, so he knows the block when he sees it. */
@@ -245,15 +264,17 @@ export function mapBlock(map: MapNote, place: Place = "free-site"): string {
     lines.push(`- ${PATHWAYS[r.pathway]}: ${r.reading}.${r.reading === "unlikely" && r.wouldChange ? ` What would change it: ${r.wouldChange}` : ""}`);
   }
   for (const key of map.done) lines.push(`- ${stepWords(STEP_KEYS.indexOf(key) + 1, map.steps)}: done.`);
-  if (asksHomeUse(map)) {
+  if (asksDeciding(map)) {
+    const w = decidingWords(map);
     const helpers = helpersOf(map);
     const after = helpers.length
       ? `${stepWords(STEP_OF[helpers[0]!] ?? 2, map.steps)}, with ${helpers.map((a) => NAME[a]).join(" and ")} (route "${ROUTE_OF[helpers[0]!] ?? "none"}")`
       : place === "free-site"
         ? 'the screening report and "Save and sign up"'
         : "the end of the walk";
-    lines.push(`The one next step: ask whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point). The guidebook lists the uses as drinking water, and handwashing, bathing and cleaning; you may ask which. Why it matters: ${HOME_USE_WHY}. "Not sure" is an answer. Ask it, with route "none". When they answer, return it in context.homeUse; what comes next is ${after}. The screening is not done while this is open.`);
-    if (map.facts.length > 1) lines.push(`Still missing, and worth asking for after it: ${map.facts.filter((f) => f !== "homeUse").map((f) => FACT_WORDS[f]).join(" and ")}.`);
+    const extra = asksHomeUse(map) ? ' The guidebook lists the uses as drinking water, and handwashing, bathing and cleaning; you may ask which.' : "";
+    lines.push(`The one next step: ask ${w.ask}.${extra} Why it matters: ${w.why}. "Not sure" is an answer. Ask it once, in plain words, with route "none". When they answer, return it in context.${w.field}; what comes next is ${after}. The screening is not done while this is open.`);
+    if (map.facts.length > 1) lines.push(`Still missing, and worth asking for after it: ${map.facts.filter((f) => f !== w.field).map((f) => FACT_WORDS[f]).join(" and ")}.`);
   } else if (map.next === "gather facts") {
     lines.push(`The one next step: gather ${map.facts.map((f) => FACT_WORDS[f]).join(" and ") || "the basics"}. Phoebe comes after that.`);
     const question = smallQuestion(map.facts[0]);
@@ -291,7 +312,8 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
   const stepDone = map?.done.includes(STEP_KEYS[step - 1]!) ?? false;
   const ended = stepDone || step < 3 ? stepWords(step, map?.steps) : `${who}'s part of ${stepWords(step, map?.steps)}`;
   const where = `# Where you are speaking\n\nYou have joined the visitor in ${who}'s chat. Never tell the visitor to come back to you.`;
-  if (map && asksHomeUse(map) && done) {
+  if (map && asksDeciding(map) && done) {
+    const w = decidingWords(map);
     const helpers = helpersOf(map);
     const after = helpers.length
       ? `name ${stepWords(STEP_OF[helpers[0]!] ?? 2, map.steps)}, and what it helps them decide, introduce ${helpers.map((a) => NAME[a]).join(" and ")}, and set the route to "${ROUTE_OF[helpers[0]!] ?? "none"}"`
@@ -299,8 +321,8 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
         ? 'offer the screening report and "Save and sign up", with the route "none"'
         : 'say that every step is done, with the route "none"';
     return replying
-      ? `${where} You asked whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point), and this is their reply. If it answers, return it in context.homeUse, thank them by using it, then ${after}. If it does not, answer them and ask once more, with the route "none".`
-      : `${where} Say that ${ended}, is done and, in a line, what came of it. Then ask one thing before the next step: whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point) (${HOME_USE_WHY}). Set the route to "none" and name no next step yet.`;
+      ? `${where} You asked ${w.ask}, and this is their reply. If it answers, return it in context.${w.field}, thank them by using it, then ${after}. If it does not, answer them and ask once more, with the route "none".`
+      : `${where} Say that ${ended}, is done and, in a line, what came of it. Then ask one thing before the next step: ${w.ask} (${w.why}). Set the route to "none" and name no next step yet.`;
   }
   if (map && !done) {
     return `${where} ${stepWords(step, map.steps)}, is not done yet: they asked something ${who} does not cover. Answer it, then leave them with ${who}. Set the route to "none".`;
@@ -324,7 +346,7 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
 export function stepEndRoute(at: Joined, map: MapNote): Route | null {
   if (!partDone(at, map)) return null;
   // Home use is asked first, and nobody is sent on until it is answered.
-  if (asksHomeUse(map)) return "none";
+  if (asksDeciding(map)) return "none";
   return map.next === "call" && map.agent ? (ROUTE_OF[map.agent] ?? "none") : "none";
 }
 

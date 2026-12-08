@@ -67,7 +67,7 @@ describe("his report is on core's one frame (rules 45 to 52)", () => {
     const moved = applySlider(state, litres, 4.5);
     expect(moved.ok && moved.patch.qpwEntered).toBe(true);
   });
-  it("a saved analysis's litres alone never make the value \"entered\"; the record's own figure does", () => {
+  it("a saved analysis's liters alone never make the value \"entered\"; the record's own figure does", () => {
     expect(seedCalcState(project({ analysis: { litresPerPersonPerDay: 4 } })).qpwEntered).toBe(false);
     expect(seedCalcState(project({ analysis: { litresPerPersonPerDay: 4.5, qpwEntered: true } })).qpwEntered).toBe(true);
     expect(seedCalcState(project({ lpcd: 4.5 })).qpwEntered).toBe(true);

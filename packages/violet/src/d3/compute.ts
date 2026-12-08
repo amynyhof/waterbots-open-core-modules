@@ -69,9 +69,9 @@ export function checkD3Input(input: D3Input): void {
   checkNumber("The people per household", input.population?.householdSize);
   const local = input.litresPerPersonPerDay;
   if (local !== undefined) {
-    checkNumber("The litres per person per day", local.value);
+    checkNumber("The liters per person per day", local.value);
     if (typeof local.source !== "string" || local.source.trim() === "") {
-      throw new Error("A litres-per-person figure that replaces the default needs its source: local data, a national guideline, or monitoring.");
+      throw new Error("A liters-per-person figure that replaces the default needs its source: local data, a national guideline, or monitoring.");
     }
   }
 }
@@ -358,12 +358,12 @@ export function computeD3(input: D3Input): D3Result {
       });
     }
 
-    // Litres per person per day: the default, kept apart, and the figure the sum uses.
+    // Liters per person per day: the default, kept apart, and the figure the sum uses.
     const def = access === undefined ? null : PER_CAPITA_DEFAULT_L[access];
     values.push({
       key: "litresPerPersonPerDayDefault",
-      label: "Default litres per person per day",
-      unit: "litres per person per day",
+      label: "Default liters per person per day",
+      unit: "liters per person per day",
       kind: "method default",
       value: def,
       used: def,
@@ -376,8 +376,8 @@ export function computeD3(input: D3Input): D3Result {
     if (local !== undefined) {
       values.push({
         key: "litresPerPersonPerDay",
-        label: "Litres per person per day used",
-        unit: "litres per person per day",
+        label: "Liters per person per day used",
+        unit: "liters per person per day",
         kind: view === "ex-post" ? "project fact" : "method default",
         value: local.value,
         used: local.value,
@@ -387,8 +387,8 @@ export function computeD3(input: D3Input): D3Result {
     } else {
       values.push({
         key: "litresPerPersonPerDay",
-        label: "Litres per person per day used",
-        unit: "litres per person per day",
+        label: "Liters per person per day used",
+        unit: "liters per person per day",
         kind: "method default",
         value: def,
         used: def,
@@ -471,7 +471,7 @@ export function computeD3(input: D3Input): D3Result {
       });
       steps.push({
         label: "Water for the people served",
-        how: "people × litres per person per day × days ÷ 1,000",
+        how: "people × liters per person per day × days ÷ 1,000",
         value: beneficiaryM3,
         unit: "m³ per year",
         source: formatCitation(D3_CITES.beneficiaries),

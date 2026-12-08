@@ -85,7 +85,7 @@ The build bundles the entry into `dist/agent.js`, beside the screen. The two sha
 
 ## Changes in 0.14.3
 
-(The walk of 7 Dec 2026; **not released**; core 0.8.3 with it.) A safety of the source the visitor states in ordinary conversation is kept (core's guard reads the words), his reply and chips are in American spelling, and his knowledge says "liters". No sum changed, and every test case gives the same answer.
+(The walk of 7 Dec 2026; **not released**; core 0.8.3 with it.) A safety of the source the visitor states in ordinary conversation is kept (core's guard reads the words), his reply and chips are in American spelling, and his knowledge says "liters". No sum changed, and every test case gives the same answer. Added: the screens' own text is in American spelling ("liters", "meters").
 
 ## Changes in 0.14.2
 

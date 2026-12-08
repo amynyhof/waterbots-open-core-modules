@@ -7,7 +7,7 @@
  * file, so a value behaves the same at every place.
  *
  * A range is what can be true at all: it comes from plain sense, or from the method. No limit is invented. A METHOD
- * CAP IS NOT A RANGE: a cap is the most a method credits (5.5 litres a day, for example), and it stays with the method.
+ * CAP IS NOT A RANGE: a cap is the most a method credits (5.5 liters a day, for example), and it stays with the method.
  *
  * Nothing here does a sum on a value. It only compares.
  */
@@ -38,7 +38,7 @@ export const RANGES = {
   // ── The shared project record ──
   "population.served": { name: "People served", min: 1, whole: true, source: COUNT },
   "population.householdSize": { name: "People per household", min: 0, moreThanMin: true, source: "plain sense; it may be an average, such as 4.6" },
-  lpcd: { name: "Litres per person a day", min: 0, source: NOT_BELOW_ZERO },
+  lpcd: { name: "Liters per person a day", min: 0, source: NOT_BELOW_ZERO },
   withoutProjectM3PerYear: { name: "Water before the project", min: 0, source: `${NOT_BELOW_ZERO}; 0 is a new supply` },
   // ── Violet ──
   daysOfAccess: { name: "Days of access", min: 0, max: 365, source: "the days in a year; VWBA 2.0, Appendix D, D-3, p.46" },

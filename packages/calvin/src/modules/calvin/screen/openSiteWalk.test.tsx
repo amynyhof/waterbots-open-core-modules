@@ -225,7 +225,7 @@ describe("14. the DAF's working and BAU_y", () => {
 describe("15. explanation first, and the pump's emissions", () => {
   it("puts the plain line before the citation", () => {
     const html = stack(seedCalcState(project()));
-    const plain = html.indexOf("Greenhouse gas released per litre");
+    const plain = html.indexOf("Greenhouse gas released per liter");
     expect(plain).toBeGreaterThan(-1);
     expect(plain).toBeLessThan(html.indexOf("data-cite", plain));
   });

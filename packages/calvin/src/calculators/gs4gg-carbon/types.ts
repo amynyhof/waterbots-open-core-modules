@@ -84,7 +84,7 @@ export interface LegacyErOutput {
   SE: number;
   /** Fuel-energy-weighted combined emission factor (tCO2/TJ). */
   combinedEF: number;
-  /** Baseline emission factor per litre (tCO2e/L). */
+  /** Baseline emission factor per liter (tCO2e/L). */
   EF_b: number;
   /** Quantity of safe water after MIN(population, metered) (L). */
   Q_y: number;

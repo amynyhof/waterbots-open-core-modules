@@ -45,7 +45,7 @@ figures it says so and sends the reader to the link.
   carbon method packs cite the same methodology page for its arithmetic; this pack
   cites it for its gate. Each stands alone.
 - **The map.** That is the Partners step, and it is Bridget's.
-- **Any Gold Standard methodology but this one**, and any programme of activities.
+- **Any Gold Standard methodology but this one**, and any program of activities.
 - **What happens at Gold Standard's review stages**: listing, the auditor's checks,
   design review, performance review, issuance.
 - **The Core Carbon Principles label.** Optional, and its requirements list no
@@ -140,7 +140,7 @@ No endorsement is implied.
 | *Stakeholder Consultation and Engagement Requirements* | Version 2.1, 14 June 2022 | https://globalgoals.goldstandard.org/102-par-stakeholder-consultation-requirements/ |
 | *Gender Equality Requirements & Guidelines* | Version 2.0, 16 May 2023 | https://globalgoals.goldstandard.org/104-par-gender-equality-requirements-and-guidelines/ |
 | *Requirements for Selection of Monitoring Indicators in the SDG Impact Tool* | Version 1.0, 18 October 2025 | https://globalgoals.goldstandard.org/118_par_requirements-for-monitoring-indicator-selection/ |
-| *Programme of Activity Requirements and Procedures* (only if a project is a programme; no row) | Version 3.0, 12 November 2024 | https://globalgoals.goldstandard.org/107-par-programme-of-activity-requirements/ |
+| *Programme of Activity Requirements and Procedures* (only if a project is a program; no row) | Version 3.0, 12 November 2024 | https://globalgoals.goldstandard.org/107-par-programme-of-activity-requirements/ |
 
 ### Standards the methodology hands conditions to
 

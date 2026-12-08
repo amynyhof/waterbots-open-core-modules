@@ -142,7 +142,7 @@ describe("the source, the treatment and the water's safety, as plain facts", () 
   });
   test("his shape asks for them by core's own words, and for no class", () => {
     const c = WELLINGTON_RESPONSE_SCHEMA.properties.context.properties as Record<string, { description?: string }>;
-    expect(Object.keys(c)).toEqual(["does", "name", "place", "type", "waterSource", "treatment", "sourceSafe", "stage", "served", "homeUse", "country"]);
+    expect(Object.keys(c)).toEqual(["does", "name", "place", "type", "waterSource", "treatment", "sourceSafe", "stage", "startDate", "served", "homeUse", "country"]);
     expect(c.waterSource!.description).toMatch(/never asked as a list/);
   });
   test("what he heard goes on the record through core: kind facts, a count as said, the place in their words", () => {

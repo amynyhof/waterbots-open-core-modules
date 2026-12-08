@@ -10,17 +10,19 @@
  */
 import { checkAnswerFacts, factFields, readAsking, readHeard, type AnswerFact } from "@waterbots/core/factGuard";
 import { FACT_LABEL, KIND_FACT_SCHEMA, readKindFacts, type GivenKindFacts, type KindFact } from "@waterbots/core/projectKinds";
-import { PROJECT_STAGES, changeFacts, type ChangedFacts, type GivenFacts, type ProjectRecord, type ProjectStage } from "@waterbots/core/record";
+import { PROJECT_STAGES, START_DATE, changeFacts, type ChangedFacts, type GivenFacts, type ProjectRecord, type ProjectStage } from "@waterbots/core/record";
 
 /** The kind facts she may fill, as the person says them. */
 export const HER_KIND_FACTS = ["waterSource", "treatment", "sourceSafe"] as const satisfies readonly KindFact[];
 
 /** Every fact her guard reads. */
-export const HER_FACTS: readonly string[] = [...HER_KIND_FACTS, "stage"];
+export const HER_FACTS: readonly string[] = [...HER_KIND_FACTS, "stage", "startDate"];
 
 /** What the person stated to her. Every field is optional. */
 export interface PhoebeLearned extends GivenKindFacts {
   stage?: ProjectStage;
+  /** When it started running: a year, or a year and month ("2023-03"). */
+  startDate?: string;
 }
 
 /** What the site knows when it reads her answer. */
@@ -40,13 +42,14 @@ export function readPhoebeLearned(value: unknown, known: PhoebeKnown, asking: st
   const out: PhoebeLearned = {};
   const stage = PROJECT_STAGES.find((s) => s === c.stage);
   if (stage) out.stage = stage;
+  if (typeof c.startDate === "string" && START_DATE.test(c.startDate.trim())) out.startDate = c.startDate.trim();
   const kind = readKindFacts(c);
   for (const key of HER_KIND_FACTS) if (kind[key] !== undefined) (out as Record<string, unknown>)[key] = kind[key];
   // Without the person's messages nothing about the source, the treatment or its safety is kept. The stage is, as it is on Wellington's answer.
   const guarded = known.messages === undefined ? [] : HER_FACTS;
   const facts: AnswerFact[] = guarded.flatMap((key) => {
     const said = (out as Record<string, string | boolean | undefined>)[key];
-    return said === undefined ? [] : [{ key, name: key === "stage" ? STAGE_LABEL : FACT_LABEL[key as KindFact], value: said }];
+    return said === undefined ? [] : [{ key, name: key === "stage" ? STAGE_LABEL : key === "startDate" ? "when the project started running" : FACT_LABEL[key as KindFact], value: said }];
   });
   const check = checkAnswerFacts(facts, { messages: known.messages ?? [], asked: known.asked, asking, heard });
   for (const r of check.refused) delete (out as Record<string, unknown>)[r.fact.key];
@@ -62,8 +65,8 @@ export function readPhoebeGuardFields(value: unknown): { asking: string | undefi
 
 /** The facts she learned, as core's record takes them. */
 export function phoebeLearnedFacts(learned: PhoebeLearned): GivenFacts {
-  const { stage, ...kind } = learned;
-  return { ...readKindFacts(kind), ...(stage !== undefined ? { stage } : {}) };
+  const { stage, startDate, ...kind } = learned;
+  return { ...readKindFacts(kind), ...(stage !== undefined ? { stage } : {}), ...(startDate !== undefined ? { startDate } : {}) };
 }
 
 /**
@@ -92,6 +95,10 @@ export const PHOEBE_FACT_FIELDS: Record<string, Record<string, unknown>> = {
         type: "string",
         enum: [...PROJECT_STAGES],
         description: "Whether the project is still on paper, being built, or already running, when the visitor's words settle it (a start date in the past means running) or they confirmed it.",
+      },
+      startDate: {
+        type: "string",
+        description: 'When the project started running, as the year ("2023") or the year and month ("2023-03"), only as the visitor said it; put their words in heard. A project with a start date is already running.',
       },
       waterSource: kindProperty("waterSource"),
       treatment: kindProperty("treatment"),

@@ -68,7 +68,7 @@ describe("what she asks for, in order", () => {
 });
 
 describe("what she leaves at its default or its assumed start", () => {
-  it("litres are the method's default; days are assumed; each with its source", () => {
+  it("liters are the method's default; days are assumed; each with its source", () => {
     const kept = violetKept(computeD3({ view: "ex-ante", option: "beneficiaries", population: { served: 1200, mode: "people" }, accessLevel: "full", withoutProjectM3PerYear: 0 }));
     expect(kept.map((k) => [k.key, k.called])).toEqual([["litresPerPersonPerDay", "default"], ["daysOfAccessPerYear", "assumed"]]);
     for (const k of kept) expect(k.source.length).toBeGreaterThan(0);
@@ -80,7 +80,7 @@ describe("what she leaves at its default or its assumed start", () => {
 
 describe("filling her screen from an answer", () => {
   const start: D3Input = { view: "ex-ante", option: "beneficiaries", population: { mode: "people", served: 1200 } };
-  it("her way of counting, days, litres, flow and hours", () => {
+  it("her way of counting, days, liters, flow and hours", () => {
     const a = fillViolet(start, { accessLevel: "full", daysOfAccessPerYear: 300, litresPerPersonPerDay: { value: 25, source: "an invented survey" }, withoutProjectM3PerYear: 0 });
     expect([a.filled, a.refused]).toEqual([["accessLevel", "withoutProjectM3PerYear", "daysOfAccessPerYear", "litresPerPersonPerDay"], []]);
     expect(computeD3(a.input).vwbM3PerYear).toBe((1200 * 25 * 300) / 1000);
@@ -90,7 +90,7 @@ describe("filling her screen from an answer", () => {
   });
   it("a number outside its range is refused with its message, and the rest is filled", () => {
     const f = fillViolet(start, { daysOfAccessPerYear: 400, accessLevel: "limited", population: { served: 12.5 }, litresPerPersonPerDay: { value: -1, source: "x" } });
-    expect(f.refused.map((r) => r.message)).toEqual(["People served must be a whole number, 1 or more.", "Days of access must be between 0 and 365.", "Litres per person a day must be 0 or more."]);
+    expect(f.refused.map((r) => r.message)).toEqual(["People served must be a whole number, 1 or more.", "Days of access must be between 0 and 365.", "Liters per person a day must be 0 or more."]);
     expect(f.filled).toEqual(["accessLevel"]);
     expect(f.input).toEqual({ ...start, accessLevel: "limited" });
   });

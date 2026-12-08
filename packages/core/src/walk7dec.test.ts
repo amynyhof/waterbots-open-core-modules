@@ -4,6 +4,8 @@ import { agentMap, joiningCalculators } from "./agentMap";
 import { checkAnswerFacts } from "./factGuard";
 import { wordsSay } from "./factWords";
 import { addGivenFacts, newProjectRecord, type PathwayReading } from "./record";
+import { agentNeeds } from "./facts";
+import { sealFacts } from "./seal";
 import { withoutSelfIntro } from "./selfIntro";
 import { americanSpelling } from "./spelling";
 import { runWalk, type WalkScript } from "./walk";
@@ -94,5 +96,30 @@ describe("item 4: American spelling in every agent's words", () => {
     );
     expect(americanSpelling("Organisation. ORGANISATIONS. Analysed, recognised and minimised.")).toBe("Organization. ORGANIZATIONS. Analyzed, recognized and minimized.");
     for (const same of ["otherwise", "promise", "advise", "raise the rise", "realistic", "item", "colony", "laboratory", "organ", "the metro", "organization", "color"]) expect(americanSpelling(same), same).toBe(same);
+  });
+});
+
+describe("the start date (9th paste): any agent writes it, and a start date means running", () => {
+  const BY = { by: "person" } as never;
+  test("it is written, filling a blank stage with running, and kept as the person said it", () => {
+    const r = addGivenFacts(newProjectRecord(), "phoebe", { startDate: "2023-03" }).record;
+    expect(r.facts.startDate).toMatchObject({ value: "2023-03", source: { by: "person" } });
+    expect(r.facts.stage).toMatchObject({ value: "running" });
+    expect(sealFacts(r)).toMatchObject({ startDate: "2023-03", stage: "running" });
+  });
+  test("a stage already said is not changed by it, and a date that is not a year or a year and month is dropped", () => {
+    const r = addGivenFacts(newProjectRecord(), "wellington", { stage: "building" }).record;
+    const got = addGivenFacts(r, "phoebe", { startDate: "2023" });
+    expect(got.record.facts.stage).toMatchObject({ value: "building" });
+    expect(addGivenFacts(newProjectRecord(), "phoebe", { startDate: "last spring" }).dropped).toContain("startDate");
+    void BY;
+  });
+  test("the words must say the year", () => {
+    expect(wordsSay("startDate", "2023", "They started running in early 2023.")).toBe(true);
+    expect(wordsSay("startDate", "2019", "They started running in early 2023.")).toBe(false);
+  });
+  test("Phoebe is asked for it of a running project, by core's list of needs", () => {
+    const r = addGivenFacts(newProjectRecord(), "wellington", { stage: "running" }).record;
+    expect(agentNeeds("phoebe", r).map((n) => n.fact)).toContain("startDate");
   });
 });

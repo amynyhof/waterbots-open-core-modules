@@ -82,6 +82,7 @@ export function recordLines(record: Pick<ProjectRecord, "facts" | "place">): str
   }
   const stage = facts.stage ? stageWords(facts.stage.value) : undefined;
   if (stage) lines.push(`- Stage: ${stage.words} — ${stage.plain}`);
+  if (facts.startDate) lines.push(`- Started running: ${facts.startDate.value}`);
   const served = facts.population?.value;
   if (served?.served !== undefined && served.mode !== undefined) {
     const unit = served.served === 1 ? (served.mode === "people" ? "person" : "household") : served.mode;

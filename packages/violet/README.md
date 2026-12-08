@@ -32,7 +32,7 @@ both is an open question (N14 in `BUILD_PLAN.md`).
 
 ## Changes in 0.13.3
 
-(The walk of 7 Dec 2026; **not released**; core 0.8.3 with it.) A safety of the source the visitor states in ordinary conversation is kept (core's guard reads the words), her reply and chips are in American spelling, and her prompt and knowledge say "liters". No sum changed.
+(The walk of 7 Dec 2026; **not released**; core 0.8.3 with it.) A safety of the source the visitor states in ordinary conversation is kept (core's guard reads the words), her reply and chips are in American spelling, and her prompt and knowledge say "liters". No sum changed. Added: when the source is treated at one point and its safety is not said, her screen waits and asks it (no figure, no "held for now"); the screens' own text is in American spelling ("liters", "meters").
 
 ## Changes in 0.13.2
 

@@ -50,7 +50,7 @@ export interface D3State {
   choose: (option: D3Input["option"]) => void;
   switchView: (v: D3View) => void;
   /**
-   * FILLS THE SCREEN FROM AN ANSWER: her way of counting, days, litres, flow, hours and the rest. A number outside its
+   * FILLS THE SCREEN FROM AN ANSWER: her way of counting, days, liters, flow, hours and the rest. A number outside its
    * range is refused, and the result says why. Inert on a read-only seat. Pass the answer's `facts` too: when the source
    * changes, the water before the project was said about the other source, so it is cleared and asked again.
    */

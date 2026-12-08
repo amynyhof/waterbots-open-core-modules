@@ -5,7 +5,7 @@
  * keeps a copy of the shape that can drift: the free site calls `writeSeal`, the paid site calls `readSeal`, and a third site does the
  * same. It carries everything the carry-over test needs and nothing else:
  * - the facts as the person gave them: what the project does, its type, stage, name, the place in words, the country as its own fact,
- *   the people served with their unit, the household size, credited under V1.0, the pump, the access level, the litres a day, the water
+ *   the people served with their unit, the household size, credited under V1.0, the pump, the access level, the liters a day, the water
  *   before the project, home use and the class;
  * - the kind facts and her saved ruling, as `screeningTicket` makes them;
  * - the pin, as core's `Basin` (with its location, so the country is worked out again on arrival);
@@ -77,7 +77,7 @@ const PACK_STATUS: readonly SealPack["status"][] = ["complete", "incomplete", "p
 /** The facts a seal carries, as the person gave them (`GivenFacts`, without the kind facts, which the ticket holds, and without the pin). */
 export type SealFacts = Pick<
   GivenFacts,
-  | "name" | "does" | "type" | "technologyClass" | "stage" | "homeUse" | "placeWords" | "country" | "population" | "creditedUnderV1"
+  | "name" | "does" | "type" | "technologyClass" | "stage" | "startDate" | "homeUse" | "placeWords" | "country" | "population" | "creditedUnderV1"
   | "pumpPower" | "accessLevel" | "lpcd" | "withoutProjectM3PerYear" | "technology"
 >;
 
@@ -150,6 +150,7 @@ export function sealFacts(record: ProjectRecord): SealFacts {
   if (facts.type !== undefined) out.type = facts.type.value;
   if (facts.technologyClass !== undefined) out.technologyClass = facts.technologyClass.value;
   if (facts.stage !== undefined) out.stage = facts.stage.value;
+  if (facts.startDate !== undefined) out.startDate = facts.startDate.value;
   if (facts.homeUse !== undefined) out.homeUse = facts.homeUse.value;
   if (place.words !== undefined) out.placeWords = place.words.value;
   if (place.country !== undefined) out.country = place.country.value;
@@ -227,7 +228,7 @@ const TICKET_SPEC: Spec = { ...Object.fromEntries(KIND_FACTS.map((k) => [k, true
 const SHEET_SPEC: Spec = { [EACH]: { rows: { [EACH]: { state: true, because: true, routes: true } }, sorts: true } };
 const FACTS_SPEC: Spec = {
   ...Object.fromEntries(
-    ["name", "does", "type", "technologyClass", "stage", "homeUse", "placeWords", "country", "creditedUnderV1", "pumpPower", "accessLevel", "lpcd", "withoutProjectM3PerYear"].map((k) => [k, true]),
+    ["name", "does", "type", "technologyClass", "stage", "startDate", "homeUse", "placeWords", "country", "creditedUnderV1", "pumpPower", "accessLevel", "lpcd", "withoutProjectM3PerYear"].map((k) => [k, true]),
   ),
   population: { served: true, mode: true, householdSize: true },
   technology: { label: true, code: true },
@@ -401,7 +402,7 @@ function currentFacts(raw: unknown): GivenFacts {
   const r = obj(raw) ?? {};
   // addGivenFacts checks every value (a word on its list, a number in range, a text within its limit); this only keeps the right types.
   const out: Record<string, unknown> = {};
-  for (const k of ["name", "does", "type", "technologyClass", "stage", "homeUse", "placeWords", "country", "creditedUnderV1", "pumpPower", "accessLevel", "lpcd", "withoutProjectM3PerYear"]) {
+  for (const k of ["name", "does", "type", "technologyClass", "stage", "startDate", "homeUse", "placeWords", "country", "creditedUnderV1", "pumpPower", "accessLevel", "lpcd", "withoutProjectM3PerYear"]) {
     if (r[k] !== undefined) out[k] = r[k];
   }
   const pop = obj(r.population);

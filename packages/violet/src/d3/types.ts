@@ -8,7 +8,7 @@ export type D3View = "ex-ante" | "ex-post";
  * (VWBA 2.0, Appendix D, D-3, p.45 to 46):
  * - "metered": meter readings. Ex-post only, since a project that has not run has no readings.
  * - "capacity": the system's flow times the hours it runs.
- * - "beneficiaries": people with access, times litres per person per day, times days of access.
+ * - "beneficiaries": people with access, times liters per person per day, times days of access.
  */
 export type D3Option = "metered" | "capacity" | "beneficiaries";
 
@@ -61,7 +61,7 @@ export interface D3Input {
   /** Hours a year the system runs at that flow. Ex-ante: a slider. Ex-post: from operating logs. */
   operatingHoursPerYear?: number;
   /**
-   * The user's own litres per person per day. It replaces the default. It needs its source: local data or a
+   * The user's own liters per person per day. It replaces the default. It needs its source: local data or a
    * national guideline (ex-ante), or monitoring (ex-post).
    */
   litresPerPersonPerDay?: { value: number; source: string };
@@ -122,7 +122,7 @@ export interface D3Slider {
 /** One line of the sum, in words, with its source. */
 export interface D3Step {
   label: string;
-  /** The sum in words, e.g. "people × litres per person per day × days ÷ 1,000". */
+  /** The sum in words, e.g. "people × liters per person per day × days ÷ 1,000". */
   how: string;
   value: number | null;
   unit: string;

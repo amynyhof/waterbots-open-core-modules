@@ -114,7 +114,7 @@ guidebook, World Resources Institute. Not a mirror or a re-hosted copy.
 **The consideration in plain words.** Two questions about the organization doing the work. Is it
 *ready* — does it have a route for contracting and receiving money, and are the permits, approvals
 and planning steps both moving and achievable? And is it *able* — does it have the staff,
-knowledge, authorisation, skills, and track record on comparable work? The manual adds one more
+knowledge, authorization, skills, and track record on comparable work? The manual adds one more
 signal: a track record of working well alongside other practitioners who have backed this kind of
 project before.
 

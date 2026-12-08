@@ -329,7 +329,7 @@ export function seedCalcState(project: CalvinProject): CalcState {
     // OWN DEFAULT (V1 SDWS 24 4 L; V2 Table 9 adults 4.0) — never the v0.1.0 seat's value, which is nobody's default.
     litresPerPersonPerDay: enteredQpw ?? QPW_PERSON_DEFAULT,
     // ENTERED ONLY WHEN SOMEBODY GAVE IT (the walk of 29 Nov): the saved flag, or the record's own figure. A saved
-    // analysis always holds litres, even the starting 4, so its litres alone never make the value "entered".
+    // analysis always holds litres, even the starting 4, so its liters alone never make the value "entered".
     qpwEntered: g.qpwEntered ?? project.lpcd !== undefined,
     ageSharesEntered: g.ageSharesEntered,
     stoveSharesEntered: g.stoveSharesEntered,

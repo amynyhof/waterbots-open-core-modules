@@ -302,7 +302,7 @@ describe("the guards on his numbers", () => {
     // "None" or "nothing" is no figure for it: it stays blank, never 0.
     expect(guard(reply({ meteredVolumeL: 0 }), ["Nothing measured yet."], "meteredVolumeL").reply.values).toEqual({});
     // Asked for it, and given in the answer: kept.
-    const given = guard(reply({ meteredVolumeL: 2_000_000 }), ["It serves 1,200 people.", "About 2 million litres a year."], "meteredVolumeL");
+    const given = guard(reply({ meteredVolumeL: 2_000_000 }), ["It serves 1,200 people.", "About 2 million liters a year."], "meteredVolumeL");
     expect([given.reply.values, given.returned]).toEqual([{ meteredVolumeL: 2_000_000 }, null]);
     // A null still clears it.
     expect(guard(reply({ meteredVolumeL: null }), ["Leave it blank."], "pumpPower").reply.values).toEqual({ meteredVolumeL: null });

@@ -222,7 +222,7 @@ October 2019), §3.1.4, p. 5, named as binding at §3.4.1.
 <https://globalgoals.goldstandard.org/201-ar-community-services-activity-requirements/>. Neither
 is a mirror or a re-hosted copy.
 
-**What it does not promise.** Where a cookstove project or a forest programme overlaps, the
+**What it does not promise.** Where a cookstove project or a forest program overlaps, the
 method's overlap rules still have to be worked through.
 
 ---
@@ -233,7 +233,7 @@ method's overlap rules still have to be worked through.
 
 **The route in plain words.** Find the country's official list of activities it excludes from
 carbon markets, published by its climate authority, and cite it if the activity is not on it. Or
-get a letter of authorisation or no objection from that authority. Where no list exists, make a
+get a letter of authorization or no objection from that authority. Where no list exists, make a
 formal declaration that nothing excluding the activity has been issued.
 
 **Source.** GS4GG PAA M400-12 (Version 2.0, 9 July 2026), §6.3.5–6.3.6, pp. 20–21.
@@ -310,7 +310,7 @@ goes through the full lock-in assessment instead.
 
 **The gap.** M16.
 
-**The route in plain words.** If a borehole will draw more than five cubic metres a day on
+**The route in plain words.** If a borehole will draw more than five cubic meters a day on
 average, get a hydrogeological assessment, or a permit from the national water authority, showing
 the draw sits within what the aquifer can sustain. Or design the draw at or below the line, where
 no assessment is needed.

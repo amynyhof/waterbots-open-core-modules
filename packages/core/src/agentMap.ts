@@ -17,7 +17,7 @@ import type { Door, TeamLeadPlace } from "./places.js";
 import type { Ask } from "./chat";
 import { changesSince, type ChangeEntry, type ChangeLog } from "./changes.js";
 import { KIND_ASKS, NO_CALCULATOR_YET, TYPE_ASK } from "./projectKinds.js";
-import { type AgentId, type KindTicket, type ProjectFacts, type ProjectRecord, type Reading, type WaterSupply, AGENTS, DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, addKindTicket, emptyRecord, kindTicket, needsHomeUse, projectExists, recordCarbon, recordWaterSupply } from "./record.js";
+import { type AgentId, type KindTicket, type ProjectFacts, type ProjectRecord, type Reading, type WaterSupply, AGENTS, DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, addKindTicket, emptyRecord, kindTicket, projectExists, recordCarbon, recordWaterSupply, waterAsk } from "./record.js";
 
 /** The map's version. A record notes the version it was last mapped with. */
 export const AGENT_MAP_VERSION = 4 as const;
@@ -344,7 +344,7 @@ export const BASIC_FACTS = ["type", "waterSource", "treatment"] as const;
 /** "technology" is only for a project that already exists and never had one. */
 export type BasicFact = (typeof BASIC_FACTS)[number] | "technology";
 /** A fact the team lead may be asked to gather: a basic fact, or the one thing a pathway in play still needs. */
-export type GatheredFact = BasicFact | "homeUse";
+export type GatheredFact = BasicFact | "homeUse" | "sourceSafe";
 
 /**
  * WHAT THE TEAM LEAD NEEDS TO HAND THE PROJECT OVER, in the order he asks it (the maintainer, 5 Dec). The type first, from core's
@@ -505,7 +505,7 @@ export interface AgentMap {
 function askOf(next: NextStep): Ask | null {
   const fact = next.step === "gather facts" ? next.facts[0] : undefined;
   if (fact === "type") return TYPE_ASK;
-  return fact === "waterSource" || fact === "treatment" || fact === "homeUse" ? KIND_ASKS[fact] : null;
+  return fact === "waterSource" || fact === "treatment" || fact === "homeUse" || fact === "sourceSafe" ? KIND_ASKS[fact] : null;
 }
 
 /** An agent's step on this project's walk, or null when it has none (Wellington, who leads them all). */
@@ -721,7 +721,8 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   const isCalled = (a: AgentId): boolean => agents.some((c) => c.agent === a && c.called);
   // A NEW OR ALTERNATIVE SUPPLY IS ASKED FIRST whether people use the water for household needs, wherever they collect it (ruled 2026-11-24; widened 6 Dec to the guidebook's scope, D-3, p.45). Asked once the water
   // pathway is in play, so nobody is asked for nothing.
-  const askHomeUse = here("violet") && needsHomeUse(record.facts) && pathways.some((p) => p.pathway === "vwba" && p.inPlay);
+  // The same for whether the water at the source is safe, when that is what decides whether Violet can count the project (7 Dec 2026): a fact that decides a method is asked when it is blank.
+  const deciding = here("violet") && pathways.some((p) => p.pathway === "vwba" && p.inPlay) ? waterAsk(record.facts) : null;
   const nextAgent = (["bridget", "calvin", "violet"] as const).find((a) => isCalled(a) && record.agents[a]?.done !== true);
   const next: NextStep =
     missing.length > 0
@@ -730,8 +731,8 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
         ? { step: "call", agent: "phoebe" }
         : noPathwayForward
           ? { step: "point to the WaterBots team" }
-          : askHomeUse
-            ? { step: "gather facts", facts: ["homeUse"] }
+          : deciding !== null
+            ? { step: "gather facts", facts: [deciding] }
             : nextAgent !== undefined
               ? { step: "call", agent: nextAgent }
               : { step: "report or sign-up" };

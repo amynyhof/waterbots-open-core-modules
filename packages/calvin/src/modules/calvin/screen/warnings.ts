@@ -24,7 +24,7 @@ export function zeroCreditWarning(p: ZeroCreditArgs): string | null {
     return "C_b + X_cleanboil ≥ 1 — no credits: the eligible share is zero.";
   if (p.method === 2 && p.U_p === 0) return "U_p = 0 — no credits: nobody is using the technology.";
   if (!(p.people > 0)) return "Population is 0 — no water served, no credits.";
-  if (!(p.lpcd > 0)) return "Litres / person / day is 0 — no water served.";
+  if (!(p.lpcd > 0)) return "Liters / person / day is 0 — no water served.";
   if (!(p.days > 0)) return "Operational days is 0 — no water served.";
   return null;
 }

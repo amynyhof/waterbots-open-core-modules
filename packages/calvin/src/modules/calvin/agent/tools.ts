@@ -142,7 +142,7 @@ const FACTS_SCHEMA: Record<string, unknown> = {
     pumpPower: { type: "string", enum: ["hand", "gravity", "solar", "diesel", "grid"], description: `A PROJECT FACT: what powers the pump. ${GIVEN}` },
     homeUse: { type: "string", enum: [...HOME_USES], description: `Whether people use the water for drinking, cooking or other household needs, wherever they collect it (at home, or at a public or community point). No means not used for those needs at all. ${GIVEN}` },
     ...Object.fromEntries(Object.entries(KIND_FACT_SCHEMA).map(([k, v]) => [k, { ...v, description: `A PROJECT FACT. ${String(v.description)}` }])),
-    litresPerPersonPerDay: { type: "number", description: `The project's own litres of drinking water per person per day. ${GIVEN}` },
+    litresPerPersonPerDay: { type: "number", description: `The project's own liters of drinking water per person per day. ${GIVEN}` },
     operationalDays: { type: "number", description: `The project's own days of operation in a year. ${GIVEN}` },
     meteredVolumeL: { type: "number", description: `The project's metered volume in a year, in litres. ${GIVEN}` },
     fnrbFiledV1: { type: "number", description: `A project credited under V1.0: the fNRB on its own V1.0 filing, a fraction from 0 to 1. ${GIVEN}` },

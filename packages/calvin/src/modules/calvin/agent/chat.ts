@@ -51,7 +51,7 @@ const ASKS = {
   },
   production: {
     key: "meteredVolumeL",
-    about: "how much water the system will produce in a year, in litres",
+    about: "how much water the system will produce in a year, in liters",
     why: "credits follow the smaller of what people need and what the system supplies",
     from: "the system's design, or the meter once it runs",
     needed: false,
@@ -380,7 +380,7 @@ export function guardCalvinReply(reply: CalvinReply, { state, messages, asked, f
   const { kept: guarded, faults } = checkAnswerNumbers(numbers, { messages, asked });
   // THE WATER PRODUCED ONLY AS THE ANSWER TO HIS QUESTION FOR IT (the maintainer's walk of 30 Nov; her word of 1 Dec).
   // Core's guard keeps a number found anywhere in the person's messages (F1.36), so "1,200 people" could fill it, and
-  // "none" could fill it with 0. Once filled, credits follow it and the litres and days sliders stop changing the
+  // "none" could fill it with 0. Once filled, credits follow it and the liters and days sliders stop changing the
   // figure. So it is kept only when he asked for it and the person's last message holds that number. Otherwise it is
   // dropped quietly and stays blank, as a fact the person did not give is.
   const production = reply.values?.meteredVolumeL;

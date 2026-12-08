@@ -39,7 +39,7 @@ export interface EfbResult {
 }
 
 /**
- * Baseline EF per litre (§2.1) — shared by the legacy and PAA calculators.
+ * Baseline EF per liter (§2.1) — shared by the legacy and PAA calculators.
  *
  *   eta_weighted = Σ(share·η) / Σ(share)         (normalized)
  *   SE           = SE_o / eta_weighted            (kJ/L)

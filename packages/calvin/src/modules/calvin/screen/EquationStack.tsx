@@ -1028,7 +1028,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
   const qpwSlider = slider("litres");
   const qpwParam = (
     <>
-      {qpwSlider ?? <Param label="QPW_p — litres / person / day" sdwsRef={sdwsRef(basis, "QPW")} value={state.litresPerPersonPerDay} changed={changed.qpw || state.qpwEntered}
+      {qpwSlider ?? <Param label="QPW_p — liters / person / day" sdwsRef={sdwsRef(basis, "QPW")} value={state.litresPerPersonPerDay} changed={changed.qpw || state.qpwEntered}
         onChange={(v) => patch({ litresPerPersonPerDay: v, qpwEntered: true })} refuse={refuseIn("lpcd")} range="Type a value of 0 or more" step={0.1} unit="L"
         // ⚠ ON A TABLE 9 RUN THE SLIDER IS NOT THE CREDITED NUMBER, AND THE CAPTION NOW SAYS SO.
         // The slider sits at the ADULT tier default (4.0) while the engine credits the age-weighted
@@ -1099,7 +1099,7 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
         <StateBadge
           state={state.deviceCapacityLPerHour != null ? "entered" : "assumed"}
           tip={state.deviceCapacityLPerHour != null
-            ? `Litres per hour the device treats, from the manufacturer's specification (${sdwsRef(basis, "qi")}). With it, Eq.7 caps the per-premises volume at q_i × hours × devices.`
+            ? `Liters per hour the device treats, from the manufacturer's specification (${sdwsRef(basis, "qi")}). With it, Eq.7 caps the per-premises volume at q_i × hours × devices.`
             : `Nothing entered, so no device limit is assumed — Eq.7's MIN is not evaluated and QPW_hh is HN_p × QPW_p. The figure comes from the manufacturer's specification (${sdwsRef(basis, "qi")}).`}
         />
         <EditGlyph title="Enter the device capacity (q_i)" />
@@ -1262,15 +1262,15 @@ export default function EquationStack({ result, state, patch, canonPopulation, s
         {baselineMixRows}
       </EqRow>
 
-      <EqRow eqNum="2" symbol="SE" title="Energy to boil one litre" formula="360.83 / η" value={`${fmt(result.SE, 1)} kJ/L`}
-        oneLiner="Energy to safely boil one litre on a baseline stove. A more efficient stove burns less fuel, so higher efficiency means fewer credits."
+      <EqRow eqNum="2" symbol="SE" title="Energy to boil one liter" formula="360.83 / η" value={`${fmt(result.SE, 1)} kJ/L`}
+        oneLiner="Energy to safely boil one liter on a baseline stove. A more efficient stove burns less fuel, so higher efficiency means fewer credits."
         open={open.has("se")} onToggle={() => toggle("se")} editable cite={citeShort(basis, "se")}>
         {etaParam}
         <LiveRow>η = <span className="text-fg-1">{fmt(etaPct, 0)}%</span> → SE = <span style={{ color: "var(--agent-text)" }}>{fmt(result.SE, 1)} kJ/L</span></LiveRow>
       </EqRow>
 
-      <EqRow eqNum="1" symbol="EF_b" title="Emissions per litre boiled (baseline)" formula="SE · (EF_CO₂ · fNRB + EF_nonCO₂) / 10⁹" value={`${fmtExp(result.result.EF_b, 3)} tCO₂e/L`}
-        oneLiner="Greenhouse gas released per litre boiled with firewood the old way. The larger this factor, the more emissions the project avoids."
+      <EqRow eqNum="1" symbol="EF_b" title="Emissions per liter boiled (baseline)" formula="SE · (EF_CO₂ · fNRB + EF_nonCO₂) / 10⁹" value={`${fmtExp(result.result.EF_b, 3)} tCO₂e/L`}
+        oneLiner="Greenhouse gas released per liter boiled with firewood the old way. The larger this factor, the more emissions the project avoids."
         open={open.has("ef_b")} onToggle={() => toggle("ef_b")} editable cite={citeShort(basis, "efb")}>
         <VarRow label="SE (Eq.2)" value={fmt(result.SE, 1)} unit="kJ/L" state="calculated" tip="Specific energy, computed in Eq.2 (SE = 360.83/η)." />
         <VarRow label="EF_CO₂ — wood combustion" value="112" unit="tCO₂/TJ" state="default" tip={`Wood CO₂ emission factor — IPCC 2006 default (${sdwsRef(basis, "EFco2")}).`} />

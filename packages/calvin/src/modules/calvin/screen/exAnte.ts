@@ -199,7 +199,7 @@ export type SliderChange =
 
 /**
  * A slider moved or a value typed with the pencil, in DISPLAY units. A number outside the value's range is refused,
- * with the range in the message (ruled 2026-11-23). A METHOD CAP IS NOT A RANGE: litres typed above the cited cap are
+ * with the range in the message (ruled 2026-11-23). A METHOD CAP IS NOT A RANGE: liters typed above the cited cap are
  * kept beside the held value, so the row can say the credit is capped; a value back inside the ends clears that note.
  */
 export function applySlider(state: CalcState, spec: SliderSpec, display: number): SliderChange {
@@ -219,7 +219,7 @@ export function applySlider(state: CalcState, spec: SliderSpec, display: number)
 }
 
 /**
- * THE NUMBER THE ENGINE CREDITS, in stored units — never a second copy worked out here. Litres is
+ * THE NUMBER THE ENGINE CREDITS, in stored units — never a second copy worked out here. Liters is
  * what the engine returned (`qpwEffective`: capped, or the Table 9 age-weighted volume). The others
  * are used by the engine exactly as it was given them, so they are read from that input.
  */
@@ -302,9 +302,9 @@ export function sliderNotes(state: CalcState, spec: SliderSpec): string[] {
 // ── What people use and what the system produces: two linked sides (the open site's walk; the maintainer, 1 Dec) ──
 
 /**
- * A COMMUNITY SYSTEM'S TWO SIDES. Credits follow the smaller of what people use (the litres and days sliders, Eq.5) and
+ * A COMMUNITY SYSTEM'S TWO SIDES. Credits follow the smaller of what people use (the liters and days sliders, Eq.5) and
  * what the system produces (its own slider), by Eq.4: V2.0 §7.3.10(a), p.30; V1.0 §3.6.5, p.12. Once the system
- * produces less than people use, the litres and days sliders stop changing the figure. So the two sides sit side by
+ * produces less than people use, the liters and days sliders stop changing the figure. So the two sides sit side by
  * side, the one that sets the figure is marked, and the other says plainly why it does not change it.
  * Household treatment has no production side: Eq.4's limit is for community systems only (SDWS 28).
  */

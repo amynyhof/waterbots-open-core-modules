@@ -49,7 +49,7 @@ export function calvinNoteFacts(state: CalcState, view: CalvinNoteView = {}): Ag
   const sliders = view.sliders ?? showSliders(true, state);
   const exPost = state.mode === "ex-post";
   const m2 = state.method === 2;
-  // With typed boxes the litres are a cited default, so only the sliders' litres are assumed. After the project runs a
+  // With typed boxes the liters are a cited default, so only the sliders' liters are assumed. After the project runs a
   // monitoring value nobody entered is a blank box, never an assumed one.
   const facts = sliderSpecs(state)
     .filter((s) => (sliders || s.key !== "litres") && sliderLabel(state, s.key) === "assumed")
