@@ -1,6 +1,6 @@
 {
   "name": "@waterbots/bridget",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "description": "WaterBots open core module: bridget (the basin map). Her instructions, the checks on her answer and on the pin, and reading GPS numbers. Her map is a tool under Partners; the map screen and its data files stay with each site for now. Not published.",
   "license": "Apache-2.0",

@@ -6,7 +6,7 @@
  * source is new", and the guard kept it, because the words really were in the person's message.
  *
  * So for the facts whose answer is a choice from a short list, the person's words must also SAY that choice: the source (new, brought
- * back, or one people already use), where the water is treated, and whether people use it for household needs, wherever they collect it. The check reads words and calls no
+ * back, or one people already use), where the water is treated, and whether people use it for household needs, wherever they collect it, and whether the water at the source is safe. The check reads words and calls no
  * model. It is deliberately plain, and it errs on the side of blank: words that fit two answers, or none, give nothing, and the agent
  * asks. A fact left blank costs one question. A fact filled wrongly puts a guess in the person's mouth.
  *
@@ -69,6 +69,21 @@ const DOUBLE_NEGATIVE = new RegExp(
 );
 const NOT_SURE = /\b(?:not sure|unsure|not certain|dont know|do not know|no idea|no clue|cant say|cannot say)\b/;
 
+/**
+ * Whether the water at the source is safe to drink (the walk of 7 Dec, item 1). "The water isn't safe at the source" says NO. "The water is
+ * clean and safe to drink" says YES. Words that do not plainly say it, or say it both ways ("it isn't safe, so we make it safe"), fill
+ * nothing, and the agent asks. Words that are a question say neither.
+ */
+const UNSAFE_PHRASE = String.raw`\b(?:isnt|arent|wasnt|not|never|hardly|far from|no)\b(?:\s+\w+){0,2}\s+(?:safe|clean|drinkable|potable|fit|good)\b|\b(?:unsafe|unclean|undrinkable|impure|contaminat\w*|polluted|dirty|unfit|infected)\b`;
+const SAFE_WORD = /\b(?:safe|clean|drinkable|potable|pure)\b/;
+function sourceSafeSays(value: boolean, raw: string, w: string): boolean {
+  if (/\?["”’)]*\s*$/.test(raw.trim())) return false;
+  const unsafe = new RegExp(UNSAFE_PHRASE).test(w);
+  const safe = SAFE_WORD.test(w.replace(new RegExp(UNSAFE_PHRASE, "g"), " "));
+  if (unsafe && safe) return false;
+  return value ? safe && !unsafe : unsafe;
+}
+
 const matching = (says: Says, words: string): string[] => Object.keys(says).filter((k) => says[k]!.test(words));
 
 /**
@@ -77,6 +92,7 @@ const matching = (says: Says, words: string): string[] => Object.keys(says).filt
  */
 export function wordsSay(key: string, value: string | boolean, words: string): boolean {
   const w = fold(words);
+  if (key === "sourceSafe" && typeof value === "boolean") return w !== "" && sourceSafeSays(value, words, w);
   if (w === "" || typeof value !== "string") return true;
   if (key === "waterSource") {
     const said = matching(SOURCE, w);
@@ -103,5 +119,5 @@ export function wordsSay(key: string, value: string | boolean, words: string): b
 
 /** True when this fact's words are checked against its value. */
 export function hasWordsCheck(key: string): boolean {
-  return key === "waterSource" || key === "treatment" || key === "homeUse";
+  return key === "waterSource" || key === "treatment" || key === "homeUse" || key === "sourceSafe";
 }

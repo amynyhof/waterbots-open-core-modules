@@ -83,6 +83,10 @@ A site tells the screens where Calvin is working with `place` (`"free-site"`, `"
 The build bundles the entry into `dist/agent.js`, beside the screen. The two share one copy of the engine and its data, in `dist/chunks/`. `@waterbots/core` stays outside them.
 `scripts/check-screen-entry.mjs` loads it from the packed files and runs his tool there.
 
+## Changes in 0.14.3
+
+(The walk of 7 Dec 2026; **not released**; core 0.8.3 with it.) A safety of the source the visitor states in ordinary conversation is kept (core's guard reads the words), his reply and chips are in American spelling, and his knowledge says "liters". No sum changed, and every test case gives the same answer.
+
 ## Changes in 0.14.2
 
 (The walk of 6 Dec 2026; **not released**; core 0.8.2 with it.) Nothing in his sums changed. Home use, which he writes when the visitor says it, is now the question the guidebook asks (VWBA 2.0, D-3, p.45): whether people use the water for drinking, cooking or other household needs, wherever they collect it, at home or at a public or community point. His tool and chat descriptions say so.

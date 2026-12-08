@@ -6,6 +6,7 @@
  * Nothing here does a sum or calls a model: every figure is the engine's.
  */
 import { readChips } from "@waterbots/core/chips";
+import { americanSpelling } from "@waterbots/core/spelling";
 import { ANSWER_FIELDS, CHAT_REPLY, chatContext, openAsks, openedTurn, readLeft, type Ask, type ChatSettings, type Kept } from "@waterbots/core/chat";
 import { checkAnswerFacts, factFields, factsReturnedToAgent, joinGuards, readAsking, readHeard, type AnswerFact, type Heard } from "@waterbots/core/factGuard";
 import type { DoorFacts, Place } from "@waterbots/core/places";
@@ -279,10 +280,10 @@ export function readCalvinAnswer(raw: unknown): CalvinReply | null {
   const asking = readAsking(o.asking, CALVIN_ASK_KEYS);
   const heard = readHeard(o.heard, Object.keys(CALVIN_FACTS));
   return {
-    reply: o.reply.trim(),
+    reply: americanSpelling(o.reply.trim()),
     handBack: readHandBack(o.handBack),
     leftForNow: readLeft(o.leftForNow, CALVIN_ASK_KEYS),
-    answers: readChips(o.answers, o.reply.trim()),
+    answers: readChips(o.answers, o.reply.trim()).map(americanSpelling),
     facts: readFacts(o.facts),
     values: typeof o.values === "object" && o.values !== null ? (o.values as NonNullable<CalvinAnswer["values"]>) : {},
     ...(asking !== undefined ? { asking } : {}),
@@ -332,7 +333,7 @@ function answerFacts(given: GivenFacts, state: CalcState, facts?: ProjectFacts):
   const out: AnswerFact[] = [];
   const add = (key: string, value: string | boolean | undefined): void => {
     if (value === undefined) return;
-    out.push({ key, name: CALVIN_FACTS[key] ?? key, value, held: held[key], ...((YES_NO_FACTS as readonly string[]).includes(key) || key === "homeUse" ? { onlyAsAnswer: true } : {}) });
+    out.push({ key, name: CALVIN_FACTS[key] ?? key, value, held: held[key], ...(key !== "sourceSafe" && ((YES_NO_FACTS as readonly string[]).includes(key) || key === "homeUse") ? { onlyAsAnswer: true } : {}) });
   };
   for (const key of KIND_FACTS) add(key, given[key]);
   add("homeUse", given.homeUse);

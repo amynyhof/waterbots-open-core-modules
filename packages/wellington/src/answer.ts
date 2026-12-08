@@ -41,6 +41,7 @@ import {
 } from "@waterbots/core/record";
 import type { TeamLeadPlace } from "@waterbots/core/places";
 import { countryFromWords, withoutPinCountry, type CountryName } from "@waterbots/core/country";
+import { americanSpelling } from "@waterbots/core/spelling";
 
 /** Where he sends the visitor this turn. "quantification" is Calvin, "water" is Violet, "map" is Bridget. */
 export const ROUTES = ["none", "eligibility", "quantification", "water", "map", "paid"] as const;
@@ -194,7 +195,7 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
     if (homeUse) out.homeUse = homeUse;
     const facts: AnswerFact[] = GUARDED.flatMap((key) => {
       const value = (out as Record<string, string | boolean | undefined>)[key];
-      return value === undefined ? [] : [{ key, name: FACT_LABEL[key], value, ...((YES_NO_FACTS as readonly string[]).includes(key) ? { onlyAsAnswer: true } : {}) }];
+      return value === undefined ? [] : [{ key, name: FACT_LABEL[key], value, ...((YES_NO_FACTS as readonly string[]).includes(key) && !(HIS_KIND_FACTS as readonly string[]).includes(key) ? { onlyAsAnswer: true } : {}) }];
     });
     const check = checkAnswerFacts(facts, { messages: known.messages ?? [], asked: known.asked, asking: readAsking(v.asking, GUARDED), heard: readHeard(v.heard, GUARDED) });
     for (const r of check.refused) delete (out as Record<string, unknown>)[r.fact.key];
@@ -209,13 +210,13 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
   const abstained = v.abstained === true;
   const topic = typeof v.abstentionTopic === "string" ? v.abstentionTopic.trim() : "";
   const asking = readAsking(v.asking, GUARDED);
-  const reply = withoutSelfIntro(v.reply.trim());
+  const reply = americanSpelling(withoutSelfIntro(v.reply.trim()));
   // In the lobby the site draws "Start screening" and "Sign up": no answer chip says the same.
   const given: unknown = lobby && Array.isArray(v.answers) ? v.answers.filter((c) => typeof c !== "string" || !repeatsLobbyButton(c)) : v.answers;
   return {
     reply,
     ...(asking !== undefined ? { asking } : {}),
-    answers: readChips(given, reply),
+    answers: readChips(given, reply).map(americanSpelling),
     route,
     ...(context ? { context } : {}),
     abstained,
@@ -228,10 +229,10 @@ function readHomeAnswer(v: Record<string, unknown>, reply: string, projectIds: r
   const abstained = v.abstained === true;
   const topic = typeof v.abstentionTopic === "string" ? v.abstentionTopic.trim() : "";
   const open = typeof v.openProject === "string" && projectIds.includes(v.openProject) ? v.openProject : undefined;
-  const said = withoutSelfIntro(reply.trim());
+  const said = americanSpelling(withoutSelfIntro(reply.trim()));
   return {
     reply: said,
-    answers: readChips(v.answers, said),
+    answers: readChips(v.answers, said).map(americanSpelling),
     route: "none",
     abstained,
     ...(abstained && topic ? { abstentionTopic: topic } : {}),

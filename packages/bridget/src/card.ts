@@ -4,7 +4,7 @@
 // The places: her `config.yaml`: her chat runs on the two sites only.
 import type { AgentCard } from "@waterbots/core/commons";
 
-export const VERSION = "0.5.1";
+export const VERSION = "0.5.2";
 
 export const AGENT_CARD: AgentCard = {
   id: "bridget",
