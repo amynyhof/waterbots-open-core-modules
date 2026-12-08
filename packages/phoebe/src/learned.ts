@@ -29,7 +29,7 @@ export interface PhoebeLearned extends GivenKindFacts {
 export interface PhoebeKnown {
   /** The fact her last reply asked for: its `asking`. The visitor's last message answers it. */
   asked?: string | undefined;
-  /** The visitor's own messages in this chat, oldest first, never hers. Left out: no source, treatment or safety is filled. */
+  /** The visitor's own messages in this chat, oldest first, never hers. Left out: no fact is kept. */
   messages?: readonly string[] | undefined;
 }
 
@@ -45,15 +45,15 @@ export function readPhoebeLearned(value: unknown, known: PhoebeKnown, asking: st
   if (typeof c.startDate === "string" && START_DATE.test(c.startDate.trim())) out.startDate = c.startDate.trim();
   const kind = readKindFacts(c);
   for (const key of HER_KIND_FACTS) if (kind[key] !== undefined) (out as Record<string, unknown>)[key] = kind[key];
-  // Without the person's messages nothing about the source, the treatment or its safety is kept. The stage is, as it is on Wellington's answer.
-  const guarded = known.messages === undefined ? [] : HER_FACTS;
+  // Without the person's messages NOTHING is kept (Grok's attack on 113, 7 Dec): every fact in HER_FACTS is held to their words the same way.
+  if (known.messages === undefined) return undefined;
+  const guarded = HER_FACTS;
   const facts: AnswerFact[] = guarded.flatMap((key) => {
     const said = (out as Record<string, string | boolean | undefined>)[key];
     return said === undefined ? [] : [{ key, name: key === "stage" ? STAGE_LABEL : key === "startDate" ? "when the project started running" : FACT_LABEL[key as KindFact], value: said }];
   });
-  const check = checkAnswerFacts(facts, { messages: known.messages ?? [], asked: known.asked, asking, heard });
+  const check = checkAnswerFacts(facts, { messages: known.messages, asked: known.asked, asking, heard });
   for (const r of check.refused) delete (out as Record<string, unknown>)[r.fact.key];
-  if (known.messages === undefined) for (const key of HER_KIND_FACTS) delete (out as Record<string, unknown>)[key];
   return Object.keys(out).length > 0 ? out : undefined;
 }
 

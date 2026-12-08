@@ -20,10 +20,17 @@ describe("item 1: the stated safety of the source is kept, and Violet joins", ()
       expect(wordsSay("sourceSafe", false, said), said).toBe(true);
       expect(wordsSay("sourceSafe", true, said), said).toBe(false);
     }
-    for (const said of ["the water is safe to drink", "it is clean and drinkable", "the source water is safe"]) {
+    // A YES needs words that place the safety at the source (Grok's attack on 113).
+    for (const said of ["the source water is safe", "the water at the source is safe to drink", "it is safe before treatment", "straight from the well it is clean and drinkable"]) {
       expect(wordsSay("sourceSafe", true, said), said).toBe(true);
       expect(wordsSay("sourceSafe", false, said), said).toBe(false);
     }
+    // Bare "safe to drink", and words about treated or delivered water, never fill it. An answer to a question that asked about the source places it.
+    for (const said of ["the water is safe to drink", "it is clean and drinkable", "it is safe to drink after treatment", "we make it safe", "the water is safe to drink once chlorinated", "the treated water is safe", "safe at the tap"]) {
+      expect(wordsSay("sourceSafe", true, said), said).toBe(false);
+    }
+    expect(wordsSay("sourceSafe", true, "yes, it is safe to drink", { asked: true })).toBe(true);
+    expect(wordsSay("sourceSafe", true, "it is safe to drink once chlorinated", { asked: true })).toBe(false);
   });
   test("words that do not plainly say it, or say it both ways, or ask it, fill nothing", () => {
     for (const said of ["yes", "community hand pumps in Kenya", "it isn't safe, so we make it safe", "is the water safe?", "Is the water safe at the source?"]) {
@@ -114,12 +121,35 @@ describe("the start date (9th paste): any agent writes it, and a start date mean
     expect(addGivenFacts(newProjectRecord(), "phoebe", { startDate: "last spring" }).dropped).toContain("startDate");
     void BY;
   });
-  test("the words must say the year", () => {
+  test("the words must say the year, and say that the start happened", () => {
     expect(wordsSay("startDate", "2023", "They started running in early 2023.")).toBe(true);
     expect(wordsSay("startDate", "2019", "They started running in early 2023.")).toBe(false);
+    // A planned or hoped-for year fills nothing: neither the date nor the stage (Grok's attack on 113).
+    for (const said of ["we hope to start in 2025", "we plan to start in 2025", "it will start running in 2026", "2025", "we want to open in 2025", "the pumps are due in 2025"]) {
+      expect(wordsSay("startDate", "2025", said), said).toBe(false);
+      expect(wordsSay("startDate", String(said.match(/\d{4}/)![0]), said), said).toBe(false);
+    }
+    const chat = { messages: ["we hope to start in 2025"], heard: [{ fact: "startDate", words: "we hope to start in 2025" }] };
+    expect(checkAnswerFacts([{ key: "startDate", name: "when it started running", value: "2025" }], chat).kept).toEqual([]);
   });
   test("Phoebe is asked for it of a running project, by core's list of needs", () => {
     const r = addGivenFacts(newProjectRecord(), "wellington", { stage: "running" }).record;
     expect(agentNeeds("phoebe", r).map((n) => n.fact)).toContain("startDate");
+  });
+});
+
+describe("spelling: only the agent's own words are rewritten (Grok's attack on 113)", () => {
+  test("a quoted British passage, a citation block and an official title are left as published", () => {
+    expect(americanSpelling('The guidebook says "the organisation must minimise the colour of its programme" and your organisation agrees.')).toBe(
+      'The guidebook says "the organisation must minimise the colour of its programme" and your organization agrees.',
+    );
+    expect(americanSpelling("The rule is in the *Programme of Activity Requirements and Procedures*, which your organisation should read.")).toBe(
+      "The rule is in the *Programme of Activity Requirements and Procedures*, which your organization should read.",
+    );
+    expect(americanSpelling("See Programme of Activity Requirements and Procedures, Version 3.0, for the programme of an organisation.")).toBe(
+      "See Programme of Activity Requirements and Procedures, Version 3.0, for the program of an organization.",
+    );
+    expect(americanSpelling("It says:\n> The organisation shall minimise the programme.\nYour programme is fine.")).toBe("It says:\n> The organisation shall minimise the programme.\nYour program is fine.");
+    expect(americanSpelling("Your organisation can organise a programme in the centre; 20 litres, 3 metres.")).toMatch(/organization can organize a program/);
   });
 });

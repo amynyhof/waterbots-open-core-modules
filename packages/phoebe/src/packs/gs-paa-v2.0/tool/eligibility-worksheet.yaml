@@ -56,7 +56,7 @@ section:
 
 # The documents the cards in this section cite, by short id, each one held equal
 # to its row of the pack README's cited-documents tables. The README also lists
-# documents no row of this section cites — the program-of-activity rules, the
+# documents no row of this section cites — the programme-of-activity rules, the
 # supplementary information, the legacy 2021 methodology, and the three WHO and
 # JMP standards the methodology hands conditions to — and those are not here,
 # because this key is the documents this file cites.

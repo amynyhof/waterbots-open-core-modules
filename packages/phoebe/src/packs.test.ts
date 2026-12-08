@@ -30,7 +30,8 @@ const CARRIED: Record<string, string> = {
   // Carried: 8478261e6745aec923abd9d7a016597fbcebd8a75325e032e80f2a6cb8b05d71. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
   "packs/vwba-2.0/tool/eligibility-worksheet.yaml": "01111fb1b6b67b5a903bd31b68989c9050d5f328f79f75f0494b064e8ddfb041",
   // Carried: b0bcbc5dcaf2be808d0cb560ccb9e6fa632745fe8773c6c5ba8bf0903a7ad1ae. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
-  "packs/gs-paa-v2.0/README.md": "52929b3f7eff04a81440c524429ca46478855af5bb48aa7ac73ff735da2bb836",
+  // Before the title was restored (113, 7 Dec): 52929b3f7eff04a81440c524429ca46478855af5bb48aa7ac73ff735da2bb836. Official titles and terms stay as published.
+  "packs/gs-paa-v2.0/README.md": "5bfbeb70a2cbd59fc0899fb5a72a17a68a30971941237a3c485cc512f39d97fe",
   "packs/gs-paa-v2.0/cards/applies-cards-gs.md": "44987332d870288d8a4f2743e971801636ecaec4952cd67741d8f4619d5c4831",
   // Carried: 25478309e7579b068a21ba32ab2a715efdef1a318ee11be58d97c708bcbffbdc.
   // Carried: 5efd9a0f6834f57428bf8a9ee322d1518a987a5d50db47fa2908c8811c02383d. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
@@ -38,7 +39,8 @@ const CARRIED: Record<string, string> = {
   // Carried: 0a2157b4f282f63e635b9c6762962fcff71eda86e69967c381560f8bec346bef. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
   "packs/gs-paa-v2.0/cards/routes-cards-gs.md": "9c7b9ab11be0a3a3b9a7c28309bc8bd6f3affcaa1ed7d6e924cbb2519fd6a9a8",
   // Carried: 989139c45f25811e21ee80e721c7c9939d45a43bdc037f06c934c1005963389f. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
-  "packs/gs-paa-v2.0/tool/eligibility-worksheet.yaml": "6f01d0e0b0beddb2a9a6be2d86347d209c949e560435cd4417cc180ace82292e",
+  // Before the title was restored (113, 7 Dec): 6f01d0e0b0beddb2a9a6be2d86347d209c949e560435cd4417cc180ace82292e. Official titles and terms stay as published.
+  "packs/gs-paa-v2.0/tool/eligibility-worksheet.yaml": "9a7983a7cebac3b6f00a4b5f79f70d51070d3a016baf2f3605004073f2f5ca9c",
   // Made by the open site from the two tool files above and its roster. Pinned together, so neither can drift alone.
   // Carried: 7bb988f547f4f9d08939057e05b8e21bd7cdfbb547767ed14809e001666c86e2. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
   "generated/tool.generated.ts": "ad4076f345805908d7c06e991ab739003a8cbb598576aa5e5cbc2dcd20af243c",

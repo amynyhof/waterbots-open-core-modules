@@ -76,13 +76,28 @@ const NOT_SURE = /\b(?:not sure|unsure|not certain|dont know|do not know|no idea
  */
 const UNSAFE_PHRASE = String.raw`\b(?:isnt|arent|wasnt|not|never|hardly|far from|no)\b(?:\s+\w+){0,2}\s+(?:safe|clean|drinkable|potable|fit|good)\b|\b(?:unsafe|unclean|undrinkable|impure|contaminat\w*|polluted|dirty|unfit|infected)\b`;
 const SAFE_WORD = /\b(?:safe|clean|drinkable|potable|pure)\b/;
-function sourceSafeSays(value: boolean, raw: string, w: string): boolean {
+/**
+ * A YES needs words that place the safety AT THE SOURCE (Grok's attack on 113, 7 Dec): "safe to drink" alone may be about the water after it is
+ * treated or delivered, and that is not the source. When the person is answering a question that asked about the source, the question placed it
+ * and a plain "yes" is enough (`asked`). Words about treated or delivered water never fill it.
+ */
+const AT_SOURCE = /\b(?:at the source|source water|water at the source|the source (?:is|water|itself)|from the source|before (?:any )?treatment|before (?:we|they|it is|its) (?:treat|chlorinat|dos)\w*|straight from|direct(?:ly)? from|(?:the|our|this) (?:well|borehole|bore hole|spring|river|stream|pond)(?: water)? (?:is|water|itself)|raw water|untreated water|as it comes out)\b/;
+const AFTER_TREATMENT = /\b(?:after (?:any |the |our |we )?(?:treat|chlorin|dos|boil|filter)\w*|once (?:it is |its |it has been |we |they )?(?:treat|chlorin|dos|boil|filter)\w*|when (?:it is |its |we |they )?(?:treat|chlorin|dos|boil|filter)\w*|we make it safe|made safe|make it safe|treated water|delivered|at the tap|at the kiosk|after it is|chlorinated|boiled|filtered)\b/;
+function sourceSafeSays(value: boolean, raw: string, w: string, asked: boolean): boolean {
   if (/\?["”’)]*\s*$/.test(raw.trim())) return false;
   const unsafe = new RegExp(UNSAFE_PHRASE).test(w);
   const safe = SAFE_WORD.test(w.replace(new RegExp(UNSAFE_PHRASE, "g"), " "));
   if (unsafe && safe) return false;
-  return value ? safe && !unsafe : unsafe;
+  if (!value) return unsafe;
+  if (!safe || unsafe) return false;
+  if (AFTER_TREATMENT.test(w)) return false;
+  return asked || AT_SOURCE.test(w);
 }
+
+/** Words that say a start that happened, or a project that runs. */
+const STARTED = /\b(?:started|began|begun|opened|launched|commissioned|running|operating|operational|working|in use|since|has run|have run|went live|installed|built)\b/;
+/** Words of a plan, a hope or a wish: a start that has not happened. */
+const PLANNED = /\b(?:hope|hopes|hoping|plan|plans|planned|planning|will|would|going to|gonna|expect\w*|aim\w*|intend\w*|want\w*|wish\w*|propos\w*|schedul\w*|due|soon|next year|upcoming|to start|to begin|to open|should start|might|may start|if)\b/;
 
 const matching = (says: Says, words: string): string[] => Object.keys(says).filter((k) => says[k]!.test(words));
 
@@ -90,12 +105,13 @@ const matching = (says: Says, words: string): string[] => Object.keys(says).filt
  * True when these words of the person say this value of this fact. Facts that are not a choice from a short list have no check here:
  * they come back true, and `factGuard.ts` asks for their words as before.
  */
-export function wordsSay(key: string, value: string | boolean, words: string): boolean {
+export function wordsSay(key: string, value: string | boolean, words: string, options: { asked?: boolean } = {}): boolean {
   const w = fold(words);
-  if (key === "sourceSafe" && typeof value === "boolean") return w !== "" && sourceSafeSays(value, words, w);
+  if (key === "sourceSafe" && typeof value === "boolean") return w !== "" && sourceSafeSays(value, words, w, options.asked === true);
   if (w === "" || typeof value !== "string") return true;
   // A start date: the year it gives must be in the words ("early 2023" says 2023). A year the person never said is never filled.
-  if (key === "startDate") return new RegExp(String.raw`(?:^| )${value.slice(0, 4)}(?: |$)`).test(w);
+  // And the words must say the start HAPPENED: a planned or hoped-for year ("we hope to start in 2025") fills nothing, so neither the date nor the stage.
+  if (key === "startDate") return new RegExp(String.raw`(?:^| )${value.slice(0, 4)}(?: |$)`).test(w) && STARTED.test(w) && !PLANNED.test(w);
   if (key === "waterSource") {
     const said = matching(SOURCE, w);
     return said.length === 1 && said[0] === value;

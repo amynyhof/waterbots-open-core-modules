@@ -45,7 +45,7 @@ figures it says so and sends the reader to the link.
   carbon method packs cite the same methodology page for its arithmetic; this pack
   cites it for its gate. Each stands alone.
 - **The map.** That is the Partners step, and it is Bridget's.
-- **Any Gold Standard methodology but this one**, and any program of activities.
+- **Any Gold Standard methodology but this one**, and any programme of activities.
 - **What happens at Gold Standard's review stages**: listing, the auditor's checks,
   design review, performance review, issuance.
 - **The Core Carbon Principles label.** Optional, and its requirements list no

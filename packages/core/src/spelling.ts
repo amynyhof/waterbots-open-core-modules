@@ -53,8 +53,37 @@ function likeCase(from: string, to: string): string {
   return from[0] === from[0]!.toUpperCase() && from[0] !== from[0]!.toLowerCase() ? to[0]!.toUpperCase() + to.slice(1) : to;
 }
 
-/** The words with every British spelling in the lists turned to its American one. */
+/**
+ * WHAT IS LEFT AS IT IS (Grok's attack on 113, 7 Dec): only the agent's own words are rewritten. A quoted span (straight or curly double quotes),
+ * a citation block (a line that starts with ">"), a code span, an italic span (a published title is set in italics) and an official title
+ * keep the spelling they were published with: "Programme of Activity Requirements and Procedures" stays as the registry prints it.
+ */
+const OFFICIAL_TITLES = ["Programme of Activity Requirements and Procedures", "Programme of Activities", "Programme of Activity"];
+const KEPT = new RegExp(
+  [
+    String.raw`"[^"\n]*"`,
+    String.raw`“[^”\n]*”`,
+    String.raw`^>.*$`,
+    String.raw`\`[^\`\n]*\``,
+    String.raw`(?<![*\w])\*[^*\n]+\*(?![*\w])`,
+    ...OFFICIAL_TITLES.map((t) => t.replace(/ /g, String.raw`\s+`)),
+  ].join("|"),
+  "gim",
+);
+
+/** The words with every British spelling in the lists turned to its American one, outside quoted spans, citation blocks and official titles. */
 export function americanSpelling(text: string): string {
+  let out = "";
+  let at = 0;
+  for (const m of text.matchAll(KEPT)) {
+    const index = m.index ?? 0;
+    out += spell(text.slice(at, index)) + m[0];
+    at = index + m[0].length;
+  }
+  return out + spell(text.slice(at));
+}
+
+function spell(text: string): string {
   return text
     .replace(IZE, (m, stem: string, end: string) => likeCase(m, `${stem.toLowerCase()}iz${end.toLowerCase()}`))
     .replace(OUR, (m, stem: string, end: string) => likeCase(m, `${stem.toLowerCase()}${end.toLowerCase()}`))

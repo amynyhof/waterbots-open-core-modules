@@ -49,9 +49,13 @@ describe("items 1 and 2: what the person tells her goes into the record", () => 
   test("a fact with no words of the person's, or words that say the other value, is not kept; a guess about the source needs the messages", () => {
     expect(reply({ context: { sourceSafe: false }, heard: [] })?.context).toBeUndefined();
     expect(reply({ context: { sourceSafe: true }, heard: [{ fact: "sourceSafe", words: "The water isn't safe at the source" }] })?.context).toBeUndefined();
-    // No messages given: nothing about the source, the treatment or its safety is kept. The stage is, as on Wellington's answer.
-    const bare = readPhoebeAnswer({ reply: "Thanks.", context: { stage: "running", sourceSafe: false }, heard: [{ fact: "sourceSafe", words: "The water isn't safe at the source" }] });
-    expect(bare?.context).toEqual({ stage: "running" });
+    // No messages given: NOTHING is kept (Grok's attack on 113): not the stage, not the start date, not the source, the treatment or its safety.
+    const bare = readPhoebeAnswer({
+      reply: "Thanks.",
+      context: { stage: "running", startDate: "2023", sourceSafe: false, waterSource: "existing" },
+      heard: [{ fact: "sourceSafe", words: "The water isn't safe at the source" }, { fact: "stage", words: "running" }, { fact: "startDate", words: "2023" }],
+    });
+    expect(bare?.context).toBeUndefined();
   });
   test("her opening message sets nothing", () => {
     const got = reply({ context: { stage: "running" }, heard: [{ fact: "stage", words: "They started running in early 2023" }] })!;
