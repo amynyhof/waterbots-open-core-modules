@@ -6,7 +6,7 @@
  * source is new", and the guard kept it, because the words really were in the person's message.
  *
  * So for the facts whose answer is a choice from a short list, the person's words must also SAY that choice: the source (new, brought
- * back, or one people already use), where the water is treated, and whether people use it for household needs, wherever they collect it. The check reads words and calls no
+ * back, or one people already use), where the water is treated, and whether people use it for household needs, wherever they collect it, and whether the water at the source is safe. The check reads words and calls no
  * model. It is deliberately plain, and it errs on the side of blank: words that fit two answers, or none, give nothing, and the agent
  * asks. A fact left blank costs one question. A fact filled wrongly puts a guess in the person's mouth.
  *
@@ -69,15 +69,49 @@ const DOUBLE_NEGATIVE = new RegExp(
 );
 const NOT_SURE = /\b(?:not sure|unsure|not certain|dont know|do not know|no idea|no clue|cant say|cannot say)\b/;
 
+/**
+ * Whether the water at the source is safe to drink (the walk of 7 Dec, item 1). "The water isn't safe at the source" says NO. "The water is
+ * clean and safe to drink" says YES. Words that do not plainly say it, or say it both ways ("it isn't safe, so we make it safe"), fill
+ * nothing, and the agent asks. Words that are a question say neither.
+ */
+const UNSAFE_PHRASE = String.raw`\b(?:isnt|arent|wasnt|not|never|hardly|far from|no)\b(?:\s+\w+){0,2}\s+(?:safe|clean|drinkable|potable|fit|good)\b|\b(?:unsafe|unclean|undrinkable|impure|contaminat\w*|polluted|dirty|unfit|infected)\b`;
+const SAFE_WORD = /\b(?:safe|clean|drinkable|potable|pure)\b/;
+/**
+ * A YES needs words that place the safety AT THE SOURCE (Grok's attack on 113, 7 Dec): "safe to drink" alone may be about the water after it is
+ * treated or delivered, and that is not the source. When the person is answering a question that asked about the source, the question placed it
+ * and a plain "yes" is enough (`asked`). Words about treated or delivered water never fill it.
+ */
+const AT_SOURCE = /\b(?:at the source|source water|water at the source|the source (?:is|water|itself)|from the source|before (?:any )?treatment|before (?:we|they|it is|its) (?:treat|chlorinat|dos)\w*|straight from|direct(?:ly)? from|(?:the|our|this) (?:well|borehole|bore hole|spring|river|stream|pond)(?: water)? (?:is|water|itself)|raw water|untreated water|as it comes out)\b/;
+const AFTER_TREATMENT = /\b(?:after (?:any |the |our |we )?(?:treat|chlorin|dos|boil|filter)\w*|once (?:it is |its |it has been |we |they )?(?:treat|chlorin|dos|boil|filter)\w*|when (?:it is |its |we |they )?(?:treat|chlorin|dos|boil|filter)\w*|we make it safe|made safe|make it safe|treated water|delivered|at the tap|at the kiosk|after it is|chlorinated|boiled|filtered)\b/;
+function sourceSafeSays(value: boolean, raw: string, w: string, asked: boolean): boolean {
+  if (/\?["”’)]*\s*$/.test(raw.trim())) return false;
+  const unsafe = new RegExp(UNSAFE_PHRASE).test(w);
+  const safe = SAFE_WORD.test(w.replace(new RegExp(UNSAFE_PHRASE, "g"), " "));
+  if (unsafe && safe) return false;
+  if (!value) return unsafe;
+  if (!safe || unsafe) return false;
+  if (AFTER_TREATMENT.test(w)) return false;
+  return asked || AT_SOURCE.test(w);
+}
+
+/** Words that say a start that happened, or a project that runs. */
+const STARTED = /\b(?:started|began|begun|opened|launched|commissioned|running|operating|operational|working|in use|since|has run|have run|went live|installed|built)\b/;
+/** Words of a plan, a hope or a wish: a start that has not happened. */
+const PLANNED = /\b(?:hope|hopes|hoping|plan|plans|planned|planning|will|would|going to|gonna|expect\w*|aim\w*|intend\w*|want\w*|wish\w*|propos\w*|schedul\w*|due|soon|next year|upcoming|to start|to begin|to open|should start|might|may start|if)\b/;
+
 const matching = (says: Says, words: string): string[] => Object.keys(says).filter((k) => says[k]!.test(words));
 
 /**
  * True when these words of the person say this value of this fact. Facts that are not a choice from a short list have no check here:
  * they come back true, and `factGuard.ts` asks for their words as before.
  */
-export function wordsSay(key: string, value: string | boolean, words: string): boolean {
+export function wordsSay(key: string, value: string | boolean, words: string, options: { asked?: boolean } = {}): boolean {
   const w = fold(words);
+  if (key === "sourceSafe" && typeof value === "boolean") return w !== "" && sourceSafeSays(value, words, w, options.asked === true);
   if (w === "" || typeof value !== "string") return true;
+  // A start date: the year it gives must be in the words ("early 2023" says 2023). A year the person never said is never filled.
+  // And the words must say the start HAPPENED: a planned or hoped-for year ("we hope to start in 2025") fills nothing, so neither the date nor the stage.
+  if (key === "startDate") return new RegExp(String.raw`(?:^| )${value.slice(0, 4)}(?: |$)`).test(w) && STARTED.test(w) && !PLANNED.test(w);
   if (key === "waterSource") {
     const said = matching(SOURCE, w);
     return said.length === 1 && said[0] === value;
@@ -103,5 +137,5 @@ export function wordsSay(key: string, value: string | boolean, words: string): b
 
 /** True when this fact's words are checked against its value. */
 export function hasWordsCheck(key: string): boolean {
-  return key === "waterSource" || key === "treatment" || key === "homeUse";
+  return key === "waterSource" || key === "treatment" || key === "homeUse" || key === "sourceSafe" || key === "startDate";
 }

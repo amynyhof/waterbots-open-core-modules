@@ -33,7 +33,7 @@ describe("her tool refuses the same numbers, in the same words", () => {
     [{ population: { mode: "people", served: 0 } }, "People served must be a whole number, 1 or more."],
     [{ population: { mode: "households", served: 1.5, householdSize: 4 } }, "Households served must be a whole number, 1 or more."],
     [{ population: { mode: "households", served: 10, householdSize: 0 } }, "People per household must be more than 0."],
-    [{ litresPerPersonPerDay: { value: -1, source: "invented" } }, "Litres per person a day must be 0 or more."],
+    [{ litresPerPersonPerDay: { value: -1, source: "invented" } }, "Liters per person a day must be 0 or more."],
     [{ withoutProjectM3PerYear: -5 }, "Water before the project must be 0 or more."],
   ])("%j", (bad, message) => {
     expect(() => computeD3Tool.execute({ waterSource: "new", treatment: "none", homeUse: "yes", ...people, ...bad })).toThrow(message);

@@ -34,13 +34,13 @@ export type D3Stop =
   | { because: "not covered yet"; label: string | null }
   | { because: "another kind of project" }
   | { because: "home use not given" }
-  | { because: "fact not given"; fact: "waterSource" | "treatment" };
+  | { because: "fact not given"; fact: "waterSource" | "treatment" | "sourceSafe" };
 
 /** Why she works out nothing for a project with these facts, or null: D-3 counts it, or a project that already exists does not say. */
 export function d3Stop(facts: ProjectFacts): D3Stop | null {
   if (underTodaysRules(facts)) {
     const a = waterAnswer(facts);
-    if (a.says === "ask" && (a.fact === "waterSource" || a.fact === "treatment")) return { because: "fact not given", fact: a.fact };
+    if (a.says === "ask" && (a.fact === "waterSource" || a.fact === "treatment" || a.fact === "sourceSafe")) return { because: "fact not given", fact: a.fact };
   }
   const supply = recordWaterSupply(facts);
   if (supply === "not covered yet") return { because: supply, label: waterNotCovered(facts) };

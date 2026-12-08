@@ -42,7 +42,7 @@ const freeSite: CalculatorOptions = { place: "free-site", exAnteOnly: true, exAn
 const paidSite: CalculatorOptions = { place: "paid-site" };
 
 describe("notes on the Paid site", () => {
-  const notes = { "eq:1:EF_b": { text: "From the made-up baseline survey.", changed: at, label: "EF_b, Emissions per litre boiled (baseline)" } };
+  const notes = { "eq:1:EF_b": { text: "From the made-up baseline survey.", changed: at, label: "EF_b, Emissions per liter boiled (baseline)" } };
 
   it("every value row and equation row takes the person's note", () => {
     const { html } = mount(project(), { ...paidSite, notes });
@@ -56,7 +56,7 @@ describe("notes on the Paid site", () => {
     const { html } = mount(project(), { ...paidSite, notes }, "report");
     const report = html.slice(html.indexOf("print-report"));
     expect(report).toContain(NOTE_WORDS.heading);
-    expect(report).toContain("EF_b, Emissions per litre boiled (baseline)");
+    expect(report).toContain("EF_b, Emissions per liter boiled (baseline)");
     expect(report).toContain("From the made-up baseline survey.");
   });
 
@@ -150,7 +150,7 @@ describe("Calvin's notes in the Free site's export", () => {
 });
 
 describe("the Paid site's export shows both kinds of note", () => {
-  const notes = { "eq:1:EF_b": { text: "From the made-up baseline survey.", changed: at, label: "EF_b, Emissions per litre boiled (baseline)" } };
+  const notes = { "eq:1:EF_b": { text: "From the made-up baseline survey.", changed: at, label: "EF_b, Emissions per liter boiled (baseline)" } };
 
   it("the person's under their label, and Calvin's under his, never mixed", () => {
     const { html } = mount(project(), { ...paidSite, notes }, "report");
@@ -233,7 +233,7 @@ describe("Calvin's notes follow the tags the screen shows", () => {
     expect(cited).not.toContain("fuelMix");
   });
 
-  it("with typed boxes the litres are a cited default, so they get no note", () => {
+  it("with typed boxes the liters are a cited default, so they get no note", () => {
     expect(mount(project(), paidSite).calc.noteLines.map((l) => l.key)).not.toContain("slider:litres");
     expect(mount(project(), freeSite).calc.noteLines.map((l) => l.key)).toContain("slider:litres");
   });

@@ -6,6 +6,7 @@
  * Nothing here does a sum or calls a model: every figure is the engine's.
  */
 import { readChips } from "@waterbots/core/chips";
+import { americanSpelling } from "@waterbots/core/spelling";
 import { ANSWER_FIELDS, CHAT_REPLY, chatContext, openAsks, openedTurn, readLeft, type Ask, type ChatSettings, type Kept } from "@waterbots/core/chat";
 import { checkAnswerFacts, factFields, factsReturnedToAgent, joinGuards, readAsking, readHeard, type AnswerFact, type Heard } from "@waterbots/core/factGuard";
 import type { DoorFacts, Place } from "@waterbots/core/places";
@@ -50,7 +51,7 @@ const ASKS = {
   },
   production: {
     key: "meteredVolumeL",
-    about: "how much water the system will produce in a year, in litres",
+    about: "how much water the system will produce in a year, in liters",
     why: "credits follow the smaller of what people need and what the system supplies",
     from: "the system's design, or the meter once it runs",
     needed: false,
@@ -279,10 +280,10 @@ export function readCalvinAnswer(raw: unknown): CalvinReply | null {
   const asking = readAsking(o.asking, CALVIN_ASK_KEYS);
   const heard = readHeard(o.heard, Object.keys(CALVIN_FACTS));
   return {
-    reply: o.reply.trim(),
+    reply: americanSpelling(o.reply.trim()),
     handBack: readHandBack(o.handBack),
     leftForNow: readLeft(o.leftForNow, CALVIN_ASK_KEYS),
-    answers: readChips(o.answers, o.reply.trim()),
+    answers: readChips(o.answers, o.reply.trim()).map(americanSpelling),
     facts: readFacts(o.facts),
     values: typeof o.values === "object" && o.values !== null ? (o.values as NonNullable<CalvinAnswer["values"]>) : {},
     ...(asking !== undefined ? { asking } : {}),
@@ -332,7 +333,7 @@ function answerFacts(given: GivenFacts, state: CalcState, facts?: ProjectFacts):
   const out: AnswerFact[] = [];
   const add = (key: string, value: string | boolean | undefined): void => {
     if (value === undefined) return;
-    out.push({ key, name: CALVIN_FACTS[key] ?? key, value, held: held[key], ...((YES_NO_FACTS as readonly string[]).includes(key) || key === "homeUse" ? { onlyAsAnswer: true } : {}) });
+    out.push({ key, name: CALVIN_FACTS[key] ?? key, value, held: held[key], ...(key !== "sourceSafe" && ((YES_NO_FACTS as readonly string[]).includes(key) || key === "homeUse") ? { onlyAsAnswer: true } : {}) });
   };
   for (const key of KIND_FACTS) add(key, given[key]);
   add("homeUse", given.homeUse);
@@ -379,7 +380,7 @@ export function guardCalvinReply(reply: CalvinReply, { state, messages, asked, f
   const { kept: guarded, faults } = checkAnswerNumbers(numbers, { messages, asked });
   // THE WATER PRODUCED ONLY AS THE ANSWER TO HIS QUESTION FOR IT (the maintainer's walk of 30 Nov; her word of 1 Dec).
   // Core's guard keeps a number found anywhere in the person's messages (F1.36), so "1,200 people" could fill it, and
-  // "none" could fill it with 0. Once filled, credits follow it and the litres and days sliders stop changing the
+  // "none" could fill it with 0. Once filled, credits follow it and the liters and days sliders stop changing the
   // figure. So it is kept only when he asked for it and the person's last message holds that number. Otherwise it is
   // dropped quietly and stays blank, as a fact the person did not give is.
   const production = reply.values?.meteredVolumeL;

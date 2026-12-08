@@ -33,7 +33,7 @@ describe("the sliders refuse a number outside the range", () => {
     ["days", 400, "Days of operation must be between 0 and 365."],
     ["days", -1, "Days of operation must be between 0 and 365."],
     ["testsPass", 120, "Share of water tests that pass must be between 0% and 100%."],
-    ["litres", -0.1, "Litres per person a day must be 0 or more."],
+    ["litres", -0.1, "Liters per person a day must be 0 or more."],
   ])("%s typed as %s", (key, typed, reason) => {
     const s = cws();
     expect(applySlider(s, spec(s, key), typed)).toEqual({ ok: false, reason });

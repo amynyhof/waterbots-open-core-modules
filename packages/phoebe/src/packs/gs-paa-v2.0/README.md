@@ -140,7 +140,7 @@ No endorsement is implied.
 | *Stakeholder Consultation and Engagement Requirements* | Version 2.1, 14 June 2022 | https://globalgoals.goldstandard.org/102-par-stakeholder-consultation-requirements/ |
 | *Gender Equality Requirements & Guidelines* | Version 2.0, 16 May 2023 | https://globalgoals.goldstandard.org/104-par-gender-equality-requirements-and-guidelines/ |
 | *Requirements for Selection of Monitoring Indicators in the SDG Impact Tool* | Version 1.0, 18 October 2025 | https://globalgoals.goldstandard.org/118_par_requirements-for-monitoring-indicator-selection/ |
-| *Programme of Activity Requirements and Procedures* (only if a project is a programme; no row) | Version 3.0, 12 November 2024 | https://globalgoals.goldstandard.org/107-par-programme-of-activity-requirements/ |
+| *Programme of Activity Requirements and Procedures* (only if a project is a program; no row) | Version 3.0, 12 November 2024 | https://globalgoals.goldstandard.org/107-par-programme-of-activity-requirements/ |
 
 ### Standards the methodology hands conditions to
 

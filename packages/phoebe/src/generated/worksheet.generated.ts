@@ -364,7 +364,7 @@ export const TOOL_SECTIONS: readonly ToolSection[] = [
       },
       {
         "id": "3",
-        "title": "Support from inside and from the neighbours",
+        "title": "Support from inside and from the neighbors",
         "asked": "partners",
         "takes": {
           "kind": "state",

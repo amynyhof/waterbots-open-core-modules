@@ -7,7 +7,7 @@ import { addGivenFacts, checkEntry, emptyRecord, entryMessage, type CheckedFact 
 const MESSAGES: Record<RangeKey, string> = {
   "population.served": "People served must be a whole number, 1 or more.",
   "population.householdSize": "People per household must be more than 0.",
-  lpcd: "Litres per person a day must be 0 or more.",
+  lpcd: "Liters per person a day must be 0 or more.",
   withoutProjectM3PerYear: "Water before the project must be 0 or more.",
   daysOfAccess: "Days of access must be between 0 and 365.",
   operatingHours: "Operating hours must be between 0 and 8,760.",
@@ -57,7 +57,7 @@ describe("a number outside its range is refused, and one at an end or inside is 
   test("something that is not a number is refused", () => {
     for (const v of ["12", Number.NaN, Number.POSITIVE_INFINITY, null, undefined]) expect(checkRange("daysOfAccess", v)).toMatchObject({ ok: false, problem: "not a number" });
   });
-  test("no limit is invented: litres, people and the volumes have no top", () => {
+  test("no limit is invented: liters, people and the volumes have no top", () => {
     for (const key of ["population.served", "lpcd", "withoutProjectM3PerYear", "meteredWater", "systemFlow", "waterProduced", "pumpEmissions"] as const) {
       expect(checkRange(key, 1_000_000_000), key).toEqual({ ok: true });
     }

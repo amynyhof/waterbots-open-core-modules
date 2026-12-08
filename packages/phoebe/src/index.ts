@@ -12,6 +12,7 @@ export { PHOEBE_BRINGS } from "./brings.js";
 
 export * from "./instructions.js";
 export * from "./turn.js";
+export * from "./learned.js";
 export * from "./worksheet.js";
 export * from "./reading.js";
 export * from "./fundingPaths.js";

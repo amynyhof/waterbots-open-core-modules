@@ -29,6 +29,7 @@ import {
   NEW_SUPPLY_TYPE,
   PROJECT_STAGES,
   PROJECT_TYPE_IDS,
+  START_DATE,
   TEXT_LIMITS,
   changeFacts,
   checkEntry,
@@ -41,6 +42,7 @@ import {
 } from "@waterbots/core/record";
 import type { TeamLeadPlace } from "@waterbots/core/places";
 import { countryFromWords, withoutPinCountry, type CountryName } from "@waterbots/core/country";
+import { americanSpelling } from "@waterbots/core/spelling";
 
 /** Where he sends the visitor this turn. "quantification" is Calvin, "water" is Violet, "map" is Bridget. */
 export const ROUTES = ["none", "eligibility", "quantification", "water", "map", "paid"] as const;
@@ -77,6 +79,8 @@ export interface Learned extends GivenKindFacts {
   place?: string;
   type?: ProjectTypeId;
   stage?: ProjectStage;
+  /** When it started running: a year, or a year and month ("2023-03"). */
+  startDate?: string;
   served?: Served;
   homeUse?: HomeUse;
   /** The country the person named exactly, as its three-letter code. Never from a city or a region. */
@@ -117,7 +121,7 @@ export interface Known {
 }
 
 /** The facts the guard reads in his context. */
-const GUARDED: readonly (KindFact | "homeUse")[] = [...KIND_FACTS, "homeUse"];
+const GUARDED: readonly (KindFact | "homeUse" | "startDate")[] = [...KIND_FACTS, "homeUse", "startDate"];
 
 /** The types whose project gives people water: the only ones the source, the treatment and people served are asked of. */
 const WATER_TYPES: readonly string[] = [NEW_SUPPLY_TYPE, DRINKING_WATER_TYPE];
@@ -178,6 +182,7 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
     if (type) out.type = type;
     const stage = PROJECT_STAGES.find((s) => s === c.stage);
     if (stage) out.stage = stage;
+    if (typeof c.startDate === "string" && START_DATE.test(c.startDate.trim())) out.startDate = c.startDate.trim();
     const served = readServed(c.served);
     if (served) out.served = served;
     const typeInForce = out.type ?? known.type;
@@ -194,7 +199,7 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
     if (homeUse) out.homeUse = homeUse;
     const facts: AnswerFact[] = GUARDED.flatMap((key) => {
       const value = (out as Record<string, string | boolean | undefined>)[key];
-      return value === undefined ? [] : [{ key, name: FACT_LABEL[key], value, ...((YES_NO_FACTS as readonly string[]).includes(key) ? { onlyAsAnswer: true } : {}) }];
+      return value === undefined ? [] : [{ key, name: key === "startDate" ? "when the project started running" : FACT_LABEL[key], value, ...((YES_NO_FACTS as readonly string[]).includes(key) && !(HIS_KIND_FACTS as readonly string[]).includes(key) ? { onlyAsAnswer: true } : {}) }];
     });
     const check = checkAnswerFacts(facts, { messages: known.messages ?? [], asked: known.asked, asking: readAsking(v.asking, GUARDED), heard: readHeard(v.heard, GUARDED) });
     for (const r of check.refused) delete (out as Record<string, unknown>)[r.fact.key];
@@ -209,13 +214,13 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
   const abstained = v.abstained === true;
   const topic = typeof v.abstentionTopic === "string" ? v.abstentionTopic.trim() : "";
   const asking = readAsking(v.asking, GUARDED);
-  const reply = withoutSelfIntro(v.reply.trim());
+  const reply = americanSpelling(withoutSelfIntro(v.reply.trim()));
   // In the lobby the site draws "Start screening" and "Sign up": no answer chip says the same.
   const given: unknown = lobby && Array.isArray(v.answers) ? v.answers.filter((c) => typeof c !== "string" || !repeatsLobbyButton(c)) : v.answers;
   return {
     reply,
     ...(asking !== undefined ? { asking } : {}),
-    answers: readChips(given, reply),
+    answers: readChips(given, reply).map(americanSpelling),
     route,
     ...(context ? { context } : {}),
     abstained,
@@ -228,10 +233,10 @@ function readHomeAnswer(v: Record<string, unknown>, reply: string, projectIds: r
   const abstained = v.abstained === true;
   const topic = typeof v.abstentionTopic === "string" ? v.abstentionTopic.trim() : "";
   const open = typeof v.openProject === "string" && projectIds.includes(v.openProject) ? v.openProject : undefined;
-  const said = withoutSelfIntro(reply.trim());
+  const said = americanSpelling(withoutSelfIntro(reply.trim()));
   return {
     reply: said,
-    answers: readChips(v.answers, said),
+    answers: readChips(v.answers, said).map(americanSpelling),
     route: "none",
     abstained,
     ...(abstained && topic ? { abstentionTopic: topic } : {}),
@@ -241,7 +246,7 @@ function readHomeAnswer(v: Record<string, unknown>, reply: string, projectIds: r
 
 /** The facts he learned, as core's record takes them. A count stays as said: households are never turned into people. */
 export function learnedFacts(learned: Learned): GivenFacts {
-  const { does, name, place, type, stage, served, homeUse, country, ...kind } = learned;
+  const { does, name, place, type, stage, startDate, served, homeUse, country, ...kind } = learned;
   return {
     ...readKindFacts(kind),
     ...(does !== undefined ? { does } : {}),
@@ -249,6 +254,7 @@ export function learnedFacts(learned: Learned): GivenFacts {
     ...(place !== undefined ? { placeWords: place } : {}),
     ...(type !== undefined ? { type } : {}),
     ...(stage !== undefined ? { stage } : {}),
+    ...(startDate !== undefined ? { startDate } : {}),
     ...(served !== undefined ? { population: { served: served.count, mode: served.unit } } : {}),
     ...(homeUse !== undefined ? { homeUse } : {}),
     ...(country !== undefined ? { country } : {}),
@@ -343,6 +349,10 @@ export const WELLINGTON_RESPONSE_SCHEMA = {
           type: "string",
           enum: [...PROJECT_STAGES],
           description: "Whether the project is still on paper, being built, or already running, when the visitor's words settle it or they confirmed it.",
+        },
+        startDate: {
+          type: "string",
+          description: 'When the project started running, as the year ("2023") or the year and month ("2023-03"), only as the visitor said it; put their words in heard. A project with a start date is already running.',
         },
         served: {
           type: "object",

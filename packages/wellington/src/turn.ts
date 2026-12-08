@@ -18,7 +18,7 @@ import { NAMED_BY_HEADER, openingFacts } from "@waterbots/core/opening";
 import { isDegenerateReply } from "@waterbots/core/reply";
 import { DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, type ProjectRecord } from "@waterbots/core/record";
 import { readWellingtonAnswer, type Route, type WellingtonAnswer } from "./answer.js";
-import { afterHomeUse, asksHomeUse, guardRoute, mapBlock, saysAllDone, stepEndNote, stepEndRoute, type Joined, type MapNote } from "./map.js";
+import { afterHomeUse, asksDeciding, asksHomeUse, guardRoute, mapBlock, saysAllDone, stepEndNote, stepEndRoute, type Joined, type MapNote } from "./map.js";
 
 // ── What the record already holds ───────────────────────────────────────────────────────────────────────────────
 
@@ -60,6 +60,7 @@ function recordLines(record: ProjectRecord): string[] {
   for (const line of knownKindFacts(facts)) lines.push(`- ${line}`);
   const stage = facts.stage ? stageWords(facts.stage.value) : undefined;
   if (stage) lines.push(`- Stage: ${stage.words} — ${stage.plain}`);
+  if (facts.startDate) lines.push(`- Started running: ${facts.startDate.value}`);
   const pop = facts.population?.value;
   if (pop?.served !== undefined) {
     lines.push(pop.mode ? `- People served: ${servedWords(pop.served, pop.mode)}, as the visitor said it` : `- People served: ${pop.served.toLocaleString("en-US")}, not said whether people or households`);
@@ -347,7 +348,7 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   const pass = t.pass ?? 1;
   const handTo = t.opened && "handoff" in t.opened ? t.opened.handoff : null;
   const at = t.opened && "at" in t.opened ? t.opened.at : null;
-  const answersHomeUse = t.replyingAt !== undefined && map !== null && asksHomeUse(map) && pick(pick(parsed, "context"), "homeUse") !== undefined;
+  const answersHomeUse = t.replyingAt !== undefined && map !== null && asksDeciding(map) && pick(pick(parsed, "context"), asksHomeUse(map) ? "homeUse" : "sourceSafe") !== undefined;
   const set: Route | null =
     handTo ??
     (map && at && at !== "open" ? stepEndRoute(at, map) : map && t.replyingAt ? (answersHomeUse ? afterHomeUse(map) : stepEndRoute(t.replyingAt, map)) : null);

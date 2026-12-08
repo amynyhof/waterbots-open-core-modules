@@ -41,11 +41,11 @@ export const D3_CITES = {
   conditions: vwba("Appendix D, D-3, access to household or community water supply", 45),
   /** Option 2: design or anticipated flow times the operating time. */
   capacity: vwba("Appendix D, D-3, Option 2", 46),
-  /** Option 3: people with access, times litres per person per day, times days of access. */
+  /** Option 3: people with access, times liters per person per day, times days of access. */
   beneficiaries: vwba("Appendix D, D-3, Option 3", 46),
   /** Full access is counted over the whole year. */
   daysFullAccess: vwba("Appendix D, D-3, Option 3", 46),
-  /** Default litres per person per day: one figure for full access, one for limited access. */
+  /** Default liters per person per day: one figure for full access, one for limited access. */
   perCapitaDefault: vwba("Appendix D, Table D3.3", 46),
   /** A higher local figure may replace the default when local data or a national guideline gives it. */
   perCapitaLocal: vwba("Appendix D, D-3, Option 3", 46),

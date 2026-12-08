@@ -3,6 +3,7 @@
 // (`@waterbots/core/chat`). Nothing here does a sum or calls a model: every figure is the engine's.
 
 import { readChips } from "@waterbots/core/chips";
+import { americanSpelling } from "@waterbots/core/spelling";
 import { ANSWER_FIELDS, CHAT_REPLY, chatContext, openAsks, openedTurn, readLeft, type Ask, type ChatSettings, type Kept } from "@waterbots/core/chat";
 import { checkAnswerFacts, factFields, factsReturnedToAgent, joinGuards, readAsking, readHeard, type AnswerFact, type Heard } from "@waterbots/core/factGuard";
 import { askedOutOfRange, checkAnswerNumbers, returnToAgent, takenOut, type AnswerNumber } from "@waterbots/core/numberGuard";
@@ -47,19 +48,19 @@ const ASKS = {
   accessLevel: {
     key: "accessLevel",
     about: "whether people have full access (at home or nearby, all year) or limited access (somewhere such as a school)",
-    why: "it picks the default litres per person a day (VWBA 2.0, Appendix D, Table D3.3, p.46)",
+    why: "it picks the default liters per person a day (VWBA 2.0, Appendix D, Table D3.3, p.46)",
     from: "where people get the water",
     needed: true,
   },
   without: {
     key: "withoutProjectM3PerYear",
-    about: "how much water this supply gave in a year before the project, in cubic metres (0 for a brand-new supply)",
+    about: "how much water this supply gave in a year before the project, in cubic meters (0 for a brand-new supply)",
     why: "only the water the project adds is counted (VWBA 2.0, Appendix D, D-3, p.45)",
     from: "the supply's own records",
     needed: true,
   },
-  flow: { key: "flowM3PerHour", about: "the flow of the system, in cubic metres an hour", why: "what the system can supply is worked out from it", from: "the pump's or the plant's design", needed: true },
-  metered: { key: "meteredM3PerYear", about: "the metered water for the year, in cubic metres", why: "meter readings are the method's first choice", from: "the meter readings", needed: true },
+  flow: { key: "flowM3PerHour", about: "the flow of the system, in cubic meters an hour", why: "what the system can supply is worked out from it", from: "the pump's or the plant's design", needed: true },
+  metered: { key: "meteredM3PerYear", about: "the metered water for the year, in cubic meters", why: "meter readings are the method's first choice", from: "the meter readings", needed: true },
   hours: { key: "operatingHoursPerYear", about: "the hours the system ran in the year", why: "what it supplied is worked out from them", from: "the operating logs", needed: true },
   days: { key: "daysOfAccessPerYear", about: "the days of access in the year", why: "the water is worked out from them", from: "monitoring", needed: true },
   plannedDays: {
@@ -138,7 +139,7 @@ export interface VioletAnswer {
   operatingHoursPerYear?: number | null;
   daysOfAccessPerYear?: number | null;
   meteredM3PerYear?: number | null;
-  /** The visitor's own litres a person a day, with where the figure comes from. */
+  /** The visitor's own liters a person a day, with where the figure comes from. */
   litresPerPersonPerDay?: { value: number; source: string } | null;
 }
 
@@ -290,10 +291,10 @@ export function readVioletAnswer(raw: unknown): VioletReply | null {
   const asking = readAsking(o.asking, VIOLET_ASK_KEYS);
   const heard = readHeard(o.heard, Object.keys(VIOLET_FACTS));
   return {
-    reply: o.reply.trim(),
+    reply: americanSpelling(o.reply.trim()),
     handBack: readHandBack(o.handBack),
     leftForNow: readLeft(o.leftForNow, VIOLET_ASK_KEYS),
-    answers: readChips(o.answers, o.reply.trim()),
+    answers: readChips(o.answers, o.reply.trim()).map(americanSpelling),
     facts: readKind(o.facts),
     values: typeof o.values === "object" && o.values !== null ? (o.values as VioletAnswer) : {},
     ...(asking !== undefined ? { asking } : {}),
@@ -350,7 +351,7 @@ function answerFacts(reply: VioletReply, input: D3Input, facts?: ProjectFacts): 
   const out: AnswerFact[] = [];
   const add = (key: string, value: string | boolean | undefined): void => {
     if (value === undefined) return;
-    out.push({ key, name: VIOLET_FACTS[key] ?? key, value, held: held[key], ...((YES_NO_FACTS as readonly string[]).includes(key) || key === "homeUse" ? { onlyAsAnswer: true } : {}) });
+    out.push({ key, name: VIOLET_FACTS[key] ?? key, value, held: held[key], ...(key !== "sourceSafe" && ((YES_NO_FACTS as readonly string[]).includes(key) || key === "homeUse") ? { onlyAsAnswer: true } : {}) });
   };
   for (const key of KIND_FACTS) add(key, reply.facts[key]);
   add("homeUse", reply.facts.homeUse);

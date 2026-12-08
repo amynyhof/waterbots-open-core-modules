@@ -26,7 +26,7 @@
 # one optional ninth key, `applies`, read from the card's own "Applies to" line:
 # the technology class or the version a row exists for. Absent means every
 # project, which is how thirty of these thirty-six say it. The point is a
-# division of labour — the tool file says which rows this project has, the row
+# division of labor — the tool file says which rows this project has, the row
 # states say what is done and what is left, and the agent asks only what is
 # left. What the line says about WHEN a row is asked or re-run stays on the
 # card, because that is not the same question.

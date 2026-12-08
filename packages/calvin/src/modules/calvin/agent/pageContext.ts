@@ -10,7 +10,7 @@ import type { EntryCheck } from "@waterbots/core/record";
 const REFUSED_FACT: Record<Extract<EntryCheck, { ok: false }>["fact"], string> = {
   "population.served": "people served",
   "population.householdSize": "people per household",
-  lpcd: "litres per person a day",
+  lpcd: "liters per person a day",
   withoutProjectM3PerYear: "water the supply gave before the project",
 };
 
@@ -69,7 +69,7 @@ function waterSidesLine(state: CalcState, r: ScenarioResult): string {
   if (r.Q_m === null) return `Water the system produces in a year: not given, so credits follow ${use}. `;
   const made = `what the system produces (${r.Q_m.toLocaleString("en", { maximumFractionDigits: 0 })} L a year, given)`;
   return sets === "production"
-    ? `Credits follow the smaller of ${use} and ${made}: the system's production sets the figure, so the litres and days sliders do not change it until what people use drops below it. `
+    ? `Credits follow the smaller of ${use} and ${made}: the system's production sets the figure, so the liters and days sliders do not change it until what people use drops below it. `
     : `Credits follow the smaller of ${use} and ${made}: what people use sets the figure, so the production slider does not change it until it drops below what people use. `;
 }
 

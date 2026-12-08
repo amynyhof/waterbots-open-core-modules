@@ -96,7 +96,7 @@ export interface ProjectFacts {
   /** The site's own label, word for word, and the code the label list gives it (none when the list does not know it). */
   technology?: { label: string; code?: Technology; source: Source };
   population?: PopulationFact;
-  /** Litres per person a day, when the project has its own figure. */
+  /** Liters per person a day, when the project has its own figure. */
   lpcd?: Fact<number>;
   pumpPower?: Fact<"hand" | "gravity" | "solar" | "diesel" | "grid">;
   /** Already credited under the carbon method's V1.0: a transitioning project. */
@@ -112,6 +112,8 @@ export interface ProjectFacts {
   technologyClass?: Fact<TechnologyClass>;
   /** Where the project is in its life. */
   stage?: Fact<ProjectStage>;
+  /** When the project started running, as a year ("2023") or a year and month ("2023-03"). A project that has one is running. Heard by any agent (7 Dec 2026). */
+  startDate?: Fact<string>;
   /** Whether people use the water for drinking, cooking or other household needs, wherever they collect it (VWBA 2.0, D-3, p.45). Asked of a new or alternative supply, which could be reuse or irrigation. */
   homeUse?: Fact<HomeUse>;
   /**
@@ -152,6 +154,8 @@ export const NEW_SUPPLY_TYPE = "C-11" satisfies ProjectTypeId;
 
 /** On paper, being built, or already running. */
 export const PROJECT_STAGES = ["paper", "building", "running"] as const;
+/** A start date: a year from 1900 to 2099, or a year and month as "2023-03". */
+export const START_DATE = /^(?:19|20)\d{2}(?:-(?:0[1-9]|1[0-2]))?$/;
 export type ProjectStage = (typeof PROJECT_STAGES)[number];
 
 /** The longest text a fact in the visitor's own words may hold. A longer one is left out whole, never cut. */
@@ -543,6 +547,16 @@ export function needsHomeUse(facts: ProjectFacts): boolean {
   return recordWaterSupply(facts) === "not known" && waterAnswers(facts).length > 0;
 }
 
+/**
+ * The one blank fact that decides whether Violet's method can count the project, when it is one the team lead asks (the maintainer, 7 Dec 2026): home
+ * use, or whether the water at the source is safe. Null when none decides it. Nothing is held for want of a fact nobody asks.
+ */
+export function waterAsk(facts: ProjectFacts): "homeUse" | "sourceSafe" | null {
+  if (!underTodaysRules(facts)) return needsHomeUse(facts) ? "homeUse" : null;
+  const a = waterAnswer(facts);
+  return a.says === "ask" && (a.fact === "homeUse" || a.fact === "sourceSafe") ? a.fact : null;
+}
+
 /** The site's own label for a technology Violet's method does not count yet, or null. */
 export function waterNotCovered(facts: ProjectFacts): string | null {
   if (underTodaysRules(facts)) return recordWaterSupply(facts) === "not covered yet" ? (facts.technology?.label ?? null) : null;
@@ -619,6 +633,7 @@ export const FACT_KEYS = [
   "type",
   "technologyClass",
   "stage",
+  "startDate",
   "placeWords",
   "homeUse",
   ...KIND_FACTS,
@@ -642,6 +657,8 @@ export interface GivenFacts extends GivenKindFacts {
   type?: ProjectTypeId;
   technologyClass?: TechnologyClass;
   stage?: ProjectStage;
+  /** When it started running: a year, or a year and month as "2023-03". */
+  startDate?: string;
   homeUse?: HomeUse;
   /** Where it is, in the visitor's own words. */
   placeWords?: string;
@@ -845,6 +862,19 @@ export function addGivenFacts(record: ProjectRecord, agent: AgentId, given: Give
   if (stage !== undefined) {
     facts.stage = { value: stage, source };
     added.push("stage");
+  }
+  // WHEN IT STARTED RUNNING (7 Dec 2026): a year, or a year and month. A project with a start date is running, so a blank stage is filled with it: nobody asks a stage the date has answered.
+  if (given.startDate !== undefined && blank("startDate")) {
+    const startDate = given.startDate.trim();
+    if (!START_DATE.test(startDate)) dropped.push("startDate");
+    else {
+      facts.startDate = { value: startDate, source };
+      added.push("startDate");
+      if (blank("stage")) {
+        facts.stage = { value: "running", source };
+        added.push("stage");
+      }
+    }
   }
   const homeUse = listed("homeUse", HOME_USES, given.homeUse);
   if (homeUse !== undefined) {

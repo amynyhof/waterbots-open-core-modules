@@ -129,7 +129,7 @@ describe("a typed value stays within the ends", () => {
     expect(capNote(s, spec(s, "days"))).toBe("You typed 400 d. The credit is capped at 365 d (natural limit: the days in a year).");
     expect(creditedValue(s, run(s), "days")).toBe(365);
   });
-  it("litres typed above 5.5: capped at 5.5, and the engine credits 5.5", () => {
+  it("liters typed above 5.5: capped at 5.5, and the engine credits 5.5", () => {
     const s = move(cws(), "litres", 7);
     expect(capNote(s, spec(s, "litres"))).toMatch(/^You typed 7\.00 L\. The credit is capped at 5\.50 L/);
     expect(run(s).qpwEffective).toBe(5.5);

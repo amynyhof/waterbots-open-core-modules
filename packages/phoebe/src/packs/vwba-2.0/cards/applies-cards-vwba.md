@@ -111,7 +111,7 @@ this guidebook, World Resources Institute. Not a mirror or a re-hosted copy.
 
 **What a project owner would be asked to show.**
 
-- The kind of activity, in words the table would recognise: new water supply, treatment,
+- The kind of activity, in words the table would recognize: new water supply, treatment,
   leak repair, recharge, restoration, and so on.
 - Where they expect the number to come from, if they already know.
 - For an activity not in the table: what method they would use and why it holds to the

@@ -20,6 +20,9 @@ import { knownKindFacts } from "@waterbots/core/projectKinds";
 import { classWords, stageWords, typeWords } from "@waterbots/core/projectWords";
 import { BECAUSE_LIMIT, underTodaysRules, type ProjectRecord } from "@waterbots/core/record";
 import { readHandBack, type HandBack } from "@waterbots/core/reply";
+import { withoutSelfIntro } from "@waterbots/core/selfIntro";
+import { americanSpelling } from "@waterbots/core/spelling";
+import { readPhoebeGuardFields, readPhoebeLearned, type PhoebeKnown, type PhoebeLearned } from "./learned.js";
 import { FINISH_NOTE } from "@waterbots/core/lookUp";
 import {
   HER_PACKS,
@@ -79,6 +82,7 @@ export function recordLines(record: Pick<ProjectRecord, "facts" | "place">): str
   }
   const stage = facts.stage ? stageWords(facts.stage.value) : undefined;
   if (stage) lines.push(`- Stage: ${stage.words} — ${stage.plain}`);
+  if (facts.startDate) lines.push(`- Started running: ${facts.startDate.value}`);
   const served = facts.population?.value;
   if (served?.served !== undefined && served.mode !== undefined) {
     const unit = served.served === 1 ? (served.mode === "people" ? "person" : "household") : served.mode;
@@ -114,8 +118,8 @@ export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean
   if (notes.opened) {
     extra.push(
       notes.introduced
-        ? 'The visitor has just opened Eligibility, and Wellington introduced you in this chat. Do not repeat him, and do not say again who you are or what you do. This is your message 1, on its own: a warm hello with some personality, then an invitation to begin. It comes before every other rule: no question about the project, no rows, pathways or sorts, no "in beta", and no read on either pathway.'
-        : 'The visitor has just opened Eligibility. This is your message 1, on its own: a warm hello with some personality, one line on what you do, then an invitation to begin. It comes before every other rule: no question about the project, no rows, pathways or sorts, no "in beta", and no read on either pathway.',
+        ? 'The visitor has just opened Eligibility, and Wellington introduced you in this chat. Do not repeat him, and do not say again who you are or what you do. This is your message 1, on its own: a warm line with some personality, then an invitation to begin. Never say your name or "welcome". It comes before every other rule: no question about the project, no rows, pathways or sorts, no "in beta", and no read on either pathway.'
+        : 'The visitor has just opened Eligibility. This is your message 1, on its own: a warm line with some personality, one brief line on what you will do, then an invitation to begin. Never say your name or your role, and never "welcome": the header names you. It comes before every other rule: no question about the project, no rows, pathways or sorts, no "in beta", and no read on either pathway.',
     );
   }
   if (notes.eligibilityDone) {
@@ -258,6 +262,13 @@ export interface PhoebeAnswer {
    * other. Left out when she named none, or one that is not a row: nothing moves then. A site passes it to `EligibilityWorksheet` as `focusKey`.
    */
   focus?: string;
+  /**
+   * What the visitor stated or confirmed to her, held to their own words (core's guard): the stage, and the source, the treatment and whether the source
+   * water is safe. A site puts it on the record with `addPhoebeFacts`, so what any agent hears is in the one record. Left out when nothing was kept.
+   */
+  context?: PhoebeLearned;
+  /** The key of the one fact this reply asks for. The site passes it back as `asked` on the next turn. */
+  asking?: string;
   handBack: HandBack;
   showTool: boolean;
   learnMore: string;
@@ -288,7 +299,7 @@ export function needsOf(value: unknown): CardSet | "none" {
  * state with no sentence, or a sentence over the limit: each is dropped whole. Every path her reply closes is saved: a
  * test that does not apply, or a Blocked row where the card allows one.
  */
-export function readPhoebeAnswer(value: unknown): PhoebeAnswer | null {
+export function readPhoebeAnswer(value: unknown, known: PhoebeKnown = {}): PhoebeAnswer | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
   if (typeof v.reply !== "string" || v.reply.trim() === "") return null;
@@ -366,21 +377,27 @@ export function readPhoebeAnswer(value: unknown): PhoebeAnswer | null {
     // A row whose card says it can always be fixed is never Blocked, and is not saved.
   }
 
+  const guard = readPhoebeGuardFields(v);
+  const context = readPhoebeLearned(v.context, known, guard.asking, guard.heard);
   const abstained = v.abstained === true;
   const topic = field(v, "abstentionTopic").trim();
   const learnRaw = field(v, "learnMore").trim().replace(/[.?!]+$/, "");
+  // Under a header that already names her: no name, no role and no "welcome" (7 Dec). American spelling in every word she writes.
+  const reply = americanSpelling(withoutSelfIntro(v.reply.trim(), "Phoebe"));
   return {
-    reply: v.reply.trim(),
-    answers: readChips(v.answers, v.reply),
+    reply,
+    answers: readChips(v.answers, reply).map(americanSpelling),
     cited,
-    rows,
-    pathways,
+    rows: rows.map((r) => (r.because === undefined ? r : { ...r, because: americanSpelling(r.because) })),
+    pathways: pathways.map((p) => (p.because === undefined ? p : { ...p, because: americanSpelling(p.because) })),
     sorts,
+    ...(context !== undefined ? { context } : {}),
+    ...(guard.asking !== undefined ? { asking: guard.asking } : {}),
     needCards: needsOf(v),
     ...(typeof v.focus === "string" && worksheetToolKeys().includes(v.focus.trim()) ? { focus: v.focus.trim() } : {}),
     handBack: readHandBack(v.handBack),
     showTool: v.showTool === true,
-    learnMore: learnRaw.length <= MAX_LEARN_MORE_CHARS && !/[\n\r]/.test(learnRaw) ? learnRaw : "",
+    learnMore: learnRaw.length <= MAX_LEARN_MORE_CHARS && !/[\n\r]/.test(learnRaw) ? americanSpelling(learnRaw) : "",
     abstained,
     ...(abstained && topic ? { abstentionTopic: topic } : {}),
   };
@@ -388,7 +405,7 @@ export function readPhoebeAnswer(value: unknown): PhoebeAnswer | null {
 
 /** Message 1 sets nothing: on the opened turn every row, test and sort she returns is dropped. */
 export function openedAnswer(answer: PhoebeAnswer): PhoebeAnswer {
-  const { focus: _named, ...rest } = answer;
+  const { focus: _named, context: _heard, asking: _asking, ...rest } = answer;
   return { ...rest, rows: [], pathways: [], sorts: [] };
 }
 

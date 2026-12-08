@@ -13,7 +13,7 @@ import { METERED, refuseIn } from "./valueRanges";
 
 /**
  * WHAT PEOPLE USE AND WHAT THE SYSTEM PRODUCES, SIDE BY SIDE (the open site's walk; the maintainer, 1 Dec 2026). A
- * community system's credits follow the smaller of the two (Eq.4). On the left, what people use: the litres and days
+ * community system's credits follow the smaller of the two (Eq.4). On the left, what people use: the liters and days
  * sliders. On the right, what the system produces: its own slider. The side that sets the figure is marked. Beside the
  * other, one plain line says it will not change the figure until it drops below the first. Every number is the
  * engine's; this computes nothing.

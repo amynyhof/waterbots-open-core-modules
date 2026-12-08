@@ -152,7 +152,10 @@ describe("section 2: what Calvin does", () => {
 describe("section 3: what Violet does", () => {
   test("a new or restored source is counted; treatment of a supply people use is held for now", () => {
     for (const f of [{ ...NEW, treatment: "central" }, { ...NEW, treatment: "homes" }, { ...RESTORED, treatment: "none" }] as GivenKindFacts[]) expect(waterAnswerFor(f)).toEqual({ says: "counted" });
-    for (const treatment of ["central", "institution", "homes", "more than one", "none"] as const) expect(waterAnswerFor({ ...EXISTING, treatment })).toEqual({ says: "held for now" });
+    for (const treatment of ["institution", "homes", "more than one", "none"] as const) expect(waterAnswerFor({ ...EXISTING, treatment })).toEqual({ says: "held for now" });
+    // Treated at one point (K4): whether the source water is safe decides it, so it is asked when blank (7 Dec), and held once it is said safe.
+    expect(waterAnswerFor({ ...EXISTING, treatment: "central" })).toEqual({ says: "ask", fact: "sourceSafe" });
+    expect(waterAnswerFor({ ...EXISTING, treatment: "central", sourceSafe: true })).toEqual({ says: "held for now" });
   });
   test("whether the water is safe does not matter to her; the source and the treatment do", () => {
     expect(waterAnswerFor({ ...NEW, treatment: "none" })).toEqual({ says: "counted" });
@@ -263,7 +266,10 @@ describe("the map", () => {
   test("community level treatment: Calvin is called and Violet is not", () => {
     const m = map(project({ ...EXISTING, treatment: "central" }));
     expect(called(m, "calvin").called).toBe(true);
-    expect(called(m, "violet")).toMatchObject({ called: false, because: "not covered yet" });
+    // Safety unsaid: Violet waits for it, and the map asks it. Said safe: not covered yet.
+    expect(called(m, "violet")).toMatchObject({ called: false, because: "waiting for basic facts" });
+    const safe = map(project({ ...EXISTING, treatment: "central", sourceSafe: true }));
+    expect(called(safe, "violet")).toMatchObject({ called: false, because: "not covered yet" });
   });
 });
 

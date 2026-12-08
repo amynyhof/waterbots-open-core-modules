@@ -44,7 +44,7 @@ describe("a missing value: a blank box, with no label", () => {
     const { calc, html } = mount(household, { exAnteOnly: true, exAnteSliders: true }, "report");
     expect(calc.state.deviceCapacityLPerHour == null).toBe(true);
     expect(html).not.toMatch(LABELS);
-    const at = html.indexOf("Device capacity — litres treated per hour");
+    const at = html.indexOf("Device capacity — liters treated per hour");
     const row = html.slice(html.lastIndexOf("<tr", at), at);
     expect(row).toMatch(/white-space:nowrap"><\/td><td class="text-fg-2" style="padding:2px 6px" data-vtag="none"><\/td>/);
   });

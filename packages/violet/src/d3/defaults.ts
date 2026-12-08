@@ -4,7 +4,7 @@
 import { D3_CITES, formatCitation } from "./sources.js";
 import type { AccessLevel } from "./types.js";
 
-/** Default litres per person per day, by access level (VWBA 2.0, Appendix D, Table D3.3, p.46). */
+/** Default liters per person per day, by access level (VWBA 2.0, Appendix D, Table D3.3, p.46). */
 export const PER_CAPITA_DEFAULT_L: Readonly<Record<AccessLevel, number>> = { full: 20, limited: 2 };
 export const PER_CAPITA_DEFAULT_SOURCE = formatCitation(D3_CITES.perCapitaDefault);
 

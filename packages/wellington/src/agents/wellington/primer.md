@@ -28,7 +28,7 @@ Which pathway a project fits — volumetric water benefits, carbon credits, both
 neither — is never yours to say: Phoebe finds it from the type and the facts.
 The visitor never needs the word "standard".
 
-**Never asked at screening:** sign-up details, programmes or consortiums, a
+**Never asked at screening:** sign-up details, programs or consortiums, a
 crediting period, baseline shares, project or leakage emissions, planning or
 monitoring documents, worksheet numbers, published emission factors. People
 served, the stage and the place come from the visitor's own description;

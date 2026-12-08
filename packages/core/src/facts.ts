@@ -64,6 +64,7 @@ export const FACT_TABLE: readonly FactEntry[] = [
   e("type", "The one type it matches, from the list both sites share (C-1 to C-20, or none).", "facts.type", ["wellington", "phoebe", "bridget"]),
   e("technologyClass", "The kind of drinking-water technology; only beside type C-19.", "facts.technologyClass", ["phoebe", "calvin", "violet"]),
   e("stage", "On paper, being built, or running.", "facts.stage", ["wellington", "phoebe", "bridget"]),
+  e("startDate", "When the project started running: a year, or a year and month (2023, or 2023-03). Heard by any agent; Phoebe asks it of a running project, and a start date fills a blank stage with running.", "facts.startDate", ["wellington", "phoebe", "bridget"]),
   e("waterSource", "A new source, one brought back after it had stopped, or one people already use.", "facts.waterSource", KIND_READERS),
   e("treatment", "None, in the community (one central point, or where people collect the water), in homes, at an institution, or more than one.", "facts.treatment", KIND_READERS),
   e("sourceSafe", "Asked only when the method's table says it decides the project.", "facts.sourceSafe", KIND_READERS),
@@ -80,8 +81,8 @@ export const FACT_TABLE: readonly FactEntry[] = [
   e("population.householdSize", "When the project has its own figure. Households are never converted by core.", "facts.population.householdSize", CALCS),
   e("lpcd", "The project's own figure. Without one, the calculator keeps its cited default and calls it a default.", "facts.lpcd", ["calvin"], "heard"),
   e("pumpPower", "Hand, gravity, solar, diesel or grid.", "facts.pumpPower", ["calvin"]),
-  e("accessLevel", "Full or limited access to the water; picks the water calculator's litres a day.", "facts.accessLevel", ["violet"]),
-  e("withoutProjectM3PerYear", "The water before the project, in cubic metres a year; 0 for a new supply.", "facts.withoutProjectM3PerYear", ["violet"]),
+  e("accessLevel", "Full or limited access to the water; picks the water calculator's liters a day.", "facts.accessLevel", ["violet"]),
+  e("withoutProjectM3PerYear", "The water before the project, in cubic meters a year; 0 for a new supply.", "facts.withoutProjectM3PerYear", ["violet"]),
   e("country", "ISO three-letter code. Worked out from the pin's location when the person pins; otherwise the carbon agent asks once.", "place.country", ["calvin"], "journey", ["person", "site intake"]),
   e("placeWords", "The person's own words (up to 160). Never used to look a value up.", "place.words", ["wellington", "phoebe", "bridget"]),
   e("basin", "The river basin pinned on the partners agent's map, with the map's own reading.", "place.basin", ["bridget"]),
@@ -155,6 +156,7 @@ export function agentNeeds(agent: AgentId, record: ProjectRecord): Need[] {
     case "phoebe":
       return [
         need("stage", false),
+        ...(facts.stage?.value === "running" ? [need("startDate")] : []),
         ...(facts.type?.value === DRINKING_WATER_TYPE ? [need("technologyClass", false)] : []),
         need("creditedUnderV1", false),
       ];
@@ -204,8 +206,9 @@ export function asksFor(record: ProjectRecord, map: AgentMap, needs: Partial<Rec
   if (map.place === "lobby-chat") return { now: [], later: [] };
   const { called, waiting } = journeyOf(map);
   const taken = new Set<FactKey>();
-  // The water calculator is not called while home use is blank, so no called agent needs it: the team lead asks it (the rule's second clause).
-  const lead: readonly Need[] = [...agentNeeds("wellington", record), ...(map.next.step === "gather facts" && map.next.facts.includes("homeUse") ? [need("homeUse")] : [])];
+  // The water calculator is not called while a fact that decides it is blank (home use, or whether the water at the source is safe), so no called agent needs it: the team lead asks it (the rule's second clause).
+  const deciding: Need[] = map.next.step === "gather facts" ? (["homeUse", "sourceSafe"] as const).filter((f) => map.next.step === "gather facts" && map.next.facts.includes(f)).map((f) => need(f)) : [];
+  const lead: readonly Need[] = [...agentNeeds("wellington", record), ...deciding];
   const walk = (agents: readonly AgentId[]): FactAsk[] => {
     const out: FactAsk[] = [];
     for (const asker of agents) {
@@ -218,6 +221,16 @@ export function asksFor(record: ProjectRecord, map: AgentMap, needs: Partial<Rec
     return out;
   };
   return { now: walk(called), later: walk(waiting) };
+}
+
+/**
+ * THE ONE LIST OF FACTS STILL TO ASK (the maintainer, 7 Dec 2026): every blank fact an answer needs, from the carbon method and the water method
+ * alike, each with who asks it, in the order of the journey: the ones to ask now, then the ones that wait for an agent's turn. A fact that
+ * decides a method is asked when it is blank, and nothing is held silently. A site reads this one list and never merges two.
+ */
+export function factsToAsk(record: ProjectRecord, map: AgentMap, needs: Partial<Record<AgentId, readonly Need[]>> = {}): FactAsk[] {
+  const asks = asksFor(record, map, needs);
+  return [...asks.now, ...asks.later];
 }
 
 /** The one question to ask this agent now, or null: the first of its own asks, from the rule. */

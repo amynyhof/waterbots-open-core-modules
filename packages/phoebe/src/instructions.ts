@@ -16,6 +16,7 @@ import { ANSWERS_SCHEMA } from "@waterbots/core/chips";
 import { FINISH_RULE } from "@waterbots/core/lookUp";
 import type { Place } from "@waterbots/core/places";
 import { HAND_BACKS } from "@waterbots/core/reply";
+import { PHOEBE_FACT_FIELDS } from "./learned.js";
 import {
   CARBON_APPLIES_MD,
   CARBON_ELIGIBILITY_MD,
@@ -310,6 +311,8 @@ export const PHOEBE_ANSWER_SCHEMA = {
       type: "string",
       description: "The tool key of the row your question is about, \"wb-row-<pack>-<id>\" (for example the key of the row G12 in the pack you ask about), so the worksheet scrolls to it and marks it. Set it on EVERY question about a criterion, carbon rows included. Leave it out when the question is about no row.",
     },
+    // What the visitor tells her goes into the one record (7 Dec): the stage, the source, the treatment and whether the source water is safe.
+    ...PHOEBE_FACT_FIELDS,
     handBack: {
       type: "string",
       enum: [...HAND_BACKS],

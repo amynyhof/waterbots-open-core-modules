@@ -57,7 +57,7 @@ Read them from the project record first. Each one, what it is for, and where it 
 - How many people are served, and whether that count is people or households, with people per household for a count
   of households. The water is worked out from it when there is no meter and no known capacity. It comes from the
   project's plan, or a count of the homes it serves.
-- Whether their access is full or limited. It picks the default litres per person a day
+- Whether their access is full or limited. It picks the default liters per person a day
   (VWBA 2.0, Appendix D, Table D3.3, p.46). It comes from where people get the water: at home or nearby all year,
   or somewhere such as a school.
 - The flow of the system, when it is counted from what the system can supply. It comes from the pump's or the plant's

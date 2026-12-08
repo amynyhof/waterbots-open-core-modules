@@ -106,7 +106,7 @@ describe("the equation stack", () => {
   it("with sliders off, the typed boxes stay", () => {
     const html = stack(seedCalcState(invented("HWT")), false);
     expect(html).not.toContain("set on the sliders above");
-    expect(html).toContain("QPW_p — litres / person / day");
+    expect(html).toContain("QPW_p — liters / person / day");
   });
 });
 
@@ -117,7 +117,7 @@ describe("what people use and what the system produces, side by side (the mainta
     const at = html.indexOf(`data-side="${which}"`);
     return html.slice(at, html.indexOf("</section>", at));
   };
-  it("production is its own slider beside the litres and days, blank until given, and what people use sets the figure", () => {
+  it("production is its own slider beside the liters and days, blank until given, and what people use sets the figure", () => {
     const s = seedCalcState(invented("CWS"));
     const html = panel(s);
     expect(html).toContain('data-water-sides=""');
@@ -145,7 +145,7 @@ describe("what people use and what the system produces, side by side (the mainta
     expect(set).not.toContain("data-not-given");
     expect(set).toContain("500,000 L a year");
   });
-  it("when the system produces less than people use, production is marked, and the litres and days say why they do not change the figure", () => {
+  it("when the system produces less than people use, production is marked, and the liters and days say why they do not change the figure", () => {
     const s = { ...seedCalcState(invented("CWS")), meteredVolumeL: 500_000 };
     expect(need(s)).toBeGreaterThan(500_000);
     const html = panel(s);
@@ -169,7 +169,7 @@ describe("what people use and what the system produces, side by side (the mainta
     const s = { ...seedCalcState(invented("CWS")), meteredVolumeL: 500_000 };
     const r = computeScenario(toScenarioInput(s));
     const seen = calculatorPageContext({ projectName: "Invented test project", state: s, fnrbRefusal: null, transition: false, result: r, legacyResult: null, paaResult: r, waterfall: null });
-    expect(seen).toContain("what the system produces (500,000 L a year, given): the system's production sets the figure, so the litres and days sliders do not change it");
+    expect(seen).toContain("what the system produces (500,000 L a year, given): the system's production sets the figure, so the liters and days sliders do not change it");
     const blank = seedCalcState(invented("CWS"));
     const rb = computeScenario(toScenarioInput(blank));
     expect(calculatorPageContext({ projectName: "Invented test project", state: blank, fnrbRefusal: null, transition: false, result: rb, legacyResult: null, paaResult: rb, waterfall: null })).toContain("Water the system produces in a year: not given, so credits follow what people use");

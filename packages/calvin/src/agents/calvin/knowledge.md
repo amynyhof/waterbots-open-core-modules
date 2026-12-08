@@ -8,7 +8,7 @@ The parts of your method:
 
 What is at its default or its assumed start, and where each comes from:
 
-- Litres per person a day: 4.00, the method's default for adults (V2.0 Table 9, p.31; V2.0 SDWS 29).
+- Liters per person a day: 4.00, the method's default for adults (V2.0 Table 9, p.31; V2.0 SDWS 29).
 - Days of operation: 347 on the sliders, the most a community system may claim without an operation sensor
   (V2.0 SDWS 32). For a household device it is a starting point.
 - Share of water tests that pass: 100%, the method's value before the project runs (V2.0 SDWS 22).

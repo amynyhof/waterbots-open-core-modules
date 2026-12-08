@@ -455,8 +455,8 @@ export function calvinReportPart({
         ? (t9 ? `Methodology V2.0 default — Table 9 age tiers weighted by ${t9.ageShares.source === "country" ? "the national census age split (UN WPP 2024 — an estimate for the country, not this project's survey)" : t9.ageShares.source === "site-table" ? `the country's age split (${t9.ageShares.label} — an estimate for the country, not this project's survey)` : t9.ageShares.source === "entered" ? "the project's surveyed age split" : "a global default age split (an estimate; no national row for this country)"} (V2.0 SDWS 29 Option 1; V2.0 SDWS 30)${t9.suppressedDemandApplied ? "; suppressed demand ×0.95" : ""}` : "Methodology V2.0 default — Table 9, adults 4.0 L/p/d (V2.0 SDWS 29, Option 1; cap 5.5)")
         : "Methodology V1.0 default — V1.0 SDWS 24, 4 L/p/d (cap 5.5)");
   const qpwDesc = v2 && t9
-    ? `Litres per person per day, weighted by age — ${t9.tiers.map((t) => `${t.key === "under5" ? "under 5" : t.key === "age5_18" ? "5–18" : "19+"} ${fmt(t.share * 100, 1)}% × ${t.volume} L`).join(", ")}`
-    : "Litres of safe water per person per day (capped at 5.5)";
+    ? `Liters per person per day, weighted by age — ${t9.tiers.map((t) => `${t.key === "under5" ? "under 5" : t.key === "age5_18" ? "5–18" : "19+"} ${fmt(t.share * 100, 1)}% × ${t.volume} L`).join(", ")}`
+    : "Liters of safe water per person per day (capped at 5.5)";
   const deviceEvaluated = result.deviceLimitEvaluated === true;
   const srcQpwHh = deviceEvaluated
     ? `Calculated as per Eq. 7 — ${result.deviceMinApplied ? "the devices' capacity sets the limit" : "what the people drink sets the limit"}`
@@ -663,7 +663,7 @@ export function calvinReportPart({
                 { sym: <S basis={basis} k="Np" />, value: result.premises != null ? fmt(result.premises, 0) : "", source: srcNp, desc: "Households served — those with at least one treatment device", field: "premises" },
                 { sym: <S basis={basis} k="HN" />, value: result.individualsPerPremises != null ? fmt(result.individualsPerPremises, 2) : "", source: result.premises != null ? `Project record — people ÷ households (${sdwsRef(basis, "HN")})` : "—", desc: "People per household" },
                 { sym: <S basis={basis} k="QPW" />, value: fmt(result.qpwEffective, 2), source: srcQpw, desc: qpwDesc, field: "qpw" },
-                { sym: <S basis={basis} k="qi" />, value: state.deviceCapacityLPerHour != null ? `${fmt(state.deviceCapacityLPerHour, 2)} L/h` : "", source: state.deviceCapacityLPerHour != null ? "Entered — manufacturer specification (V2.0 SDWS 13)" : "", desc: "Device capacity — litres treated per hour, all units in the household" },
+                { sym: <S basis={basis} k="qi" />, value: state.deviceCapacityLPerHour != null ? `${fmt(state.deviceCapacityLPerHour, 2)} L/h` : "", source: state.deviceCapacityLPerHour != null ? "Entered — manufacturer specification (V2.0 SDWS 13)" : "", desc: "Device capacity — liters treated per hour, all units in the household" },
                 { sym: <S basis={basis} k="tp" />, value: deviceEvaluated ? `${fmt(state.usageHoursPerDay ?? 5, 1)} h/d` : "", source: deviceEvaluated ? (state.usageHoursPerDay != null ? "Entered — usage survey (V2.0 SDWS 35)" : "Methodology V2.0 default — V2.0 SDWS 35, Option 1 (5 h/day)") : "—", desc: "Hours a day the device is used" },
                 { sym: <S basis={basis} k="DN" />, value: deviceEvaluated ? fmt(state.devicesPerPremises ?? 1, 0) : "", source: deviceEvaluated ? (state.devicesPerPremises != null ? "Entered — sales / distribution records (V2.0 SDWS 37)" : "Assumed 1 — lowest, safest; enter your own (sales / distribution records, V2.0 SDWS 37)") : "—", desc: "Devices per household" },
                 { sym: <S basis={basis} k="QPWhh" />, value: result.qpwPerPremises != null ? fmt(result.qpwPerPremises, 1) : "", source: srcQpwHh, desc: "Per-household daily volume (L/household/day) — the smaller of device capacity and people × daily need (Eq. 7)", field: "qpwHh" },
@@ -694,7 +694,7 @@ export function calvinReportPart({
                 cite={citeRef("qadj")}
                 eqNo="8" eq={<S basis={basis} k="Qadj" />} value={`${ML(p.Q_adj)} a year`}
                 rows={[
-                  { sym: <S basis={basis} k="Qunadj" />, value: ML(result.result.Q_y), source: m2 ? "Calculated as per Eq. 6" : "Calculated as per Eq. 4", desc: "Unadjusted water volume (litres a year) — from the step above" },
+                  { sym: <S basis={basis} k="Qunadj" />, value: ML(result.result.Q_y), source: m2 ? "Calculated as per Eq. 6" : "Calculated as per Eq. 4", desc: "Unadjusted water volume (liters a year) — from the step above" },
                   { sym: <S basis={basis} k="X" />, value: fmt(state.xCleanboil, 2), source: srcX, desc: "Share of end-users who still boil the safe water after the project — that boiling still burns fuel, so it is deducted" },
                   { sym: <S basis={basis} k="Mq" />, value: fmt(state.waterQualityFactor, 2), source: srcMq, desc: "Water-quality modifier — share of samples that pass at the point of use" },
                   { sym: <S basis={basis} k="Up" />, value: fmt(state.method === 2 ? state.usageRate : 1, 2), source: srcUp, desc: "Usage rate of the technology — how often it's actually used (Method 2 only)" },
@@ -704,9 +704,9 @@ export function calvinReportPart({
                 cite={citeRef("beU")}
                 eqNo="9" eq={<S basis={basis} k="BEunc" />} value={`${fmt(p.BE_u, 1)} tCO₂e`}
                 rows={[
-                  { sym: <S basis={basis} k="EFb" />, value: fmtExp(result.result.EF_b, 3), source: "Calculated as per Eq. 1", desc: "Baseline emission factor (tCO₂e/L) — emissions per litre boiled" },
+                  { sym: <S basis={basis} k="EFb" />, value: fmtExp(result.result.EF_b, 3), source: "Calculated as per Eq. 1", desc: "Baseline emission factor (tCO₂e/L) — emissions per liter boiled" },
                   { sym: <S basis={basis} k="Cb" />, value: fmt(state.cBaseline, 2), source: srcCb, desc: "Share already using safe water in the baseline — set aside, not credited" },
-                  { sym: <S basis={basis} k="Qadj" />, value: ML(p.Q_adj), source: "Calculated as per Eq. 8", desc: "Adjusted water volume (litres a year) — after the real-world-use trim" },
+                  { sym: <S basis={basis} k="Qadj" />, value: ML(p.Q_adj), source: "Calculated as per Eq. 8", desc: "Adjusted water volume (liters a year) — after the real-world-use trim" },
                 ]}
               />
               <EqBlock
@@ -744,10 +744,10 @@ export function calvinReportPart({
               cite={citeRef("beLegacy")}
               eqNo="3" eq={<S basis={basis} k="BEy" />} value={`${fmt(l.BE, 1)} tCO₂e`}
               rows={[
-                { sym: <S basis={basis} k="EFb" />, value: fmtExp(result.result.EF_b, 3), source: "Calculated as per Eq. 1", desc: "Baseline emission factor (tCO₂e/L) — emissions per litre boiled" },
+                { sym: <S basis={basis} k="EFb" />, value: fmtExp(result.result.EF_b, 3), source: "Calculated as per Eq. 1", desc: "Baseline emission factor (tCO₂e/L) — emissions per liter boiled" },
                 { sym: <S basis={basis} k="Cb" />, value: fmt(state.cBaseline, 2), source: srcCb, desc: "Share already using safe water — set aside, not credited" },
                 { sym: <S basis={basis} k="X" />, value: fmt(state.xCleanboil, 2), source: srcX, desc: "Share of end-users who still boil the safe water after the project — deducted" },
-                { sym: <S basis={basis} k="Qy" />, value: ML(result.result.Q_y), source: m2 ? "Calculated as per Eq. 6" : "Calculated as per Eq. 4", desc: "Credited water volume (litres a year)" },
+                { sym: <S basis={basis} k="Qy" />, value: ML(result.result.Q_y), source: m2 ? "Calculated as per Eq. 6" : "Calculated as per Eq. 4", desc: "Credited water volume (liters a year)" },
                 { sym: <S basis={basis} k="Mq" />, value: fmt(state.waterQualityFactor, 2), source: srcMq, desc: "Water-quality modifier — share of samples passing" },
               ]}
             />
@@ -854,7 +854,7 @@ export function calvinReportPart({
   // same `tagForSource` the working's tags use, so the list and the tags never disagree.
   // Each input with the key his notes give it, so a note on an assumed value points to the one list (rule 47).
   const inputs: { label: string; value: string; source: string; notes: readonly string[] }[] = [
-    { label: "Drinking water per person per day", value: `${fmt(result.qpwEffective, 2)} litres`, source: srcQpw, notes: ["slider:litres"] },
+    { label: "Drinking water per person per day", value: `${fmt(result.qpwEffective, 2)} liters`, source: srcQpw, notes: ["slider:litres"] },
     { label: m2 ? "Days a year the device is in the home" : "Days a year the system runs", value: fmt(state.operationalDays, 0), source: srcDays, notes: ["slider:days"] },
     { label: "Share of water tests that pass", value: pct(state.waterQualityFactor), source: srcMq, notes: ["slider:testsPass"] },
     { label: "Share of people who still boil the safe water", value: pct(state.xCleanboil), source: srcX, notes: ["xCleanboil"] },

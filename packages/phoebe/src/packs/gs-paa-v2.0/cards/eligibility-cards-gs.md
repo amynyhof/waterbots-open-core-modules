@@ -419,11 +419,11 @@ not displace another project's devices. Where a cookstove project serves the sam
 baseline assumes the efficient stove and the same fuel saving is never claimed twice. Where a
 household project and an institutional project serve the same people, the water credited per
 person stays under the age cap and the school's share is deducted. Where a jurisdictional forest
-programme's reference level counts household fuelwood, the project shows its reductions are not
-issued twice. Across Gold Standard, a project in another programme needs Gold Standard's leave.
+program's reference level counts household fuelwood, the project shows its reductions are not
+issued twice. Across Gold Standard, a project in another program needs Gold Standard's leave.
 
 **Can it be fixed? Yes.** Build the database, search the registries, survey the overlap, sign the
-declaration; where a forest programme conflicts, get the accounting exclusion or a letter of no
+declaration; where a forest program conflicts, get the accounting exclusion or a letter of no
 objection. Route source: §3.2.8 and SDWS 18–19; planned carbon route R-8.
 
 **Phase.** Plan. Kept up by: the unit database kept current as units are added or replaced.
@@ -445,7 +445,7 @@ reference level, where one exists.
 **What a project owner would be asked to show.**
 
 - How units are distributed and identified.
-- Registry searches; any overlap survey; the non-overlap declaration where a forest programme exists.
+- Registry searches; any overlap survey; the non-overlap declaration where a forest program exists.
 
 ---
 
@@ -456,7 +456,7 @@ regulation or funded government scheme. Where a law exists but is not enforced, 
 show that with evidence, except in a high-income country, where every law is treated as enforced.
 And the host country must not have put this kind of activity on a list of activities excluded from
 carbon markets. That is shown in one of three ways: citing the country's official list and finding
-the activity not on it; a letter of authorisation or no objection from the country's authority; or,
+the activity not on it; a letter of authorization or no objection from the country's authority; or,
 where no list exists, a formal declaration that nothing has been issued excluding it. It is checked
 when the project is first assessed, at a transition, and at each renewal.
 
@@ -483,7 +483,7 @@ None is a mirror or a re-hosted copy.
 **Applies to.** All; a transitioning project re-runs it before any 2026 credit.
 
 **External standard.** The host country's law, and its Article 6 framework, lists and authority.
-Only a negative-list check is required by the held documents; whether any positive authorisation is
+Only a negative-list check is required by the held documents; whether any positive authorization is
 needed for a use of the credit is outside them, and the card says nothing beyond the check.
 
 **What a project owner would be asked to show.**
@@ -619,7 +619,7 @@ is a mirror or a re-hosted copy.
 ## Card M16 — Groundwater is drawn within what the aquifer can give
 
 **The rule in plain words.** A borehole or other groundwater point that draws more than five cubic
-metres a day, averaged over the year, needs a hydrogeological assessment, or a permit from the
+meters a day, averaged over the year, needs a hydrogeological assessment, or a permit from the
 national water authority, confirming the draw is within the aquifer's sustainable yield. At or
 below five a day is exempt. The safeguarding principles say the same in general terms: groundwater
 abstraction not above recharge.

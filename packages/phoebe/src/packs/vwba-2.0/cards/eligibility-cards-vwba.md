@@ -154,7 +154,7 @@ guidebook, World Resources Institute. Not a mirror or a re-hosted copy.
 
 ---
 
-## Card 3 — Support from inside and from the neighbours
+## Card 3 — Support from inside and from the neighbors
 
 **The rule in plain words.** Two audiences have to be behind the project. Inside the sponsoring
 organization there needs to be genuine buy-in. Outside it, the groups connected to that water —
@@ -297,7 +297,7 @@ guidebook, World Resources Institute. Not a mirror or a re-hosted copy.
   sensitive.
 - For large-scale work with complicated trade-offs: evidence they were assessed *and* communicated
   to the relevant parties before the activity began.
-- Evidence of working with implementers to minimise what was found.
+- Evidence of working with implementers to minimize what was found.
 - The justification for supporting the project, communicated to interested parties.
 - Note that the guidance allows extra latitude for transformational, very large-scale projects
   where mapping every trade-off is impractical or not feasible.

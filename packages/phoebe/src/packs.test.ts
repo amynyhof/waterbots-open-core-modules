@@ -12,28 +12,40 @@ const sha = async (path: string): Promise<string> =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(read(path))))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 /**
- * The packing list's fingerprints, for every file that travels byte for byte. Three card files differ from the carry by
- * one spelling only, "organization" for "organisation" (the maintainer, 29 Nov 2026, family 4 item 6); the open site's
- * copies take the same change. Their carried fingerprints are kept beside the new ones.
+ * The packing list's fingerprints, for every file that travels byte for byte. Some carried files differ from the carry by spelling
+ * only: "organization" for "organisation" (the maintainer, 29 Nov 2026, family 4 item 6), and American spelling throughout
+ * (the maintainer's ruling of 29 Nov, one-line fixes approved in the paste of 7 Dec). Each carried fingerprint is kept beside the new one.
  */
 const CARRIED: Record<string, string> = {
   "packs/vwba-2.0/README.md": "79afc574a024a99bba5e19e1509c89583bd5d4a5a134cd3bf3888a8a14bf0297",
-  "packs/vwba-2.0/cards/applies-cards-vwba.md": "3895687a57b04feaa00acda6c69a6558be949185979a64e0e8fede15ee8410a4",
+  // Carried: 3895687a57b04feaa00acda6c69a6558be949185979a64e0e8fede15ee8410a4. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
+  "packs/vwba-2.0/cards/applies-cards-vwba.md": "f730563005677c11c734353d3db17ee3fb864a32ad7fe023e2da51b916307e23",
   // Carried: 08f41ad22f8b8cc8e6d7818e216e147c1f20df61a6dde202964ebe046a3fe885.
-  "packs/vwba-2.0/cards/eligibility-cards-vwba.md": "1ac041b978f14b0c7b06fe011a66b89c089514d92f9ed050ed82fcd82a7237b7",
+  // Carried: 1ac041b978f14b0c7b06fe011a66b89c089514d92f9ed050ed82fcd82a7237b7. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
+  "packs/vwba-2.0/cards/eligibility-cards-vwba.md": "8dfc68e6b3ea57ba56f488533b7f862a9f7173283293ad218ef8d33e5cd54e65",
   // Carried: 5ab8aacc4e266f81391ff2d3e9c2319f09a2e7cca14a1b66a432c65768df295f.
-  "packs/vwba-2.0/cards/feasibility-cards-vwba.md": "f21e827772abc85ca73ce370afaa0890d726256614d5b530b45e403c0ac25b31",
+  // Carried: f21e827772abc85ca73ce370afaa0890d726256614d5b530b45e403c0ac25b31. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
+  "packs/vwba-2.0/cards/feasibility-cards-vwba.md": "905f1504766694d536bb6df0e16b853b945cddd1af7761a74c72cccbf141c2cf",
   "packs/vwba-2.0/cards/routes-cards-vwba.md": "f0a30d386aaba85fb09463e732c8d611a016d1e1e1cd60dafd4525e80e113fa6",
-  "packs/vwba-2.0/tool/eligibility-worksheet.yaml": "8478261e6745aec923abd9d7a016597fbcebd8a75325e032e80f2a6cb8b05d71",
-  "packs/gs-paa-v2.0/README.md": "b0bcbc5dcaf2be808d0cb560ccb9e6fa632745fe8773c6c5ba8bf0903a7ad1ae",
+  // Carried: 8478261e6745aec923abd9d7a016597fbcebd8a75325e032e80f2a6cb8b05d71. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
+  "packs/vwba-2.0/tool/eligibility-worksheet.yaml": "01111fb1b6b67b5a903bd31b68989c9050d5f328f79f75f0494b064e8ddfb041",
+  // Carried: b0bcbc5dcaf2be808d0cb560ccb9e6fa632745fe8773c6c5ba8bf0903a7ad1ae. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
+  // Before the title was restored (113, 7 Dec): 52929b3f7eff04a81440c524429ca46478855af5bb48aa7ac73ff735da2bb836. Official titles and terms stay as published.
+  "packs/gs-paa-v2.0/README.md": "5bfbeb70a2cbd59fc0899fb5a72a17a68a30971941237a3c485cc512f39d97fe",
   "packs/gs-paa-v2.0/cards/applies-cards-gs.md": "44987332d870288d8a4f2743e971801636ecaec4952cd67741d8f4619d5c4831",
   // Carried: 25478309e7579b068a21ba32ab2a715efdef1a318ee11be58d97c708bcbffbdc.
-  "packs/gs-paa-v2.0/cards/eligibility-cards-gs.md": "5efd9a0f6834f57428bf8a9ee322d1518a987a5d50db47fa2908c8811c02383d",
-  "packs/gs-paa-v2.0/cards/routes-cards-gs.md": "0a2157b4f282f63e635b9c6762962fcff71eda86e69967c381560f8bec346bef",
-  "packs/gs-paa-v2.0/tool/eligibility-worksheet.yaml": "989139c45f25811e21ee80e721c7c9939d45a43bdc037f06c934c1005963389f",
+  // Carried: 5efd9a0f6834f57428bf8a9ee322d1518a987a5d50db47fa2908c8811c02383d. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
+  "packs/gs-paa-v2.0/cards/eligibility-cards-gs.md": "1ebf09a414614c5258e70775776e29b65d6ea9087d68f49b4929ce89208b0b18",
+  // Carried: 0a2157b4f282f63e635b9c6762962fcff71eda86e69967c381560f8bec346bef. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
+  "packs/gs-paa-v2.0/cards/routes-cards-gs.md": "9c7b9ab11be0a3a3b9a7c28309bc8bd6f3affcaa1ed7d6e924cbb2519fd6a9a8",
+  // Carried: 989139c45f25811e21ee80e721c7c9939d45a43bdc037f06c934c1005963389f. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
+  // Before the title was restored (113, 7 Dec): 6f01d0e0b0beddb2a9a6be2d86347d209c949e560435cd4417cc180ace82292e. Official titles and terms stay as published.
+  "packs/gs-paa-v2.0/tool/eligibility-worksheet.yaml": "9a7983a7cebac3b6f00a4b5f79f70d51070d3a016baf2f3605004073f2f5ca9c",
   // Made by the open site from the two tool files above and its roster. Pinned together, so neither can drift alone.
-  "generated/tool.generated.ts": "7bb988f547f4f9d08939057e05b8e21bd7cdfbb547767ed14809e001666c86e2",
-  "generated/worksheet.generated.ts": "01ef8460978ebc933d167984a6d71ae737cd4d65fe8054e8f9847b4c86fdfe2e",
+  // Carried: 7bb988f547f4f9d08939057e05b8e21bd7cdfbb547767ed14809e001666c86e2. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
+  "generated/tool.generated.ts": "ad4076f345805908d7c06e991ab739003a8cbb598576aa5e5cbc2dcd20af243c",
+  // Carried: 01ef8460978ebc933d167984a6d71ae737cd4d65fe8054e8f9847b4c86fdfe2e. Spelling only, American (the maintainer, 29 Nov and 7 Dec 2026).
+  "generated/worksheet.generated.ts": "f6b3622a3d015be980224fda0e89ef01a1528ec456be81fb9ab6f1a3cfd152ad",
 };
 
 describe("her packs, byte for byte", () => {

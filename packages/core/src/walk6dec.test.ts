@@ -6,6 +6,7 @@ import { COUNTRY_SETTLED_NOTE, addPinCountry, countryClash, countryClashLine, co
 import { openingFacts } from "./opening";
 import { KIND_ASKS, TREATMENT_LABEL, TREATMENTS, kindRow, knownKindFacts, waterAnswerFor } from "./projectKinds";
 import { agentMap, joiningCalculators, ruleOn } from "./agentMap";
+import { factsToAsk } from "./facts";
 import { addGivenFacts, newProjectRecord } from "./record";
 import { trackChanges } from "./changes";
 
@@ -165,14 +166,27 @@ describe("F1.70, the maintainer's ruling of 6 Dec: K4 counts when the source is 
     expect(joiningCalculators(map.pathways)).toEqual(["violet"]);
     expect(waterAnswerFor({ waterSource: "existing", treatment: "central", sourceSafe: false })).toEqual({ says: "counted" });
   });
-  test("safe before treatment, or its safety not given: it stays not covered yet, and no calculator joins", () => {
-    for (const given of [{ sourceSafe: true }, {}]) {
-      const r = walkProject(given);
-      expect(r.ruling!.pathways.vwba).toMatchObject({ inPlay: true, methods: [], noMethod: "not covered yet" });
-      const map = agentMap({ place: "paid-site", record: r });
-      expect(map.agents.find((a) => a.agent === "violet")).toMatchObject({ called: false, because: "not covered yet" });
-      expect(joiningCalculators(map.pathways)).toEqual([]);
-    }
+  test("safe before treatment: it stays not covered yet, and no calculator joins", () => {
+    const r = walkProject({ sourceSafe: true });
+    expect(r.ruling!.pathways.vwba).toMatchObject({ inPlay: true, methods: [], noMethod: "not covered yet" });
+    const map = agentMap({ place: "paid-site", record: r });
+    expect(map.agents.find((a) => a.agent === "violet")).toMatchObject({ called: false, because: "not covered yet" });
+    expect(joiningCalculators(map.pathways)).toEqual([]);
+  });
+  test("its safety not said (7 Dec): the next step asks it first, in the one list of facts to ask, and the answer brings Violet", () => {
+    const r = walkProject({});
+    expect(r.ruling!.pathways.vwba).toMatchObject({ inPlay: true, methods: [], noMethod: "waiting for basic facts" });
+    const map = agentMap({ place: "paid-site", record: r });
+    expect(map.next).toMatchObject({ step: "gather facts", facts: ["sourceSafe"] });
+    expect(factsToAsk(r, map).map((a) => a.fact)[0]).toBe("sourceSafe");
+    expect(map.agents.find((a) => a.agent === "violet")).toMatchObject({ called: false, because: "waiting for basic facts" });
+    // The person says the water is not safe: the record takes it, the method is vwba-d3 and Violet joins.
+    const said = addGivenFacts(r, "wellington", { sourceSafe: false }).record;
+    said.ruling = ruleOn(said);
+    const after = agentMap({ place: "paid-site", record: said });
+    expect(said.ruling!.pathways.vwba).toMatchObject({ methods: ["vwba-d3"] });
+    expect(joiningCalculators(after.pathways)).toEqual(["violet"]);
+    expect(factsToAsk(said, after).map((a) => a.fact)).not.toContain("sourceSafe");
   });
   test("the table says whose reading it is, with the citation, and no longer says the guidebook gives no way", () => {
     const k4 = kindRow("K4").water.source;

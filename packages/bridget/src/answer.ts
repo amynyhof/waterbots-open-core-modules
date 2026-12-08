@@ -6,6 +6,7 @@
  * It calls no model.
  */
 import { ANSWERS_SCHEMA, answersFrom, readChips } from "@waterbots/core/chips";
+import { americanSpelling } from "@waterbots/core/spelling";
 import { leavesWaiting } from "@waterbots/core/lookUp";
 import { HAND_BACKS, isDegenerateReply, readHandBack, type HandBack } from "@waterbots/core/reply";
 import { MAX_PLACE_CHARS, readHeardPlace, type PinnedBasin } from "./pin.js";
@@ -54,8 +55,8 @@ export function readBridgetAnswer(value: unknown): BridgetAnswer | null {
   const abstained = v.abstained === true;
   const topic = typeof v.abstentionTopic === "string" ? v.abstentionTopic.trim() : "";
   return {
-    reply: v.reply.trim(),
-    answers: readChips(v.answers, v.reply),
+    reply: americanSpelling(v.reply.trim()),
+    answers: readChips(v.answers, v.reply).map(americanSpelling),
     showMap: v.showMap === true,
     place: typeof v.place === "string" ? v.place : "",
     handBack: readHandBack(v.handBack),

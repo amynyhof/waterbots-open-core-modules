@@ -16,7 +16,7 @@ import { computeEfb } from "./baseline-ef.js";
 export function computeLegacyEr(input: LegacyErInput): LegacyErOutput {
   const { SE_o, fNRB, stoveStrata, fuelMix, Q_pop } = input;
 
-  // --- Baseline EF per litre (§2.1) — shared helper, or a filed override ---
+  // --- Baseline EF per liter (§2.1) — shared helper, or a filed override ---
   const efb = computeEfb(SE_o, fNRB, stoveStrata, fuelMix);
   const { eta_weighted, SE, combinedEF } = efb;
   const warnings = [...efb.warnings];
