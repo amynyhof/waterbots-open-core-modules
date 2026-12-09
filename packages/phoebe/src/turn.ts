@@ -118,13 +118,13 @@ export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean
   if (notes.opened) {
     extra.push(
       notes.introduced
-        ? 'The visitor has just opened Eligibility, and Wellington introduced you in this chat. Do not repeat him, and do not say again who you are or what you do. This is your message 1, on its own: a warm line with some personality, then an invitation to begin. Never say your name or "welcome". It comes before every other rule: no question about the project, no rows, pathways or sorts, no "in beta", and no read on either pathway.'
-        : 'The visitor has just opened Eligibility. This is your message 1, on its own: a warm line with some personality, one brief line on what you will do, then an invitation to begin. Never say your name or your role, and never "welcome": the header names you. It comes before every other rule: no question about the project, no rows, pathways or sorts, no "in beta", and no read on either pathway.',
+        ? 'The visitor has just opened Eligibility, and Wellington introduced you in this chat. Do not repeat him, and do not say again who you are or what you do. This is your message 1, on its own: a short, warm hi first, then a warm line with some personality and an invitation to begin. Never say your name, your step or "welcome". It comes before every other rule: no question about the project, no rows, pathways or sorts, no "in beta", and no read on either pathway.'
+        : 'The visitor has just opened Eligibility. This is your message 1, on its own: a short, warm hi first, then a warm line with some personality, one brief line on what you will do, then an invitation to begin. Never say your name or your role, and never "welcome": the header names you. It comes before every other rule: no question about the project, no rows, pathways or sorts, no "in beta", and no read on either pathway.',
     );
   }
   if (notes.eligibilityDone) {
     extra.push(
-      'Every row you ask on this site has a verdict for this visit. Give the read for each pathway, show once the rows that are acted on at later phases, say Wellington will join with the next step, and set handBack to "wellington". Never send them back to him.',
+      'Every row you ask on this site has a verdict for this visit. Close with your verdict only: for each pathway, what looks likely or unlikely and why, then say Wellington will join with the next step, and set handBack to "wellington". Do not list or mention anything done later, and name no one who works on a later step. Never send them back to him.',
     );
   }
   return extra.length ? extra.join("\n\n") : null;
@@ -383,7 +383,7 @@ export function readPhoebeAnswer(value: unknown, known: PhoebeKnown = {}): Phoeb
   const topic = field(v, "abstentionTopic").trim();
   const learnRaw = field(v, "learnMore").trim().replace(/[.?!]+$/, "");
   // Under a header that already names her: no name, no role and no "welcome" (7 Dec). American spelling in every word she writes.
-  const reply = americanSpelling(withoutSelfIntro(v.reply.trim(), "Phoebe"));
+  const reply = americanSpelling(withoutStockOpener(withoutSelfIntro(v.reply.trim(), "Phoebe", { keepHello: true })));
   return {
     reply,
     answers: readChips(v.answers, reply).map(americanSpelling),
@@ -399,8 +399,16 @@ export function readPhoebeAnswer(value: unknown, known: PhoebeKnown = {}): Phoeb
     showTool: v.showTool === true,
     learnMore: learnRaw.length <= MAX_LEARN_MORE_CHARS && !/[\n\r]/.test(learnRaw) ? americanSpelling(learnRaw) : "",
     abstained,
-    ...(abstained && topic ? { abstentionTopic: topic } : {}),
+    ...(abstained && topic ? { abstentionTopic: americanSpelling(topic) } : {}),
   };
+}
+
+/** The one scripted line she opened replies with (the walk of 8 Dec): taken off the start when words are left after it. Said later, or in her own words, it stays. */
+const STOCK_OPENER = /^\s*I(?:['’]ll| will)? fill (?:in )?the eligibility check (?:in the middle of the screen )?as (?:we|you) talk[.,]\s*/i;
+
+function withoutStockOpener(reply: string): string {
+  const rest = reply.replace(STOCK_OPENER, "");
+  return rest === reply || rest.trim() === "" ? reply : rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
 /** Message 1 sets nothing: on the opened turn every row, test and sort she returns is dropped. */

@@ -42,6 +42,7 @@ import {
 } from "@waterbots/core/record";
 import type { TeamLeadPlace } from "@waterbots/core/places";
 import { countryFromWords, withoutPinCountry, type CountryName } from "@waterbots/core/country";
+import { saidIn } from "@waterbots/core/factWords";
 import { americanSpelling } from "@waterbots/core/spelling";
 
 /** Where he sends the visitor this turn. "quantification" is Calvin, "water" is Violet, "map" is Bridget. */
@@ -169,8 +170,9 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
   if (lobby || (known.place === "paid-site" && route === "paid")) route = "none";
 
   let context: Learned | undefined;
-  if (!lobby && typeof v.context === "object" && v.context !== null) {
-    const c = v.context as Record<string, unknown>;
+  const stated = typeof v.context === "object" && v.context !== null;
+  if (!lobby && (stated || (known.messages?.length ?? 0) > 0)) {
+    const c = (stated ? v.context : {}) as Record<string, unknown>;
     const out: Learned = {};
     const does = text(c.does, TEXT_LIMITS.does);
     if (does) out.does = does;
@@ -203,6 +205,15 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
     });
     const check = checkAnswerFacts(facts, { messages: known.messages ?? [], asked: known.asked, asking: readAsking(v.asking, GUARDED), heard: readHeard(v.heard, GUARDED) });
     for (const r of check.refused) delete (out as Record<string, unknown>)[r.fact.key];
+    // WHAT THEIR LAST MESSAGE STATES OUTRIGHT is kept even when he left it out or copied too few of their words (the walk of 8 Dec; core's `saidIn`).
+    const latest = known.messages?.at(-1);
+    if (latest !== undefined && givesWater(typeInForce)) {
+      for (const f of saidIn(latest)) {
+        // Where he offered another answer than their words state, the two disagree: nothing is kept, and the question is asked.
+        if (readAsking(v.asking, GUARDED) === f.key || (c[f.key] !== undefined && c[f.key] !== f.value)) continue;
+        if ((out as Record<string, unknown>)[f.key] === undefined) (out as Record<string, unknown>)[f.key] = f.value;
+      }
+    }
     // The country: only one the person's own messages name exactly, one country, never from a city or a region.
     if (typeof c.country === "string" && known.countries !== undefined) {
       const iso = countryFromWords(c.country, known.messages ?? [], known.countries);

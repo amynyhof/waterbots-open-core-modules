@@ -24,7 +24,7 @@ describe("item 1: what he is told in the opening words is kept", () => {
   });
   test("a safety the words do not say is not kept: a bare yes, the other value, or a guess with no words", () => {
     expect(answer({ type: "C-19", sourceSafe: true }, [{ fact: "sourceSafe", words: "The water isn't safe at the source" }])?.context?.sourceSafe).toBeUndefined();
-    expect(answer({ type: "C-19", sourceSafe: false }, [])?.context?.sourceSafe).toBeUndefined();
+    expect(answer({ type: "C-19", sourceSafe: false }, [], { messages: ["Hello there."] })?.context?.sourceSafe).toBeUndefined();
     expect(answer({ type: "C-19", sourceSafe: false }, [{ fact: "sourceSafe", words: "yes" }], { messages: [OPENING, "yes"] })?.context?.sourceSafe).toBeUndefined();
   });
   test("American spelling, in the reply and the chips", () => {

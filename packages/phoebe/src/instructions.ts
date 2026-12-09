@@ -205,8 +205,14 @@ function fill(text: string, marker: string, value: string): string {
  * true place in, here and not in the carried file, so the next carry cannot bring the old words back.
  */
 export function toolWords(text: string): string {
-  return text.replace("the eligibility worksheet, on the Tool tab of your screen", "the eligibility check, in the middle of your screen");
+  return text.replace("the eligibility worksheet, on the Tool tab of your screen", "the eligibility check, in the middle of your screen").replace(LATER_ROWS, "");
 }
+
+/**
+ * The rows done later, with the phase and who helps at each, are not part of the eligibility check (the maintainer, 8 Dec): she is not handed them. The
+ * packs and the generated tool text keep them, for a later planning step (`shownGroups`).
+ */
+const LATER_ROWS = /\*\*The rows you show once and never ask\*\*[^\n]*\n\n(?:- [^\n]*(?:\n|$))+\n?/g;
 
 /** Her whole static instructions for one door. */
 export function phoebeInstructions(input: PhoebeInstructionsInput): string {

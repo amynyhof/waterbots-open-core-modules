@@ -10,7 +10,8 @@
  */
 import { checkAnswerFacts, factFields, readAsking, readHeard, type AnswerFact } from "@waterbots/core/factGuard";
 import { FACT_LABEL, KIND_FACT_SCHEMA, readKindFacts, type GivenKindFacts, type KindFact } from "@waterbots/core/projectKinds";
-import { PROJECT_STAGES, START_DATE, changeFacts, type ChangedFacts, type GivenFacts, type ProjectRecord, type ProjectStage } from "@waterbots/core/record";
+import { saidIn } from "@waterbots/core/factWords";
+import { PROJECT_STAGES, START_DATE, changeFacts, type ChangedFacts, type GivenFacts, type HomeUse, type ProjectRecord, type ProjectStage } from "@waterbots/core/record";
 
 /** The kind facts she may fill, as the person says them. */
 export const HER_KIND_FACTS = ["waterSource", "treatment", "sourceSafe"] as const satisfies readonly KindFact[];
@@ -23,6 +24,8 @@ export interface PhoebeLearned extends GivenKindFacts {
   stage?: ProjectStage;
   /** When it started running: a year, or a year and month ("2023-03"). */
   startDate?: string;
+  /** Whether people use the water at home or in the community: only when core reads it outright from their message. */
+  homeUse?: HomeUse;
 }
 
 /** What the site knows when it reads her answer. */
@@ -37,8 +40,7 @@ const STAGE_LABEL = "whether the project is on paper, being built, or running";
 
 /** The facts from her answer's `context`, held to the person's words. Undefined when none is kept. */
 export function readPhoebeLearned(value: unknown, known: PhoebeKnown, asking: string | undefined, heard: ReturnType<typeof readHeard>): PhoebeLearned | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
-  const c = value as Record<string, unknown>;
+  const c = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
   const out: PhoebeLearned = {};
   const stage = PROJECT_STAGES.find((s) => s === c.stage);
   if (stage) out.stage = stage;
@@ -54,6 +56,13 @@ export function readPhoebeLearned(value: unknown, known: PhoebeKnown, asking: st
   });
   const check = checkAnswerFacts(facts, { messages: known.messages, asked: known.asked, asking, heard });
   for (const r of check.refused) delete (out as Record<string, unknown>)[r.fact.key];
+  // What their last message states outright is kept even when she left it out (core's `saidIn`, the walk of 8 Dec).
+  const latest = known.messages.at(-1);
+  for (const f of latest === undefined ? [] : saidIn(latest)) {
+    // Where she offered another answer than their words state, nothing is kept.
+    if (asking === f.key || (c[f.key] !== undefined && c[f.key] !== f.value)) continue;
+    if ((out as Record<string, unknown>)[f.key] === undefined) (out as Record<string, unknown>)[f.key] = f.value;
+  }
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -65,8 +74,8 @@ export function readPhoebeGuardFields(value: unknown): { asking: string | undefi
 
 /** The facts she learned, as core's record takes them. */
 export function phoebeLearnedFacts(learned: PhoebeLearned): GivenFacts {
-  const { stage, startDate, ...kind } = learned;
-  return { ...readKindFacts(kind), ...(stage !== undefined ? { stage } : {}), ...(startDate !== undefined ? { startDate } : {}) };
+  const { stage, startDate, homeUse, ...kind } = learned;
+  return { ...readKindFacts(kind), ...(homeUse !== undefined ? { homeUse } : {}), ...(stage !== undefined ? { stage } : {}), ...(startDate !== undefined ? { startDate } : {}) };
 }
 
 /**

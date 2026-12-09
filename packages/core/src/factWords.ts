@@ -139,3 +139,75 @@ export function wordsSay(key: string, value: string | boolean, words: string, op
 export function hasWordsCheck(key: string): boolean {
   return key === "waterSource" || key === "treatment" || key === "homeUse" || key === "sourceSafe" || key === "startDate";
 }
+
+// ── What the person's own words say, read by core (the free preview's walk of 8 Dec) ─────────────────────────────────
+
+/**
+ * An agent may leave out a fact the person plainly stated, or copy too few of their words for it, and then the record never gets it: "community hand
+ * pumps in Kenya that people already use, the water is not safe at the source, and chlorine is added where people collect it" left the record with no
+ * source, no treatment, no safety and no use. So core also reads the person's message itself. It is stricter than the check above: each fact needs
+ * a clause that is about water and says it outright. A question, a hedge, a "not" and words that fit two answers give nothing. It calls no model.
+ */
+export interface SaidFact {
+  key: "waterSource" | "treatment" | "sourceSafe" | "homeUse";
+  value: string | boolean;
+  /** The clause of the person's message that says it. */
+  words: string;
+}
+
+const WATER_NOUN = /\b(?:hand ?pumps?|pumps?|wells?|boreholes?|bore holes?|tube ?wells?|springs?|taps?|standpipes?|kiosks?|water points?|water sources?|water supply|water supplies|rivers?|ponds?|streams?)\b/;
+const HEDGED = /\b(?:if|maybe|perhaps|might|whether|not sure|unsure|dont know|do not know|no idea)\b/;
+const NEGATED = /\b(?:no|not|never|dont|doesnt|isnt|arent|without|nobody|no one|none)\b/;
+const IN_USE = /\b(?:existing|already (?:use|uses|used|using|rely|drink|collect|fetch)\w*|(?:people|they|families|households|villagers|residents|we|everyone|the community) (?:already )?(?:use|uses|using|rely on|relies on)|in use|currently us\w*)\b/;
+const BROUGHT_BACK = /\b(?:restor\w*|rehabilitat\w*|repairing|will repair|we repair\w*|bring\w* \w+ back|brought back|stopped working|broke down|broken|no longer works?)\b/;
+const TREATS = /\b(?:chlorin\w*|filter\w*|treat\w*|disinfect\w*|dos(?:e|ed|es|ing)|dispensers?|uv)\b/;
+/** Drinking, cooking or household needs, said outright: "people drink it", "used for cooking". */
+const HOUSEHOLD_USE = /\b(?:people|they|families|households|villagers|residents|everyone|children|women)(?:\s+\w+){0,4}\s+(?:drink|drinks|cook with|cooks with)\b|\b(?:use|uses|used)(?:\s+\w+){0,2}\s+for (?:drinking|cooking|household)\b/;
+/** A community's own water point that people use ("community hand pumps that people already use"). A river or a pond someone uses says nothing about drinking. */
+const COMMUNITY_POINT = /\b(?:community|village|household|public) (?:hand ?pumps?|pumps?|wells?|boreholes?|taps?|standpipes?|kiosks?|water points?)\b/;
+
+function clausesOf(message: string): string[] {
+  return message
+    .split(/(?<=[.!?])\s+|\n+/)
+    .filter((s) => !/\?["”’)]*$/.test(s.trim()))
+    .flatMap((s) => s.split(/[,;:]|\bbut\b|\bso\b|\band\b(?=\s+(?:we|they|chlorine|the water|it)\b)/i))
+    .map((c) => c.trim())
+    .filter((c) => c !== "");
+}
+
+/** The facts one message of the person states outright. A fact its clauses state two ways is left out. */
+export function saidIn(message: string): SaidFact[] {
+  if (/^\s*\(The visitor\b[^)]*\)\s*$/.test(message)) return [];
+  const aboutWater = /\bwater\b/.test(fold(message)) || WATER_NOUN.test(fold(message));
+  const found = new Map<SaidFact["key"], SaidFact[]>();
+  const add = (key: SaidFact["key"], value: string | boolean, words: string): void => {
+    found.set(key, [...(found.get(key) ?? []), { key, value, words }]);
+  };
+  for (const clause of clausesOf(message)) {
+    const w = fold(clause);
+    if (w === "" || HEDGED.test(w)) continue;
+    if (WATER_NOUN.test(w)) {
+      const sources: string[] = [];
+      if (BROUGHT_BACK.test(w) && !/\bnot (?:broken|stopped)\b/.test(w)) sources.push("restored");
+      if (!NEGATED.test(w) && NEW_SOURCE.test(w) && !/\b(?:existing|already)\b/.test(w)) sources.push("new");
+      if (!NEGATED.test(w) && !PLANNED.test(w) && IN_USE.test(w) && sources.length === 0) sources.push("existing");
+      if (sources.length === 1) add("waterSource", sources[0]!, clause);
+    }
+    if (TREATS.test(w) || TREATMENT.none!.test(w)) {
+      if (TREATMENT.none!.test(w)) {
+        if (/\b(?:no treatment|not treated|isnt treated|without treatment|not treat|doesnt treat|no chlorin\w*|no filter\w*)\b/.test(w)) add("treatment", "none", clause);
+      } else if (!NEGATED.test(w) && aboutWater) {
+        const where = matching(TREATMENT, w);
+        if (where.length === 1) add("treatment", where[0]!, clause);
+      }
+    }
+    if (AT_SOURCE.test(w)) {
+      for (const value of [true, false]) if (sourceSafeSays(value, clause, w, false)) add("sourceSafe", value, clause);
+    }
+    if (aboutWater && !NEGATED.test(w) && !PLANNED.test(w) && (HOUSEHOLD_USE.test(w) || (COMMUNITY_POINT.test(w) && IN_USE.test(w)))) add("homeUse", "yes", clause);
+  }
+  return [...found.values()].flatMap((said) => {
+    const first = said[0]!;
+    return said.every((f) => f.value === first.value) && wordsSay(first.key, first.value, first.words) ? [first] : [];
+  });
+}

@@ -10,7 +10,7 @@ export function rowToolKey(pack: string, id: string): string {
   return `wb-row-${pack}-${id}`;
 }
 
-/** Every row the worksheet can show, by its key: the only names an agent may use to point at one (`readFocus`). */
+/** Every row the worksheet shows, by its key: the only names an agent may use to point at one (`readFocus`). Rows done later are not shown at eligibility. */
 export function worksheetToolKeys(): string[] {
-  return TOOL_SECTIONS.flatMap((s) => s.rows.map((r) => rowToolKey(s.pack, r.id)));
+  return TOOL_SECTIONS.flatMap((s) => s.rows.filter((r) => r.asked === "eligibility").map((r) => rowToolKey(s.pack, r.id)));
 }

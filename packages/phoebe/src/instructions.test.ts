@@ -32,7 +32,7 @@ describe("her instructions", () => {
       const text = phoebeInstructions(input(door));
       // The built instructions, whole, at this door: any wording that still names a Tool tab fails, whether or not the swap in `toolWords` found its string.
       expect(text, `the ${door} door's instructions name a tab that does not exist`).not.toMatch(/tool[ \s_-]*tab/i);
-      expect(text).toContain("you fill in the eligibility check in the middle of the screen as you talk");
+      expect(text).toContain("the check fills in as you talk");
       expect(text).toContain("the eligibility check, in the middle of your screen");
     }
     expect(JSON.stringify(PHOEBE_ANSWER_SCHEMA)).not.toMatch(/tool[ \s_-]*tab/i);

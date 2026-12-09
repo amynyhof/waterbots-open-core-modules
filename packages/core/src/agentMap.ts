@@ -216,8 +216,8 @@ export function rulingOf(record: Pick<ProjectRecord, "ruling">): Ruling | null {
  * THE FACTS CHANGED SINCE THIS RULING: true when a fact the rule reads now says something other than what she read. The ruling
  * is kept as it is, never ruled again here (her watching the record is version 2, filed and not built). False with no ruling.
  */
-export function rulingFactsChanged(record: Pick<ProjectRecord, "ruling" | "facts">): boolean {
-  if (record.ruling === undefined) return false;
+export function rulingFactsChanged(record: RulingRecord): boolean {
+  if (record.ruling === undefined || completedRuling(record) !== null) return false;
   const now = ruledFacts(record.facts);
   const then = record.ruling.factsRead;
   return [...new Set([...Object.keys(now), ...Object.keys(then)])].some((k) => now[k] !== then[k]);
@@ -238,9 +238,9 @@ export interface RulingAgain {
  * ruling holds the facts as they stand and this is null. It blocks nobody: the map calls her, and the others carry on or wait as they did.
  * Null with no ruling: her first ruling is her job already.
  */
-export function rulingAgain(record: Pick<ProjectRecord, "ruling" | "facts">, log?: ChangeLog): RulingAgain | null {
+export function rulingAgain(record: RulingRecord, log?: ChangeLog): RulingAgain | null {
   const ruling = record.ruling;
-  if (ruling === undefined) return null;
+  if (ruling === undefined || completedRuling(record) !== null) return null;
   const now = ruledFacts(record.facts);
   const facts = [...new Set([...Object.keys(now), ...Object.keys(ruling.factsRead)])].filter((k) => now[k] !== ruling.factsRead[k]);
   if (facts.length === 0) return null;
@@ -254,8 +254,31 @@ export function rulingAgain(record: Pick<ProjectRecord, "ruling" | "facts">, log
  * new one is not the answer any more, so nothing downstream reads it: the pathways are not yet known until she has ruled. Pass the change
  * list when the site keeps one, so a fact her own check wrote does not count as a change.
  */
-export function rulingInForce(record: Pick<ProjectRecord, "ruling" | "facts">, log?: ChangeLog): Ruling | null {
-  return rulingAgain(record, log) === null ? rulingOf(record) : null;
+export function rulingInForce(record: RulingRecord, log?: ChangeLog): Ruling | null {
+  return completedRuling(record) ?? (rulingAgain(record, log) === null ? rulingOf(record) : null);
+}
+
+/** What the ruling functions read. With the readings, a ruling that was only waiting for a fact can be completed. */
+export type RulingRecord = Pick<ProjectRecord, "ruling" | "facts"> & Partial<Pick<ProjectRecord, "pathways" | "revision">>;
+
+/** The facts a ruling can have been waiting for: the water facts, home use and the type that follows from them. */
+const AWAITED: readonly string[] = ["type", "homeUse", "rules", "waterSource", "treatment", "sourceSafe", "outThreeMonths", "repairPlanned", "noRepairThreeMonths", "publicPiped", "pipedShownUnsafe"];
+
+/**
+ * THE FACT HER RULING WAITED FOR ARRIVES, AND NOBODY HAS TO SEND HER ANOTHER MESSAGE (the free preview's walk of 8 Dec). Her ruling put a pathway in
+ * play and said its method was "waiting for basic facts"; then someone, such as the team lead, got that fact. Where every difference is a fact that was
+ * BLANK when she ruled, and the fixed rule on her same readings puts the same pathways in play, the ruling is the one completed: only the method is
+ * filled in. A fact that CHANGED is not this, and neither is a different answer on any pathway: she rules again, as before. Null otherwise.
+ */
+function completedRuling(record: RulingRecord): Ruling | null {
+  const ruling = record.ruling;
+  if (ruling === undefined || record.pathways === undefined) return null;
+  if (!PATHWAYS.some((p) => ruling.pathways[p].inPlay && ruling.pathways[p].noMethod === "waiting for basic facts")) return null;
+  const now = ruledFacts(record.facts);
+  const differs = [...new Set([...Object.keys(now), ...Object.keys(ruling.factsRead)])].filter((k) => now[k] !== ruling.factsRead[k]);
+  if (differs.length === 0 || !differs.every((k) => ruling.factsRead[k] === undefined && AWAITED.includes(k))) return null;
+  const again = ruleOn({ facts: record.facts, pathways: record.pathways, ...(record.revision === undefined ? {} : { revision: record.revision }) });
+  return PATHWAYS.every((p) => again.pathways[p].inPlay === ruling.pathways[p].inPlay) ? again : null;
 }
 
 // ── Her ruling crosses with a screening ──────────────────────────────────────────────────────────────────────────────
@@ -307,10 +330,11 @@ export interface ScreeningTicket extends KindTicket {
  * kind facts (`kindTicket`) and the ruling as saved, without its revision. A screening made before her check ended has no ruling, and the ticket
  * says so with `ruling: null`.
  */
-export function screeningTicket(record: Pick<ProjectRecord, "facts" | "ruling">): ScreeningTicket {
+export function screeningTicket(record: RulingRecord): ScreeningTicket {
   // A crossing ruling carries no revision: the revision belongs to the record that was ruled on, and the receiving record stamps its own.
-  const { revision: _own, ...crossing } = record.ruling ?? ({} as Ruling);
-  return { ...kindTicket(record), ruling: record.ruling === undefined ? null : structuredClone(crossing as Ruling) };
+  const held = completedRuling(record) ?? record.ruling;
+  const { revision: _own, ...crossing } = held ?? ({} as Ruling);
+  return { ...kindTicket(record), ruling: held === undefined ? null : structuredClone(crossing as Ruling) };
 }
 
 /**
@@ -642,7 +666,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   const unruled = isUnruled(record, reads, again);
   const pending = isPending(again, unruled);
   const pathways: PathwayPlan[] = reads.map((p) => {
-    const ruled = pending ? undefined : record.ruling?.pathways[p];
+    const ruled = pending ? undefined : rulingInForce(record, input.changes)?.pathways[p];
     const none = ruled?.noMethod ?? null;
     // While the facts do not say yet, the agent is still ahead. Once they say it does not count, there is none.
     const agent = none === null || none === "waiting for basic facts" ? calculatorAgent(p) : null;

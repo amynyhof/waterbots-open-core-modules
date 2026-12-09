@@ -11,6 +11,8 @@ import { openedAnswer, phoebeNotesBlock, readPhoebeAnswer } from "./turn";
 const OPENING = "It's community hand pumps in Kenya that people already use. The water isn't safe at the source, so we add chlorine at the pumps where people collect it.";
 const SAID = [OPENING, "They started running in early 2023.", "Yes, the water is not safe at the source and we chlorinate where people collect it."];
 
+/** Messages that say nothing about the water, for the tests of one other fact. */
+const STARTED = { messages: [OPENING, "They started running in early 2023."] };
 const reply = (extra: Record<string, unknown>, known = { messages: SAID }) => readPhoebeAnswer({ reply: "Thank you. When did they start?", answers: [], ...extra }, known);
 
 describe("items 1 and 2: what the person tells her goes into the record", () => {
@@ -21,7 +23,7 @@ describe("items 1 and 2: what the person tells her goes into the record", () => 
     expect(PHOEBE_ANSWER_SCHEMA.required).toEqual(["needCards", "reply", "answers", "closes", "cited", "handBack", "abstained"]);
   });
   test("the stage she was told is kept, and written with the person as its source", () => {
-    const got = reply({ context: { stage: "running" }, heard: [{ fact: "stage", words: "They started running in early 2023" }] });
+    const got = reply({ context: { stage: "running" }, heard: [{ fact: "stage", words: "They started running in early 2023" }] }, STARTED);
     expect(got?.context).toEqual({ stage: "running" });
     const record = addPhoebeFacts(newProjectRecord(), got!.context!).record;
     expect(record.facts.stage).toMatchObject({ value: "running", source: { by: "person", note: "given to phoebe" } });
@@ -47,8 +49,8 @@ describe("items 1 and 2: what the person tells her goes into the record", () => 
     expect(joiningCalculators(agentMap({ place: "paid-site", record: r }).pathways)).toEqual(["violet"]);
   });
   test("a fact with no words of the person's, or words that say the other value, is not kept; a guess about the source needs the messages", () => {
-    expect(reply({ context: { sourceSafe: false }, heard: [] })?.context).toBeUndefined();
-    expect(reply({ context: { sourceSafe: true }, heard: [{ fact: "sourceSafe", words: "The water isn't safe at the source" }] })?.context).toBeUndefined();
+    expect(reply({ context: { sourceSafe: false }, heard: [] }, STARTED)?.context).toBeUndefined();
+    expect(reply({ context: { sourceSafe: true }, heard: [{ fact: "sourceSafe", words: "The water isn't safe at the source" }] })?.context?.sourceSafe).toBeUndefined();
     // No messages given: NOTHING is kept (Grok's attack on 113): not the stage, not the start date, not the source, the treatment or its safety.
     const bare = readPhoebeAnswer({
       reply: "Thanks.",
@@ -72,7 +74,7 @@ describe("items 1 and 2: what the person tells her goes into the record", () => 
 describe("item 3: no self-introduction and no 'welcome'", () => {
   test("whatever she writes first, the name, the role and the welcome come off", () => {
     expect(reply({ reply: "Hello, and welcome. I'm Phoebe, and my job is to find which funding paths might suit your project. Shall we begin?" })?.reply).toBe(
-      "I will find which funding paths might suit your project. Shall we begin?",
+      "Hello. I will find which funding paths might suit your project. Shall we begin?",
     );
   });
   test("her instructions and her opening note say it", () => {
@@ -93,7 +95,7 @@ describe("item 4: American spelling", () => {
 
 describe("the start date (9th paste, 7 Dec): a fact any agent can hear", () => {
   test("a start date she was told is kept with the person's words, and it fills a blank stage with running", () => {
-    const got = reply({ context: { startDate: "2023" }, heard: [{ fact: "startDate", words: "They started running in early 2023" }] });
+    const got = reply({ context: { startDate: "2023" }, heard: [{ fact: "startDate", words: "They started running in early 2023" }] }, STARTED);
     expect(got?.context).toEqual({ startDate: "2023" });
     const record = addPhoebeFacts(newProjectRecord(), got!.context!).record;
     expect(record.facts.startDate).toMatchObject({ value: "2023", source: { by: "person", note: "given to phoebe" } });
