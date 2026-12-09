@@ -45,6 +45,12 @@ describe("item 2: the record keeps the facts the person gave", () => {
     expect(saidIn("We already have funding for the work.")).toEqual([]);
     expect(saidIn("We will drill a new well that people will use.").map((f) => [f.key, f.value])).toEqual([["waterSource", "new"]]);
   });
+  test("a not, a plan, an ending or work on something else is no fact", () => {
+    for (const message of ["The well was never broken.", "We are repairing the road to the well.", "We will check that the water is safe at the source.", "We stopped adding chlorine at the pumps."]) {
+      expect(saidIn(message), message).toEqual([]);
+    }
+    for (const message of ["We are repairing the old boreholes.", "Our hand pumps are broken."]) expect(saidIn(message).map((f) => f.value), message).toEqual(["restored"]);
+  });
   test("an answer that disagrees with the words keeps neither", () => {
     expect(bare(SAID, { sourceSafe: true })?.sourceSafe).toBeUndefined();
   });

@@ -159,7 +159,21 @@ const WATER_NOUN = /\b(?:hand ?pumps?|pumps?|wells?|boreholes?|bore holes?|tube 
 const HEDGED = /\b(?:if|maybe|perhaps|might|whether|not sure|unsure|dont know|do not know|no idea)\b/;
 const NEGATED = /\b(?:no|not|never|dont|doesnt|isnt|arent|without|nobody|no one|none)\b/;
 const IN_USE = /\b(?:existing|already (?:use|uses|used|using|rely|drink|collect|fetch)\w*|(?:people|they|families|households|villagers|residents|we|everyone|the community) (?:already )?(?:use|uses|using|rely on|relies on)|in use|currently us\w*)\b/;
-const BROUGHT_BACK = /\b(?:restor\w*|rehabilitat\w*|repairing|will repair|we repair\w*|bring\w* \w+ back|brought back|stopped working|broke down|broken|no longer works?)\b/;
+/** A source brought back: the work is on the water point itself, or the water point is said to have stopped. "Repairing the road to the well" is neither. */
+const POINT = "(?:hand ?pumps?|pumps?|wells?|boreholes?|bore holes?|tube ?wells?|springs?|taps?|standpipes?|kiosks?|water points?|water sources?|water supply|water supplies)";
+const BROUGHT_BACK = new RegExp(
+  [
+    "\\b(?:restor\\w*|rehabilitat\\w*|repair\\w*|bring\\w* back|brought back)(?:\\s+(?:the|our|these|those|some|\\d+|broken|old)){0,3}\\s+" + POINT + "\\b",
+    "\\b" + POINT + "(?:\\s+\\w+){0,3}\\s+(?:stopped working|broke down|broken|no longer works?)\\b",
+    "\\bbroken " + POINT + "\\b",
+  ].join("|"),
+);
+/** A "not" about the breaking or the repair itself. */
+const NOT_SO = /\b(?:not|never|isnt|wasnt|hasnt|havent|wont|dont)(?:\s+\w+){0,2}\s+(?:broken|broke|stopped|restor\w*|repair\w*|rehabilitat\w*)\b/;
+/** Treatment that has ended is not the project's treatment. */
+const ENDED = /\b(?:stopped|used to|no longer|gave up)\b/;
+/** A wish or a check about the safety says nothing about what it is. */
+const SAFETY_UNSETTLED = /\b(?:check\w*|test\w*|make|making|ensure|keep|want\w*|need\w*|will|would|should|hope\w*)\b/;
 const TREATS = /\b(?:chlorin\w*|filter\w*|treat\w*|disinfect\w*|dos(?:e|ed|es|ing)|dispensers?|uv)\b/;
 /** Drinking, cooking or household needs, said outright: "people drink it", "used for cooking". */
 const HOUSEHOLD_USE = /\b(?:people|they|families|households|villagers|residents|everyone|children|women)(?:\s+\w+){0,4}\s+(?:drink|drinks|cook with|cooks with)\b|\b(?:use|uses|used)(?:\s+\w+){0,2}\s+for (?:drinking|cooking|household)\b/;
@@ -188,7 +202,7 @@ export function saidIn(message: string): SaidFact[] {
     if (w === "" || HEDGED.test(w)) continue;
     if (WATER_NOUN.test(w)) {
       const sources: string[] = [];
-      if (BROUGHT_BACK.test(w) && !/\bnot (?:broken|stopped)\b/.test(w)) sources.push("restored");
+      if (BROUGHT_BACK.test(w) && !NOT_SO.test(w)) sources.push("restored");
       if (!NEGATED.test(w) && NEW_SOURCE.test(w) && !/\b(?:existing|already)\b/.test(w)) sources.push("new");
       if (!NEGATED.test(w) && !PLANNED.test(w) && IN_USE.test(w) && sources.length === 0) sources.push("existing");
       if (sources.length === 1) add("waterSource", sources[0]!, clause);
@@ -196,12 +210,12 @@ export function saidIn(message: string): SaidFact[] {
     if (TREATS.test(w) || TREATMENT.none!.test(w)) {
       if (TREATMENT.none!.test(w)) {
         if (/\b(?:no treatment|not treated|isnt treated|without treatment|not treat|doesnt treat|no chlorin\w*|no filter\w*)\b/.test(w)) add("treatment", "none", clause);
-      } else if (!NEGATED.test(w) && aboutWater) {
+      } else if (!NEGATED.test(w) && !ENDED.test(w) && aboutWater) {
         const where = matching(TREATMENT, w);
         if (where.length === 1) add("treatment", where[0]!, clause);
       }
     }
-    if (AT_SOURCE.test(w)) {
+    if (AT_SOURCE.test(w) && !SAFETY_UNSETTLED.test(w)) {
       for (const value of [true, false]) if (sourceSafeSays(value, clause, w, false)) add("sourceSafe", value, clause);
     }
     if (aboutWater && !NEGATED.test(w) && !PLANNED.test(w) && (HOUSEHOLD_USE.test(w) || (COMMUNITY_POINT.test(w) && IN_USE.test(w)))) add("homeUse", "yes", clause);
