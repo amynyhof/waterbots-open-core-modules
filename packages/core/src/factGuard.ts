@@ -20,7 +20,7 @@
  * It reads words, and calls no model. The site makes the call, and passes what was asked.
  */
 
-import { hasWordsCheck, wordsSay } from "./factWords.js";
+import { hasWordsCheck, saysOtherwise, wordsSay } from "./factWords.js";
 
 /** One fact in an agent's answer. */
 export interface AnswerFact {
@@ -102,18 +102,21 @@ export function checkAnswerFacts(facts: readonly AnswerFact[], chat: ChatFacts):
       out.refused.push({ fact: f, why });
     };
     // Words that say this value: only for the facts that are a choice from a short list.
-    const says = (texts: readonly string[], asked = false): boolean => !hasWordsCheck(f.key) || texts.some((x) => wordsSay(f.key, f.value, x, { asked }));
+    // Each text is read inside the message it came from, so what stands around it can still undo it.
+    const says = (texts: readonly string[], from: readonly string[], asked = false): boolean =>
+      !hasWordsCheck(f.key) ||
+      texts.some((x) => wordsSay(f.key, f.value, x, { asked }) && from.some((m) => holds(m, x) && !saysOtherwise(f.key, f.value, x, m, asked)));
     if (f.held !== undefined && f.held !== null && f.held === f.value) out.held.push(f.key);
     else if (chat.asking !== undefined && chat.asking === f.key) refuse("asked in this reply");
     else if (chat.asked !== undefined && chat.asked === f.key) {
       if (last === undefined || onlyQuestions(last)) refuse("not an answer");
       else if (UNSURE.test(last) && f.value !== "not sure") refuse("not sure");
       else if (words.length > 0 && !words.some((w) => holds(last, w))) refuse("not in the visitor's words");
-      else if (!says([last, ...words.filter((w) => holds(last, w))], true)) refuse("their words do not say it");
+      else if (!says([last, ...words.filter((w) => holds(last, w))], [last], true)) refuse("their words do not say it");
       else out.kept.push(f.key);
     } else if (f.onlyAsAnswer === true) refuse("not the question just asked");
     else if (!words.some((w) => typed.some((m) => holds(m, w)))) refuse("not in the visitor's words");
-    else if (!says(words.filter((w) => typed.some((m) => holds(m, w))))) refuse("their words do not say it");
+    else if (!says(words.filter((w) => typed.some((m) => holds(m, w))), typed)) refuse("their words do not say it");
     else out.kept.push(f.key);
   }
   return out;

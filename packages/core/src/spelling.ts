@@ -54,7 +54,7 @@ function likeCase(from: string, to: string): string {
 }
 
 /**
- * WHAT IS LEFT AS IT IS (Grok's attack on 113, 7 Dec): only the agent's own words are rewritten. A quoted span (straight or curly double quotes),
+ * WHAT IS LEFT AS IT IS (Grok's attack on 113, 7 Dec): only the agent's own words are rewritten. A quoted span (straight or curly quotes, double or single; an apostrophe inside a word opens none),
  * a citation block (a line that starts with ">"), a code span, an italic span (a published title is set in italics) and an official title
  * keep the spelling they were published with: "Programme of Activity Requirements and Procedures" stays as the registry prints it.
  */
@@ -63,6 +63,8 @@ const KEPT = new RegExp(
   [
     String.raw`"[^"\n]*"`,
     String.raw`“[^”\n]*”`,
+    String.raw`(?<![A-Za-zÀ-ÿ0-9])'(?=\S)(?:[^'\n]|'(?=[A-Za-zÀ-ÿ]))*(?<=\S)'(?![A-Za-zÀ-ÿ0-9])`,
+    String.raw`‘(?:[^’\n]|’(?=[A-Za-zÀ-ÿ]))*’(?![A-Za-zÀ-ÿ0-9])`,
     String.raw`^>.*$`,
     String.raw`\`[^\`\n]*\``,
     String.raw`(?<![*\w])\*[^*\n]+\*(?![*\w])`,

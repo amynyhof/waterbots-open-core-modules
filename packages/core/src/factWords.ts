@@ -6,9 +6,18 @@
  * source is new", and the guard kept it, because the words really were in the person's message.
  *
  * So for the facts whose answer is a choice from a short list, the person's words must also SAY that choice: the source (new, brought
- * back, or one people already use), where the water is treated, and whether people use it for household needs, wherever they collect it, and whether the water at the source is safe. The check reads words and calls no
- * model. It is deliberately plain, and it errs on the side of blank: words that fit two answers, or none, give nothing, and the agent
- * asks. A fact left blank costs one question. A fact filled wrongly puts a guess in the person's mouth.
+ * back, or one people already use), where the water is treated, whether people use it for household needs, wherever they collect it, and
+ * whether the water at the source is safe. The check reads words and calls no model. It is deliberately plain, and it errs on the side of
+ * blank. A fact left blank costs one question. A fact filled wrongly puts a guess in the person's mouth.
+ *
+ * What it holds, fact by fact:
+ * - The source, the treatment, home use and the source's safety: nothing from a sentence that reports what someone or something else said
+ *   (`saysOtherwise`), and nothing from words that fit two answers or none.
+ * - The treatment: a plan is not a fact, except as the answer to a question that asked where the water is treated.
+ * - Home use: no "yes" where the message denies drinking, cooking or that use anywhere in it.
+ * - The source: not "one people already use" where the message says the use has stopped.
+ * - The source's safety: nothing from a sentence about the water after it is treated, whether it says safe or not safe.
+ * - The source and the start date: a new source may be a plan, because a new source is one not yet there; a start date must have happened.
  *
  * It applies to every agent, because `checkAnswerFacts` (`factGuard.ts`) uses it for every fact it checks.
  */
@@ -88,10 +97,52 @@ function sourceSafeSays(value: boolean, raw: string, w: string, asked: boolean):
   const unsafe = new RegExp(UNSAFE_PHRASE).test(w);
   const safe = SAFE_WORD.test(w.replace(new RegExp(UNSAFE_PHRASE, "g"), " "));
   if (unsafe && safe) return false;
+  // Words about treated or delivered water are not about the source, whether they say safe or not safe.
+  if (AFTER_TREATMENT.test(w)) return false;
   if (!value) return unsafe;
   if (!safe || unsafe) return false;
-  if (AFTER_TREATMENT.test(w)) return false;
   return asked || AT_SOURCE.test(w);
+}
+
+/** A sentence that speaks of the water after it is treated, wherever in the sentence the words stand. */
+const AFTER_PHRASE = /\b(?:after|once|when|following|post)\b(?:\s+(?:any|the|our|we|they|it|is|its|has|have|had|been|being|water|of))*\s+(?:treat|chlorin|dos|boil|filter|disinfect)\w*|\btreated water\b/;
+/** Someone or something else is the one saying it: a report, a neighbor, an office. "We found" and "I think" are the person's own. */
+const REPORTED = /\b(?:said|saying|told|tells|reports?|reported|reportedly|according to|claim\w*|heard|stated|wrote|writes|written|announced|quot\w+|rumou?r\w*|apparently|allegedly|supposedly)\b|(?<!\b(?:we|i) )\b(?:says|found|shows|showed|suggests|believes|thinks)\b/;
+/** A quotation of three words or more. */
+const QUOTATION = /["“][^"”\n]*\S\s+\S+\s+\S[^"”\n]*["”]/;
+/** Drinking, cooking or the use itself is denied. "Not safe to drink" is about safety, and "not at home" is read by the home-use check. */
+const USE_DENIED = /\b(?:not|never)\s+(?:used\s+)?(?:for|to)\s+(?:\w+\s+)?(?:drink|cook|household|domestic)\w*|\bnot (?:drinking|cooking)\b|\b(?:dont|doesnt|never|cannot|cant|wont|nobody|no one|none of them)\b(?:\s+\w+){0,3}?\s+(?:drinks?|cooks?|drinking|cooking)\b|\b(?:only|just) (?:used )?for (?:the |their |our )?(?:livestock|animals|cattle|irrigation|farm\w*|fields|crops|gardens|construction)\b/;
+/** What follows "but" and takes the use back: "but not for that", "but we do not use it". */
+const TAKEN_BACK = /^(?=.*\b(?:not|never|no|dont|doesnt|isnt|arent|nobody|none)\b)(?!.*\b(?:safe|clean|fit|home|house\w*)\b).*\b(?:drink\w*|cook\w*|for that|any ?more|any longer|use (?:it|them|that|the water|the pumps?|the wells?)|used)\b/;
+
+/** The use has stopped, so the source is not one in use: "although not anymore". */
+const USE_STOPPED = /\b(?:not any ?more|no longer|not any longer|nobody uses|no one uses)\b/;
+
+const sentencesOf = (message: string): string[] => message.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim() !== "");
+const reported = (sentence: string): boolean => REPORTED.test(fold(sentence)) || QUOTATION.test(sentence);
+const useDenied = (message: string): boolean =>
+  sentencesOf(message).some((s) => USE_DENIED.test(fold(s)) || s.split(/\b(?:but|however|though|although|except|yet)\b/i).slice(1).some((after) => TAKEN_BACK.test(fold(after))));
+
+/**
+ * THE REST OF THE MESSAGE CAN UNDO THE WORDS (an attack on pull request 115, 8 Dec). The words copied for a fact may be only part of what the person
+ * wrote: "The report said" or "After treatment," stands outside them. So the whole sentence they come from is read too, and for home use the
+ * whole message. `asked`: the message answers a question about this fact, so an answer put as a plan is still their answer.
+ */
+export function saysOtherwise(key: string, value: string | boolean, words: string, message: string, asked = false): boolean {
+  if (key !== "waterSource" && key !== "treatment" && key !== "homeUse" && key !== "sourceSafe") return false;
+  if (key === "homeUse" && value === "yes" && useDenied(message)) return true;
+  if (key === "waterSource" && value === "existing" && USE_STOPPED.test(fold(message))) return true;
+  const w = fold(words);
+  const all = sentencesOf(message);
+  const holding = all.filter((s) => ` ${fold(s)} `.includes(` ${w} `));
+  const from = holding.length > 0 ? holding : all;
+  return from.every((sentence) => {
+    if (reported(sentence)) return true;
+    if (key === "sourceSafe") return AFTER_PHRASE.test(fold(sentence));
+    if (key !== "treatment" || asked) return false;
+    const treating = clausesOf(sentence).map(fold).filter((c) => TREATS.test(c));
+    return (treating.length > 0 ? treating : [fold(sentence)]).every((c) => PLANNED.test(c));
+  });
 }
 
 /** Words that say a start that happened, or a project that runs. */
@@ -146,7 +197,9 @@ export function hasWordsCheck(key: string): boolean {
  * An agent may leave out a fact the person plainly stated, or copy too few of their words for it, and then the record never gets it: "community hand
  * pumps in Kenya that people already use, the water is not safe at the source, and chlorine is added where people collect it" left the record with no
  * source, no treatment, no safety and no use. So core also reads the person's message itself. It is stricter than the check above: each fact needs
- * a clause that is about water and says it outright. A question, a hedge, a "not" and words that fit two answers give nothing. It calls no model.
+ * a clause that says it outright, in a message about water. It reads only four facts, and gives nothing for a question, a hedge, a reported or
+ * quoted sentence, or two different answers. A plan gives no treatment, no existing source and no use (a new source may be a plan). A "not"
+ * gives nothing, except where it is the answer itself: the water is not safe, or is not treated. It calls no model.
  */
 export interface SaidFact {
   key: "waterSource" | "treatment" | "sourceSafe" | "homeUse";
@@ -210,18 +263,18 @@ export function saidIn(message: string): SaidFact[] {
     if (TREATS.test(w) || TREATMENT.none!.test(w)) {
       if (TREATMENT.none!.test(w)) {
         if (/\b(?:no treatment|not treated|isnt treated|without treatment|not treat|doesnt treat|no chlorin\w*|no filter\w*)\b/.test(w)) add("treatment", "none", clause);
-      } else if (!NEGATED.test(w) && !ENDED.test(w) && aboutWater) {
+      } else if (!NEGATED.test(w) && !ENDED.test(w) && !PLANNED.test(w) && aboutWater) {
         const where = matching(TREATMENT, w);
         if (where.length === 1) add("treatment", where[0]!, clause);
       }
     }
-    if (AT_SOURCE.test(w) && !SAFETY_UNSETTLED.test(w)) {
+    if (aboutWater && AT_SOURCE.test(w) && !SAFETY_UNSETTLED.test(w)) {
       for (const value of [true, false]) if (sourceSafeSays(value, clause, w, false)) add("sourceSafe", value, clause);
     }
     if (aboutWater && !NEGATED.test(w) && !PLANNED.test(w) && (HOUSEHOLD_USE.test(w) || (COMMUNITY_POINT.test(w) && IN_USE.test(w)))) add("homeUse", "yes", clause);
   }
   return [...found.values()].flatMap((said) => {
     const first = said[0]!;
-    return said.every((f) => f.value === first.value) && wordsSay(first.key, first.value, first.words) ? [first] : [];
+    return said.every((f) => f.value === first.value) && wordsSay(first.key, first.value, first.words) && !saysOtherwise(first.key, first.value, first.words, message) ? [first] : [];
   });
 }
