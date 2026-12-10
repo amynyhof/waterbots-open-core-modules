@@ -1,8 +1,8 @@
-// The walks of 10 Dec 2026 on core 0.8.4: the hand-off button waits until Wellington has nothing left to ask, and a possessive of a name
-// that ends in "s" takes only an apostrophe. Every project here is made up.
+// The walks of 10 Dec 2026 on core 0.8.4: the hand-off button waits until Wellington has nothing left to ask. Every project here is made up.
+// The possessive's tests are in core, beside the helper.
 import { describe, expect, test } from "vitest";
-import { possessive } from "@waterbots/core/projectWords";
-import { checkWellingtonTurn } from "./turn";
+import { emptyRecord, type ProjectRecord } from "@waterbots/core/record";
+import { asksOpenFact, checkWellingtonTurn, endsOnQuestion } from "./turn";
 
 const asking = {
   reply: "Before Phoebe looks at it, I just need a couple of basics. Where does the water come from today?",
@@ -24,12 +24,31 @@ describe("item 2: the hand-off button waits until he is done", () => {
   });
 });
 
-describe("item 3: possessives", () => {
-  test("a name that ends in s takes only an apostrophe", () => {
-    expect(possessive("Walk test pumps")).toBe("Walk test pumps'");
-    expect(possessive("Kibera wells ")).toBe("Kibera wells'");
-    expect(possessive("Lake Ndoto borehole")).toBe("Lake Ndoto borehole's");
-    expect(possessive("Phoebe")).toBe("Phoebe's");
-    expect(possessive("")).toBe("");
+describe("the guard checks both ways (Grok's attack on 117)", () => {
+  const filledRecord = (): ProjectRecord => {
+    const r = emptyRecord();
+    return { ...r, facts: { ...r.facts, waterSource: { value: "new" } } } as unknown as ProjectRecord;
+  };
+  test("Grok's first input: asking names a fact the record already holds, so the hand-off stands", () => {
+    const reply = { reply: "Thanks, that is clear. Phoebe will look at eligibility with you now.", route: "eligibility", abstained: false, asking: "waterSource" };
+    const out = checkWellingtonTurn(reply, { place: "free-site", record: filledRecord(), messages: ["It is a new borehole we are drilling."] });
+    expect(out.ok && out.answer.route).toBe("eligibility");
+  });
+  test("asking names a fact this same reply fills: nothing is left to ask", () => {
+    expect(asksOpenFact("waterSource", {}, { waterSource: "new" })).toBe(false);
+    expect(asksOpenFact("waterSource", { waterSource: { value: "new" } }, undefined)).toBe(false);
+    expect(asksOpenFact("waterSource", {}, {})).toBe(true);
+    expect(asksOpenFact(undefined, {}, {})).toBe(false);
+  });
+  test("Grok's second input: the reply ends on a question with no asking set, so no hand-off button", () => {
+    const reply = { reply: "Before Phoebe looks at it, I just need a couple of basics. How many households will it serve?", route: "eligibility", abstained: false };
+    const out = checkWellingtonTurn(reply, { place: "free-site", messages: ["We are drilling a borehole in a made-up valley."] });
+    expect(out.ok && out.answer.route).toBe("none");
+  });
+  test("a question mark counts after a closing quote or bracket, and only at the end", () => {
+    expect(endsOnQuestion("Is it new? ")).toBe(true);
+    expect(endsOnQuestion("Is it the \u201cnew\u201d one?\u201d")).toBe(true);
+    expect(endsOnQuestion("(Is it new?)")).toBe(true);
+    expect(endsOnQuestion("You asked whether it counts? Phoebe will tell you.")).toBe(false);
   });
 });

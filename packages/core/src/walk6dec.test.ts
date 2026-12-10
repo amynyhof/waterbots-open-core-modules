@@ -5,7 +5,7 @@ import { wordsSay } from "./factWords";
 import { COUNTRY_SETTLED_NOTE, addPinCountry, countryClash, countryClashLine, countryFromWords, countryIsoFor, settleCountry, withoutPinCountry } from "./country";
 import { openingFacts } from "./opening";
 import { KIND_ASKS, TREATMENT_LABEL, TREATMENTS, kindRow, knownKindFacts, waterAnswerFor } from "./projectKinds";
-import { agentMap, joiningCalculators, ruleOn } from "./agentMap";
+import { agentMap, joiningCalculators, ruleOn, rulingReading } from "./agentMap";
 import { factsToAsk } from "./facts";
 import { addGivenFacts, newProjectRecord } from "./record";
 import { trackChanges } from "./changes";
@@ -195,8 +195,8 @@ describe("F1.70, the maintainer's ruling of 6 Dec: K4 counts when the source is 
   });
 });
 
-describe("open items at the end of her check (the coach, 6 Dec, on the maintainer's ruling of 30 Nov)", () => {
-  test("a ruling saved before 10 Dec with a pathway at more to learn brings no calculator, and the map says open items, never no pathway forward", () => {
+describe("a ruling saved before 10 Dec keeps its answer, and one ruling is on the screen (Grok's attack on 117)", () => {
+  test("a ruling saved before 10 Dec with a pathway at more to learn brings no calculator, and never no pathway forward", () => {
     const BY = { by: "person", note: "made up for a test" } as const;
     const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, technology: { label: "Community water supply", code: "CWS" } } as never).record;
     r.place.country = { value: "XKX", source: BY };
@@ -205,9 +205,13 @@ describe("open items at the end of her check (the coach, 6 Dec, on the maintaine
     r.agents = { phoebe: { done: true } } as never;
     r.ruling = ruleOn(r);
     // A ruling saved before 10 Dec: "more to learn" was not in play then, and such a ruling keeps its answer.
-    for (const p of ["carbon", "vwba"] as const) r.ruling.pathways[p] = { ...r.ruling.pathways[p], inPlay: false, methods: [] };
+    // It saved no reading, as rulings before core 0.8.5 did not.
+    for (const p of ["carbon", "vwba"] as const) {
+      const { reading: _r, ...old } = r.ruling.pathways[p];
+      r.ruling.pathways[p] = { ...old, inPlay: false, methods: [] };
+    }
     const map = agentMap({ place: "paid-site", record: r });
-    expect(map.openItems).toBe(true);
+    expect(map.pathways.filter((p) => p.pathway === "carbon" || p.pathway === "vwba").map((p) => [p.reading, p.inPlay])).toEqual([["more to learn", false], ["more to learn", false]]);
     expect(map.next).toEqual({ step: "report or sign-up" });
     expect(map.agents.find((a) => a.agent === "calvin")).toMatchObject({ called: false });
     expect(map.agents.find((a) => a.agent === "violet")).toMatchObject({ called: false });
@@ -217,8 +221,30 @@ describe("open items at the end of her check (the coach, 6 Dec, on the maintaine
     none.pathways = { carbon: rd("unlikely"), vwba: rd("unlikely"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
     none.ruling = ruleOn(none);
     const noneMap = agentMap({ place: "paid-site", record: none });
-    expect(noneMap.openItems).toBeUndefined();
     expect(noneMap.next).toEqual({ step: "point to the WaterBots team" });
+  });
+  test("with a ruling in force, the reading on the map is the one it was made on, never one worked out after it", () => {
+    const BY = { by: "person", note: "made up for a test" } as const;
+    const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, technology: { label: "Community water supply", code: "CWS" } } as never).record;
+    r.place.country = { value: "XKX", source: BY };
+    const rd = (reading: "likely" | "more to learn" | "unlikely") => ({ reading, reason: "r", wouldChange: "w", source: { by: "phoebe", note: "made up" } as const });
+    r.pathways = { carbon: rd("more to learn"), vwba: rd("likely"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
+    r.agents = { phoebe: { done: true } } as never;
+    r.ruling = ruleOn(r);
+    expect(r.ruling.pathways.carbon).toMatchObject({ inPlay: true, reading: "more to learn" });
+    // Her reading moves on after the ruling; the ruling stands (an update never changes a screening), and so does the reading shown beside it.
+    r.pathways = { ...r.pathways, carbon: rd("unlikely") };
+    const map = agentMap({ place: "paid-site", record: r });
+    expect(map.pathways.find((p) => p.pathway === "carbon")).toMatchObject({ reading: "more to learn", inPlay: true });
+    expect(map.tellVisitor.map((t) => t.pathway)).not.toContain("carbon");
+    // An old ruling, with no reading saved: in play reads "likely", the only reading in play then.
+    const { reading: _r, ...old } = r.ruling.pathways.carbon;
+    r.ruling.pathways.carbon = old;
+    expect(rulingReading(old, "unlikely")).toBe("likely");
+    expect(agentMap({ place: "paid-site", record: r }).pathways.find((p) => p.pathway === "carbon")).toMatchObject({ reading: "likely", inPlay: true });
+    expect(rulingReading({ ...old, inPlay: false }, "likely")).toBe("more to learn");
+    expect(rulingReading({ ...old, inPlay: false }, "unlikely")).toBe("unlikely");
+    expect(rulingReading({ ...old, because: "project facts" }, "likely")).toBeNull();
   });
 });
 

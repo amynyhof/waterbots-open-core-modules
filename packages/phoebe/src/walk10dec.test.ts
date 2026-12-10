@@ -5,7 +5,7 @@ import { agentMap, joiningCalculators, ruleOn } from "@waterbots/core/agentMap";
 import { addGivenFacts, newProjectRecord, type ProjectRecord } from "@waterbots/core/record";
 import { pathwayRows, verdictRows } from "./generated/worksheet.generated.js";
 import { addPhoebeResults, classFor } from "./reading.js";
-import { closesOnStaleRead, phoebeTurn, readsAfter, REREAD_NOTE, sheetAfter, type PhoebeAnswer } from "./turn.js";
+import { closesOnStaleRead, phoebeTurn, readPhoebeAnswer, readsAfter, REREAD_NOTE, sheetAfter, type PhoebeAnswer } from "./turn.js";
 import { EMPTY_SHEET, applyUpdates, contextFor, readiness, type Sheet } from "./worksheet.js";
 
 const W = "vwba-2.0";
@@ -89,5 +89,40 @@ describe("the stale read: her closing follows the read after her own changes tha
     expect(closesOnStaleRead(sheetWith(), answer({ handBack: "wellington" }), gsClass)).toBe(false);
     const twoOpen = sheetWith({ [`${C}/G12`]: "unchecked", [`${W}/1`]: "unchecked" });
     expect(closesOnStaleRead(twoOpen, answer({ rows: [{ pack: C, id: "G12", state: "met", because: "Made up." }] }), gsClass)).toBe(false);
+  });
+});
+
+// Grok's attack on 117: she is asked again once only, and the stale answer cannot be shown by accident.
+describe("one further call, and nothing stale to show", () => {
+  const before = sheetWith({ [`${C}/G12`]: "unchecked" });
+  const call = { sheet: before, gsClass };
+  const raw = (reply: string, state: "met" | "unknown") => ({
+    reply,
+    answers: ["Yes"],
+    rows: [{ pack: C, id: "G12", state, because: "Started last week: submit within the year.", }],
+    handBack: "wellington",
+    learnMore: "Carbon credits",
+  });
+  test("item 2: an answer that closes on a stale read comes back with nothing to show, and the sheet to ask her again with", () => {
+    const first = readPhoebeAnswer(raw("Carbon credits look likely too.", "met"), call)!;
+    expect([first.reply, first.answers, first.cited, first.learnMore]).toEqual(["", [], [], ""]);
+    expect(first.askAgain).toEqual(sheetAfter(before, first));
+    // Her verdicts are still there for the site to save.
+    expect(first.rows).toHaveLength(1);
+  });
+  test("item 1: the further call is final, even when the model changes the row again", () => {
+    const first = readPhoebeAnswer(raw("Carbon credits look likely too.", "met"), call)!;
+    const applied = first.askAgain!;
+    const second = readPhoebeAnswer(raw("Carbon has more to learn: submit within a year of starting.", "unknown"), { sheet: applied, gsClass, reread: true })!;
+    expect(closesOnStaleRead(applied, second, gsClass)).toBe(true);
+    expect(closesOnStaleRead(applied, second, gsClass, true)).toBe(false);
+    expect(second.askAgain).toBeUndefined();
+    expect(second.reply).toBe("Carbon has more to learn: submit within a year of starting.");
+  });
+  test("an answer that is not stale, the opened turn, and a read with no sheet go out as they are", () => {
+    const fresh = readPhoebeAnswer({ reply: "Which year did it start?", rows: [] }, call)!;
+    expect([fresh.reply, fresh.askAgain]).toEqual(["Which year did it start?", undefined]);
+    expect(readPhoebeAnswer(raw("Hello.", "met"), { ...call, opened: true })!.askAgain).toBeUndefined();
+    expect(readPhoebeAnswer(raw("Carbon credits look likely too.", "met"))!.reply).toBe("Carbon credits look likely too.");
   });
 });

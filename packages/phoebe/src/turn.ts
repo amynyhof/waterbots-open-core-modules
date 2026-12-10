@@ -277,6 +277,25 @@ export interface PhoebeAnswer {
   learnMore: string;
   abstained: boolean;
   abstentionTopic?: string;
+  /**
+   * SET WHEN HER CLOSING WAS WRITTEN ON A STALE READ (Grok's attack on 117): her own verdicts this answer end her check, so the read she
+   * closed on is no longer the one on the worksheet. Her reply, chips, citations and "Learn more" are withheld (empty): there is nothing to
+   * show. The value is the worksheet with her verdicts applied. The site saves her verdicts as usual and asks her once more for the same
+   * message, with this sheet and `reread: true`; that answer is the one shown. Never set on a call made with `reread: true`.
+   */
+  askAgain?: Sheet;
+}
+
+/** What the site knows of the call when it reads her answer, so core can tell a stale closing (`closesOnStaleRead`). */
+export interface PhoebeCall {
+  /** The worksheet as it stood before this answer: the one passed to `phoebeTurn`. */
+  sheet?: Sheet;
+  /** Her rows' class, `classFor(record)`. */
+  gsClass?: string;
+  /** This call was the one further call (`askAgain`). Its answer is final, whatever it changes. */
+  reread?: boolean;
+  /** The visitor has just opened her chat: message 1 sets nothing (`openedAnswer`), so it is never stale. */
+  opened?: boolean;
 }
 
 /** The longest "Learn more about …" topic shown; longer is dropped, not cut. */
@@ -302,7 +321,7 @@ export function needsOf(value: unknown): CardSet | "none" {
  * state with no sentence, or a sentence over the limit: each is dropped whole. Every path her reply closes is saved: a
  * test that does not apply, or a Blocked row where the card allows one.
  */
-export function readPhoebeAnswer(value: unknown, known: PhoebeKnown = {}): PhoebeAnswer | null {
+export function readPhoebeAnswer(value: unknown, known: PhoebeKnown & PhoebeCall = {}): PhoebeAnswer | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
   if (typeof v.reply !== "string" || v.reply.trim() === "") return null;
@@ -387,7 +406,7 @@ export function readPhoebeAnswer(value: unknown, known: PhoebeKnown = {}): Phoeb
   const learnRaw = field(v, "learnMore").trim().replace(/[.?!]+$/, "");
   // Under a header that already names her: no name, no role and no "welcome" (7 Dec). American spelling in every word she writes.
   const reply = americanSpelling(withoutStockOpener(withoutSelfIntro(v.reply.trim(), "Phoebe", { keepHello: true })));
-  return {
+  const read: PhoebeAnswer = {
     reply,
     answers: readChips(v.answers, reply).map(americanSpelling),
     cited,
@@ -404,6 +423,13 @@ export function readPhoebeAnswer(value: unknown, known: PhoebeKnown = {}): Phoeb
     abstained,
     ...(abstained && topic ? { abstentionTopic: americanSpelling(topic) } : {}),
   };
+  return known.sheet === undefined || known.opened === true ? read : withheldIfStale(read, known.sheet, known.gsClass ?? "", known.reread === true);
+}
+
+/** Her answer with its closing withheld and `askAgain` set, when it closes on a stale read; otherwise as it is. */
+export function withheldIfStale(answer: PhoebeAnswer, sheet: Sheet, gsClass: string, reread: boolean): PhoebeAnswer {
+  if (!closesOnStaleRead(sheet, answer, gsClass, reread)) return answer;
+  return { ...answer, reply: "", answers: [], cited: [], learnMore: "", showTool: false, askAgain: sheetAfter(sheet, answer) };
 }
 
 // ── Her closing follows the read as it stands after her own changes (the free preview's walk of 10 Dec) ──────────
@@ -434,9 +460,11 @@ export function readsAfter(sheet: Sheet, answer: Pick<PhoebeAnswer, "rows" | "pa
  * TRUE WHEN HER CLOSING WAS WRITTEN ON A READ HER OWN CHANGES HAVE MOVED ON FROM. Her worksheet block is the sheet as it stood before this
  * turn; a verdict she sets in the same answer that ends her check changes the read under her, and her closing words follow the old one. So
  * when her answer changes any verdict and her check is over after it (or she hands back), the site applies her changes and asks her once
- * more with `reread: true`, `eligibilityDone` and the new sheet: that answer is the one shown. Its own changes are none, so it is final.
+ * more with `reread: true`, `eligibilityDone` and the new sheet: that answer is the one shown. ONCE ONLY, AND CORE KEEPS IT: on a call made
+ * with `reread: true` this is always false, even when the model changes a row again, so the further call never asks for another.
  */
-export function closesOnStaleRead(sheet: Sheet, answer: Pick<PhoebeAnswer, "rows" | "pathways" | "sorts" | "handBack">, gsClass: string): boolean {
+export function closesOnStaleRead(sheet: Sheet, answer: Pick<PhoebeAnswer, "rows" | "pathways" | "sorts" | "handBack">, gsClass: string, reread = false): boolean {
+  if (reread) return false;
   const after = sheetAfter(sheet, answer);
   const changed = [...answer.rows, ...answer.pathways].some((u) => sheet.rows[u.pack]?.[u.id]?.state !== after.rows[u.pack]?.[u.id]?.state) || HER_PACKS.some((pack) => JSON.stringify(sheet.sorts[pack] ?? []) !== JSON.stringify(after.sorts[pack] ?? []));
   return changed && (nothingLeftToAsk(after, gsClass) || answer.handBack === "wellington");

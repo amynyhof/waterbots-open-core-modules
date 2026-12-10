@@ -337,6 +337,18 @@ function pick(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null ? (value as Record<string, unknown>)[key] : undefined;
 }
 
+/** True when `asking` names a fact that is still blank: on the record and in this reply's own context. */
+export function asksOpenFact(asking: string | undefined, facts: object | undefined, context: object | undefined): boolean {
+  if (asking === undefined) return false;
+  const filled = (o: object | undefined): boolean => o !== undefined && (o as Record<string, unknown>)[asking] !== undefined && (o as Record<string, unknown>)[asking] !== null;
+  return !filled(facts) && !filled(context);
+}
+
+/** True when the reply's own words end on a question: its last mark is "?", after any closing quote, bracket or space. */
+export function endsOnQuestion(reply: string): boolean {
+  return /\?[\s"'”’)\]]*$/.test(reply);
+}
+
 /**
  * Checks his answer as it came from the model. On a hand-off the route is that page's; at the end of a step it is the
  * map's next one, so a hand-off never hangs on his remembering it. A desk the map has closed is never routed to. A hand-off
@@ -363,8 +375,10 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   });
   if (!checked) return { ok: false, fault: "empty" };
   // WHILE HE IS STILL ASKING, NOTHING IS HANDED ON (the free preview's walk of 10 Dec): a reply that asks the visitor for a fact draws no
-  // hand-off button under it, whatever route the model set. A route core set itself (a hand-off page, the end of a step) stands.
-  const asksNow = checked.asking !== undefined && set === null;
+  // hand-off button under it, whatever route the model set. A route core set itself (a hand-off page, the end of a step) stands. Both ways
+  // (Grok's attack on 117): an `asking` that names a fact already filled, on the record or in this reply, asks nothing; a reply whose own
+  // words end on a question to the visitor is still asking, with `asking` set or not.
+  const asksNow = set === null && (asksOpenFact(checked.asking, t.record?.facts, checked.context) || endsOnQuestion(checked.reply));
   const guarded = map ? guardRoute(checked.route, map) : checked.route;
   const route = asksNow ? "none" : guarded;
   const answer: WellingtonAnswer = { ...checked, route };

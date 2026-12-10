@@ -86,10 +86,14 @@ export function stageWords(id: string): StageWords | undefined {
 
 /**
  * A NAME'S POSSESSIVE (the paid preview's walk of 10 Dec): "Walk test pumps" gives "Walk test pumps'", never "pumps's"; "Kibera wells" gives
- * "Kibera wells'"; "Phoebe" gives "Phoebe's". A name that ends in "s" takes only an apostrophe. Trailing spaces are dropped; an empty name gives "".
+ * "Kibera wells'"; "Phoebe" gives "Phoebe's". A name that ends in "s" takes only an apostrophe; "Max" and "Alex" take "'s", as English does.
+ * A name already in that form ("James'") is kept as it is (Grok's attack on 117). Quote marks around the name, or left at its end, are
+ * dropped first, so "\"Kibera wells\"" gives "Kibera wells'". Spaces at either end are dropped; a name with nothing left gives "".
  */
 export function possessive(name: string): string {
-  const n = name.trim();
+  const trimmed = name.trim();
+  if (/[sS]['’]$/.test(trimmed)) return trimmed;
+  const n = trimmed.replace(/^["“”'‘’`]+|["“”'‘’`]+$/g, "").trim();
   if (n === "") return "";
   return /[sS]$/.test(n) ? `${n}'` : `${n}'s`;
 }

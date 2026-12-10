@@ -17,7 +17,7 @@ import type { Door, TeamLeadPlace } from "./places.js";
 import type { Ask } from "./chat";
 import { changesSince, type ChangeEntry, type ChangeLog } from "./changes.js";
 import { KIND_ASKS, NO_CALCULATOR_YET, TYPE_ASK } from "./projectKinds.js";
-import { type AgentId, type KindTicket, type ProjectFacts, type ProjectRecord, type Reading, type WaterSupply, AGENTS, DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, addKindTicket, emptyRecord, kindTicket, projectExists, recordCarbon, recordWaterSupply, waterAsk } from "./record.js";
+import { type AgentId, type KindTicket, type ProjectFacts, type ProjectRecord, type Reading, type WaterSupply, AGENTS, READINGS, DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, addKindTicket, emptyRecord, kindTicket, projectExists, recordCarbon, recordWaterSupply, waterAsk } from "./record.js";
 
 /** The map's version. A record notes the version it was last mapped with. */
 export const AGENT_MAP_VERSION = 4 as const;
@@ -153,6 +153,11 @@ export const RULED_FACTS = [
 /** One pathway as she ruled it. */
 export interface PathwayRuling {
   inPlay: boolean;
+  /**
+   * The reading she ruled on, when a reading decided it. A screen shows this one beside the ruling's calculators, never a reading worked
+   * out after it (Grok's attack on 117). Left out by rulings saved before core 0.8.5: `rulingReading` gives theirs.
+   */
+  reading?: Reading;
   /** What put the pathway in play, or kept it out: her reading, a project fact the rule cites, or neither. */
   because: "reading" | "project facts" | "no reading";
   /** The methods that apply, from the method table. Empty when the pathway is out, or when no method counts this project. */
@@ -187,8 +192,8 @@ function ruledFacts(facts: ProjectFacts): Record<string, string> {
 }
 
 /**
- * THE FIXED RULE, run by her check and by nothing else. For each pathway: in play when she read it as likely (not "more to learn", not unlikely);
- * with no reading of it, in play when a project fact the rule cites says so (`FACT_RULES`). Then the methods that count this
+ * THE FIXED RULE, run by her check and by nothing else. For each pathway: in play when she read it as likely or "more to learn", out when
+ * she read it as unlikely (the maintainer, 10 Dec; it replaced the rule of 6 Dec, which took "likely" only); with no reading of it, in play when a project fact the rule cites says so (`FACT_RULES`). Then the methods that count this
  * project (`METHODS`), or why none does. The same record always gives the same ruling: no clock, no chance, no model.
  */
 export function ruleOn(record: Pick<ProjectRecord, "facts" | "pathways" | "revision">): Ruling {
@@ -202,10 +207,23 @@ export function ruleOn(record: Pick<ProjectRecord, "facts" | "pathways" | "revis
       // a pathway out of play. A Fixable row reads "more to learn", so the calculator joins while the fix is still to make.
       const inPlay = read !== undefined ? read.reading !== "unlikely" : pointed;
       const because = read !== undefined ? "reading" : pointed ? "project facts" : "no reading";
-      return [p, { inPlay, because, methods: inPlay ? methodsFor(p, transitioning, record.facts) : [], ...(none === null ? {} : { noMethod: none }) }];
+      return [p, { inPlay, because, ...(read !== undefined ? { reading: read.reading } : {}), methods: inPlay ? methodsFor(p, transitioning, record.facts) : [], ...(none === null ? {} : { noMethod: none }) }];
     }),
   ) as Record<StandardId, PathwayRuling>;
   return { version: RULING_VERSION, factsRead: ruledFacts(record.facts), pathways, revision: record.revision ?? 0 };
+}
+
+/**
+ * THE READING A SAVED RULING WAS MADE ON, so a screen shows the ruling's calculators beside the reading that put them there, never beside a
+ * reading worked out after it. A ruling saved from core 0.8.5 on holds it. One saved before holds none, and keeps its answer (an update never
+ * changes a screening): under the rule it was made by, "likely" alone was in play, so in play reads "likely"; kept out on a reading, it reads
+ * as her reading reads now, unless that is "likely", which it cannot have been, and then "more to learn". Null when no reading decided it.
+ */
+export function rulingReading(ruled: PathwayRuling, now: Reading | undefined): Reading | null {
+  if (ruled.reading !== undefined) return ruled.reading;
+  if (ruled.because !== "reading") return null;
+  if (ruled.inPlay) return "likely";
+  return now === undefined || now === "likely" ? "more to learn" : now;
 }
 
 /** The saved ruling, or null when her check has not ended yet: then there is no pathway and no method. */
@@ -315,7 +333,15 @@ export function readRuling(value: unknown): Ruling | null {
       methods.push(m as MethodId);
     }
     if (one.noMethod !== undefined && !NO_METHODS.includes(one.noMethod as NoMethod)) return null;
-    pathways[p] = { inPlay: one.inPlay, because: one.because as PathwayRuling["because"], methods, ...(one.noMethod === undefined ? {} : { noMethod: one.noMethod as NoMethod }) };
+    // The reading it was made on: carried as it is when there is one. A ruling saved before core 0.8.5 has none, and still reads.
+    if (one.reading !== undefined && !(READINGS as readonly unknown[]).includes(one.reading)) return null;
+    pathways[p] = {
+      inPlay: one.inPlay,
+      because: one.because as PathwayRuling["because"],
+      ...(one.reading === undefined ? {} : { reading: one.reading as Reading }),
+      methods,
+      ...(one.noMethod === undefined ? {} : { noMethod: one.noMethod as NoMethod }),
+    };
   }
   if (Object.keys(value.pathways).some((k) => !(PATHWAYS as readonly string[]).includes(k))) return null;
   return { version: RULING_VERSION, factsRead, pathways };
@@ -511,12 +537,6 @@ export interface AgentMap {
   /** Set when she rules once more on her own at her next turn (`rulingAgain`); she is called, and the others are not stopped. Null otherwise. */
   rulingAgain: RulingAgain | null;
   tellVisitor: TellVisitor[];
-  /**
-   * Her check is done, no pathway is in play, and at least one reads "more to learn" (the coach, 6 Dec, on the maintainer's ruling of 30 Nov):
-   * open items. No calculator comes, the next step is the report and sign-up, and the team lead says the team helps with the open items.
-   * Never "no pathway forward": nothing sends the person away. Absent where the check is not done, or a pathway is in play.
-   */
-  openItems?: boolean;
   /** The one next step, for Wellington on the sites, or for the one agent working alone. */
   next: NextStep;
   /**
@@ -671,14 +691,16 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
     const none = ruled?.noMethod ?? null;
     // While the facts do not say yet, the agent is still ahead. Once they say it does not count, there is none.
     const agent = none === null || none === "waiting for basic facts" ? calculatorAgent(p) : null;
-    const read = record.pathways[p];
+    // ONE RULING ON THE SCREEN (Grok's attack on 117): with a ruling in force, the reading shown is the one it was made on, so the
+    // calculators and the reading beside them never disagree. Before it, the reading is hers as it stands.
+    const reading = ruled !== undefined ? rulingReading(ruled, record.pathways[p]?.reading) : (record.pathways[p]?.reading ?? null);
     const inPlay = ruled?.inPlay ?? false;
     const because = ruled?.because ?? "no reading";
     return {
       pathway: p,
-      reading: read?.reading ?? null,
+      reading,
       inPlay,
-      moreToLearn: because === "project facts" ? inPlay : read?.reading === "more to learn",
+      moreToLearn: because === "project facts" ? inPlay : reading === "more to learn",
       because,
       agent,
       methods: ruled?.methods ?? [],
@@ -689,10 +711,11 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   const missing = handOverFacts(record);
   const everyRead = reads.length > 0 && reads.every((p) => record.pathways[p] !== undefined);
   const anyInPlay = pathways.some((p) => p.inPlay);
+  // NO PATHWAY FORWARD: her check is done and every pathway reads unlikely. Under the rule of 10 Dec that is the only way nothing is in play
+  // once every pathway has a reading. A ruling saved before then can hold a "more to learn" pathway out of play: that is not "no pathway
+  // forward", and it goes on to the report and sign-up like any project with nothing left to call.
   const nothingInPlay = everyRead && !pending && !anyInPlay;
-  // Open items: nothing is in play because a pathway reads "more to learn", not because every pathway reads unlikely.
-  const openItems = nothingInPlay && pathways.some((p) => p.reading === "more to learn");
-  const noPathwayForward = nothingInPlay && !openItems;
+  const noPathwayForward = nothingInPlay && pathways.every((p) => p.reading === "unlikely");
 
   const introduce = (a: AgentId): boolean => !(place === "paid-site" && input.saved === true) && !met.includes(a);
 
@@ -738,7 +761,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
 
   const tellVisitor: TellVisitor[] = reads.flatMap((p) => {
     const read = record.pathways[p];
-    return read?.reading === "unlikely"
+    return pathways.find((x) => x.pathway === p)?.reading === "unlikely" && read !== undefined
       ? [{ pathway: p, reason: read.reason, wouldChange: read.wouldChange, inAgentCommons: calculatorAgent(p) }]
       : [];
   });
@@ -762,5 +785,5 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
               ? { step: "call", agent: nextAgent }
               : { step: "report or sign-up" };
 
-  return { mapVersion: AGENT_MAP_VERSION, place, agents, steps, pathways, rulingFactsChanged: rulingFactsChanged(record), rulingAgain: again, tellVisitor, ...(openItems ? { openItems: true } : {}), next, ask: askOf(next) };
+  return { mapVersion: AGENT_MAP_VERSION, place, agents, steps, pathways, rulingFactsChanged: rulingFactsChanged(record), rulingAgain: again, tellVisitor, next, ask: askOf(next) };
 }

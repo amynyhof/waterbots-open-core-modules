@@ -574,7 +574,7 @@ describe("the walk of 6 Dec, 5c: her saved ruling is the one answer, and the nex
   });
 });
 
-describe("open items at the end of her check (the coach, 6 Dec, on the maintainer's ruling of 30 Nov)", () => {
+describe("a ruling saved before 10 Dec with pathways at more to learn out of play (Grok's attack on 117: no open-items state is left)", () => {
   const BY = { by: "person", note: "made up for a test" } as const;
   const rd = (reading: "more to learn" | "unlikely") => ({ reading, reason: "r", wouldChange: "w", source: { by: "phoebe", note: "made up" } as const });
   function open(): ProjectRecord {
@@ -583,28 +583,30 @@ describe("open items at the end of her check (the coach, 6 Dec, on the maintaine
     r.pathways = { carbon: rd("more to learn"), vwba: rd("more to learn"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
     // A ruling saved before 10 Dec: "more to learn" was not in play then, and such a ruling keeps its answer.
     const ruling = ruleOn(r);
-    for (const p of ["carbon", "vwba"] as const) ruling.pathways[p] = { ...ruling.pathways[p], inPlay: false, methods: [] };
+    for (const p of ["carbon", "vwba"] as const) {
+      const { reading: _r, ...old } = ruling.pathways[p];
+      ruling.pathways[p] = { ...old, inPlay: false, methods: [] };
+    }
     return setAgentResults({ ...r, ruling }, "phoebe", { done: true });
   }
-  test("he says some questions are open, that we recommend signing up and that the team helps, and never that no funding path goes forward", () => {
+  test("he goes on to the report and sign-up, and never says that no funding path goes forward", () => {
     for (const place of ["free-site", "paid-site"] as const) {
       const r = open();
       const note = mapNote(r, agentMap({ place, record: r, reads: ["vwba", "carbon"] }))!;
-      expect(note).toMatchObject({ next: "report or sign-up", openItems: true, agents: [] });
+      expect(note).toMatchObject({ next: "report or sign-up", agents: [] });
       const block = mapBlock(note, place);
-      expect(block).toMatch(/some questions are still open/);
-      expect(block).toMatch(/we recommend signing up and that the WaterBots team helps with the open items/);
-      expect(block).not.toMatch(/no funding path goes forward|Every step this project calls for is done/);
-      expect(stepEndNote("eligibility", note, false, place)).toMatch(/the WaterBots team helps with the open items/);
-      expect(readMap(JSON.parse(JSON.stringify(note)))?.openItems).toBe(true);
+      expect(block).toMatch(/Every step this project calls for is done/);
+      expect(block).not.toMatch(/no funding path goes forward|open items/);
+      expect(stepEndNote("eligibility", note, false, place)).not.toMatch(/No funding path goes forward|open items/);
+      expect(readMap(JSON.parse(JSON.stringify(note)))).toMatchObject({ next: "report or sign-up" });
     }
   });
-  test("every pathway unlikely is still the team's box, not open items", () => {
+  test("every pathway unlikely is still the team's box", () => {
     const r = open();
     r.pathways = { carbon: rd("unlikely"), vwba: rd("unlikely"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
     r.ruling = ruleOn(r);
     const note = mapNote(r, agentMap({ place: "free-site", record: r, reads: ["vwba", "carbon"] }))!;
-    expect(note).toMatchObject({ next: "point to the WaterBots team", openItems: false });
+    expect(note).toMatchObject({ next: "point to the WaterBots team" });
   });
 });
 

@@ -222,7 +222,7 @@ const RULING_SPEC: Spec = {
   version: true,
   factsRead: { [EACH]: true },
   revision: true,
-  pathways: Object.fromEntries(PATHWAYS.map((p) => [p, { inPlay: true, because: true, methods: true, noMethod: true }])),
+  pathways: Object.fromEntries(PATHWAYS.map((p) => [p, { inPlay: true, because: true, reading: true, methods: true, noMethod: true }])),
 };
 const TICKET_SPEC: Spec = { ...Object.fromEntries(KIND_FACTS.map((k) => [k, true])), rules: true, ruling: RULING_SPEC };
 const SHEET_SPEC: Spec = { [EACH]: { rows: { [EACH]: { state: true, because: true, routes: true } }, sorts: true } };
