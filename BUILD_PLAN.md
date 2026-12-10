@@ -109,8 +109,9 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 
 ## Family 1: what is left (Agent orchestration, closed 2026-11-26)
 
+- [~] **F1.73 (10 Dec; the walks of 10 Dec on core 0.8.4: core's fixes, built in core 0.8.5, Phoebe 0.10.5 and Wellington 0.5.4; not released)** (1) **A calculator comes online when its path reads "likely" or "more to learn"** (the maintainer, 10 Dec; replaces the rule of 6 Dec, for Calvin and Violet); only "unlikely" keeps it out, and Fixable stays its own state on the screen. (2) **Phoebe's closing follows the read after her own changes**: when her own verdicts end her check, the site asks her once more with them on the worksheet. (3) The hand-off button waits while Wellington is still asking. (4) Possessives of names ending in "s" (`possessive`). (5) After Grok's attack on 117: one further call only, enforced by core; a stale answer comes back withheld (`askAgain`); the hand-off guard checks both ways; the map shows the reading a ruling was made on; the open-items state is removed. **Debt left behind:** (a) a ruling saved before 0.8.5 keeps its answer until a fact changes; (b) the re-read costs one more call on the turn that ends her check; (c) the dispatch line "Walk test pumps's record" is built by the paid site, which must use `possessive`; (d) whether her closing words match the read is still up to the model. His final message keeps the hand-off button even when it ends on a question ("Ready to meet Phoebe?", the maintainer, 10 Dec).
 - [x] **F1.72 (8 Dec; the free preview's walk on core 0.8.3: core's fixes, built in core 0.8.4, Phoebe 0.10.4 and Wellington 0.5.3; pull request 115; released 10 Dec 2026)** The record keeps the water facts from the person's own words and core works out the type; Violet joins once a method applies; a ruling waiting for a fact is completed without another message to Phoebe; Phoebe says hi, answers first, closes with her verdict, and no longer shows later-step rows. The console's look waits for the console family (the maintainer, 8 Dec). **Debt left behind:** (a) core's own reading of a message is deliberately narrow, so other wordings still depend on the agent's answer; (b) the rail lists a calculator only once a method applies, while the crew already counts it, until the missing fact is given; (c) the later-step material waits for a planning step that is not built; (d) the slow loading in the walk (finding 2) is not looked at.
-**Family 1, next free number:** F1.73.
+**Family 1, next free number:** F1.74.
 
 *Family: Agent orchestration.* During a visit: how agents read the project's facts, write them, and talk about them
 while the person is there.
@@ -384,7 +385,7 @@ evidence.
 From the coach's list of 26 Nov 2026. Each is not chased yet. v1 mark: open, unless it says otherwise. `[!]` waits on
 the maintainer.
 
-**Family 2, Calculators and methods.** Next free number: F2.5.
+**Family 2, Calculators and methods.** Next free number: F2.6.
 
 - [!] **J7.** The maintainer signs off the first volumetric water benefits activity type (safe drinking water supply). No building.
       Moved from family 1 (round 2 of the plan sync).
@@ -392,6 +393,9 @@ the maintainer.
 - [ ] **F2.2** *After v1 (coach, for the maintainer, 26 Nov).* The 2019 VWBA paper that the second VWBA reference points to is not held.
 - [ ] **F2.3 (after v1, parked)** A candidate for the next project type: utility water loss, VWBA D-2. Not the next
       piece of anything.
+- [ ] **F2.5 (10 Dec; for the methods family, the maintainer reviews)** Refresh `handoff\PROJECT_KINDS.md` from the code as it stands, as one
+      table: what Wellington collects, the kind it makes, which guidebook activity type core picks, and what Phoebe, Calvin and Violet each need.
+      The page is out of date: it still says Violet holds treatment of an existing supply. Not in the walk round of 10 Dec.
 
 **Family 3, Knowledge.** Next free number: F3.12. (the maintainer plans a Knowledge pack review sprint)
 

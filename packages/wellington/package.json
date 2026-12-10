@@ -1,6 +1,6 @@
 {
   "name": "@waterbots/wellington",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "private": true,
   "description": "WaterBots open core module: wellington (the Team Lead). His instructions, the project types, the checks on what he heard, and his reading of the agent map. Not published.",
   "license": "Apache-2.0",

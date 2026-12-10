@@ -42,7 +42,7 @@ import {
 import { worksheetToolKeys } from "./toolKeys.js";
 import { CARD_SETS, cardsBlock, setsFor, type CardSet, type PhoebeDoor } from "./instructions.js";
 import { classFor } from "./reading.js";
-import { contextFor, pathwayName, type Sheet } from "./worksheet.js";
+import { applyUpdates, contextFor, nothingLeftToAsk, pathwayName, type RowStateId, type PathwayStateId, type Sheet } from "./worksheet.js";
 
 // ── Where she is ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -108,8 +108,9 @@ export function recordBlock(record: Pick<ProjectRecord, "facts" | "place">): str
 }
 
 /** The visit notes after the record, or null when neither applies. */
-export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean; eligibilityDone?: boolean; factsChanged?: boolean }): string | null {
+export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean; eligibilityDone?: boolean; factsChanged?: boolean; reread?: boolean }): string | null {
   const extra: string[] = [];
+  if (notes.reread && !notes.opened) extra.push(REREAD_NOTE);
   if (notes.factsChanged && !notes.opened) {
     extra.push(
       "A fact your readings rest on has changed since you worked them out, such as the source or the treatment. Each pathway's read is off the record. Work out every row and each pathway's read again from the facts as they stand.",
@@ -124,7 +125,7 @@ export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean
   }
   if (notes.eligibilityDone) {
     extra.push(
-      'Every row you ask on this site has a verdict for this visit. Close with your verdict only: for each pathway, what looks likely or unlikely and why, then say Wellington will join with the next step, and set handBack to "wellington". Do not list or mention anything done later, and name no one who works on a later step. Never send them back to him.',
+      'Every row you ask on this site has a verdict for this visit. Close with your verdict only: for each pathway, the read at the end of its part of "What the worksheet shows", in its own word (likely, unlikely, or more to learn, naming what a Fixable row needs), and why. Never call a pathway likely when its read is not. Then say Wellington will join with the next step, and set handBack to "wellington". Do not list or mention anything done later, and name no one who works on a later step. Never send them back to him.',
     );
   }
   return extra.length ? extra.join("\n\n") : null;
@@ -214,6 +215,8 @@ export interface PhoebeTurnInput {
   eligibilityDone?: boolean;
   /** A further call for the same question. */
   again?: boolean;
+  /** A further call because her own changes ended her check (`closesOnStaleRead`): the sheet passed is the one with them applied. */
+  reread?: boolean;
   /** The sets for a further call (`nextSets`). Left out, the turn's own. */
   sets?: readonly CardSet[];
 }
@@ -237,7 +240,7 @@ export function phoebeTurn(input: PhoebeTurnInput): PhoebeTurn {
       ? [...input.sets]
       : setsFor({ pathways, loaded: input.loaded ?? [], allMet: allMet(input.sheet, gsClass), running: record?.facts.stage?.value === "running" });
   const opened = input.opened === true;
-  const notes = phoebeNotesBlock({ opened, introduced: opened && input.introduced === true, eligibilityDone: input.eligibilityDone === true, factsChanged: record?.agents?.phoebe?.factsChanged === true });
+  const notes = phoebeNotesBlock({ opened, introduced: opened && input.introduced === true, eligibilityDone: input.eligibilityDone === true, factsChanged: record?.agents?.phoebe?.factsChanged === true, reread: input.reread === true });
   const recordText = record ? recordBlock(record) : null;
   // Not on her first turn: the sheet is empty then, and it pulls against message 1.
   const sheetText = !opened && Object.keys(input.sheet.rows).length + Object.keys(input.sheet.sorts).length > 0 ? worksheetBlock(input.sheet, gsClass) : null;
@@ -274,6 +277,25 @@ export interface PhoebeAnswer {
   learnMore: string;
   abstained: boolean;
   abstentionTopic?: string;
+  /**
+   * SET WHEN HER CLOSING WAS WRITTEN ON A STALE READ (Grok's attack on 117): her own verdicts this answer end her check, so the read she
+   * closed on is no longer the one on the worksheet. Her reply, chips, citations and "Learn more" are withheld (empty): there is nothing to
+   * show. The value is the worksheet with her verdicts applied. The site saves her verdicts as usual and asks her once more for the same
+   * message, with this sheet and `reread: true`; that answer is the one shown. Never set on a call made with `reread: true`.
+   */
+  askAgain?: Sheet;
+}
+
+/** What the site knows of the call when it reads her answer, so core can tell a stale closing (`closesOnStaleRead`). */
+export interface PhoebeCall {
+  /** The worksheet as it stood before this answer: the one passed to `phoebeTurn`. */
+  sheet?: Sheet;
+  /** Her rows' class, `classFor(record)`. */
+  gsClass?: string;
+  /** This call was the one further call (`askAgain`). Its answer is final, whatever it changes. */
+  reread?: boolean;
+  /** The visitor has just opened her chat: message 1 sets nothing (`openedAnswer`), so it is never stale. */
+  opened?: boolean;
 }
 
 /** The longest "Learn more about …" topic shown; longer is dropped, not cut. */
@@ -299,7 +321,7 @@ export function needsOf(value: unknown): CardSet | "none" {
  * state with no sentence, or a sentence over the limit: each is dropped whole. Every path her reply closes is saved: a
  * test that does not apply, or a Blocked row where the card allows one.
  */
-export function readPhoebeAnswer(value: unknown, known: PhoebeKnown = {}): PhoebeAnswer | null {
+export function readPhoebeAnswer(value: unknown, known: PhoebeKnown & PhoebeCall = {}): PhoebeAnswer | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
   if (typeof v.reply !== "string" || v.reply.trim() === "") return null;
@@ -384,7 +406,7 @@ export function readPhoebeAnswer(value: unknown, known: PhoebeKnown = {}): Phoeb
   const learnRaw = field(v, "learnMore").trim().replace(/[.?!]+$/, "");
   // Under a header that already names her: no name, no role and no "welcome" (7 Dec). American spelling in every word she writes.
   const reply = americanSpelling(withoutStockOpener(withoutSelfIntro(v.reply.trim(), "Phoebe", { keepHello: true })));
-  return {
+  const read: PhoebeAnswer = {
     reply,
     answers: readChips(v.answers, reply).map(americanSpelling),
     cited,
@@ -401,6 +423,51 @@ export function readPhoebeAnswer(value: unknown, known: PhoebeKnown = {}): Phoeb
     abstained,
     ...(abstained && topic ? { abstentionTopic: americanSpelling(topic) } : {}),
   };
+  return known.sheet === undefined || known.opened === true ? read : withheldIfStale(read, known.sheet, known.gsClass ?? "", known.reread === true);
+}
+
+/** Her answer with its closing withheld and `askAgain` set, when it closes on a stale read; otherwise as it is. */
+export function withheldIfStale(answer: PhoebeAnswer, sheet: Sheet, gsClass: string, reread: boolean): PhoebeAnswer {
+  if (!closesOnStaleRead(sheet, answer, gsClass, reread)) return answer;
+  return { ...answer, reply: "", answers: [], cited: [], learnMore: "", showTool: false, askAgain: sheetAfter(sheet, answer) };
+}
+
+// ── Her closing follows the read as it stands after her own changes (the free preview's walk of 10 Dec) ──────────
+
+/** The note on the further call: her changes are on the worksheet, and the read she closes with is the one shown there now. */
+export const REREAD_NOTE =
+  "# Your changes are on the worksheet\n\nThe verdicts you just set are now on the worksheet below, and the read at the end of each pathway is worked out from them. Answer the visitor's same message again, in full. Where you close, say each pathway's read exactly as it stands below: never a read from before these changes.";
+
+/** Her answer's verdicts applied to the sheet: the worksheet as it stands after her own changes this turn. */
+export function sheetAfter(sheet: Sheet, answer: Pick<PhoebeAnswer, "rows" | "pathways" | "sorts">): Sheet {
+  return applyUpdates(sheet, {
+    rows: answer.rows.map((r) => ({ pack: r.pack, id: r.id, state: r.state as RowStateId, ...(r.because ? { because: r.because } : {}), ...(r.routes ? { routes: r.routes } : {}) })),
+    pathways: answer.pathways.map((p) => ({ pack: p.pack, id: p.id, state: p.state as PathwayStateId, ...(p.because ? { because: p.because } : {}) })),
+    sorts: answer.sorts,
+  });
+}
+
+/** Each pack's read as it stands after her own changes this turn, in the words the worksheet block uses. */
+export function readsAfter(sheet: Sheet, answer: Pick<PhoebeAnswer, "rows" | "pathways" | "sorts">, gsClass: string): { pack: string; read: string }[] {
+  const after = sheetAfter(sheet, answer);
+  return HER_PACKS.map((pack) => {
+    const states = Object.fromEntries(Object.entries(after.rows[pack] ?? {}).map(([id, row]) => [id, row.state]));
+    return { pack, read: READINESS_LABEL[readinessOf(pack, states, contextFor(after, pack, gsClass))] ?? "" };
+  });
+}
+
+/**
+ * TRUE WHEN HER CLOSING WAS WRITTEN ON A READ HER OWN CHANGES HAVE MOVED ON FROM. Her worksheet block is the sheet as it stood before this
+ * turn; a verdict she sets in the same answer that ends her check changes the read under her, and her closing words follow the old one. So
+ * when her answer changes any verdict and her check is over after it (or she hands back), the site applies her changes and asks her once
+ * more with `reread: true`, `eligibilityDone` and the new sheet: that answer is the one shown. ONCE ONLY, AND CORE KEEPS IT: on a call made
+ * with `reread: true` this is always false, even when the model changes a row again, so the further call never asks for another.
+ */
+export function closesOnStaleRead(sheet: Sheet, answer: Pick<PhoebeAnswer, "rows" | "pathways" | "sorts" | "handBack">, gsClass: string, reread = false): boolean {
+  if (reread) return false;
+  const after = sheetAfter(sheet, answer);
+  const changed = [...answer.rows, ...answer.pathways].some((u) => sheet.rows[u.pack]?.[u.id]?.state !== after.rows[u.pack]?.[u.id]?.state) || HER_PACKS.some((pack) => JSON.stringify(sheet.sorts[pack] ?? []) !== JSON.stringify(after.sorts[pack] ?? []));
+  return changed && (nothingLeftToAsk(after, gsClass) || answer.handBack === "wellington");
 }
 
 /** The one scripted line she opened replies with (the walk of 8 Dec): taken off the start when words are left after it. Said later, or in her own words, it stays. */

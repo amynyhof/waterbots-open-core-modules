@@ -49,11 +49,12 @@ describe("her ruling is saved when her check is done, not when every pathway has
     const out = addPhoebeResults(BOREHOLE, open);
     expect(out.agents.phoebe?.done).not.toBe(true);
     expect(out.ruling).toBeUndefined();
-    // Once her check is handed on, the ruling is saved, and a pathway that reads "more to learn" is not in play.
+    // Once her check is handed on, the ruling is saved.
     const ended = addPhoebeResults(BOREHOLE, open, { handedOn: true });
     expect(ended.agents.phoebe?.done).toBe(true);
     expect(ended.ruling).toBeDefined();
     expect(ended.pathways.carbon?.reading).toBe("more to learn");
-    expect(ended.ruling!.pathways.carbon).toMatchObject({ inPlay: false, methods: [] });
+    // "More to learn" is in play since the maintainer's ruling of 10 Dec: the calculator comes online; only "unlikely" keeps it out.
+    expect(ended.ruling!.pathways.carbon).toMatchObject({ inPlay: true, methods: ["carbon-v2.0"] });
   });
 });

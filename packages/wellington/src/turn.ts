@@ -337,6 +337,24 @@ function pick(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null ? (value as Record<string, unknown>)[key] : undefined;
 }
 
+/** True when `asking` names a fact that is still blank: on the record and in this reply's own context. */
+export function asksOpenFact(asking: string | undefined, facts: object | undefined, context: object | undefined): boolean {
+  if (asking === undefined) return false;
+  const filled = (o: object | undefined): boolean => o !== undefined && (o as Record<string, unknown>)[asking] !== undefined && (o as Record<string, unknown>)[asking] !== null;
+  return !filled(facts) && !filled(context);
+}
+
+/** True when the map still has him gather a fact that is blank on the record and not filled by this reply. */
+export function factsLeftToGather(map: MapNote | null, context: object | undefined): boolean {
+  if (map === null || map.next !== "gather facts") return false;
+  return map.facts.some((f) => context === undefined || (context as Record<string, unknown>)[f] === undefined);
+}
+
+/** True when the reply's own words end on a question: its last mark is "?", after any closing quote, bracket or space. */
+export function endsOnQuestion(reply: string): boolean {
+  return /\?[\s"'”’)\]]*$/.test(reply);
+}
+
 /**
  * Checks his answer as it came from the model. On a hand-off the route is that page's; at the end of a step it is the
  * map's next one, so a hand-off never hangs on his remembering it. A desk the map has closed is never routed to. A hand-off
@@ -362,7 +380,15 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
     ...(t.place === "home" ? { projectIds: homeShown(t.home).map((p) => homePiece(p.id, HOME_CAPS.id)) } : {}),
   });
   if (!checked) return { ok: false, fault: "empty" };
-  const route = map ? guardRoute(checked.route, map) : checked.route;
+  // WHILE HE IS STILL ASKING, NOTHING IS HANDED ON (the free preview's walk of 10 Dec): a reply that asks the visitor for a fact draws no
+  // hand-off button under it, whatever route the model set. A route core set itself (a hand-off page, the end of a step) stands. HIDDEN ONLY
+  // WHILE HE ASKS FOR A FACT STILL BLANK (the maintainer, 10 Dec: "Phoebe's chip should show up with Wellington's final message"): an
+  // `asking` that names a blank fact, or a reply ending on a question while the map still has him gather a blank fact. His final message,
+  // with nothing left to ask, keeps the button even when it ends on a question ("Ready to meet Phoebe?").
+  const asksNow =
+    set === null && (asksOpenFact(checked.asking, t.record?.facts, checked.context) || (endsOnQuestion(checked.reply) && factsLeftToGather(map, checked.context)));
+  const guarded = map ? guardRoute(checked.route, map) : checked.route;
+  const route = asksNow ? "none" : guarded;
   const answer: WellingtonAnswer = { ...checked, route };
   // On a hand-off his reply is the hand-off itself, and may be one short sentence.
   if (isDegenerateReply(answer.reply) && !handTo) return { ok: false, fault: "too short" };

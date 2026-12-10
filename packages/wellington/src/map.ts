@@ -77,8 +77,6 @@ export interface MapNote {
   noWaterCalculator: boolean;
   /** The steps this project has, in order. Empty: all three. */
   steps: StepKey[];
-  /** Her check is done, no pathway is in play, and one reads "more to learn": no calculator comes, the team helps, and nothing sends the person away. */
-  openItems: boolean;
 }
 
 /** The map off a request, or null when none came or it does not hold. */
@@ -114,7 +112,6 @@ export function readMap(value: unknown): MapNote | null {
     uncovered: v.uncovered === true,
     noWaterCalculator: v.noWaterCalculator === true,
     steps: list(v.steps, STEP_KEYS),
-    openItems: v.openItems === true,
   };
 }
 
@@ -202,7 +199,6 @@ export function mapNote(record: ProjectRecord, map: AgentMap, options: { reads?:
     uncovered: called("calvin") && recordTechnology(record) === undefined && label !== undefined && technologyCoverage(label) === "not covered yet",
     noWaterCalculator: noCalculatorFor(map, "violet"),
     steps: map.steps.map((s) => s.id),
-    openItems: map.openItems === true,
   };
 }
 
@@ -246,13 +242,6 @@ function smallQuestion(fact: MapFact | undefined): string | null {
   return `The one small question: ${ask.about}. It matters because ${ask.why}. The answer usually comes from ${ask.from}. Ask about that fact only, in plain words, never as a list of kinds.`;
 }
 
-/**
- * WHAT HE SAYS WHEN HER CHECK ENDS WITH OPEN ITEMS (the coach, 6 Dec, on the maintainer's ruling of 30 Nov): no pathway is in play yet because a
- * pathway reads "more to learn". Open items mean we recommend signing up and the team helps; nothing sends the person away.
- */
-const OPEN_ITEMS_WORDS =
-  'Her check is done, and some questions are still open, so no calculator comes yet. Say so in plain words, name what is still open from the readings above, and say that we recommend signing up and that the WaterBots team helps with the open items. Never say the project has nowhere to go, and never send the person away. Set the route to "none".';
-
 /** The end of the walk where he stands: the free site's own report and sign-up, or nothing more to offer. */
 function endOffer(place: Place): string {
   return place === "free-site" ? ' Offer the screening report and "Save and sign up". The site draws both under your message.' : "";
@@ -287,8 +276,6 @@ export function mapBlock(map: MapNote, place: Place = "free-site"): string {
     if (question) lines.push(question);
   } else if (map.next === "point to the WaterBots team") {
     lines.push(`The one next step: no funding path goes forward for now.${place === "free-site" ? " The box under the save button sends the project to the WaterBots team." : ""} Set the route to "none". Do not invite Bridget, Calvin or Violet.`);
-  } else if (map.openItems) {
-    lines.push(`${OPEN_ITEMS_WORDS}${endOffer(place)}`);
   } else {
     lines.push(`Every step this project calls for is done.${endOffer(place)}`);
   }
@@ -338,7 +325,6 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
   if (map.next === "point to the WaterBots team") {
     return `${where} ${says} No funding path goes forward for now, so say why and what would change it.${place === "free-site" ? ' The box under the save button sends the project to the WaterBots team. Offer the screening report and "Save and sign up". The site draws both.' : ""} Set the route to "none".`;
   }
-  if (map.openItems) return `${where} ${says} ${OPEN_ITEMS_WORDS}${endOffer(place)}`;
   return `${where} ${says} No step is left. ${map.noWaterCalculator ? `Volumetric water benefits stay in play with no calculator for this kind of project yet; say so in plain words: "${NO_CALCULATOR_YET}" ` : ""}${map.uncovered ? "Say why no calculator comes next: Calvin does not count this kind of project yet. " : ""}${endOffer(place).trim()}${endOffer(place) ? " " : ""}Set the route to "none".`;
 }
 
