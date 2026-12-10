@@ -83,3 +83,13 @@ export function classWords(id: string): NamedWords<TechnologyClass> | undefined 
 export function stageWords(id: string): StageWords | undefined {
   return STAGE_WORDS.find((s) => s.id === id);
 }
+
+/**
+ * A NAME'S POSSESSIVE (the paid preview's walk of 10 Dec): "Walk test pumps" gives "Walk test pumps'", never "pumps's"; "Kibera wells" gives
+ * "Kibera wells'"; "Phoebe" gives "Phoebe's". A name that ends in "s" takes only an apostrophe. Trailing spaces are dropped; an empty name gives "".
+ */
+export function possessive(name: string): string {
+  const n = name.trim();
+  if (n === "") return "";
+  return /[sS]$/.test(n) ? `${n}'` : `${n}'s`;
+}

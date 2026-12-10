@@ -198,8 +198,9 @@ export function ruleOn(record: Pick<ProjectRecord, "facts" | "pathways" | "revis
       const none = noMethodFor(p, record.facts);
       const read = record.pathways[p];
       const pointed = read === undefined && FACT_RULES.some((r) => r.pathway === p && r.applies(record.facts));
-      // Only a "likely" reading puts a pathway in play (the walk of 6 Dec): "more to learn" is not in play and brings no calculator.
-      const inPlay = read !== undefined ? read.reading === "likely" : pointed;
+      // A CALCULATOR COMES ONLINE ON "LIKELY" OR "MORE TO LEARN" (the maintainer, 10 Dec; replaces the rule of 6 Dec). Only "unlikely" keeps
+      // a pathway out of play. A Fixable row reads "more to learn", so the calculator joins while the fix is still to make.
+      const inPlay = read !== undefined ? read.reading !== "unlikely" : pointed;
       const because = read !== undefined ? "reading" : pointed ? "project facts" : "no reading";
       return [p, { inPlay, because, methods: inPlay ? methodsFor(p, transitioning, record.facts) : [], ...(none === null ? {} : { noMethod: none }) }];
     }),

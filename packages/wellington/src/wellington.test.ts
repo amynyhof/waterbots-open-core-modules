@@ -581,7 +581,10 @@ describe("open items at the end of her check (the coach, 6 Dec, on the maintaine
     const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, country: "XKX" }).record;
     r.place.country = { value: "XKX", source: BY };
     r.pathways = { carbon: rd("more to learn"), vwba: rd("more to learn"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
-    return setAgentResults({ ...r, ruling: ruleOn(r) }, "phoebe", { done: true });
+    // A ruling saved before 10 Dec: "more to learn" was not in play then, and such a ruling keeps its answer.
+    const ruling = ruleOn(r);
+    for (const p of ["carbon", "vwba"] as const) ruling.pathways[p] = { ...ruling.pathways[p], inPlay: false, methods: [] };
+    return setAgentResults({ ...r, ruling }, "phoebe", { done: true });
   }
   test("he says some questions are open, that we recommend signing up and that the team helps, and never that no funding path goes forward", () => {
     for (const place of ["free-site", "paid-site"] as const) {

@@ -362,7 +362,11 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
     ...(t.place === "home" ? { projectIds: homeShown(t.home).map((p) => homePiece(p.id, HOME_CAPS.id)) } : {}),
   });
   if (!checked) return { ok: false, fault: "empty" };
-  const route = map ? guardRoute(checked.route, map) : checked.route;
+  // WHILE HE IS STILL ASKING, NOTHING IS HANDED ON (the free preview's walk of 10 Dec): a reply that asks the visitor for a fact draws no
+  // hand-off button under it, whatever route the model set. A route core set itself (a hand-off page, the end of a step) stands.
+  const asksNow = checked.asking !== undefined && set === null;
+  const guarded = map ? guardRoute(checked.route, map) : checked.route;
+  const route = asksNow ? "none" : guarded;
   const answer: WellingtonAnswer = { ...checked, route };
   // On a hand-off his reply is the hand-off itself, and may be one short sentence.
   if (isDegenerateReply(answer.reply) && !handTo) return { ok: false, fault: "too short" };

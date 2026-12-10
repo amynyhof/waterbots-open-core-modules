@@ -199,13 +199,18 @@ describe("the rail takes the change list (the walk of 6 Dec, item 3)", () => {
   });
 });
 
-describe("a pathway that reads more to learn is not in play (the walk of 6 Dec, item 1)", () => {
-  it("brings no calculator and no method; only likely does", () => {
+describe("a pathway that reads more to learn is in play (the maintainer, 10 Dec; replaces the walk of 6 Dec, item 1)", () => {
+  it("brings its calculator and its method; only unlikely keeps it out", () => {
     const r = readProject();
     r.pathways = { carbon: read("more to learn"), vwba: read("likely"), wqba: read("unlikely"), "wash-ba": read("unlikely") };
     const ruling = ruleOn(r);
-    expect(ruling.pathways.carbon).toMatchObject({ inPlay: false, methods: [] });
+    expect(ruling.pathways.carbon).toMatchObject({ inPlay: true, methods: ["carbon-v2.0"] });
     expect(ruling.pathways.vwba.inPlay).toBe(true);
-    expect(loadedFor({ ...r, ruling }, brings, { door: "paid-site" }).workspace.map((b) => b.id)).toEqual(["made-up-check"]);
+    expect(ruling.pathways.wqba).toMatchObject({ inPlay: false, methods: [] });
+    expect(loadedFor({ ...r, ruling }, brings, { door: "paid-site" }).workspace.map((b) => b.id)).toContain("made-up-calc");
+    r.pathways = { ...r.pathways, carbon: read("unlikely") };
+    const out = ruleOn(r);
+    expect(out.pathways.carbon).toMatchObject({ inPlay: false, methods: [] });
+    expect(loadedFor({ ...r, ruling: out }, brings, { door: "paid-site" }).workspace.map((b) => b.id)).not.toContain("made-up-calc");
   });
 });

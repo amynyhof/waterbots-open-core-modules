@@ -196,7 +196,7 @@ describe("F1.70, the maintainer's ruling of 6 Dec: K4 counts when the source is 
 });
 
 describe("open items at the end of her check (the coach, 6 Dec, on the maintainer's ruling of 30 Nov)", () => {
-  test("a pathway at more to learn brings no calculator, and the map says open items, never no pathway forward", () => {
+  test("a ruling saved before 10 Dec with a pathway at more to learn brings no calculator, and the map says open items, never no pathway forward", () => {
     const BY = { by: "person", note: "made up for a test" } as const;
     const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, technology: { label: "Community water supply", code: "CWS" } } as never).record;
     r.place.country = { value: "XKX", source: BY };
@@ -204,6 +204,8 @@ describe("open items at the end of her check (the coach, 6 Dec, on the maintaine
     r.pathways = { carbon: rd("more to learn"), vwba: rd("more to learn"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
     r.agents = { phoebe: { done: true } } as never;
     r.ruling = ruleOn(r);
+    // A ruling saved before 10 Dec: "more to learn" was not in play then, and such a ruling keeps its answer.
+    for (const p of ["carbon", "vwba"] as const) r.ruling.pathways[p] = { ...r.ruling.pathways[p], inPlay: false, methods: [] };
     const map = agentMap({ place: "paid-site", record: r });
     expect(map.openItems).toBe(true);
     expect(map.next).toEqual({ step: "report or sign-up" });
