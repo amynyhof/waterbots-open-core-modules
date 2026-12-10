@@ -5,10 +5,17 @@
  * this gives through core's `showable`, so a promise of a look-up is held back until an answer follows it, and shows
  * nothing of a pass whose `needCards` names a set.
  */
+import { americanSpelling } from "@waterbots/core/spelling";
+
 const ESCAPES: Record<string, string> = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", '"': '"', "\\": "\\", "/": "/" };
 
-/** The reply's text so far, decoded, or null while the reply has not started. Stops short of a half-written escape. */
+/** The reply's text so far, decoded and in American spelling, or null while the reply has not started. Stops short of a half-written escape. */
 export function replySoFar(partial: string): string | null {
+  const raw = decodedReply(partial);
+  return raw === null ? null : americanSpelling(raw);
+}
+
+function decodedReply(partial: string): string | null {
   const key = /"reply"\s*:\s*"/.exec(partial);
   if (!key) return null;
   let i = key.index + key[0].length;

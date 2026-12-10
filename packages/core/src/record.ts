@@ -791,6 +791,8 @@ function setKindFact(facts: ProjectFacts, key: KindFact, value: WaterSource | Tr
  */
 export function addGivenFacts(record: ProjectRecord, agent: AgentId, given: GivenFacts, options: WriteOptions = {}): AddedFacts {
   const out = structuredClone(record);
+  // A type the person gives takes the place of one core only worked out.
+  if (given.type !== undefined && typeWasWorkedOut(out.facts)) delete out.facts.type;
   const added: FactKey[] = [];
   const refused: AddedFacts["refused"] = [];
   const dropped: FactKey[] = [];
@@ -966,7 +968,37 @@ export function addGivenFacts(record: ProjectRecord, agent: AgentId, given: Give
     }
     out.revision = nextRevision(record);
   }
+  // The type follows from the water facts. It is no question anyone asked, so it is counted for no agent.
+  if (added.length > 0 && workOutType(out)) added.push("type");
   return { record: out, added, refused, dropped, kept };
+}
+
+// ── The type, worked out from the water facts (the free preview's walk of 8 Dec) ─────────────────────────────────
+
+/** The note a type carries when core worked it out. The person's own word for the type always takes its place. */
+export const WORKED_TYPE_NOTE = "worked out from the water source and the treatment you gave";
+
+function typeWasWorkedOut(facts: ProjectFacts): boolean {
+  return facts.type?.source.note === WORKED_TYPE_NOTE;
+}
+
+/**
+ * THE TYPE IS NEVER LEFT BLANK WHEN THE FACTS SAY IT. With the source and the treatment given, and the person saying the water is used at home or in
+ * the community: a new or restored source is "New or alternative water supply" (C-11), and treating a source people
+ * already use is "Access to potable water supply" (C-19). Anything else stays blank and is asked: nothing here assumes a drinking-water project from
+ * its words alone. Writes onto `out`, and says whether the type is new.
+ */
+function workOutType(out: ProjectRecord): boolean {
+  const { facts } = out;
+  if (facts.type !== undefined || !underTodaysRules(facts)) return false;
+  const source = facts.waterSource?.value;
+  const treatment = facts.treatment?.value;
+  if (source === undefined || treatment === undefined) return false;
+  if (facts.homeUse?.value !== "yes") return false;
+  const type = source !== "existing" ? NEW_SUPPLY_TYPE : treatment !== "none" ? DRINKING_WATER_TYPE : undefined;
+  if (type === undefined) return false;
+  facts.type = { value: type, source: { by: "person", note: WORKED_TYPE_NOTE } };
+  return true;
 }
 
 // ── When the facts change (2026-11-25) ───────────────────────────────────────────────────────────────────────────
@@ -1057,11 +1089,14 @@ export function changeFacts(record: ProjectRecord, agent: AgentId, given: GivenF
     start.pathways = {};
     start.agents.phoebe = { ...start.agents.phoebe, done: false, factsChanged: true };
   }
+  // A type core worked out is worked out again from the facts as they now stand.
+  if (changed.length > 0 && typeWasWorkedOut(start.facts)) delete start.facts.type;
   const rest: GivenFacts = { ...given };
   for (const key of [...onRecordPage, ...later]) delete rest[key];
   const out = addGivenFacts(start, agent, rest, { ...(options.via === undefined ? {} : { via: options.via }), ...(options.asked === undefined ? {} : { asked: options.asked }) });
   // A kind fact changed with nothing else added is still one change: the revision goes up once for the whole write.
   if (changed.length > 0 && out.added.length === 0) out.record.revision = nextRevision(record);
+  if (changed.length > 0) workOutType(out.record);
   const touched = changed.length > 0 || out.added.some((k) => TOUCHED.includes(k));
   return { ...out, changed, onRecordPage, newScreening: later, figuresOff: touched ? takeOff(record, out.record) : [], readingsOff };
 }

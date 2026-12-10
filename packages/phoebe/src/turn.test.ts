@@ -56,7 +56,7 @@ describe("one turn", () => {
   test("the blocks come in order: the cards, the door, the record, the worksheet, the notes; and a further call adds the note to answer now", () => {
     const sheet = applyUpdates(EMPTY_SHEET, { pathways: [{ pack: W, id: "W1", state: "applies" }] });
     const turn = phoebeTurn({ door: "free-site", record: BOREHOLE, sheet, eligibilityDone: true });
-    expect(turn.blocks.map((b) => b.split("\n")[0])).toEqual(["# The cards you have on this turn", "# Where you are", "# This door's facts", `# ${RECORD_HEADING}`, `# ${WORKSHEET_HEADING}`, "Every row you ask on this site has a verdict for this visit. Give the read for each pathway, show once the rows that are acted on at later phases, say Wellington will join with the next step, and set handBack to \"wellington\". Never send them back to him."]);
+    expect(turn.blocks.map((b) => b.split("\n")[0])).toEqual(["# The cards you have on this turn", "# Where you are", "# This door's facts", `# ${RECORD_HEADING}`, `# ${WORKSHEET_HEADING}`, "Every row you ask on this site has a verdict for this visit. Close with your verdict only: for each pathway, what looks likely or unlikely and why, then say Wellington will join with the next step, and set handBack to \"wellington\". Do not list or mention anything done later, and name no one who works on a later step. Never send them back to him."]);
     expect(phoebeTurn({ door: "free-site", record: BOREHOLE, sheet, again: true, sets: [...CARD_SETS] }).blocks.at(-1)).toBe(FINISH_NOTE);
     expect(phoebeTurn({ door: "free-site", record: BOREHOLE, sheet, doorFacts: { savedProject: false, changesKept: "never", recordPage: false } }).blocks[2]).toContain("has no Project Record page");
   });

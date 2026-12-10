@@ -27,15 +27,16 @@ describe("her answer names the row (5b)", () => {
     expect(PHOEBE_PROMPT_MD).toMatch(/set `focus` to that row's tool key/);
     expect(PHOEBE_PROMPT_MD).toMatch(/carbon rows as much as water rows/);
   });
-  test("a row shown for later sits in a folded part: it carries its key, and the part opens for it", () => {
+  test("a row done later is not part of the check: not on the screen, and no key for it", () => {
     const context = contextFor(EMPTY_SHEET, carbon.pack, "");
     const later = shownGroups(carbon.pack, context).flatMap((g) => g.rows);
     expect(later.length).toBeGreaterThan(0);
     const key = rowToolKey(carbon.pack, later[0]!.id);
     const folded = renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={HER_PACKS} />);
     expect(folded).not.toContain(`data-tool-key="${key}"`);
-    const opened = renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={HER_PACKS} focusKey={key} />);
-    expect(opened).toContain(`data-tool-key="${key}"`);
+    expect(folded).not.toContain("Done later");
+    expect(renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={HER_PACKS} focusKey={key} />)).toBe(folded);
+    expect(worksheetToolKeys()).not.toContain(key);
     // A row she asks about is on the screen already.
     const asked = askedRows(carbon.pack, context)[0];
     if (asked) expect(folded).toContain(`data-tool-key="${rowToolKey(carbon.pack, asked.id)}"`);

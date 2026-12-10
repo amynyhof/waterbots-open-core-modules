@@ -1,8 +1,8 @@
 /**
  * HER ELIGIBILITY WORKSHEET, in the middle of the console. Carried from the open site (`src/components/EligibilityWorksheet.tsx`,
  * commit 0f16957). One section per pathway, read from the tool file in each of her packs: the pathway's own state, the
- * readiness read worked out from the rows, the rows she asks with the cited route under a Fixable one, and the rows done
- * later, grouped by phase and shown once. Then the ten considerations, which are guidance and never a gate.
+ * readiness read worked out from the rows, and the rows she asks with the cited route under a Fixable one. The rows done later are not shown here
+ * (the maintainer, 8 Dec): they stay in the packs for a later planning step. Then the ten considerations, which are guidance and never a gate.
  *
  * Nothing here is typed by hand: the rows, their order, their states and their colours come from the tool files, and
  * the words of each row from the card it cites. A worksheet nobody has worked shows every row as Not yet checked.
@@ -11,19 +11,19 @@
  * site's: pass `portrait`. `resetsOnReload` says the site keeps no worksheet between visits, and the screen says so. The
  * next step is never drawn here: it lives in the chat. The note at the top says she is checking only while her check runs.
  */
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties } from "react";
 import { safeHref } from "@waterbots/core/links";
 import { toolKey } from "@waterbots/core/toolFocus";
 import { rowToolKey } from "./toolKeys.js";
 import { CONSIDERATIONS, CONSIDERATION_GROUPS, cardFor, routeFor, type Citation, type Consideration, type RowCard } from "./cards.js";
-import { PATHWAY_STATE_LABEL, READINESS_LABEL, TOOL_SECTIONS, askedRows, isPathwayRow, shownGroups, type ToolRow, type ToolSection } from "./generated/worksheet.generated.js";
+import { PATHWAY_STATE_LABEL, READINESS_LABEL, TOOL_SECTIONS, askedRows, isPathwayRow, type ToolRow, type ToolSection } from "./generated/worksheet.generated.js";
 import { STATE_LABEL, contextFor, nothingLeftToAsk, pathwayName, pathwayState, phoebeDone, readiness, stateColour, stateOf, type RowStateId, type RowStatus, type Sheet } from "./worksheet.js";
 
 export interface EligibilityWorksheetProps {
   sheet: Sheet;
   /**
-   * The row she named (`focus`, checked by `readPhoebeFocus`), so a folded part that holds it opens: the section of rows shown for later is folded, and a row that is not
-   * on the screen cannot be scrolled to. The site also puts the worksheet inside core's `ToolFocusFrame` with the same key.
+   * The row she named (`focus`). Nothing here is folded any more, so it changes nothing in this component: the site puts the worksheet inside
+   * core's `ToolFocusFrame` with the same key, which scrolls to the row.
    */
   focusKey?: string | null;
   /** The carbon class the record gives, in her packs' word (`classFor`), or "". */
@@ -46,7 +46,7 @@ const card: CSSProperties = { background: "var(--card)", border: "1px solid var(
 const tag: CSSProperties = { display: "inline-block", border: "1px solid var(--line)", borderRadius: "var(--radius-sm)", padding: "1px 6px", fontSize: 11, color: "var(--fg-2)" };
 const bullets: CSSProperties = { margin: "0 0 14px", paddingLeft: 18, lineHeight: 1.65, listStyle: "disc" };
 
-export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrait, resetsOnReload = false, checkEnded, focusKey = null }: EligibilityWorksheetProps) {
+export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrait, resetsOnReload = false, checkEnded }: EligibilityWorksheetProps) {
   const ended = checkEnded ?? (phoebeDone(sheet, gsClass) || nothingLeftToAsk(sheet, gsClass));
   return (
     <div style={{ height: "100%", overflowY: "auto" }}>
@@ -95,7 +95,7 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrai
         </header>
 
         {TOOL_SECTIONS.map((part) => (
-          <PathwaySection key={part.pack} part={part} sheet={sheet} gsClass={gsClass} hers={herPacks.includes(part.pack)} resetsOnReload={resetsOnReload} focusKey={focusKey} />
+          <PathwaySection key={part.pack} part={part} sheet={sheet} gsClass={gsClass} hers={herPacks.includes(part.pack)} resetsOnReload={resetsOnReload} />
         ))}
 
         <div style={{ borderTop: "1px solid var(--line)", margin: "38px 0 0" }} />
@@ -132,14 +132,11 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrai
   );
 }
 
-function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload, focusKey }: { part: ToolSection; sheet: Sheet; gsClass: string; hers: boolean; resetsOnReload: boolean; focusKey: string | null }) {
+function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload }: { part: ToolSection; sheet: Sheet; gsClass: string; hers: boolean; resetsOnReload: boolean }) {
   const context = contextFor(sheet, part.pack, gsClass);
   const asked = askedRows(part.pack, context);
-  const groups = shownGroups(part.pack, context);
   const state = pathwayState(sheet, part.pack, context);
   const read = readiness(sheet, part.pack, context);
-  // A row named by her that sits in the folded part: the part opens, so the row is on the screen to scroll to.
-  const holdsFocus = focusKey !== null && groups.some((g) => g.rows.some((r) => rowToolKey(part.pack, r.id) === focusKey));
   const worked = asked.some((row) => stateOf(sheet, part.pack, row.id).state !== "unchecked");
   return (
     <section aria-labelledby={`wb-pathway-${part.sectionId}`} style={{ marginTop: 28, opacity: hers ? 1 : 0.85 }}>
@@ -176,42 +173,9 @@ function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload, focusKey }
               </li>
             ))}
           </ol>
-          <LaterSection pack={part.pack} forceOpen={holdsFocus}>
-            <p className="t-caption" style={{ margin: "0 0 12px", lineHeight: 1.65, maxWidth: "66ch" }}>
-              These are not asked here and are never counted against a project. They are listed so nothing on the pathway is a surprise later.
-            </p>
-            <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-              {groups.map((group) => (
-                <li key={group.phase} style={{ marginBottom: 10 }}>
-                  <ShownGroup pack={part.pack} label={group.label} seats={group.seats} rows={group.rows} />
-                </li>
-              ))}
-            </ul>
-          </LaterSection>
         </>
       )}
     </section>
-  );
-}
-
-function LaterSection({ pack, children, forceOpen = false }: { pack: string; children: ReactNode; forceOpen?: boolean }) {
-  const [opened, setOpen] = useState(false);
-  const open = opened || forceOpen;
-  const panelId = `wb-later-${pack}`;
-  return (
-    <div style={{ marginTop: 22 }}>
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        aria-controls={panelId}
-        style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: 0, marginBottom: open ? 8 : 0, background: "transparent", border: 0, cursor: "pointer", textAlign: "left", font: "inherit" }}
-      >
-        <Chevron open={open} />
-        <span className="eyebrow">Done later, with the colleague who helps there</span>
-      </button>
-      {open ? <div id={panelId}>{children}</div> : null}
-    </div>
   );
 }
 
@@ -283,37 +247,6 @@ function Row({ pack, row, status }: { pack: string; row: ToolRow; status: RowSta
           {found ? <CitationTags citation={found.citation} /> : null}
         </div>
       ) : null}
-    </div>
-  );
-}
-
-function ShownGroup({ pack, label, seats, rows }: { pack: string; label: string; seats: { names: string[]; seat: string }[]; rows: ToolRow[] }) {
-  const who = seats.map((seat) => seat.names.join(" and ")).join(" and ");
-  return (
-    <div style={{ ...card, padding: "12px 16px" }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-        <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--fg-1)" }}>{label}</span>
-        <span className="t-caption" style={{ fontSize: 12 }}>
-          {who}
-        </span>
-      </div>
-      {rows.length === 0 ? (
-        <p className="t-caption" style={{ margin: "6px 0 0", lineHeight: 1.6 }}>
-          Nothing on this pathway is a row here yet.
-        </p>
-      ) : (
-        <ul className="t-caption" style={{ ...bullets, margin: "8px 0 0" }}>
-          {rows.map((row) => {
-            const found = cardFor(pack, row.card);
-            return (
-              <li key={row.id} {...toolKey(rowToolKey(pack, row.id))} style={{ marginBottom: 4 }}>
-                {row.title}
-                {found ? ` — ${found.citation.section}` : ""}
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </div>
   );
 }

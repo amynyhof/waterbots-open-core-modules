@@ -7,7 +7,7 @@
  * The lists are of stems that are certain: a general "ise" to "ize" rule would turn "otherwise" and "promise" into nonsense.
  */
 
-/** Stems whose "-ise" forms are "-ize" forms in American. Each takes e, ed, es, ing, ation, ations, er and ers. */
+/** Stems whose "-ise" forms are "-ize" forms in American. Each takes e, ed, es, ing, ation, ations, ational, ationally, able, er and ers. */
 const IZE_STEMS = [
   "organ", "recogn", "real", "minim", "maxim", "summar", "priorit", "util", "categor", "standard", "author", "critic", "final", "optim", "mobil",
   "capital", "formal", "sensit", "familiar", "special", "general", "harmon", "monet", "character", "normal", "visual", "custom", "apolog", "legal",
@@ -43,7 +43,7 @@ const WORDS: Readonly<Record<string, string>> = {
   catalogue: "catalog", catalogues: "catalogs",
 };
 
-const IZE = new RegExp(String.raw`\b(${IZE_STEMS.join("|")})is(e|ed|es|ing|ation|ations|er|ers)\b`, "gi");
+const IZE = new RegExp(String.raw`\b(${IZE_STEMS.join("|")})is(e|ed|es|ing|ation|ations|ational|ationally|able|er|ers)\b`, "gi");
 const OUR = new RegExp(String.raw`\b(${OUR_STEMS.join("|")})u(r|rs|red|ring|rful|rless|rable|rite|rites|rhood)\b`, "gi");
 const WHOLE = new RegExp(String.raw`\b(${Object.keys(WORDS).join("|")})\b`, "gi");
 
@@ -54,7 +54,7 @@ function likeCase(from: string, to: string): string {
 }
 
 /**
- * WHAT IS LEFT AS IT IS (Grok's attack on 113, 7 Dec): only the agent's own words are rewritten. A quoted span (straight or curly double quotes),
+ * WHAT IS LEFT AS IT IS (Grok's attack on 113, 7 Dec): only the agent's own words are rewritten. A quoted span (straight or curly quotes, double or single; an apostrophe inside a word opens none),
  * a citation block (a line that starts with ">"), a code span, an italic span (a published title is set in italics) and an official title
  * keep the spelling they were published with: "Programme of Activity Requirements and Procedures" stays as the registry prints it.
  */
@@ -63,6 +63,8 @@ const KEPT = new RegExp(
   [
     String.raw`"[^"\n]*"`,
     String.raw`“[^”\n]*”`,
+    String.raw`(?<![A-Za-zÀ-ÿ0-9])'(?=\S)(?:[^'\n]|'(?=[A-Za-zÀ-ÿ]))*(?<=\S)'(?![A-Za-zÀ-ÿ0-9])`,
+    String.raw`‘(?:[^’\n]|’(?=[A-Za-zÀ-ÿ]))*’(?![A-Za-zÀ-ÿ0-9])`,
     String.raw`^>.*$`,
     String.raw`\`[^\`\n]*\``,
     String.raw`(?<![*\w])\*[^*\n]+\*(?![*\w])`,
