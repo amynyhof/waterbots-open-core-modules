@@ -344,6 +344,12 @@ export function asksOpenFact(asking: string | undefined, facts: object | undefin
   return !filled(facts) && !filled(context);
 }
 
+/** True when the map still has him gather a fact that is blank on the record and not filled by this reply. */
+export function factsLeftToGather(map: MapNote | null, context: object | undefined): boolean {
+  if (map === null || map.next !== "gather facts") return false;
+  return map.facts.some((f) => context === undefined || (context as Record<string, unknown>)[f] === undefined);
+}
+
 /** True when the reply's own words end on a question: its last mark is "?", after any closing quote, bracket or space. */
 export function endsOnQuestion(reply: string): boolean {
   return /\?[\s"'”’)\]]*$/.test(reply);
@@ -375,10 +381,12 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   });
   if (!checked) return { ok: false, fault: "empty" };
   // WHILE HE IS STILL ASKING, NOTHING IS HANDED ON (the free preview's walk of 10 Dec): a reply that asks the visitor for a fact draws no
-  // hand-off button under it, whatever route the model set. A route core set itself (a hand-off page, the end of a step) stands. Both ways
-  // (Grok's attack on 117): an `asking` that names a fact already filled, on the record or in this reply, asks nothing; a reply whose own
-  // words end on a question to the visitor is still asking, with `asking` set or not.
-  const asksNow = set === null && (asksOpenFact(checked.asking, t.record?.facts, checked.context) || endsOnQuestion(checked.reply));
+  // hand-off button under it, whatever route the model set. A route core set itself (a hand-off page, the end of a step) stands. HIDDEN ONLY
+  // WHILE HE ASKS FOR A FACT STILL BLANK (the maintainer, 10 Dec: "Phoebe's chip should show up with Wellington's final message"): an
+  // `asking` that names a blank fact, or a reply ending on a question while the map still has him gather a blank fact. His final message,
+  // with nothing left to ask, keeps the button even when it ends on a question ("Ready to meet Phoebe?").
+  const asksNow =
+    set === null && (asksOpenFact(checked.asking, t.record?.facts, checked.context) || (endsOnQuestion(checked.reply) && factsLeftToGather(map, checked.context)));
   const guarded = map ? guardRoute(checked.route, map) : checked.route;
   const route = asksNow ? "none" : guarded;
   const answer: WellingtonAnswer = { ...checked, route };
