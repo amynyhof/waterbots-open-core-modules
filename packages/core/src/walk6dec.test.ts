@@ -179,7 +179,9 @@ describe("F1.70, the maintainer's ruling of 6 Dec: K4 counts when the source is 
     const map = agentMap({ place: "paid-site", record: r });
     expect(map.next).toMatchObject({ step: "gather facts", facts: ["sourceSafe"] });
     expect(factsToAsk(r, map).map((a) => a.fact)[0]).toBe("sourceSafe");
-    expect(map.agents.find((a) => a.agent === "violet")).toMatchObject({ called: false, because: "waiting for basic facts" });
+    // The blank safety no longer keeps her out (the walks of 11 Dec): only the walk's order does, while Bridget's step is still open.
+    expect(map.agents.find((a) => a.agent === "violet")).toMatchObject({ called: false, because: "waiting for the agent before" });
+    expect(joiningCalculators(map.pathways)).toEqual(["violet"]);
     // The person says the water is not safe: the record takes it, the method is vwba-d3 and Violet joins.
     const said = addGivenFacts(r, "wellington", { sourceSafe: false }).record;
     said.ruling = ruleOn(said);

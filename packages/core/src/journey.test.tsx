@@ -466,7 +466,7 @@ describe("the loading rule: what a record must hold for each thing to load", () 
   } as never);
   const by2 = { by: "person", note: "made up for a test" } as const;
   /** A record made today (the kind is worked out from the yes/no facts, never from the technology label), with facts set. */
-  function made(facts: Record<string, string>): ProjectRecord {
+  function made(facts: Record<string, string | boolean>): ProjectRecord {
     const r = newProjectRecord();
     for (const [k, v] of Object.entries(facts)) (r.facts as Record<string, unknown>)[k] = { value: v, source: by2 };
     r.facts.technology = { label: "Community water supply", code: "CWS", source: by2 };
@@ -476,13 +476,16 @@ describe("the loading rule: what a record must hold for each thing to load", () 
     return r;
   }
   const idsOf = (r: ProjectRecord): string[] => loadedFor(r, brings, { door: "paid-site" }).agents.flatMap((a) => a.brings.map((b) => b.id));
-  const table: [string, Record<string, string>, string[]][] = [
-    ["both pathways set, technology only: the documents load and no calculator does", {}, ["made-up-doc"]],
-    ["a water source alone is not enough", { waterSource: "existing" }, ["made-up-doc"]],
-    ["a treatment alone is not enough", { treatment: "none" }, ["made-up-doc"]],
+  const table: [string, Record<string, string | boolean>, string[]][] = [
+    // A blank fact does not keep a calculator out (the maintainer's ruling of 10 Dec, the walks of 11 Dec): while its method waits for a
+    // fact, the calculator loads, and the blank fact shows blank on its page.
+    ["both pathways set, technology only: both calculators load, waiting for the facts", {}, ["made-up-calc", "made-up-doc", "made-up-water-calc"]],
+    ["a water source alone: both load, waiting for the treatment", { waterSource: "existing" }, ["made-up-calc", "made-up-doc", "made-up-water-calc"]],
+    ["a treatment alone: both load, waiting for the source", { treatment: "none" }, ["made-up-calc", "made-up-doc", "made-up-water-calc"]],
     ["an existing source with no treatment: neither method is covered yet", { waterSource: "existing", treatment: "none" }, ["made-up-doc"]],
     ["a new source with no treatment: both calculators load", { waterSource: "new", treatment: "none" }, ["made-up-calc", "made-up-doc", "made-up-water-calc"]],
-    ["an existing source with central treatment: the carbon calculator loads", { waterSource: "existing", treatment: "central" }, ["made-up-calc", "made-up-doc"]],
+    ["an existing source with central treatment: the carbon calculator loads, and the water one waits for the source's safety", { waterSource: "existing", treatment: "central" }, ["made-up-calc", "made-up-doc", "made-up-water-calc"]],
+    ["the same, the source said safe: the water method does not count it, and its calculator does not load", { waterSource: "existing", treatment: "central", sourceSafe: true }, ["made-up-calc", "made-up-doc"]],
     ["a new source with treatment in the homes: the water calculator loads, the carbon one does not", { waterSource: "new", treatment: "homes" }, ["made-up-doc", "made-up-water-calc"]],
   ];
   it.each(table)("%s", (_name, facts, expected) => {

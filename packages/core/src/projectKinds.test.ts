@@ -254,20 +254,21 @@ describe("the map", () => {
   test("a project that is not drinking water is not asked for a source", () => {
     expect(agentMap({ place: "free-site", record: project({}, { type: "C-12" }) }).next).toEqual({ step: "call", agent: "phoebe" });
   });
-  test("Calvin: called where he counts, asks or shows how to fix it; not called where nothing can be counted yet", () => {
+  test("Calvin: called where he counts, asks or shows how to fix it, or waits for a fact; not called where nothing can be counted", () => {
     for (const f of [{ ...NEW, treatment: "none" }, { ...NEW, treatment: "none", sourceSafe: false }, { ...EXISTING, treatment: "central", publicPiped: true, pipedShownUnsafe: false }] as GivenKindFacts[]) {
       expect(called(map(project(f, { homeUse: "yes" })), "calvin").called).toBe(true);
     }
     expect(called(map(project({ ...EXISTING, treatment: "institution" })), "calvin")).toMatchObject({ called: false, because: "not set up yet" });
     expect(called(map(project({ ...EXISTING, treatment: "none" })), "calvin")).toMatchObject({ called: false, because: "not covered yet" });
-    expect(called(map(project({})), "calvin")).toMatchObject({ called: false, because: "waiting for basic facts" });
+    // A blank fact does not keep him out (the maintainer's ruling of 10 Dec, the walks of 11 Dec): he is called, and asks for it.
+    expect(called(map(project({})), "calvin")).toMatchObject({ called: true });
     expect(ruleOn(project({ ...EXISTING, treatment: "central" })).pathways.carbon.noMethod).toBeUndefined();
   });
-  test("community level treatment: Calvin is called and Violet is not", () => {
+  test("community level treatment: Calvin is called; Violet is called while the safety is unsaid, and not once it is said safe", () => {
     const m = map(project({ ...EXISTING, treatment: "central" }));
     expect(called(m, "calvin").called).toBe(true);
-    // Safety unsaid: Violet waits for it, and the map asks it. Said safe: not covered yet.
-    expect(called(m, "violet")).toMatchObject({ called: false, because: "waiting for basic facts" });
+    // Safety unsaid: Violet is called with it blank, and the map asks it (the walks of 11 Dec). Said safe: not covered yet.
+    expect(called(m, "violet")).toMatchObject({ called: true });
     const safe = map(project({ ...EXISTING, treatment: "central", sourceSafe: true }));
     expect(called(safe, "violet")).toMatchObject({ called: false, because: "not covered yet" });
   });

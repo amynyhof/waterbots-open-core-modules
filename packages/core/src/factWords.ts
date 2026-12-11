@@ -15,9 +15,12 @@
  *   (`saysOtherwise`), and nothing from words that fit two answers or none.
  * - The treatment: a plan is not a fact, except as the answer to a question that asked where the water is treated.
  * - Home use: no "yes" where the message denies drinking, cooking or that use anywhere in it.
- * - The source: not "one people already use" where the message says the use has stopped.
+ * - The source: not "one people already use" where the message says the use has stopped; not "brought back" where the sentence says the water
+ *   point never stopped or was not repaired.
+ * - What powers the pump: words or a chip that name exactly one power, and deny none.
  * - The source's safety: nothing from a sentence about the water after it is treated, whether it says safe or not safe.
- * - The source and the start date: a new source may be a plan, because a new source is one not yet there; a start date must have happened.
+ * - The source and the start date: a new source, or a repair of one that had stopped, may be a plan (the maintainer, 11 Dec), because the
+ *   project is the building or the repair; a start date must have happened.
  *
  * It applies to every agent, because `checkAnswerFacts` (`factGuard.ts`) uses it for every fact it checks.
  */
@@ -36,6 +39,16 @@ function fold(s: string): string {
 type Says = Record<string, RegExp>;
 
 /**
+ * THE ONE QUESTION RULE (Grok's attack on 119): a sentence that ends in "?", or opens like a question ("Did…", "Has…", "Was…", "Have…", "Is…"),
+ * with or without its "?". A question says no fact. Every reader here, and the guard's `onlyQuestions`, uses this one.
+ */
+const QUESTION_START = /^\s*["“‘'(]*\s*(?:did|does|do|has|have|had|was|were|is|are|can|could|would|should)\b/i;
+export function isQuestion(sentence: string): boolean {
+  const t = sentence.trim();
+  return /\?["”’)]*\s*$/.test(t) || QUESTION_START.test(t);
+}
+
+/**
  * Words that make a NEW SOURCE: drilling, or a new or built source (a well, borehole or spring) within a word or two. "Installed", "put in"
  * and a bare "new" are not enough: filters, dosers or pumps are put in at a source that is already there ("we installed filters at the pumps").
  */
@@ -49,7 +62,7 @@ const NEW_SOURCE = new RegExp(
 /** The source: what the person must have said for each answer. */
 const SOURCE: Says = {
   new: NEW_SOURCE,
-  restored: /\b(?:restor\w*|rehabilit\w*|repair\w*|fix|fixed|fixing|renovat\w*|revive\w*|brought back|bring it back|back into use|stopped|broken|not working|no longer works?|out of (?:action|use|order))\b/,
+  restored: /\b(?:restor\w*|rehabilit\w*|repair\w*|fix|fixed|fixing|renovat\w*|revive\w*|brought back|bring it back|back into use|stopped|broke|broken|not working|no longer works?|out of (?:action|use|order))\b/,
   existing: /\b(?:existing|already|in use|currently|presently|still|now use|use it now|people use|have used|has been used|for years|always used)\b/,
 };
 
@@ -63,6 +76,33 @@ const TREATMENT: Says = {
 };
 
 const MORE_THAN_ONE = /\b(?:more than one|several places|both|as well as)\b/;
+
+/**
+ * WHAT POWERS THE PUMP (the walks of 11 Dec, item 3): the person's words, or the chip they chose, must name the one power. "Solar" says solar;
+ * "a hand pump" says hand. Words that name two, or none, or deny one ("not solar"), fill nothing, and the agent asks.
+ */
+const PUMP_POWER: Says = {
+  hand: /\b(?:hand|by hand|manual\w*|hand ?pumps?|hand ?operated|handpumps?)\b/,
+  gravity: /\b(?:gravity|gravity fed|gravity flow)\b/,
+  solar: /\b(?:solar|sun|sunlight|photovoltaic|pv)\b/,
+  diesel: /\b(?:diesel|generators?|gensets?|petrol|gasoline|fuel)\b/,
+  grid: /\b(?:grid|mains|national (?:power|electricity)|utility (?:power|electricity)|power company|electricity company)\b/,
+};
+const POWER_DENIED = /\b(?:not|no|never|isnt|arent|wasnt|without|instead of|rather than|dont|doesnt)\b/;
+
+/**
+ * The one value an answer states for a fact asked about, or null. For a fact whose answer is a word from a short list (what powers the
+ * pump): the person's last message, or the chip they tapped, names exactly one, plainly. It calls no model. A site's agent may leave the fact
+ * out of its answer; this keeps it all the same, when the question was asked and the answer says it.
+ */
+export function chosenIn(key: "pumpPower", message: string): string | null {
+  const says = { pumpPower: PUMP_POWER }[key];
+  if (isQuestion(message) || NOT_SURE.test(fold(message)) || reported(message)) return null;
+  const w = fold(message);
+  if (w === "" || POWER_DENIED.test(w)) return null;
+  const said = matching(says, w);
+  return said.length === 1 ? said[0]! : null;
+}
 
 /**
  * Whether people use the water for drinking, cooking or other household needs, wherever they collect it (VWBA 2.0, D-3, p.45: "either in
@@ -93,7 +133,7 @@ const SAFE_WORD = /\b(?:safe|clean|drinkable|potable|pure)\b/;
 const AT_SOURCE = /\b(?:at the source|source water|water at the source|the source (?:is|water|itself)|from the source|before (?:any )?treatment|before (?:we|they|it is|its) (?:treat|chlorinat|dos)\w*|straight from|direct(?:ly)? from|(?:the|our|this) (?:well|borehole|bore hole|spring|river|stream|pond)(?: water)? (?:is|water|itself)|raw water|untreated water|as it comes out)\b/;
 const AFTER_TREATMENT = /\b(?:after (?:any |the |our |we )?(?:treat|chlorin|dos|boil|filter)\w*|once (?:it is |its |it has been |we |they )?(?:treat|chlorin|dos|boil|filter)\w*|when (?:it is |its |we |they )?(?:treat|chlorin|dos|boil|filter)\w*|we make it safe|made safe|make it safe|treated water|delivered|at the tap|at the kiosk|after it is|chlorinated|boiled|filtered)\b/;
 function sourceSafeSays(value: boolean, raw: string, w: string, asked: boolean): boolean {
-  if (/\?["”’)]*\s*$/.test(raw.trim())) return false;
+  if (isQuestion(raw)) return false;
   const unsafe = new RegExp(UNSAFE_PHRASE).test(w);
   const safe = SAFE_WORD.test(w.replace(new RegExp(UNSAFE_PHRASE, "g"), " "));
   if (unsafe && safe) return false;
@@ -129,7 +169,7 @@ const useDenied = (message: string): boolean =>
  * whole message. `asked`: the message answers a question about this fact, so an answer put as a plan is still their answer.
  */
 export function saysOtherwise(key: string, value: string | boolean, words: string, message: string, asked = false): boolean {
-  if (key !== "waterSource" && key !== "treatment" && key !== "homeUse" && key !== "sourceSafe") return false;
+  if (key !== "waterSource" && key !== "treatment" && key !== "homeUse" && key !== "sourceSafe" && key !== "pumpPower") return false;
   if (key === "homeUse" && value === "yes" && useDenied(message)) return true;
   if (key === "waterSource" && value === "existing" && USE_STOPPED.test(fold(message))) return true;
   const w = fold(words);
@@ -137,7 +177,9 @@ export function saysOtherwise(key: string, value: string | boolean, words: strin
   const holding = all.filter((s) => ` ${fold(s)} `.includes(` ${w} `));
   const from = holding.length > 0 ? holding : all;
   return from.every((sentence) => {
-    if (reported(sentence)) return true;
+    if (reported(sentence) || isQuestion(sentence)) return true;
+    // A clause that says the water point never stopped, or was not repaired, undoes a "brought back" (the walks of 11 Dec; Grok's attack on 119).
+    if (key === "waterSource" && value === "restored") return restoredUndone(sentence);
     if (key === "sourceSafe") return AFTER_PHRASE.test(fold(sentence));
     if (key !== "treatment" || asked) return false;
     const treating = clausesOf(sentence).map(fold).filter((c) => TREATS.test(c));
@@ -163,6 +205,10 @@ export function wordsSay(key: string, value: string | boolean, words: string, op
   // A start date: the year it gives must be in the words ("early 2023" says 2023). A year the person never said is never filled.
   // And the words must say the start HAPPENED: a planned or hoped-for year ("we hope to start in 2025") fills nothing, so neither the date nor the stage.
   if (key === "startDate") return new RegExp(String.raw`(?:^| )${value.slice(0, 4)}(?: |$)`).test(w) && STARTED.test(w) && !PLANNED.test(w);
+  if (key === "pumpPower") {
+    const said = matching(PUMP_POWER, w);
+    return !POWER_DENIED.test(w) && said.length === 1 && said[0] === value;
+  }
   if (key === "waterSource") {
     const said = matching(SOURCE, w);
     return said.length === 1 && said[0] === value;
@@ -188,7 +234,7 @@ export function wordsSay(key: string, value: string | boolean, words: string, op
 
 /** True when this fact's words are checked against its value. */
 export function hasWordsCheck(key: string): boolean {
-  return key === "waterSource" || key === "treatment" || key === "homeUse" || key === "sourceSafe" || key === "startDate";
+  return key === "waterSource" || key === "treatment" || key === "homeUse" || key === "sourceSafe" || key === "startDate" || key === "pumpPower";
 }
 
 // ── What the person's own words say, read by core (the free preview's walk of 8 Dec) ─────────────────────────────────
@@ -209,7 +255,8 @@ export interface SaidFact {
 }
 
 const WATER_NOUN = /\b(?:hand ?pumps?|pumps?|wells?|boreholes?|bore holes?|tube ?wells?|springs?|taps?|standpipes?|kiosks?|water points?|water sources?|water supply|water supplies|rivers?|ponds?|streams?)\b/;
-const HEDGED = /\b(?:if|maybe|perhaps|might|whether|not sure|unsure|dont know|do not know|no idea)\b/;
+/** A hedge: a wish to think something over is not a plan ("we thought about repairing it"); "we plan to" and "we will" are plans (Grok's attack on 119). */
+const HEDGED = /\b(?:if|maybe|perhaps|might|whether|not sure|unsure|dont know|do not know|no idea|thought about|thinking about|think about|considered|considering|consider|talked about|talking about|looked into|looking into|look into)\b/;
 const NEGATED = /\b(?:no|not|never|dont|doesnt|isnt|arent|without|nobody|no one|none)\b/;
 const IN_USE = /\b(?:existing|already (?:use|uses|used|using|rely|drink|collect|fetch)\w*|(?:people|they|families|households|villagers|residents|we|everyone|the community) (?:already )?(?:use|uses|using|rely on|relies on)|in use|currently us\w*)\b/;
 /** A source brought back: the work is on the water point itself, or the water point is said to have stopped. "Repairing the road to the well" is neither. */
@@ -222,7 +269,46 @@ const BROUGHT_BACK = new RegExp(
   ].join("|"),
 );
 /** A "not" about the breaking or the repair itself. */
-const NOT_SO = /\b(?:not|never|isnt|wasnt|hasnt|havent|wont|dont)(?:\s+\w+){0,2}\s+(?:broken|broke|stopped|restor\w*|repair\w*|rehabilitat\w*)\b/;
+const NOT_SO = /\b(?:not|never|isnt|wasnt|hasnt|havent|wont|dont|didnt|doesnt)(?:\s+\w+){0,2}\s+(?:broken|broke|stopped|restor\w*|repair\w*|rehabilitat\w*|fix\w*|brought back|bring\w* back)\b/;
+/**
+ * THE WORK AND THE STOPPING IN ONE SENTENCE (the walks of 11 Dec, item 1). "We repaired an old handpump borehole in the village that had stopped
+ * working two years ago" is a restored source, but the clause rule above missed it: "an" stood between the work and the water point, and the
+ * stopping was too far from it. So a whole sentence also says it when it names work that brings a water point back (repaired, fixed,
+ * rehabilitated, restored, brought back) on the water point itself, AND says that it had stopped, broken or was not working. The work must
+ * reach the water point with no place word between ("repaired the road to the well" does not). A PLANNED REPAIR IS KEPT (the maintainer,
+ * 11 Dec): "we plan to repair the old borehole that had stopped working" is a planned rehabilitation project, the same as a planned new
+ * source is "new". It keeps nothing from a hedge, a question or a "not" about the work or the stopping; a reported or quoted sentence is
+ * refused after, as for every source.
+ */
+const BACK_WORK = String.raw`(?:restor\w*|rehabilitat\w*|repair\w*|fix|fixed|fixing|revived?|reviving)`;
+const NO_PLACE_GAP = String.raw`(?:(?!to\b|at\b|on\b|near\b|by\b|beside\b|next\b|around\b|leading\b|for\b|from\b|of\b)\w+ ){0,4}`;
+const WORK_ON_POINT = new RegExp(
+  String.raw`\b${BACK_WORK} ${NO_PLACE_GAP}${POINT}\b|\b(?:brought|bring\w*) ${NO_PLACE_GAP}${POINT}(?: \w+){0,2} back\b|\b${POINT}(?: \w+){0,3} (?:was |were |is |are )?(?:restored|rehabilitated|repaired|fixed|brought back)\b`,
+);
+const HAD_STOPPED = /\b(?:stopped|broke|broken|not working|no longer work\w*|out of (?:action|use|order)|failed|fell into disuse|disused|abandoned)\b/;
+function restoredSentence(sentence: string): boolean {
+  const w = fold(sentence);
+  return WORK_ON_POINT.test(w) && HAD_STOPPED.test(w) && !HEDGED.test(w) && !restoredUndone(sentence);
+}
+
+/** A clause about ANOTHER water point ("the spring at the other site never stopped") says nothing about the one repaired (Grok's attack on 119, item 4). */
+const OTHER_POINT = /\b(?:other|another|different|second|neighbou?ring)\b/;
+/** A "not" or "never" anywhere between the work and the stopping, in one clause. The "not" of "not working" is the stopping itself. */
+const NEGATED_BETWEEN = new RegExp(
+  String.raw`\b(?:${BACK_WORK}|brought|bring\w*)\b(.*?)\b(?:stopped|broke|broken|failed|out of (?:action|use|order)|no longer work\w*|not working)\b`,
+);
+const NEGATION = /\b(?:not|never|isnt|wasnt|hasnt|hadnt|havent|didnt|doesnt|dont|wont)\b/;
+/**
+ * WHAT UNDOES "BROUGHT BACK" in a sentence, clause by clause: a "not" about the work or the stopping (`NOT_SO`) in a clause that is not about
+ * another water point, a "not" anywhere between the work and the stopping, or a hedge.
+ */
+function restoredUndone(sentence: string): boolean {
+  const clauses = sentence.split(/[,;:]|\bbut\b|\bso\b|\bthough\b|\balthough\b|\bwhile\b/i).map(fold).filter((c) => c !== "");
+  return clauses.some((w) => {
+    const between = NEGATED_BETWEEN.exec(w);
+    return (NOT_SO.test(w) && !OTHER_POINT.test(w)) || (between !== null && NEGATION.test(between[1] ?? "")) || HEDGED.test(w);
+  });
+}
 /** Treatment that has ended is not the project's treatment. */
 const ENDED = /\b(?:stopped|used to|no longer|gave up)\b/;
 /** A wish or a check about the safety says nothing about what it is. */
@@ -236,7 +322,7 @@ const COMMUNITY_POINT = /\b(?:community|village|household|public) (?:hand ?pumps
 function clausesOf(message: string): string[] {
   return message
     .split(/(?<=[.!?])\s+|\n+/)
-    .filter((s) => !/\?["”’)]*$/.test(s.trim()))
+    .filter((s) => !isQuestion(s))
     .flatMap((s) => s.split(/[,;:]|\bbut\b|\bso\b|\band\b(?=\s+(?:we|they|chlorine|the water|it)\b)/i))
     .map((c) => c.trim())
     .filter((c) => c !== "");
@@ -272,6 +358,10 @@ export function saidIn(message: string): SaidFact[] {
       for (const value of [true, false]) if (sourceSafeSays(value, clause, w, false)) add("sourceSafe", value, clause);
     }
     if (aboutWater && !NEGATED.test(w) && !PLANNED.test(w) && (HOUSEHOLD_USE.test(w) || (COMMUNITY_POINT.test(w) && IN_USE.test(w)))) add("homeUse", "yes", clause);
+  }
+  // A whole sentence that names the work on the water point and says it had stopped (the walks of 11 Dec).
+  for (const sentence of sentencesOf(message)) {
+    if (!isQuestion(sentence) && restoredSentence(sentence)) add("waterSource", "restored", sentence.trim());
   }
   return [...found.values()].flatMap((said) => {
     const first = said[0]!;

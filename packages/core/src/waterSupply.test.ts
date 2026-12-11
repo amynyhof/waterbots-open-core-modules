@@ -95,12 +95,13 @@ describe("a supply that gives people water", () => {
 
 describe("a new or alternative supply: home use is asked first", () => {
   const ways: ProjectFacts[] = [label(NEW_SUPPLY), type("C-11"), { ...label(NEW_SUPPLY), ...type("C-11") }];
-  test("before it is said: she waits, and Wellington gathers the one fact next", () => {
+  test("before it is said: she is called with it blank, and Wellington gathers the one fact next", () => {
     for (const facts of [ways[0]!, ways[2]!]) {
       expect(needsHomeUse(facts)).toBe(true);
       for (const extra of [{}, { place: "paid-site", saved: true }] as const) {
         const m = map(facts, extra);
-        expect(violet(m)).toEqual({ agent: "violet", called: false, because: "waiting for basic facts" });
+        // A blank fact does not keep her out (the maintainer's ruling of 10 Dec, the walks of 11 Dec).
+        expect(violet(m)).toMatchObject({ agent: "violet", called: true });
         expect(water(m)).toMatchObject({ inPlay: true, agent: "violet", methods: [], noMethod: "waiting for basic facts" });
         expect(stepOf(m, "violet")).not.toBeNull();
         expect(m.next).toEqual({ step: "gather facts", facts: ["homeUse"] });
@@ -207,9 +208,9 @@ describe("another kind of project", () => {
 });
 
 describe("what does not change", () => {
-  test("while the facts do not say yet, she waits for them and is still ahead", () => {
+  test("while the facts do not say yet, she is called and her method waits for them", () => {
     const m = map(type("C-19"));
-    expect(violet(m)).toEqual({ agent: "violet", called: false, because: "waiting for basic facts" });
+    expect(violet(m)).toMatchObject({ agent: "violet", called: true });
     expect(water(m)).toMatchObject({ agent: "violet", methods: [], noMethod: "waiting for basic facts" });
     expect(stepOf(m, "violet")).not.toBeNull();
   });

@@ -59,10 +59,10 @@ describe("items 1 and 2: what the person tells her goes into the record", () => 
     });
     expect(bare?.context).toBeUndefined();
   });
-  test("her opening message sets nothing", () => {
-    const got = reply({ context: { stage: "running" }, heard: [{ fact: "stage", words: "They started running in early 2023" }] })!;
+  test("her opening message sets nothing, and keeps the question it asks (the walks of 11 Dec)", () => {
+    const got = reply({ context: { stage: "running" }, heard: [{ fact: "stage", words: "They started running in early 2023" }], asking: "pumpPower" })!;
     expect(openedAnswer(got).context).toBeUndefined();
-    expect(openedAnswer(got).asking).toBeUndefined();
+    expect(openedAnswer(got).asking).toBe("pumpPower");
   });
   test("her instructions say what goes in the record, and in whose words", () => {
     expect(PHOEBE_PROMPT_MD).toMatch(/What the visitor tells you goes into the record/);

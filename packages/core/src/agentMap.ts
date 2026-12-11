@@ -740,7 +740,10 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
     if (agent === "bridget") return !anyInPlay ? no("no pathway in play yet") : finished("phoebe") ? yes() : no("waiting for the agent before");
     const own = pathways.filter((p) => calculatorAgent(p.pathway) === agent);
     const none = own.find((p) => p.inPlay)?.noMethod;
-    if (none !== undefined) return no(none);
+    // A BLANK FACT DOES NOT KEEP A CALCULATOR OUT (the maintainer's ruling of 10 Dec, restated after the walks of 11 Dec). On "likely" or
+    // "more to learn" it joins, is called and opens ready to use; the fact still blank shows blank on its page, and it asks for it. Only a
+    // method that does not count this kind of project ("not covered yet", "not set up yet", "another kind of project") keeps it from being called.
+    if (none !== undefined && none !== "waiting for basic facts") return no(none);
     if (own.some((p) => p.inPlay)) return finished("phoebe") && finished("bridget") ? yes() : no("waiting for the agent before");
     return own.some((p) => p.reading === "unlikely") ? no("pathway unlikely") : no("pathway not in play yet");
   };

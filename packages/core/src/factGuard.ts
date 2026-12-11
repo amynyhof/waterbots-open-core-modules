@@ -20,7 +20,7 @@
  * It reads words, and calls no model. The site makes the call, and passes what was asked.
  */
 
-import { hasWordsCheck, saysOtherwise, wordsSay } from "./factWords.js";
+import { hasWordsCheck, isQuestion, saysOtherwise, wordsSay } from "./factWords.js";
 
 /** One fact in an agent's answer. */
 export interface AnswerFact {
@@ -85,10 +85,21 @@ function holds(message: string, words: string): boolean {
   return w !== "" && ` ${foldWords(message)} `.includes(` ${w} `);
 }
 
-/** True when every sentence of the message is a question. */
+/** True when every sentence of the message is a question, by core's one question rule (`isQuestion`). */
 function onlyQuestions(message: string): boolean {
   const sentences = message.trim().split(/(?<=[.!?])\s+/).filter((s) => /[\p{L}\p{N}]/u.test(s));
-  return sentences.length > 0 && sentences.every((s) => /\?["”’)]*$/.test(s.trim()));
+  return sentences.length > 0 && sentences.every(isQuestion);
+}
+
+/**
+ * A BARE CHIP ANSWERS ONLY THE QUESTION JUST ASKED (Grok's attack on 119, item 5). A message that is nothing but the words for a fact from a short
+ * list ("Solar") says which fact only as the answer to the question it answers. Tapped when another question was the last asked, it fills
+ * nothing, even if the agent hands it in. A chip is short: three words or fewer, and the whole message. Words said in a sentence of their
+ * own ("our pump runs on solar", "Nobody uses the water") are not bare.
+ */
+function bare(message: string, words: string): boolean {
+  const m = foldWords(message);
+  return m === foldWords(words) && m.split(" ").length <= 3;
 }
 
 /** Checks every fact in an agent's answer. */
@@ -116,6 +127,7 @@ export function checkAnswerFacts(facts: readonly AnswerFact[], chat: ChatFacts):
       else out.kept.push(f.key);
     } else if (f.onlyAsAnswer === true) refuse("not the question just asked");
     else if (!words.some((w) => typed.some((m) => holds(m, w)))) refuse("not in the visitor's words");
+    else if (hasWordsCheck(f.key) && words.every((w) => typed.every((m) => !holds(m, w) || bare(m, w)))) refuse("not the question just asked");
     else if (!says(words.filter((w) => typed.some((m) => holds(m, w))), typed)) refuse("their words do not say it");
     else out.kept.push(f.key);
   }
