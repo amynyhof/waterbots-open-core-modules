@@ -19,7 +19,8 @@
  *   point never stopped or was not repaired.
  * - What powers the pump: words or a chip that name exactly one power, and deny none.
  * - The source's safety: nothing from a sentence about the water after it is treated, whether it says safe or not safe.
- * - The source and the start date: a new source may be a plan, because a new source is one not yet there; a start date must have happened.
+ * - The source and the start date: a new source, or a repair of one that had stopped, may be a plan (the maintainer, 11 Dec), because the
+ *   project is the building or the repair; a start date must have happened.
  *
  * It applies to every agent, because `checkAnswerFacts` (`factGuard.ts`) uses it for every fact it checks.
  */
@@ -263,8 +264,10 @@ const NOT_SO = /\b(?:not|never|isnt|wasnt|hasnt|havent|wont|dont|didnt|doesnt)(?
  * working two years ago" is a restored source, but the clause rule above missed it: "an" stood between the work and the water point, and the
  * stopping was too far from it. So a whole sentence also says it when it names work that brings a water point back (repaired, fixed,
  * rehabilitated, restored, brought back) on the water point itself, AND says that it had stopped, broken or was not working. The work must
- * reach the water point with no place word between ("repaired the road to the well" does not). It keeps nothing from a plan, a hedge, a
- * question or a "not" about the work or the stopping; a reported or quoted sentence is refused after, as for every source.
+ * reach the water point with no place word between ("repaired the road to the well" does not). A PLANNED REPAIR IS KEPT (the maintainer,
+ * 11 Dec): "we plan to repair the old borehole that had stopped working" is a planned rehabilitation project, the same as a planned new
+ * source is "new". It keeps nothing from a hedge, a question or a "not" about the work or the stopping; a reported or quoted sentence is
+ * refused after, as for every source.
  */
 const BACK_WORK = String.raw`(?:restor\w*|rehabilitat\w*|repair\w*|fix|fixed|fixing|revived?|reviving)`;
 const NO_PLACE_GAP = String.raw`(?:(?!to\b|at\b|on\b|near\b|by\b|beside\b|next\b|around\b|leading\b|for\b|from\b|of\b)\w+ ){0,4}`;
@@ -274,7 +277,7 @@ const WORK_ON_POINT = new RegExp(
 const HAD_STOPPED = /\b(?:stopped|broke|broken|not working|no longer work\w*|out of (?:action|use|order)|failed|fell into disuse|disused|abandoned)\b/;
 function restoredSentence(sentence: string): boolean {
   const w = fold(sentence);
-  return WORK_ON_POINT.test(w) && HAD_STOPPED.test(w) && !NOT_SO.test(w) && !HEDGED.test(w) && !PLANNED.test(w);
+  return WORK_ON_POINT.test(w) && HAD_STOPPED.test(w) && !NOT_SO.test(w) && !HEDGED.test(w);
 }
 /** Treatment that has ended is not the project's treatment. */
 const ENDED = /\b(?:stopped|used to|no longer|gave up)\b/;

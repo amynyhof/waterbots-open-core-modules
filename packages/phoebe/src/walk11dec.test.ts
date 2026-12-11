@@ -4,7 +4,8 @@ import { describe, expect, test } from "vitest";
 import { newProjectRecord } from "@waterbots/core/record";
 import { PHOEBE_ANSWER_SCHEMA } from "./instructions";
 import { HER_FACTS, addPhoebeFacts } from "./learned";
-import { readPhoebeAnswer } from "./turn";
+import { openedAnswer, readPhoebeAnswer } from "./turn";
+import { EMPTY_SHEET, applyUpdates, eligibilityProgress } from "./worksheet";
 
 const OPENING = "It's a made-up community borehole with a pump.";
 const answer = (extra: Record<string, unknown>, known: { asked?: string; messages?: readonly string[] }) =>
@@ -40,5 +41,55 @@ describe("what powers the pump reaches the record", () => {
     expect(answer({ asking: "pumpPower" }, { asked: "pumpPower", messages: [OPENING, "Solar"] })?.context).toBeUndefined();
     // No messages: nothing is kept.
     expect(answer({ context: { pumpPower: "solar" }, heard: [{ fact: "pumpPower", words: "Solar" }] }, {})?.context).toBeUndefined();
+  });
+});
+
+// From the free site's session: a "Met" on a "does this apply" row stayed "Met", so the path's badge found no "Applies".
+describe("a 'does this apply' row takes only Applies or Does not apply", () => {
+  const BECAUSE = "Made-up reason for a test.";
+  test("her answer: a Met on W1 or T1 is Applies, a Not met is Does not apply, anything else is dropped", () => {
+    const got = readPhoebeAnswer({
+      reply: "Thanks.",
+      rows: [
+        { pack: "vwba-2.0", id: "W1", state: "met", because: BECAUSE },
+        { pack: "gs-paa-v2.0", id: "T1", state: "blocked", because: BECAUSE },
+        { pack: "gs-paa-v2.0", id: "T2", state: "unknown", because: BECAUSE },
+        { pack: "gs-paa-v2.0", id: "T3", state: "blocked" },
+      ],
+      pathways: [{ pack: "vwba-2.0", id: "W2", state: "met" }],
+    })!;
+    expect(got.rows).toEqual([]);
+    expect(got.pathways).toEqual([
+      { pack: "vwba-2.0", id: "W1", state: "applies", because: BECAUSE },
+      { pack: "gs-paa-v2.0", id: "T1", state: "does-not-apply", because: BECAUSE },
+      { pack: "vwba-2.0", id: "W2", state: "applies" },
+    ]);
+  });
+
+  test("where she also wrote the row as a pathway, her pathway answer is the one kept", () => {
+    const got = readPhoebeAnswer({
+      reply: "Thanks.",
+      rows: [{ pack: "vwba-2.0", id: "W1", state: "met", because: BECAUSE }],
+      pathways: [{ pack: "vwba-2.0", id: "W1", state: "does-not-apply", because: BECAUSE }],
+    })!;
+    expect(got.pathways).toEqual([{ pack: "vwba-2.0", id: "W1", state: "does-not-apply", because: BECAUSE }]);
+  });
+
+  test("the worksheet: a row update of Met on W1 is saved as Applies, and the criteria count does not move", () => {
+    const sheet = applyUpdates(EMPTY_SHEET, { rows: [{ pack: "vwba-2.0", id: "W1", state: "met", because: BECAUSE }, { pack: "gs-paa-v2.0", id: "T1", state: "blocked", because: BECAUSE }] });
+    expect(sheet.rows["vwba-2.0"]?.W1?.state).toBe("applies");
+    expect(sheet.rows["gs-paa-v2.0"]?.T1?.state).toBe("does-not-apply");
+    const before = eligibilityProgress(EMPTY_SHEET, [{ pack: "vwba-2.0" }, { pack: "gs-paa-v2.0" }]).map((p) => [p.met, p.of]);
+    const after = eligibilityProgress(sheet, [{ pack: "vwba-2.0" }, { pack: "gs-paa-v2.0" }]).map((p) => [p.met, p.of]);
+    expect(after).toEqual(before);
+  });
+});
+
+// From the paid site's session: when she opens by asking for a fact, the tap that answers it is tied to her question.
+describe("her opening turn keeps the question it asks", () => {
+  test("asking survives the opened turn, so the next tap is kept", () => {
+    const opened = openedAnswer(readPhoebeAnswer({ reply: "Hi. What powers the pump?", answers: ["Solar", "Diesel"], asking: "pumpPower" })!);
+    expect(opened.asking).toBe("pumpPower");
+    expect(answer({}, { asked: opened.asking!, messages: ["Solar"] })?.context).toEqual({ pumpPower: "solar" });
   });
 });

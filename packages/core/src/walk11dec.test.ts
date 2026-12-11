@@ -39,6 +39,19 @@ describe("item 1: a restored source is kept from the person's words", () => {
     }
   });
 
+  test("a planned repair keeps 'restored', the same as a planned new source keeps 'new' (the maintainer, 11 Dec)", () => {
+    for (const m of [
+      "We plan to repair the old borehole that had stopped working.",
+      "We will rehabilitate an old handpump well in a made-up village that broke down last year.",
+    ]) {
+      expect(sourceIn(m), m).toBe("restored");
+    }
+    expect(sourceIn("We plan to drill a new borehole.")).toBe("new");
+    // A hedge or a "not" still keeps nothing, plan or no plan.
+    expect(sourceIn("We might repair the old borehole that had stopped working.")).toBeUndefined();
+    expect(sourceIn("We will not repair the old borehole that had stopped working.")).toBeUndefined();
+  });
+
   test("words that say two answers keep neither", () => {
     expect(sourceIn("We repaired an old borehole that had stopped working, and we drilled a new borehole beside it.")).toBeUndefined();
   });

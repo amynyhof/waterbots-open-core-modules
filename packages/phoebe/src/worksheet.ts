@@ -135,6 +135,23 @@ export interface Verdicts {
   sorts?: { pack: string; value: string }[];
 }
 
+/**
+ * A "DOES THIS APPLY" ROW TAKES ONLY "APPLIES" OR "DOES NOT APPLY" (the walks of 11 Dec, from the free site's session). The water rows W1 and W2 and
+ * the carbon rows T1 to T3 are a pathway's own test, not criteria. A "Met" written on one is "Applies", and a "Not met" (Blocked, or the words
+ * "not met") is "Does not apply"; "Not yet checked" stays as it is; anything else is no answer for such a row. The criteria count does not read these rows, so it does not move.
+ */
+export function applyStateOf(state: string): PathwayStateId | null {
+  if (state === "unchecked") return "unchecked";
+  if (state === "applies" || state === "met") return "applies";
+  if (state === "does-not-apply" || state === "blocked" || state === "not-met" || state === "not met") return "does-not-apply";
+  return null;
+}
+
+/** True when this row of the pack is a "does this apply" row. */
+export function isApplyRow(pack: string, id: string): boolean {
+  return section(pack)?.rows.find((row) => row.id === id)?.takes.of === "pathway-state";
+}
+
 /** Her verdicts applied to the sheet. Pure: a new sheet, the old one untouched. A pack or row that does not exist is dropped. */
 export function applyUpdates(sheet: Sheet, updates: Verdicts): Sheet {
   const rows: SheetRows = { ...sheet.rows };
@@ -144,10 +161,17 @@ export function applyUpdates(sheet: Sheet, updates: Verdicts): Sheet {
     rows[pack] = { ...(rows[pack] ?? {}), [id]: status };
   };
   for (const update of updates.rows ?? []) {
+    if (isApplyRow(update.pack, update.id)) {
+      // A row verdict on a "does this apply" row: "Met" is "Applies", "Not met" is "Does not apply", and nothing else is kept.
+      const state = applyStateOf(update.state);
+      if (state !== null) put(update.pack, update.id, { state: state as unknown as RowStateId, ...(update.because ? { because: update.because } : {}) });
+      continue;
+    }
     put(update.pack, update.id, { state: update.state, ...(update.because ? { because: update.because } : {}), ...(update.routes && update.routes.length ? { routes: update.routes } : {}) });
   }
   for (const update of updates.pathways ?? []) {
-    put(update.pack, update.id, { state: update.state as unknown as RowStateId, ...(update.because ? { because: update.because } : {}) });
+    const state = applyStateOf(update.state);
+    if (state !== null) put(update.pack, update.id, { state: state as unknown as RowStateId, ...(update.because ? { because: update.because } : {}) });
   }
   const sorts = { ...sheet.sorts };
   for (const { pack, value } of updates.sorts ?? []) {

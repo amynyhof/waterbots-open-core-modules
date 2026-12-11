@@ -42,7 +42,7 @@ import {
 import { worksheetToolKeys } from "./toolKeys.js";
 import { CARD_SETS, cardsBlock, setsFor, type CardSet, type PhoebeDoor } from "./instructions.js";
 import { classFor } from "./reading.js";
-import { applyUpdates, contextFor, nothingLeftToAsk, pathwayName, type RowStateId, type PathwayStateId, type Sheet } from "./worksheet.js";
+import { applyStateOf, applyUpdates, contextFor, nothingLeftToAsk, pathwayName, type RowStateId, type PathwayStateId, type Sheet } from "./worksheet.js";
 
 // ── Where she is ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -336,12 +336,21 @@ export function readPhoebeAnswer(value: unknown, known: PhoebeKnown & PhoebeCall
   }
 
   const rows: PhoebeAnswer["rows"] = [];
+  // A "does this apply" row written as a criterion (the walks of 11 Dec): "Met" is "Applies", "Not met" is "Does not apply" (`applyStateOf`).
+  const applyRows: PhoebeAnswer["pathways"] = [];
   for (const u of objects(v.rows)) {
     const pack = field(u, "pack");
     const id = field(u, "id");
     const state = field(u, "state");
     const row = section(pack)?.rows.find((r) => r.id === id);
     if (!row) continue;
+    if (row.takes.of === "pathway-state") {
+      const as = applyStateOf(state);
+      const because = field(u, "because").trim();
+      if (as === null || as === "unchecked" || (as === "does-not-apply" && because === "") || because.length > BECAUSE_LIMIT) continue;
+      applyRows.push({ pack, id, state: as, ...(because ? { because } : {}) });
+      continue;
+    }
     if (!(ROW_STATE_IDS as readonly string[]).includes(state) || state === "unchecked") continue;
     const because = field(u, "because").trim();
     const routes = Array.isArray(u.routes) ? u.routes.filter((r): r is string => typeof r === "string" && row.routes.includes(r)) : [];
@@ -352,11 +361,12 @@ export function readPhoebeAnswer(value: unknown, known: PhoebeKnown & PhoebeCall
     rows.push({ pack, id, state, ...(because ? { because } : {}), ...(routes.length ? { routes } : {}) });
   }
 
-  const pathways: PhoebeAnswer["pathways"] = [];
+  // Her own pathway answers come after, so where she wrote both, the pathway answer is the one kept.
+  const pathways: PhoebeAnswer["pathways"] = [...applyRows];
   for (const u of objects(v.pathways)) {
     const pack = field(u, "pack");
     const id = field(u, "id");
-    const state = field(u, "state");
+    const state = applyStateOf(field(u, "state")) ?? "";
     const row = section(pack)?.rows.find((r) => r.id === id);
     if (!row || row.takes.of !== "pathway-state") continue;
     if (!(PATHWAY_STATE_IDS as readonly string[]).includes(state) || state === "unchecked") continue;
@@ -364,6 +374,8 @@ export function readPhoebeAnswer(value: unknown, known: PhoebeKnown & PhoebeCall
     // A pathway that does not apply says why: that sentence is all a visitor gets from it.
     if (state === "does-not-apply" && because === "") continue;
     if (because.length > BECAUSE_LIMIT) continue;
+    const already = pathways.findIndex((p) => p.pack === pack && p.id === id);
+    if (already >= 0) pathways.splice(already, 1);
     pathways.push({ pack, id, state, ...(because ? { because } : {}) });
   }
 
@@ -478,9 +490,13 @@ function withoutStockOpener(reply: string): string {
   return rest === reply || rest.trim() === "" ? reply : rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
-/** Message 1 sets nothing: on the opened turn every row, test and sort she returns is dropped. */
+/**
+ * Message 1 sets nothing: on the opened turn every row, test, sort and fact she returns is dropped. `asking` is kept (the walks of 11 Dec):
+ * it sets nothing, and it is how a site ties the next message to her question. When she opens by asking what powers the pump, a tapped
+ * "Solar" arrives with `asked: "pumpPower"` and is kept (`chosenIn`); without it, the tap could not be tied to her question.
+ */
 export function openedAnswer(answer: PhoebeAnswer): PhoebeAnswer {
-  const { focus: _named, context: _heard, asking: _asking, ...rest } = answer;
+  const { focus: _named, context: _heard, ...rest } = answer;
   return { ...rest, rows: [], pathways: [], sorts: [] };
 }
 
