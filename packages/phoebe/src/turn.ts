@@ -496,8 +496,22 @@ function withoutStockOpener(reply: string): string {
  * "Solar" arrives with `asked: "pumpPower"` and is kept (`chosenIn`); without it, the tap could not be tied to her question.
  */
 export function openedAnswer(answer: PhoebeAnswer): PhoebeAnswer {
-  const { focus: _named, context: _heard, ...rest } = answer;
-  return { ...rest, rows: [], pathways: [], sorts: [] };
+  // ONLY WHAT THE OPENING TURN MAY KEEP (Grok's attack on 119): her words, her chips and the question she asks. Every other field is set to
+  // its empty value here, so a field added to her answer later is dropped on this turn unless it is named.
+  return {
+    reply: answer.reply,
+    answers: answer.answers,
+    ...(answer.asking !== undefined ? { asking: answer.asking } : {}),
+    cited: [],
+    rows: [],
+    pathways: [],
+    sorts: [],
+    needCards: "none",
+    handBack: "none",
+    showTool: false,
+    learnMore: "",
+    abstained: false,
+  };
 }
 
 /** The class her rows are sorted by, from the record, for a site that draws her worksheet. */

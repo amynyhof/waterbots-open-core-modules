@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { agentMap, joiningCalculators, ruleOn } from "./agentMap";
 import { checkAnswerFacts } from "./factGuard";
-import { chosenIn, saidIn, wordsSay } from "./factWords";
+import { chosenIn, isQuestion, saidIn, wordsSay } from "./factWords";
 import { gatherBrings, railView } from "./journey";
 import type { GivenKindFacts } from "./projectKinds";
 import { DRINKING_WATER_TYPE, addGivenFacts, newProjectRecord, type PathwayReading, type ProjectRecord } from "./record";
@@ -116,5 +116,61 @@ describe("item 3: what powers the pump, from the person's words or the chip they
     expect(checkAnswerFacts([fact], { messages: ["Solar"], asked: "pumpPower", heard: [{ fact: "pumpPower", words: "Solar" }] }).kept).toEqual(["pumpPower"]);
     const guessed = checkAnswerFacts([{ ...fact, value: "grid" }], { messages: ["Solar"], asked: "pumpPower", heard: [{ fact: "pumpPower", words: "Solar" }] });
     expect(guessed.refused.map((r) => r.why)).toEqual(["their words do not say it"]);
+  });
+});
+
+// Grok's attack on 119, as the coach ruled on each finding. Every sentence is made up.
+describe("Grok's attack on 119", () => {
+  test("item 1: a sentence that opens like a question keeps nothing, with or without its '?'", () => {
+    for (const m of [
+      "Did the team repair the old borehole that had stopped working two years ago",
+      "Has the crew fixed the well that broke down",
+      "Was the old spring that had stopped restored by the made-up group",
+      "Have they rehabilitated the borehole that was not working",
+      "Is the borehole that had stopped working repaired now",
+    ]) {
+      expect(sourceIn(m), m).toBeUndefined();
+      expect(isQuestion(m), m).toBe(true);
+    }
+    expect(isQuestion("We repaired the old borehole.")).toBe(false);
+    // The guard reads the same rule: a last message that only asks is not an answer.
+    const asked = checkAnswerFacts([{ key: "waterSource", name: "the source", value: "restored" }], { messages: ["Did we repair the old borehole that had stopped working"], asked: "waterSource" });
+    expect(asked.refused.map((r) => r.why)).toEqual(["not an answer"]);
+  });
+
+  test("item 2: a 'not' or 'never' anywhere between the work and the stopping keeps nothing; 'not working' is the stopping itself", () => {
+    expect(sourceIn("We repaired the borehole that had not as the last made-up survey confirmed stopped working")).toBeUndefined();
+    expect(sourceIn("We fixed the well that had never in all those made-up years broken down")).toBeUndefined();
+    expect(sourceIn("We repaired the borehole that was not working.")).toBe("restored");
+  });
+
+  test("item 3: thinking it over is a hedge; a firm plan still keeps 'restored'", () => {
+    for (const m of [
+      "We thought about repairing the old borehole that had stopped working.",
+      "We considered fixing the well that broke down.",
+      "We talked about rehabilitating the spring that had stopped.",
+      "We looked into repairing the borehole that had stopped working.",
+    ]) {
+      expect(sourceIn(m), m).toBeUndefined();
+    }
+    expect(sourceIn("We plan to repair the old borehole that had stopped working.")).toBe("restored");
+    expect(sourceIn("We will repair the old borehole that had stopped working.")).toBe("restored");
+  });
+
+  test("item 4: another water point that never stopped does not undo the one that was repaired", () => {
+    expect(sourceIn("We repaired the borehole that had stopped, but the spring at the other site never actually stopped.")).toBe("restored");
+    // The same water point said never to have stopped still undoes it.
+    expect(sourceIn("The borehole never stopped working, but we repaired the pump anyway.")).toBeUndefined();
+  });
+
+  test("item 5: a bare chip answers only the question just asked", () => {
+    const fact = { key: "pumpPower", name: "what powers the pump", value: "solar" };
+    const heard = [{ fact: "pumpPower", words: "Solar" }];
+    // The last question asked was another one: the tap fills nothing, even when the agent hands it in.
+    expect(checkAnswerFacts([fact], { messages: ["A made-up borehole.", "Solar"], asked: "stage", heard }).refused.map((r) => r.why)).toEqual(["not the question just asked"]);
+    expect(checkAnswerFacts([fact], { messages: ["A made-up borehole.", "Solar"], heard }).refused.map((r) => r.why)).toEqual(["not the question just asked"]);
+    // Said in a sentence of their own, it is kept; and as the answer to the question just asked.
+    expect(checkAnswerFacts([fact], { messages: ["Our made-up pump runs on solar."], heard: [{ fact: "pumpPower", words: "runs on solar" }] }).kept).toEqual(["pumpPower"]);
+    expect(checkAnswerFacts([fact], { messages: ["Solar"], asked: "pumpPower", heard }).kept).toEqual(["pumpPower"]);
   });
 });

@@ -39,6 +39,16 @@ function fold(s: string): string {
 type Says = Record<string, RegExp>;
 
 /**
+ * THE ONE QUESTION RULE (Grok's attack on 119): a sentence that ends in "?", or opens like a question ("Did…", "Has…", "Was…", "Have…", "Is…"),
+ * with or without its "?". A question says no fact. Every reader here, and the guard's `onlyQuestions`, uses this one.
+ */
+const QUESTION_START = /^\s*["“‘'(]*\s*(?:did|does|do|has|have|had|was|were|is|are|can|could|would|should)\b/i;
+export function isQuestion(sentence: string): boolean {
+  const t = sentence.trim();
+  return /\?["”’)]*\s*$/.test(t) || QUESTION_START.test(t);
+}
+
+/**
  * Words that make a NEW SOURCE: drilling, or a new or built source (a well, borehole or spring) within a word or two. "Installed", "put in"
  * and a bare "new" are not enough: filters, dosers or pumps are put in at a source that is already there ("we installed filters at the pumps").
  */
@@ -87,7 +97,7 @@ const POWER_DENIED = /\b(?:not|no|never|isnt|arent|wasnt|without|instead of|rath
  */
 export function chosenIn(key: "pumpPower", message: string): string | null {
   const says = { pumpPower: PUMP_POWER }[key];
-  if (/\?["”’)]*\s*$/.test(message.trim()) || NOT_SURE.test(fold(message)) || reported(message)) return null;
+  if (isQuestion(message) || NOT_SURE.test(fold(message)) || reported(message)) return null;
   const w = fold(message);
   if (w === "" || POWER_DENIED.test(w)) return null;
   const said = matching(says, w);
@@ -123,7 +133,7 @@ const SAFE_WORD = /\b(?:safe|clean|drinkable|potable|pure)\b/;
 const AT_SOURCE = /\b(?:at the source|source water|water at the source|the source (?:is|water|itself)|from the source|before (?:any )?treatment|before (?:we|they|it is|its) (?:treat|chlorinat|dos)\w*|straight from|direct(?:ly)? from|(?:the|our|this) (?:well|borehole|bore hole|spring|river|stream|pond)(?: water)? (?:is|water|itself)|raw water|untreated water|as it comes out)\b/;
 const AFTER_TREATMENT = /\b(?:after (?:any |the |our |we )?(?:treat|chlorin|dos|boil|filter)\w*|once (?:it is |its |it has been |we |they )?(?:treat|chlorin|dos|boil|filter)\w*|when (?:it is |its |we |they )?(?:treat|chlorin|dos|boil|filter)\w*|we make it safe|made safe|make it safe|treated water|delivered|at the tap|at the kiosk|after it is|chlorinated|boiled|filtered)\b/;
 function sourceSafeSays(value: boolean, raw: string, w: string, asked: boolean): boolean {
-  if (/\?["”’)]*\s*$/.test(raw.trim())) return false;
+  if (isQuestion(raw)) return false;
   const unsafe = new RegExp(UNSAFE_PHRASE).test(w);
   const safe = SAFE_WORD.test(w.replace(new RegExp(UNSAFE_PHRASE, "g"), " "));
   if (unsafe && safe) return false;
@@ -167,9 +177,9 @@ export function saysOtherwise(key: string, value: string | boolean, words: strin
   const holding = all.filter((s) => ` ${fold(s)} `.includes(` ${w} `));
   const from = holding.length > 0 ? holding : all;
   return from.every((sentence) => {
-    if (reported(sentence)) return true;
-    // A sentence that says the water point never stopped, or was not repaired, undoes a "brought back" in any clause of it (the walks of 11 Dec).
-    if (key === "waterSource" && value === "restored") return NOT_SO.test(fold(sentence));
+    if (reported(sentence) || isQuestion(sentence)) return true;
+    // A clause that says the water point never stopped, or was not repaired, undoes a "brought back" (the walks of 11 Dec; Grok's attack on 119).
+    if (key === "waterSource" && value === "restored") return restoredUndone(sentence);
     if (key === "sourceSafe") return AFTER_PHRASE.test(fold(sentence));
     if (key !== "treatment" || asked) return false;
     const treating = clausesOf(sentence).map(fold).filter((c) => TREATS.test(c));
@@ -245,7 +255,8 @@ export interface SaidFact {
 }
 
 const WATER_NOUN = /\b(?:hand ?pumps?|pumps?|wells?|boreholes?|bore holes?|tube ?wells?|springs?|taps?|standpipes?|kiosks?|water points?|water sources?|water supply|water supplies|rivers?|ponds?|streams?)\b/;
-const HEDGED = /\b(?:if|maybe|perhaps|might|whether|not sure|unsure|dont know|do not know|no idea)\b/;
+/** A hedge: a wish to think something over is not a plan ("we thought about repairing it"); "we plan to" and "we will" are plans (Grok's attack on 119). */
+const HEDGED = /\b(?:if|maybe|perhaps|might|whether|not sure|unsure|dont know|do not know|no idea|thought about|thinking about|think about|considered|considering|consider|talked about|talking about|looked into|looking into|look into)\b/;
 const NEGATED = /\b(?:no|not|never|dont|doesnt|isnt|arent|without|nobody|no one|none)\b/;
 const IN_USE = /\b(?:existing|already (?:use|uses|used|using|rely|drink|collect|fetch)\w*|(?:people|they|families|households|villagers|residents|we|everyone|the community) (?:already )?(?:use|uses|using|rely on|relies on)|in use|currently us\w*)\b/;
 /** A source brought back: the work is on the water point itself, or the water point is said to have stopped. "Repairing the road to the well" is neither. */
@@ -277,7 +288,26 @@ const WORK_ON_POINT = new RegExp(
 const HAD_STOPPED = /\b(?:stopped|broke|broken|not working|no longer work\w*|out of (?:action|use|order)|failed|fell into disuse|disused|abandoned)\b/;
 function restoredSentence(sentence: string): boolean {
   const w = fold(sentence);
-  return WORK_ON_POINT.test(w) && HAD_STOPPED.test(w) && !NOT_SO.test(w) && !HEDGED.test(w);
+  return WORK_ON_POINT.test(w) && HAD_STOPPED.test(w) && !HEDGED.test(w) && !restoredUndone(sentence);
+}
+
+/** A clause about ANOTHER water point ("the spring at the other site never stopped") says nothing about the one repaired (Grok's attack on 119, item 4). */
+const OTHER_POINT = /\b(?:other|another|different|second|neighbou?ring)\b/;
+/** A "not" or "never" anywhere between the work and the stopping, in one clause. The "not" of "not working" is the stopping itself. */
+const NEGATED_BETWEEN = new RegExp(
+  String.raw`\b(?:${BACK_WORK}|brought|bring\w*)\b(.*?)\b(?:stopped|broke|broken|failed|out of (?:action|use|order)|no longer work\w*|not working)\b`,
+);
+const NEGATION = /\b(?:not|never|isnt|wasnt|hasnt|hadnt|havent|didnt|doesnt|dont|wont)\b/;
+/**
+ * WHAT UNDOES "BROUGHT BACK" in a sentence, clause by clause: a "not" about the work or the stopping (`NOT_SO`) in a clause that is not about
+ * another water point, a "not" anywhere between the work and the stopping, or a hedge.
+ */
+function restoredUndone(sentence: string): boolean {
+  const clauses = sentence.split(/[,;:]|\bbut\b|\bso\b|\bthough\b|\balthough\b|\bwhile\b/i).map(fold).filter((c) => c !== "");
+  return clauses.some((w) => {
+    const between = NEGATED_BETWEEN.exec(w);
+    return (NOT_SO.test(w) && !OTHER_POINT.test(w)) || (between !== null && NEGATION.test(between[1] ?? "")) || HEDGED.test(w);
+  });
 }
 /** Treatment that has ended is not the project's treatment. */
 const ENDED = /\b(?:stopped|used to|no longer|gave up)\b/;
@@ -292,7 +322,7 @@ const COMMUNITY_POINT = /\b(?:community|village|household|public) (?:hand ?pumps
 function clausesOf(message: string): string[] {
   return message
     .split(/(?<=[.!?])\s+|\n+/)
-    .filter((s) => !/\?["”’)]*$/.test(s.trim()))
+    .filter((s) => !isQuestion(s))
     .flatMap((s) => s.split(/[,;:]|\bbut\b|\bso\b|\band\b(?=\s+(?:we|they|chlorine|the water|it)\b)/i))
     .map((c) => c.trim())
     .filter((c) => c !== "");
@@ -331,7 +361,7 @@ export function saidIn(message: string): SaidFact[] {
   }
   // A whole sentence that names the work on the water point and says it had stopped (the walks of 11 Dec).
   for (const sentence of sentencesOf(message)) {
-    if (!/\?["”’)]*\s*$/.test(sentence.trim()) && restoredSentence(sentence)) add("waterSource", "restored", sentence.trim());
+    if (!isQuestion(sentence) && restoredSentence(sentence)) add("waterSource", "restored", sentence.trim());
   }
   return [...found.values()].flatMap((said) => {
     const first = said[0]!;

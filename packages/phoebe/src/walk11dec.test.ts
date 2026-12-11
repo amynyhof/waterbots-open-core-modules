@@ -93,3 +93,44 @@ describe("her opening turn keeps the question it asks", () => {
     expect(answer({}, { asked: opened.asking!, messages: ["Solar"] })?.context).toEqual({ pumpPower: "solar" });
   });
 });
+
+// Grok's attack on 119, items 5 and 6.
+describe("Grok's attack on 119: the question just asked, and the opening turn", () => {
+  test("item 5: she asked what powers the pump earlier, then asked something else; a tapped 'Solar' is kept nowhere", () => {
+    // Turn 1 asked what powers the pump. The person answered something else, and turn 2 asked the stage. The site passes turn 2's asking.
+    const turn2 = readPhoebeAnswer({ reply: "Is it running yet?", answers: ["Running", "Being built"], asking: "stage" }, { asked: "pumpPower", messages: [OPENING, "Let me check."] })!;
+    expect(turn2.context).toBeUndefined();
+    const messages = [OPENING, "Let me check.", "Solar"];
+    // She leaves it out: nothing. She hands it in all the same: still nothing, because a bare chip answers only the question just asked.
+    expect(answer({}, { asked: turn2.asking!, messages })?.context).toBeUndefined();
+    expect(answer({ context: { pumpPower: "solar" }, heard: [{ fact: "pumpPower", words: "Solar" }] }, { asked: turn2.asking!, messages })?.context).toBeUndefined();
+  });
+
+  test("item 6: the opening turn keeps only her words, her chips and her question", () => {
+    const read = readPhoebeAnswer({
+      reply: "Hi. What powers the pump?",
+      answers: ["Solar", "Diesel"],
+      asking: "pumpPower",
+      cited: ["water:eligibility/4"],
+      needCards: "carbon:routes",
+      learnMore: "baseline survey",
+      rows: [{ pack: "vwba-2.0", id: "1", state: "met", because: "Made-up." }],
+    })!;
+    const withExtra = { ...read, focus: "made-up-key", madeUpField: "kept nowhere", askAgain: { rows: {}, sorts: {} } } as typeof read;
+    const opened = openedAnswer(withExtra);
+    expect(opened).toEqual({
+      reply: read.reply,
+      answers: ["Solar", "Diesel"],
+      asking: "pumpPower",
+      cited: [],
+      rows: [],
+      pathways: [],
+      sorts: [],
+      needCards: "none",
+      handBack: "none",
+      showTool: false,
+      learnMore: "",
+      abstained: false,
+    });
+  });
+});
