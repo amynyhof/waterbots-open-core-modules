@@ -1,0 +1,44 @@
+// The walks of 11 Dec on core 0.8.5, item 3: she asked what powers the pump, the person tapped "Solar", and the record stayed blank. Every
+// project here is made up.
+import { describe, expect, test } from "vitest";
+import { newProjectRecord } from "@waterbots/core/record";
+import { PHOEBE_ANSWER_SCHEMA } from "./instructions";
+import { HER_FACTS, addPhoebeFacts } from "./learned";
+import { readPhoebeAnswer } from "./turn";
+
+const OPENING = "It's a made-up community borehole with a pump.";
+const answer = (extra: Record<string, unknown>, known: { asked?: string; messages?: readonly string[] }) =>
+  readPhoebeAnswer({ reply: "Thank you.", answers: [], ...extra }, known);
+
+describe("what powers the pump reaches the record", () => {
+  test("her answer has a place for it", () => {
+    expect(HER_FACTS).toContain("pumpPower");
+    const context = (PHOEBE_ANSWER_SCHEMA.properties as Record<string, { properties?: Record<string, unknown> }>).context!;
+    expect(Object.keys(context.properties!)).toContain("pumpPower");
+  });
+
+  test("the chip they chose, with her context, is kept and written with the person as its source", () => {
+    const got = answer({ context: { pumpPower: "solar" }, heard: [{ fact: "pumpPower", words: "Solar" }] }, { asked: "pumpPower", messages: [OPENING, "Solar"] });
+    expect(got?.context).toEqual({ pumpPower: "solar" });
+    const record = addPhoebeFacts(newProjectRecord(), got!.context!).record;
+    expect(record.facts.pumpPower).toMatchObject({ value: "solar", source: { by: "person", note: "given to phoebe" } });
+  });
+
+  test("the chip they chose is kept even when she left it out of her answer", () => {
+    expect(answer({}, { asked: "pumpPower", messages: [OPENING, "Solar"] })?.context).toEqual({ pumpPower: "solar" });
+    expect(answer({}, { asked: "pumpPower", messages: [OPENING, "It runs on a diesel generator."] })?.context).toEqual({ pumpPower: "diesel" });
+  });
+
+  test("never guessed: another value than their words, a question, a denial, two powers, or no question asked keeps nothing", () => {
+    expect(answer({ context: { pumpPower: "grid" }, heard: [{ fact: "pumpPower", words: "Solar" }] }, { asked: "pumpPower", messages: [OPENING, "Solar"] })?.context).toBeUndefined();
+    for (const said of ["Solar?", "Not solar", "Solar and diesel", "Not sure"]) {
+      expect(answer({}, { asked: "pumpPower", messages: [OPENING, said] })?.context, said).toBeUndefined();
+    }
+    // Not asked: a bare word in passing is not an answer, and she put nothing in her context.
+    expect(answer({}, { messages: [OPENING, "Solar"] })?.context).toBeUndefined();
+    // Asked again in this reply: not given yet.
+    expect(answer({ asking: "pumpPower" }, { asked: "pumpPower", messages: [OPENING, "Solar"] })?.context).toBeUndefined();
+    // No messages: nothing is kept.
+    expect(answer({ context: { pumpPower: "solar" }, heard: [{ fact: "pumpPower", words: "Solar" }] }, {})?.context).toBeUndefined();
+  });
+});

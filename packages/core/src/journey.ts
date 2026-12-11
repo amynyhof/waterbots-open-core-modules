@@ -14,7 +14,7 @@
  * Only real things are declared: the eligibility check, the two calculators, and the carbon checklist and report.
  * An empty spot says "coming soon" once, never made-up items.
  */
-import { METHODS, PATHWAYS, agentMap, rulingInForce, type MethodId } from "./agentMap.js";
+import { METHODS, PATHWAYS, agentMap, isTransitioning, joiningCalculators, rulingInForce, type MethodId } from "./agentMap.js";
 import type { ChangeLog } from "./changes.js";
 import { CONSOLE_STEPS, JOURNEY_WORDS, type ConsoleStep } from "./consoleWords.js";
 import { isLive } from "./live.js";
@@ -350,9 +350,19 @@ export function loadedFor(record: ProjectRecord, declared: GatheredBrings, optio
   const inPlay = map.pathways.filter((p) => p.inPlay);
   const standards = inPlay.map((p) => p.pathway);
   const methods = [...new Set(inPlay.flatMap((p) => p.methods))] as MethodId[];
+  // A CALCULATOR THAT JOINS WHILE A FACT IS BLANK (the walks of 11 Dec, item 2): its pathway is in play and its method waits for a basic fact,
+  // so no method applies yet. Its tool still shows under Quantify and opens, with the blank fact shown blank. The methods it may run here are
+  // its pathway's own (the transition ones only for a transitioning project); `methods` above still names only those that apply.
+  const joining = joiningCalculators(map.pathways);
+  const transitioning = isTransitioning(record.facts);
+  const awaiting = new Set<MethodId>(
+    inPlay
+      .filter((p) => p.noMethod === "waiting for basic facts" && p.agent !== null && joining.includes(p.agent))
+      .flatMap((p) => METHODS.filter((m) => m.pathway === p.pathway && (transitioning || !m.transitioningOnly)).map((m) => m.id)),
+  );
   const applies = (b: Brings): boolean => {
     if (b.methods === undefined && b.pathways === undefined) return true;
-    return (b.methods?.some((m) => methods.includes(m)) ?? false) || (b.pathways?.some((p) => standards.includes(p)) ?? false);
+    return (b.methods?.some((m) => methods.includes(m) || awaiting.has(m)) ?? false) || (b.pathways?.some((p) => standards.includes(p)) ?? false);
   };
   const agents: LoadedForProject["agents"] = [];
   for (const agent of AGENTS) {
