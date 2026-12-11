@@ -211,3 +211,12 @@ Three packages from `main` after #117, packed twice with the same result, every 
 | Core 0.8.5 | `core-v0.8.5` | `b678d91a56ba12ecf7e086fef8c0ca85672a4ae8e6af20becd32a299420238ef` |
 | Wellington 0.5.4 | `wellington-v0.5.4` | `6639fc47d694f87b89e87923aeceeb0e6099d948cce09335f78036414c5cc24f` |
 | Phoebe 0.10.5 | `phoebe-v0.10.5` | `9c5ca3061a1d326566ac20975c30e4fb2ee1fc4739bd8106f8a0745c2c444dcb` |
+
+### Release of 2026-12-11 (the walks of 11 Dec on core 0.8.5; #119)
+
+Two packages from `main` after #119, packed twice with the same result, every file of every package scanned for names. Violet, Calvin, Wellington and Bridget are unchanged and were not released again.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.8.6 | `core-v0.8.6` | `056d087fff4b665a9fe7c56b979e3b933947365cb68e341127b0c651558b8740` |
+| Phoebe 0.10.6 | `phoebe-v0.10.6` | `6451fbb8e52decbf36d8a02fa874aec4ffd56d0033a6efbc5fe29795954bb145` |
