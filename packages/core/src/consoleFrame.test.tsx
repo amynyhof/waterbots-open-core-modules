@@ -160,8 +160,8 @@ describe("one width rule, set once in the frame (rulings section 12)", () => {
     const css = readFileSync(new URL("./base.css", import.meta.url), "utf8");
     expect(css).toContain(`--wb-right-rail: ${rightRailWidth};`);
     expect(css).toContain(`--wb-measure: ${LOOK.measure}px;`);
-    expect(css).toMatch(/@media \(min-width: 1280px\) \{\s*\[data-shell-body\] \{ grid-template-columns: var\(--shell-cols\); \}/);
-    expect(css).toMatch(/\[data-shell-left\], \[data-shell-right\] \{ position: sticky;/);
+    expect(css).toMatch(/@media \(min-width: 1280px\) \{\s*:where\(\[data-shell-body\]\) \{ grid-template-columns: var\(--shell-cols\); \}/);
+    expect(css).toMatch(/:where\(\[data-shell-left\], \[data-shell-right\]\) \{ position: sticky;/);
   });
   it("the shell draws the bar, the rails and the center, the page inside the one measure, and sets no width of its own for a page", () => {
     const html = shell();

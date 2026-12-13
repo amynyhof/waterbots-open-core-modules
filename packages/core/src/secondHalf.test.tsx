@@ -295,9 +295,14 @@ describe("the frame's new parts (A 7.7, 7.8, 7.9; B C4, C6, C10, C12; the coach'
     expect(org).toContain("A made-up trust");
     expect(org).toContain("site line");
   });
-  test("base.css: every class has no weight, so a site's own sizes win; the faded blue is in it", () => {
+  test("base.css: every rule has no weight, so a site's own styles win; the faded blue is in it", () => {
     const css = readFileSync(new URL("./base.css", import.meta.url), "utf8");
     expect(css).not.toMatch(/^\.[a-z]/m);
+    // Every selector, inside a media query or not, is inside :where(). Comments are taken out first.
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{};]+\{/g) ?? [];
+    const selectors = rules.map((r) => r.slice(0, -1).trim()).filter((r) => !r.startsWith("@"));
+    expect(selectors.length).toBeGreaterThan(100);
+    expect(selectors.filter((r) => !r.startsWith(":where("))).toEqual([]);
     expect(css).toContain(":where(.t-caption)");
     expect(css).toMatch(/:where\(\[data-shell\][^)]*\) \{ background-color: var\(--wb-page/);
   });

@@ -2,7 +2,7 @@
 
    Who imports this: both sites (A 7.16, B C11).
      import "@waterbots/core/base.css";
-   Every class here is inside :where(), which has no weight, as the tokens are. So a site with its own design system, such as
+   Every rule here is inside :where(), which has no weight, as the tokens are. So a site with its own design system, such as
    the paid site, keeps its own classes of the same name (its 14 px labels and captions) whatever the order of its
    stylesheets: core's 12 px label sizes never win over a site's own. Core's own parts set their sizes inline, so they look
    the same either way.
@@ -96,8 +96,6 @@
 :where(.text-caption) { font-size: 12px; line-height: 1.45; }
 :where(.eyebrow) { font-family: var(--font-sans); font-size: var(--wb-label, 12px); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 :where(.eyebrow.solo) { display: block; }
-/* The top bar's right end (the account, Sign in): its own words take the bar's colour, never the browser's button colour. */
-[data-bar-right] button, [data-bar-right] a { color: inherit; }
 :where(.eyebrow.tinted) { color: var(--tide); }
 :where(.eyebrow.warn) { color: var(--warn-text); }
 :where(.font-medium) { font-weight: 500; }
@@ -162,7 +160,7 @@
 :where(.self-center) { align-self: center; }
 :where(.self-start) { align-self: flex-start; }
 :where(.grid-cols-2) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 640px) { .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 640px) { :where(.sm\:grid-cols-4) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 :where(.gap-1) { gap: 4px; }
 :where(.gap-2) { gap: 8px; }
 :where(.gap-3) { gap: 12px; }
@@ -214,23 +212,27 @@
 :where(.btn-primary) { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: var(--radius-md); background-color: var(--tide); color: #ffffff; font-family: var(--font-sans); font-size: 13px; font-weight: 600; padding: 6px 12px; cursor: pointer; }
 :where(.btn-primary:disabled) { opacity: 0.5; cursor: default; }
 
+/* The top bar's right end (the account, Sign in): its own words take the bar's colour, never the browser's button colour.
+   It sits after the classes, so it wins over a colour class by order, now that it has no weight. */
+:where([data-bar-right] button, [data-bar-right] a) { color: inherit; }
+
 /* The console's one width rule (`look.ts`): three columns on a screen 1280 px or wider, one column below. The frame sets the
    columns in --shell-cols from what it is given; no page sets a width. */
-[data-shell-body] { display: grid; grid-template-columns: minmax(0, 1fr); }
+:where([data-shell-body]) { display: grid; grid-template-columns: minmax(0, 1fr); }
 /* On three columns the bar and both rails stay in view while the center scrolls: the rails are as tall as what is left of the screen
    and scroll inside themselves when they hold more. */
 /* The team lead's chat inside the shell is one screen high, under the bar, at any width: the center is a column that size, the chat
    fills it, its conversation and dispatches scroll, and its typing box stays at the bottom. Alone (the lobby) the chat is a column
    that fills what its page gives it, or grows with its content. */
-[data-shell-center]:has([data-hero]) { display: flex; flex-direction: column; height: calc(100vh - var(--wb-bar-height, 66px)); height: calc(100dvh - var(--wb-bar-height, 66px)); }
-[data-shell-center]:has([data-hero]) > [data-measure] { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-[data-shell-center]:has([data-hero]) [data-hero] { flex: 1; min-height: 0; }
+:where([data-shell-center]:has([data-hero])) { display: flex; flex-direction: column; height: calc(100vh - var(--wb-bar-height, 66px)); height: calc(100dvh - var(--wb-bar-height, 66px)); }
+:where([data-shell-center]:has([data-hero]) > [data-measure]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+:where([data-shell-center]:has([data-hero]) [data-hero]) { flex: 1; min-height: 0; }
 @media (min-width: 1280px) {
-  [data-shell-body] { grid-template-columns: var(--shell-cols); }
-  [data-shell] > [data-top-bar] { position: sticky; top: 0; z-index: 20; }
-[data-shell-left], [data-shell-right] { position: sticky; top: var(--wb-bar-height, 66px); align-self: start; height: calc(100vh - var(--wb-bar-height, 66px)); overflow-y: auto; }
+  :where([data-shell-body]) { grid-template-columns: var(--shell-cols); }
+  :where([data-shell] > [data-top-bar]) { position: sticky; top: 0; z-index: 20; }
+  :where([data-shell-left], [data-shell-right]) { position: sticky; top: var(--wb-bar-height, 66px); align-self: start; height: calc(100vh - var(--wb-bar-height, 66px)); overflow-y: auto; }
 }
 /* A rail item looks like something to click: blue words, a white lift on hover, a clear ring on focus. */
-[data-journey-rail] [data-item] button:hover { background: var(--wb-white, #ffffff); }
-[data-journey-rail] [data-item] button:focus-visible, [data-dispatch-button]:focus-visible { outline: 2px solid var(--wb-blue, #2b5bff); outline-offset: 2px; }
-[data-dispatch-button]:hover { border-color: var(--wb-blue, #2b5bff); }
+:where([data-journey-rail] [data-item] button:hover) { background: var(--wb-white, #ffffff); }
+:where([data-journey-rail] [data-item] button:focus-visible, [data-dispatch-button]:focus-visible) { outline: 2px solid var(--wb-blue, #2b5bff); outline-offset: 2px; }
+:where([data-dispatch-button]:hover) { border-color: var(--wb-blue, #2b5bff); }
