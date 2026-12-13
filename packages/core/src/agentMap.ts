@@ -388,6 +388,50 @@ export function addScreeningTicket(record: ProjectRecord, ticket: unknown): { re
   return { record: out, ruling: "carried" };
 }
 
+// ── Where the team lead sits, and his hand-off (the console target of 12 Dec; F1.65) ─────────────────────────────────────────────
+
+/**
+ * WHERE THE TEAM LEAD SITS. In open chat (the front page's lobby, Home) he is the hero in the center. While a project is being set up, the
+ * record form takes the center and he sits in the right rail beside it, on both sites, so a new project starts the same way at both doors:
+ * him beside the form, then Phoebe (F1.65). Once it is set up he is in the center again, on the project's Dispatches. On the record page
+ * (its Edit) the form comes back with him beside it: `RECORD_FORM_AGENT`.
+ */
+export interface TeamLeadSeat {
+  seat: "center" | "right rail";
+  center: "open chat" | "record form" | "dispatches";
+}
+
+/** The agent who sits beside the record form, whenever it shows. */
+export const RECORD_FORM_AGENT = "wellington" as const satisfies AgentId;
+
+const OPEN_CHAT_SEAT: TeamLeadSeat = { seat: "center", center: "open chat" };
+const NO_STEP: NextStep = { step: "answer questions", doors: [] };
+
+function seatOf(place: TeamLeadPlace, settingUp: boolean): TeamLeadSeat {
+  if (place !== "free-site" && place !== "paid-site") return OPEN_CHAT_SEAT;
+  return settingUp ? { seat: "right rail", center: "record form" } : { seat: "center", center: "dispatches" };
+}
+
+/**
+ * THE TEAM LEAD'S HAND-OFF BUTTON (the maintainer, 10 and 12 Dec): it shows with his message whenever the map calls the next agent, his final
+ * message included, whatever his words. It is held back only while a fact that agent needs is blank on the record: then `waitingOn` names
+ * those facts, and he points to their fields in the form. Core works it out from the record, so a site needs no guard of its own.
+ */
+export interface HandOn {
+  show: boolean;
+  /** The agent the button meets, or null. */
+  to: AgentId | null;
+  /** The blank facts that hold it back, in the form's order. Empty when it shows. */
+  waitingOn: GatheredFact[];
+}
+
+/** The hand-off from the map's one next step. */
+export function handOnFrom(next: NextStep): HandOn {
+  if (next.step === "call") return { show: true, to: next.agent, waitingOn: [] };
+  if (next.step === "gather facts") return { show: false, to: null, waitingOn: [...next.facts] };
+  return { show: false, to: null, waitingOn: [] };
+}
+
 // ── The basic facts ──────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The facts the team lead gathers before the eligibility agent reads the pathways. */
@@ -398,17 +442,19 @@ export type BasicFact = (typeof BASIC_FACTS)[number] | "technology";
 export type GatheredFact = BasicFact | "homeUse" | "sourceSafe";
 
 /**
- * WHAT THE TEAM LEAD NEEDS TO HAND THE PROJECT OVER, in the order he asks it (the maintainer, 5 Dec). The type first, from core's
- * list: he never assumes it is a drinking-water project. The source and the treatment follow only for a drinking-water type, and for
- * a new or alternative supply, which is counted the same way. A project that already exists is asked for its technology only when it
- * has none. The name is never asked (it is a box on the save step), and the country is not his: it comes from the pin, or the carbon
- * agent asks it once.
+ * WHAT THE PROJECT RECORD NEEDS BEFORE THE HAND-OVER, in the form's order (the maintainer's ruling of 12 Dec: facts come in through the
+ * form). The type is never picked: core works it out from the water source, the treatment and whether people use the water
+ * (`workOutType`), so while it is blank these three are what the form still needs. Once they are given the project goes on, with the
+ * type core worked out, or with none where these facts give none. A type already on the record (a project from before the form) keeps the
+ * old rule: the source and the treatment follow only for a drinking-water type or a new or alternative supply. A project that already
+ * exists is asked for its technology only when it has none. Nobody writes these but the person, in the form; the team lead only points to
+ * the field.
  */
-export function handOverFacts(record: ProjectRecord): BasicFact[] {
+export function handOverFacts(record: ProjectRecord): GatheredFact[] {
   const { facts } = record;
   if (projectExists(record)) return facts.technology === undefined ? ["technology"] : [];
   const type = facts.type?.value;
-  if (type === undefined) return ["type"];
+  if (type === undefined) return (["waterSource", "treatment", "homeUse"] as const).filter((f) => facts[f] === undefined);
   const supply = type === DRINKING_WATER_TYPE || type === NEW_SUPPLY_TYPE;
   if (!supply || facts.technology?.code === "other") return [];
   return (["waterSource", "treatment"] as const).filter((f) => facts[f] === undefined);
@@ -539,6 +585,10 @@ export interface AgentMap {
   tellVisitor: TellVisitor[];
   /** The one next step, for Wellington on the sites, or for the one agent working alone. */
   next: NextStep;
+  /** Where the team lead sits on this screen, and what the center holds (the console target of 12 Dec, "Agent orchestration"). */
+  teamLead: TeamLeadSeat;
+  /** Whether his "Meet …" button shows with his message, to whom, and the blank facts that hold it back (`handOnFrom`). */
+  handOn: HandOn;
   /**
    * The one small question to ask now, when the next step is to gather a fact that says how the project is counted. The
    * agent words it, and asks about that fact only. Null otherwise.
@@ -603,6 +653,8 @@ function lobbyChat(input: MapInput): AgentMap {
     rulingAgain: null,
     tellVisitor: [],
     next: { step: "answer questions", doors: [...LOBBY_DOORS] },
+    teamLead: OPEN_CHAT_SEAT,
+    handOn: handOnFrom(NO_STEP),
     ask: null,
   };
 }
@@ -623,6 +675,8 @@ function signedInHome(input: MapInput): AgentMap {
     rulingAgain: null,
     tellVisitor: [],
     next: { step: "answer questions", doors: [] },
+    teamLead: OPEN_CHAT_SEAT,
+    handOn: handOnFrom(NO_STEP),
     ask: null,
   };
 }
@@ -656,6 +710,8 @@ function alone(input: MapInput, place: "agent-commons" | "mcp"): AgentMap {
     rulingAgain: null,
     tellVisitor: [],
     next: opened === undefined ? { step: "choose an agent" } : { step: "work alone", agent: opened },
+    teamLead: OPEN_CHAT_SEAT,
+    handOn: handOnFrom(NO_STEP),
     ask: null,
   };
 }
@@ -788,5 +844,5 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
               ? { step: "call", agent: nextAgent }
               : { step: "report or sign-up" };
 
-  return { mapVersion: AGENT_MAP_VERSION, place, agents, steps, pathways, rulingFactsChanged: rulingFactsChanged(record), rulingAgain: again, tellVisitor, next, ask: askOf(next) };
+  return { mapVersion: AGENT_MAP_VERSION, place, agents, steps, pathways, rulingFactsChanged: rulingFactsChanged(record), rulingAgain: again, tellVisitor, next, teamLead: seatOf(place, missing.length > 0), handOn: handOnFrom(next), ask: askOf(next) };
 }

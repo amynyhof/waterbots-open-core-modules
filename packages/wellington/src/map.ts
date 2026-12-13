@@ -12,11 +12,14 @@
  * step's end is the map's (`stepEndRoute`), and a route to an agent the map has closed is "none" (`guardRoute`). An agent
  * whose turn has not come yet is not closed.
  *
- * NO KIND (2026-11-25). The facts the map gathers first are where the water comes from and whether it is treated, and the
- * one small question about them is core's (`KIND_ASKS`). Nobody is asked for a kind or a class.
+ * NO KIND (2026-11-25). The facts the map gathers first are where the water comes from, whether it is treated and whether people use
+ * the water, and the one small question about them is core's (`KIND_ASKS`). Nobody is asked for a kind, a class or a type: the type is
+ * worked out from those facts.
+ *
+ * HE WRITES NO FACT (12 Dec 2026). The person fills each one in on the record form beside him; he points to its field (`asking`).
  */
 import type { AgentMap } from "@waterbots/core/agentMap";
-import { KIND_ASKS, NO_CALCULATOR_YET, TYPE_ASK } from "@waterbots/core/projectKinds";
+import { KIND_ASKS, NO_CALCULATOR_YET } from "@waterbots/core/projectKinds";
 import type { Place } from "@waterbots/core/places";
 import { recordTechnology, waterAsk, type AgentId, type ProjectRecord } from "@waterbots/core/record";
 import type { StandardId } from "@waterbots/core/standards";
@@ -27,8 +30,8 @@ import type { Route } from "./answer.js";
 const AGENTS = ["wellington", "phoebe", "bridget", "calvin", "violet"] as const satisfies readonly AgentId[];
 type Agent = (typeof AGENTS)[number];
 const NEXTS = ["gather facts", "call", "point to the WaterBots team", "report or sign-up"] as const;
-/** The facts the map may ask him to gather. "technology" only for a screening made before the kinds were worked out. */
-export const MAP_FACTS = ["type", "waterSource", "treatment", "technology", "homeUse", "sourceSafe"] as const;
+/** The facts the map may have the person fill in. "technology" only for a screening made before the kinds were worked out. */
+export const MAP_FACTS = ["waterSource", "treatment", "homeUse", "technology", "sourceSafe"] as const;
 type MapFact = (typeof MAP_FACTS)[number];
 const READINGS = ["likely", "more to learn", "unlikely"] as const;
 const PATHWAYS = { vwba: "Volumetric water benefits", carbon: "Carbon credits" } as const;
@@ -175,7 +178,8 @@ export function mapNote(record: ProjectRecord, map: AgentMap, options: { reads?:
     agents = ahead("bridget") ? ["bridget"] : [...calculators];
     next = askDeciding ? "gather facts" : agents.length ? "call" : "report or sign-up";
   }
-  const facts: MapFact[] = [...(map.next.step === "gather facts" ? map.next.facts.filter((f) => f !== "homeUse" && f !== "sourceSafe") : []), ...(askDeciding && phoebeDone ? [askDeciding] : [])];
+  // Before Phoebe, home use is one of the three facts her check needs; after her, it is the one fact that decides the water method.
+  const facts: MapFact[] = [...(map.next.step === "gather facts" ? map.next.facts.filter((f): f is MapFact => (MAP_FACTS as readonly string[]).includes(f) && (!phoebeDone || (f !== "homeUse" && f !== "sourceSafe"))) : []), ...(askDeciding && phoebeDone ? [askDeciding] : [])];
   const done: StepKey[] = [
     ...(phoebeDone ? (["eligibility"] as const) : []),
     ...(phoebeDone && record.agents.bridget?.done === true ? (["partners"] as const) : []),
@@ -207,7 +211,6 @@ export function mapNote(record: ProjectRecord, map: AgentMap, options: { reads?:
 const NAME: Record<Agent, string> = { wellington: "Wellington", phoebe: "Phoebe", bridget: "Bridget", calvin: "Calvin", violet: "Violet" };
 const ROUTE_OF: Partial<Record<Agent, Route>> = { phoebe: "eligibility", bridget: "map", calvin: "quantification", violet: "water" };
 const FACT_WORDS: Record<MapFact, string> = {
-  type: "which kind of project it is, from the list",
   waterSource: "where the water comes from",
   treatment: "whether the project treats the water, and where",
   technology: "what type of project it is",
@@ -217,10 +220,10 @@ const FACT_WORDS: Record<MapFact, string> = {
 
 /** The map's one more question, and why it matters. */
 const HOME_USE_WHY = "a new or alternative supply can also be for reuse or for fields, and the guidebook counts water used for household or community supply, either in households or outside, such as public areas (VWBA 2.0, D-3, p.45)";
-/** True when the one thing the next step waits for is home use. */
-export const asksHomeUse = (map: MapNote): boolean => map.next === "gather facts" && map.facts.includes("homeUse");
-/** True when the one thing the next step waits for is whether the source water is safe. */
-export const asksSourceSafe = (map: MapNote): boolean => map.next === "gather facts" && map.facts.includes("sourceSafe");
+/** True when, after Phoebe's part, the one thing the next step waits for is home use. */
+export const asksHomeUse = (map: MapNote): boolean => map.next === "gather facts" && map.done.includes("eligibility") && map.facts.includes("homeUse");
+/** True when, after Phoebe's part, the one thing the next step waits for is whether the source water is safe. */
+export const asksSourceSafe = (map: MapNote): boolean => map.next === "gather facts" && map.done.includes("eligibility") && map.facts.includes("sourceSafe");
 /** True when the next step waits for either fact that decides the water method. */
 export const asksDeciding = (map: MapNote): boolean => asksHomeUse(map) || asksSourceSafe(map);
 const SOURCE_SAFE_WHY = "a supply with no treatment counts only when its water is safe, and the water a project treats counts as water provided when the source is not safe (VWBA 2.0, D-3)";
@@ -237,9 +240,9 @@ export const MAP_HEADING = "What the agent map says";
 
 /** The one small question about the source or the treatment, from core: what it is about, what it is for, where it comes from. */
 function smallQuestion(fact: MapFact | undefined): string | null {
-  if (fact !== "type" && fact !== "waterSource" && fact !== "treatment") return null;
-  const ask = fact === "type" ? TYPE_ASK : KIND_ASKS[fact];
-  return `The one small question: ${ask.about}. It matters because ${ask.why}. The answer usually comes from ${ask.from}. Ask about that fact only, in plain words, never as a list of kinds.`;
+  if (fact !== "waterSource" && fact !== "treatment") return null;
+  const ask = KIND_ASKS[fact];
+  return `The one small question: ${ask.about}. It matters because ${ask.why}. The answer usually comes from ${ask.from}. Point to that one field (asking "${fact}"), in plain words, never as a list of kinds.`;
 }
 
 /** The end of the walk where he stands: the free site's own report and sign-up, or nothing more to offer. */
@@ -262,10 +265,10 @@ export function mapBlock(map: MapNote, place: Place = "free-site"): string {
         ? 'the screening report and "Save and sign up"'
         : "the end of the walk";
     const extra = asksHomeUse(map) ? ' The guidebook lists the uses as drinking water, and handwashing, bathing and cleaning; you may ask which.' : "";
-    lines.push(`The one next step: ask ${w.ask}.${extra} Why it matters: ${w.why}. "Not sure" is an answer. Ask it once, in plain words, with route "none". When they answer, return it in context.${w.field}; what comes next is ${after}. The screening is not done while this is open.`);
+    lines.push(`The one next step: ask ${w.ask}.${extra} Why it matters: ${w.why}. "Not sure" is an answer. Ask it once, in plain words, with route "none", and point to its field on the record form (asking "${w.field}"): the person fills it in there, and you write nothing. Once it is filled in, what comes next is ${after}. The screening is not done while this is open.`);
     if (map.facts.length > 1) lines.push(`Still missing, and worth asking for after it: ${map.facts.filter((f) => f !== w.field).map((f) => FACT_WORDS[f]).join(" and ")}.`);
   } else if (map.next === "gather facts") {
-    lines.push(`The one next step: gather ${map.facts.map((f) => FACT_WORDS[f]).join(" and ") || "the basics"}. Phoebe comes after that.`);
+    lines.push(`The one next step: the person fills in ${map.facts.map((f) => FACT_WORDS[f]).join(" and ") || "the basics"} on the record form beside you. Point to the first blank field (asking), explain it if they ask, and write nothing yourself. Phoebe comes after that.`);
     const question = smallQuestion(map.facts[0]);
     if (question) lines.push(question);
   } else if (map.next === "call" && map.agent) {
@@ -308,8 +311,8 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
         ? 'offer the screening report and "Save and sign up", with the route "none"'
         : 'say that every step is done, with the route "none"';
     return replying
-      ? `${where} You asked ${w.ask}, and this is their reply. If it answers, return it in context.${w.field}, thank them by using it, then ${after}. If it does not, answer them and ask once more, with the route "none".`
-      : `${where} Say that ${ended}, is done and, in a line, what came of it. Then ask one thing before the next step: ${w.ask} (${w.why}). Set the route to "none" and name no next step yet.`;
+      ? `${where} You asked ${w.ask}, and this is their reply. If they have filled in the field, thank them by using it, then ${after}. If it does not, answer them and ask once more, with the route "none".`
+      : `${where} Say that ${ended}, is done and, in a line, what came of it. Then ask one thing before the next step: ${w.ask} (${w.why}). Point to its field on the record form (asking "${w.field}"). Set the route to "none" and name no next step yet.`;
   }
   if (map && !done) {
     return `${where} ${stepWords(step, map.steps)}, is not done yet: they asked something ${who} does not cover. Answer it, then leave them with ${who}. Set the route to "none".`;
@@ -341,12 +344,6 @@ export function partDone(at: Joined, map: MapNote): boolean {
   const { agent, step } = AT[at];
   if (step < 3) return map.done.includes(STEP_KEYS[step - 1]!);
   return !(map.next !== "report or sign-up" && map.agents.includes(agent));
-}
-
-/** The route once home use is answered: the next agent the map named for after it. */
-export function afterHomeUse(map: MapNote): Route {
-  const [first] = helpersOf(map);
-  return first ? (ROUTE_OF[first] ?? "none") : "none";
 }
 
 /** True when a reply says the whole screening, or every step, is done. Never said while a step is ahead. */

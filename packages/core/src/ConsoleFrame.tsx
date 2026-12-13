@@ -57,7 +57,8 @@ interface TopBarCommon {
  * THE TOP BAR'S INPUTS, by kind. Each kind takes only its own parts, so a part that would be quietly ignored does not
  * type-check (and a plain-JavaScript site that passes one gets an error):
  * - `public` (white; the front page and the Agent Commons): `nav` and `open`.
- * - `free` (bright blue, with the label "Free screening"): none.
+ * - `free` (white, with "Free screening" in blue; the console target of 12 Dec, change 1): `nav` (the site's three links), `signIn` and
+ *   `save`. Core draws "Sign in" and the blue "Save and sign up" button; the site passes only what each does. Navy means signed in.
  * - `signed-in` (navy): `logo`, and `tabs` inside a project (leave `tabs` out at Home and in Manage, where the bar holds none).
  * `onBrand` and `right` go with every kind. A link's `href` is checked by `safeHref`; an unsafe one draws no link.
  */
@@ -71,7 +72,18 @@ export type TopBarProps =
       logo?: undefined;
       tabs?: undefined;
     })
-  | (TopBarCommon & { kind: "free"; nav?: undefined; open?: undefined; logo?: undefined; tabs?: undefined })
+  | (TopBarCommon & {
+      kind: "free";
+      /** The site's own links (Consulting, Open Source, Agent Commons), as plain words on the white bar. */
+      nav?: readonly BarLink[];
+      /** "Sign in": what it does. Core draws the words. Left out: no "Sign in". */
+      signIn?: { href?: string; onClick?: () => void };
+      /** "Save and sign up": what it does. Core draws the blue button. Left out: no button. */
+      save?: { onClick: () => void; disabled?: boolean };
+      open?: undefined;
+      logo?: undefined;
+      tabs?: undefined;
+    })
   | (TopBarCommon & {
       kind: "signed-in";
       /** The logo tile before the word mark. The site supplies the picture. */
@@ -82,9 +94,12 @@ export type TopBarProps =
       open?: undefined;
     });
 
+/** The free bar's two controls, as `TopBar` reads them off any kind (only the free kind has them). */
+type FreeControls = { signIn?: { href?: string; onClick?: () => void } | undefined; save?: { onClick: () => void; disabled?: boolean } | undefined };
+
 const BAR_LOOK: Record<TopBarKind, { background: string; text: string; quiet: string; border: string }> = {
   public: { background: LOOK.colours.white, text: LOOK.colours.ink, quiet: LOOK.colours.ink, border: LOOK.colours.line },
-  free: { background: LOOK.colours.blue, text: "#FFFFFF", quiet: "#FFFFFF", border: "transparent" },
+  free: { background: LOOK.colours.white, text: LOOK.colours.ink, quiet: LOOK.colours.ink, border: LOOK.colours.line },
   "signed-in": { background: LOOK.colours.navy, text: "#FFFFFF", quiet: "rgba(255, 255, 255, 0.72)", border: "transparent" },
 };
 
@@ -101,16 +116,18 @@ function LinkOrButton({ link, style }: { link: BarLink; style: CSSProperties }) 
 }
 
 /** THE TOP BAR, 66 pixels tall on every screen, in three kinds. It holds no project name (rule 2): the rail does. */
-export function TopBar({ kind, logo, onBrand, nav, open, tabs, right }: TopBarProps) {
-  const stray = [["nav", nav, "public"], ["open", open, "public"], ["logo", logo, "signed-in"], ["tabs", tabs, "signed-in"]] as const;
-  for (const [name, value, owner] of stray) if (value !== undefined && kind !== owner) throw new Error(`TopBar: "${name}" belongs to the ${owner} bar, and this is the ${kind} bar.`);
+export function TopBar(props: TopBarProps) {
+  const { kind, logo, onBrand, nav, open, tabs, right } = props;
+  const { signIn, save } = props as FreeControls;
+  const stray = [["nav", nav, ["public", "free"]], ["open", open, ["public"]], ["logo", logo, ["signed-in"]], ["tabs", tabs, ["signed-in"]], ["signIn", signIn, ["free"]], ["save", save, ["free"]]] as const;
+  for (const [name, value, owners] of stray) if (value !== undefined && !(owners as readonly string[]).includes(kind)) throw new Error(`TopBar: "${name}" belongs to the ${owners.join(" or ")} bar, and this is the ${kind} bar.`);
   const l = BAR_LOOK[kind];
   const mark = (
     <button type="button" data-brand="" onClick={onBrand} style={{ ...reset, display: "flex", alignItems: "center", gap: 10, fontWeight: 600, fontSize: 20, color: l.text, minHeight: TAP_MIN }}>
       {kind === "signed-in" ? logo : null}
       <span>
         {FRAME_WORDS.brand.name}
-        <span data-brand-suffix="" style={{ color: kind === "signed-in" ? LOOK.colours.underline : kind === "public" ? LOOK.colours.blue : l.text }}>{FRAME_WORDS.brand.suffix}</span>
+        <span data-brand-suffix="" style={{ color: kind === "signed-in" ? LOOK.colours.underline : LOOK.colours.blue }}>{FRAME_WORDS.brand.suffix}</span>
       </span>
     </button>
   );
@@ -123,7 +140,14 @@ export function TopBar({ kind, logo, onBrand, nav, open, tabs, right }: TopBarPr
       }}
     >
       {mark}
-      {kind === "free" ? <span data-free-label="" style={{ ...labelStyle, color: l.text }}>{FRAME_WORDS.freeScreening}</span> : null}
+      {kind === "free" ? <span data-free-label="" style={{ ...labelStyle, color: blue }}>{FRAME_WORDS.freeScreening}</span> : null}
+      {kind === "free" && nav !== undefined ? (
+        <nav aria-label={FRAME_WORDS.navLabel} style={{ display: "flex", alignItems: "center", gap: 28, marginLeft: 16 }}>
+          {nav.map((n) => (
+            <LinkOrButton key={n.id} link={n} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 15, color: l.text }} />
+          ))}
+        </nav>
+      ) : null}
       {kind === "public" && nav !== undefined ? (
         <nav aria-label={FRAME_WORDS.navLabel} style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {nav.map((n) => (
@@ -162,7 +186,21 @@ export function TopBar({ kind, logo, onBrand, nav, open, tabs, right }: TopBarPr
           })}
         </nav>
       ) : null}
-      <div data-bar-right="" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16, color: l.text }}>{right}</div>
+      <div data-bar-right="" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16, color: l.text }}>
+        {right}
+        {signIn === undefined ? null : <LinkOrButton link={{ id: "sign-in", label: FRAME_WORDS.signIn, ...signIn }} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 15, color: l.text }} />}
+        {save === undefined ? null : (
+          <button
+            type="button"
+            data-save-and-sign-up=""
+            onClick={save.onClick}
+            disabled={save.disabled === true}
+            style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", borderRadius: 10, background: blue, color: "#FFFFFF", fontWeight: 600, fontSize: 15, opacity: save.disabled === true ? 0.5 : 1 }}
+          >
+            {FRAME_WORDS.saveAndSignUp}
+          </button>
+        )}
+      </div>
     </header>
   );
 }
@@ -283,10 +321,12 @@ export interface CenterFrameProps {
   action?: ReactNode;
   /** The card's content. */
   children?: ReactNode;
+  /** The card's body has no padding of its own, for a tool drawn edge to edge (the map). */
+  flush?: boolean;
 }
 
 /** THE CENTER'S FRAME: the page title, one quiet line, then one white card with a title row and one action (rule 3). */
-export function CenterFrame({ title, line: quietLine, cardTitle, action, children }: CenterFrameProps) {
+export function CenterFrame({ title, line: quietLine, cardTitle, action, children, flush = false }: CenterFrameProps) {
   return (
     <main data-center-frame="" style={{ width: "100%", fontFamily: LOOK.fonts.sans }}>
       <h1 data-page-title="" style={{ margin: 0, fontSize: LOOK.titlePx, fontWeight: LOOK.titleWeight, color: ink }}>{title}</h1>
@@ -296,9 +336,58 @@ export function CenterFrame({ title, line: quietLine, cardTitle, action, childre
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: ink }}>{cardTitle}</h2>
           {action}
         </div>
-        <div data-card-body="" style={{ padding: 24 }}>{children}</div>
+        <div data-card-body="" style={{ padding: flush ? 0 : 24 }}>{children}</div>
       </section>
     </main>
+  );
+}
+
+// ── One frame for every tool page (the console target of 12 Dec, change 4) ───────────────────────────────────────────
+
+/**
+ * THE TOOL PAGES, by the id the tool's package declares (`brings`), and the record (`RECORD_ITEM`): each page's title, its one quiet line
+ * and its card's title. Core owns them, so no site writes a page title or a card of its own. The agents' names come from the crew list.
+ */
+const crewName = (id: string): string => CREW.find((s) => s.id === id)?.name ?? id;
+export const TOOL_PAGE_WORDS = {
+  record: { title: "Project record", line: "The facts every agent reads.", card: "About the project" },
+  "eligibility-check": { title: "Eligibility check", line: `${crewName("phoebe")} checks your project against each criterion as you talk.`, card: "Which funding pathways could count" },
+  "basin-map": { title: "Map and basin", line: `Drop a pin where the project is, and ${crewName("bridget")} find the basin.`, card: "Where the project is" },
+  "carbon-calculator": { title: "Carbon credits calculator", line: `${crewName("calvin")}'s first estimate, starting from the project record.`, card: "Your estimate" },
+  "water-benefits-calculator": { title: "Volumetric water benefits calculator", line: `${crewName("violet")}'s first estimate, starting from the project record.`, card: "Your estimate" },
+} as const satisfies Record<string, { title: string; line: string; card: string }>;
+export type ToolPageId = keyof typeof TOOL_PAGE_WORDS;
+export const TOOL_PAGES = Object.keys(TOOL_PAGE_WORDS) as ToolPageId[];
+
+/** True when an id names one of the tool pages core frames. */
+export function isToolPage(id: string): id is ToolPageId {
+  return (TOOL_PAGES as readonly string[]).includes(id);
+}
+
+export interface ToolPageProps {
+  /** The tool's id, as its package declares it, or `"record"`. Its words are core's. */
+  tool: ToolPageId;
+  /** The card's one outlined action, as in `CenterFrame`. */
+  action?: ReactNode;
+  /** The tool itself, from its package. */
+  children?: ReactNode;
+  /** The card's title in place of core's, for a page whose card is the thing itself: the saved record's card is the project's name (picture 6). */
+  cardTitle?: string;
+}
+
+/**
+ * ONE TOOL PAGE: the map, a calculator, the eligibility check or the record, in the one frame (a title, one line, one white card). The site
+ * passes the tool's id and the tool; core writes the title, the line and the card's title. An id core does not frame is an error.
+ */
+export function ToolPage({ tool, action, children, cardTitle }: ToolPageProps) {
+  if (!isToolPage(tool)) throw new Error(`ToolPage: "${String(tool)}" is not a tool page core frames.`);
+  const w = TOOL_PAGE_WORDS[tool];
+  return (
+    <div data-tool-page={tool} style={{ width: "100%" }}>
+      <CenterFrame title={w.title} line={w.line} cardTitle={cardTitle ?? w.card} flush={tool === "basin-map"} {...(action === undefined ? {} : { action })}>
+        {children}
+      </CenterFrame>
+    </div>
   );
 }
 

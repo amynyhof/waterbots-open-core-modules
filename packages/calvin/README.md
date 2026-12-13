@@ -470,6 +470,7 @@ No sum changed. The engine version and every test case stay as they are.
 
 Since the seed landed, this repo is Calvin's home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
+- Version 0.14.4 (one console, round 1; the maintainer, 12 Dec 2026; **not released**; core 0.9.0 with it): nothing he does changed. The dependency on core moves to the 0.9 series (pin `~0.9.0`).
 - Version 0.6.0. Not published. Nothing in this repo goes to npm yet; the package is marked `private`.
 - The build writes plain files for a bundler to pick up. Apart from `dist/engine.js` and `dist/screen.js`, they do not run on their own in Node.
 - Apache License 2.0. See `LICENSE` and `NOTICE` in this folder.

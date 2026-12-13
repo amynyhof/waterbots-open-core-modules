@@ -29,6 +29,18 @@ import {
 /** Who may write a fact. "person" is the person, in a chat, a tool, the Project Record page or the site's own box. */
 export type FactWriter = "person" | "site intake" | "her check";
 
+/**
+ * WHERE A FACT IS WRITTEN (the one-console sprint, 12 Dec 2026; `docs/who-writes-each-fact.md`, which a test keeps the same as this table):
+ * - "record form": the person, on core's record form (`RecordForm`). The team lead sits beside it and writes nothing.
+ * - "map pin": the person's pin on the partners agent's map (the country, worked out from the pin, only where the form has none).
+ * - "calculator": the person, in a calculator's own boxes, starting from the record.
+ * - "her check": the eligibility agent's own check.
+ * - "core": worked out by core from other facts, never typed or picked.
+ * - "older project": kept from a project saved before today's rules.
+ */
+export const FACT_PLACES = ["record form", "map pin", "calculator", "her check", "core", "older project"] as const;
+export type FactPlace = (typeof FACT_PLACES)[number];
+
 /** One fact's entry. */
 export interface FactEntry {
   key: FactKey;
@@ -40,11 +52,13 @@ export interface FactEntry {
   home: string;
   /** Who may write it. Core never writes a fact on its own, and never fills a unit. */
   writers: readonly FactWriter[];
+  /** Where it is written. No agent writes a fact from what the person said in a chat. */
+  writtenIn: readonly FactPlace[];
   /** The agents whose code reads it. */
   readers: readonly AgentId[];
   /**
-   * How it is asked. "journey": by the first called agent whose work needs it, by the rule above. "heard": never asked; written when
-   * the person says it, in any chat. (The project's name is not asked by any agent: it is a box on the save step.)
+   * How it is asked. "journey": the first called agent whose work needs it points to its field, by the rule above. "heard": no agent asks
+   * it; the person fills it in when they choose. No agent writes either from what the person said.
    */
   asked: "journey" | "heard";
 }
@@ -53,8 +67,25 @@ const PERSON: readonly FactWriter[] = ["person"];
 const CALCS: readonly AgentId[] = ["calvin", "violet"];
 const KIND_READERS: readonly AgentId[] = ["wellington", "phoebe", "calvin", "violet"];
 
+const FORM: readonly FactPlace[] = ["record form"];
+const CALC: readonly FactPlace[] = ["calculator"];
+const WRITTEN_IN: Partial<Record<FactKey, readonly FactPlace[]>> = {
+  type: ["core"],
+  technologyClass: ["older project"],
+  creditedUnderV1: ["calculator", "her check"],
+  technology: ["older project"],
+  "population.householdSize": CALC,
+  lpcd: CALC,
+  pumpPower: CALC,
+  accessLevel: CALC,
+  withoutProjectM3PerYear: CALC,
+  country: ["record form", "map pin"],
+  placeWords: ["older project"],
+  basin: ["map pin"],
+};
+
 const e = (key: FactKey, meaning: string, home: string, readers: readonly AgentId[], asked: FactEntry["asked"] = "journey", writers: readonly FactWriter[] = PERSON): FactEntry => ({
-  key, words: FACT_NAMES[key], meaning, home, writers, readers, asked,
+  key, words: FACT_NAMES[key], meaning, home, writers, writtenIn: WRITTEN_IN[key] ?? FORM, readers, asked,
 });
 
 /** Every fact an agent may add (`FACT_KEYS`), with its owners. A test keeps the two lists the same. */

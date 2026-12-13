@@ -38,8 +38,12 @@ export const LOOK = {
     underline: "#9DB6FF",
     /** The left rail (rule 3). */
     rail: "#FBFBFE",
-    /** The center's background (rule 3). */
-    page: "#F5F4FA",
+    /** The center's background: the faded blue of the approved pictures (the console target of 12 Dec, change 4). Every page sits on it, with white cards. */
+    page: "#F3F6FC",
+    /** The desk a document or a report lies on, a shade darker than the page (the console target of 12 Dec, change 8). */
+    desk: "#EEF0F5",
+    /** The dark blue of a document's header and headings (the console target of 12 Dec, change 8). A document has no blue band. */
+    documentInk: "#1F2E6B",
     white: "#FFFFFF",
     /** The coach's: the thin lines on the rail's edge, the card's title row and the bar's under-edge. */
     line: "#E6E7F0",

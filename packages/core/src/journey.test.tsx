@@ -67,7 +67,8 @@ describe("the phases", () => {
     expect(JOURNEY_WORDS.projectRecord).toBe("Project record");
     expect(JOURNEY_WORDS.afterSignUp).toBe("after sign-up");
     expect(JOURNEY_WORDS.notOpenYet).toBe("coming soon");
-    expect(JOURNEY_WORDS.youAreHere).toBe("YOU ARE HERE");
+    expect(JOURNEY_WORDS).not.toHaveProperty("youAreHere");
+    expect(JOURNEY_WORDS.coming("Monty")).toBe("Monty, coming soon");
     expect(JOURNEY_WORDS).not.toHaveProperty("journeyTitle");
     expect(JOURNEY_WORDS).not.toHaveProperty("listLabel");
     expect(JOURNEY_WORDS.levels).toEqual({ home: "HOME", project: "PROJECT", manage: "MANAGE" });
@@ -201,10 +202,11 @@ describe("railView (rules 4, 9 and 10)", () => {
     expect(v.rail.map((p) => p.later)).toEqual([false, false, true, true, true, true]);
     expect(v.rail.find((p) => p.id === "quantify")!.listed.items.map((i) => i.id)).toEqual(["made-up-carbon-tool", "made-up-carbon-output"]);
   });
-  it("no phase is current on a screen with none: nothing is pale and nothing says 'you are here'", () => {
+  it("no phase is current on a screen with none: only a phase whose agent is still coming is pale", () => {
     const v = railView(carbon(), null, { brings: declared });
     expect(v.current).toBeNull();
-    expect(v.rail.some((p) => p.current || p.later)).toBe(false);
+    expect(v.rail.some((p) => p.current)).toBe(false);
+    expect(v.rail.filter((p) => p.later).map((p) => p.id)).toEqual(v.rail.filter((p) => p.coming !== null).map((p) => p.id));
     expect(shelfOf(v, "library")).toEqual({ items: [], notOpenYet: true });
   });
   it("the rail is the same on every tab: every phase lists both its tools and its documents, tools first, each with its shelf", () => {
@@ -266,9 +268,10 @@ describe("railView (rules 4, 9 and 10)", () => {
     expect(v.rail.map((p) => p.note)).toEqual([null, null, null, "after sign-up", "after sign-up", "after sign-up"]);
     expect(railView(project(), "quantify").recordWords).toBe("Project record");
   });
-  it("a site's own short note goes on the later phases", () => {
-    const v = railView(project(), "eligibility", { laterNote: "made-up note" });
-    expect(v.rail.map((p) => p.note)).toEqual([null, "made-up note", "made-up note", "made-up note", "made-up note", "made-up note"]);
+  it("on the paid site a later phase names the agent who is coming, from the crew list; no site types a name", () => {
+    const v = railView(project(), "eligibility", { door: "paid-site" });
+    expect(v.rail.map((p) => p.note)).toEqual([null, null, null, "Reggie, coming soon", "Monty, coming soon", "Audrey, coming soon"]);
+    expect(v.rail.map((p) => p.later)).toEqual([false, true, true, true, true, true]);
   });
 });
 
@@ -317,13 +320,14 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     expect(html.indexOf("A made-up carbon tool")).toBeLessThan(html.indexOf("A made-up carbon output"));
     for (const name of CONSOLE_STEPS) expect(html).toContain(name);
   });
-  it("every phase is a fold that opens, on every current phase: none is a plain row, whatever its state", () => {
+  it("every phase is a numbered row in title case: no folds, no triangles, no criteria count", () => {
     for (const current of [null, "eligibility", "partners", "quantify", "plan", "communicate"] as const) {
       const html = rail(current);
-      expect((html.match(/<details/g) ?? []).length).toBe(6);
-      expect(html).not.toContain("<section");
-      expect((html.match(/<summary/g) ?? []).length).toBe(6);
+      expect(html).not.toContain("<details");
+      expect((html.match(/data-phase-row=""/g) ?? []).length).toBe(6);
+      expect(html).not.toMatch(/criteria|data-chevron/);
     }
+    expect(rail("quantify")).toMatch(/data-phase-number="[^"]*"[^>]*>1<\/span>Eligibility/);
   });
   it("each item says, for a screen reader, which shelf it opens in", () => {
     const html = rail("quantify");
@@ -332,49 +336,41 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     expect(html).toContain("Opens in the Library");
     expect(html).toContain("Opens in the Workspace");
   });
-  it("choosing an item gives the site its id and its shelf; the record gives none", () => {
+  it("choosing a phase or an item gives the site its id and its shelf; the record gives none", () => {
     const got: [string, string][] = [];
     let recordClicks = 0;
     const tree = expandAll(<JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="eligibility" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => { recordClicks += 1; }} onOpen={(id, shelf) => got.push([id, shelf])} />);
     const buttons = findAll(tree, (n) => n.type === "button" && typeof n.props.onClick === "function");
-    const items = buttons.filter((b) => b.props["data-record"] === undefined && b.props["data-back"] === undefined);
-    for (const b of items) (b.props.onClick as () => void)();
-    // Every item in every phase is reachable from the current one: a later phase's tool opens on the Workspace, its document on the Library.
-    expect(got).toEqual([["made-up-check", "workspace"], ["made-up-activity", "workspace"], ["made-up-carbon-tool", "workspace"], ["made-up-carbon-output", "library"]]);
+    for (const b of buttons.filter((x) => x.props["data-record"] === undefined && x.props["data-back"] === undefined)) (b.props.onClick as () => void)();
+    // A phase opens its first thing, a later one included: Partners its activity, Quantify its tool. The current phase lists its own item too.
+    expect(got).toEqual([["made-up-check", "workspace"], ["made-up-check", "workspace"], ["made-up-activity", "workspace"], ["made-up-carbon-tool", "workspace"]]);
     for (const b of buttons.filter((x) => x.props["data-record"] !== undefined)) (b.props.onClick as () => void)();
     expect(recordClicks).toBe(1);
   });
-  it("shows YOU ARE HERE once, on the current phase only; a folded-open phase has none", () => {
+  it("says no YOU ARE HERE anywhere; the current phase is marked for the site only", () => {
     const html = rail("plan");
-    expect((html.match(/YOU ARE HERE/g) ?? []).length).toBe(1);
+    expect(html).not.toContain("YOU ARE HERE");
     expect(html).toMatch(/data-phase="plan"[^>]*data-current=""/);
     expect(html).not.toMatch(/data-phase="quantify"[^>]*data-current=""/);
-    expect(rail(null)).not.toContain("YOU ARE HERE");
   });
-  it("every phase is a fold, folded at first except the current one, and the later phases are pale", () => {
-    for (const current of ["eligibility", "quantify", "communicate"] as const) {
-      const html = rail(current);
-      expect((html.match(/<details/g) ?? []).length).toBe(6);
-      expect((html.match(/<details open=""/g) ?? []).length).toBe(1);
-      expect(html).toMatch(new RegExp(`<details open=""[^>]*data-phase="${current}"`));
-    }
-    expect((rail(null).match(/<details open=""/g) ?? []).length).toBe(0);
+  it("the current and earlier phases list their things; a later one is pale and shows its things only once one is open", () => {
     const early = rail("eligibility");
     expect(early).toMatch(/data-phase="quantify"[^>]*data-later=""/);
+    expect(early).toContain('data-item="made-up-check"');
+    expect(early).not.toContain('data-item="made-up-carbon-tool"');
+    expect(rail("eligibility", undefined, {}, "made-up-carbon-tool")).toContain('data-item="made-up-carbon-tool"');
+    expect(rail("quantify")).toContain('data-item="made-up-carbon-tool"');
   });
-  it("shows a quiet check only on a finished phase, and a note on a later phase", () => {
+  it("draws no finished mark, and one quiet note on a later phase", () => {
     const done = project({ pathways: readings({ carbon: "likely" }), agents: { phoebe: { done: true } } });
-    const html = rail("quantify", done);
-    expect((html.match(/data-finished-mark/g) ?? []).length).toBe(1);
-    expect(rail("eligibility", undefined, { laterNote: "made-up note" })).toContain("made-up note");
+    expect(rail("quantify", done)).not.toContain("data-finished-mark");
     expect(rail("eligibility", undefined, { door: "free-site" })).toContain("after sign-up");
+    expect(rail("eligibility", undefined, { door: "paid-site" })).toContain("Monty, coming soon");
   });
-  it("opening a phase never says YOU ARE HERE: the mark is on the current phase only, and a phase with nothing says coming soon when opened", () => {
-    const html = rail("eligibility");
-    expect((html.match(/YOU ARE HERE/g) ?? []).length).toBe(1);
-    // Plan, Monitor and Communicate hold nothing real: each says so inside its own fold, on this tab and every other.
-    expect((html.match(/coming soon/g) ?? []).length).toBe(3);
-    for (const id of ["plan", "monitor", "communicate"]) expect(html).toMatch(new RegExp('data-phase="' + id + '"[\\s\\S]*?coming soon'));
+  it("a phase with nothing is never a dead end: it says coming soon only when the person opens it", () => {
+    const html = rail("eligibility", undefined, { door: "free-site" });
+    expect(html).not.toContain("data-not-open-yet");
+    expect(html).not.toContain("YOU ARE HERE");
   });
   it("marks the open item with aria-current, and no second line of state under it", () => {
     const html = rail("quantify", undefined, {}, "made-up-carbon-tool");
@@ -501,11 +497,10 @@ describe("the loading rule: what a record must hold for each thing to load", () 
 });
 
 describe("the rail\x27s items look like something to click", () => {
-  it("every item that is not open is blue and has a chevron", () => {
-    const html = renderToStaticMarkup(<JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="quantify" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
-    const items = html.match(/<li data-item=[^>]*><button[^>]*>/g) ?? [];
-    expect(items.length).toBeGreaterThan(0);
-    for (const open of items) expect(open).toContain("color:var(--wb-blue");
-    expect(html.match(/data-chevron/g)?.length).toBe(items.length);
+  it("an item is gray with a gray dot, and the open one is dark with a blue dot", () => {
+    const html = renderToStaticMarkup(<JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="quantify" openItem="made-up-carbon-tool" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
+    expect(html).not.toContain("data-chevron");
+    expect(html).toMatch(/data-item="made-up-carbon-output"[^>]*><button[^>]*color:var\(--wb-quiet[\s\S]*?data-dot=""[^>]*background:#C3C8D6/);
+    expect(html).toMatch(/data-item="made-up-carbon-tool"[^>]*><button[^>]*color:var\(--wb-ink[\s\S]*?data-dot=""[^>]*background:var\(--wb-blue/);
   });
 });

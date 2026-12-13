@@ -17,6 +17,7 @@
 import { METHODS, PATHWAYS, agentMap, isTransitioning, joiningCalculators, rulingInForce, type MethodId } from "./agentMap.js";
 import type { ChangeLog } from "./changes.js";
 import { CONSOLE_STEPS, JOURNEY_WORDS, type ConsoleStep } from "./consoleWords.js";
+import { CREW } from "./crew.js";
 import { isLive } from "./live.js";
 import type { Place } from "./places.js";
 import { AGENTS, type AgentId, type ProjectRecord } from "./record.js";
@@ -241,8 +242,6 @@ export interface RailOptions {
    * reads "not started".
    */
   states?: Readonly<Record<string, string>>;
-  /** A short note on each later phase. On the free site a phase the door does not open reads "after sign-up" when none is given. */
-  laterNote?: string;
 }
 
 export interface RailItem {
@@ -270,14 +269,22 @@ export interface RailGroup {
 export interface RailPhase extends JourneyPhase {
   state: PhaseState;
   stateWords: string;
-  /** The phase the person is in (rule 10): the one "YOU ARE HERE" mark. None when the screen has no current phase. */
+  /** The phase the person is in (rule 10): the phases after it are pale. None when the screen has no current phase. */
   current: boolean;
   /** Every real thing in it is done, and there is at least one. An empty phase is never finished. */
   finished: boolean;
-  /** After the current phase: pale. It still folds open; its things stay reachable. */
+  /**
+   * Pale: after the current phase, or a phase the door does not open yet, or one whose agent is still coming. It still opens; its things stay
+   * reachable. The current and earlier phases are not pale.
+   */
   later: boolean;
-  /** A note on a later phase ("after sign-up"), or null. */
+  /**
+   * A later phase's one note, or null: "after sign-up" on the free site for a phase it does not open; on the paid site, the agent who is
+   * coming for a phase no live agent works yet ("Reggie, coming soon"), by the crew list. Core writes it; no site types a name into the rail.
+   */
   note: string | null;
+  /** The agent who is coming for this phase at this door, by the crew list, or null when a live agent works it. */
+  coming: string | null;
   /** The door does not open it yet (the free site's later three). */
   afterSignUp: boolean;
   /** Formal outputs: the Library's side. */
@@ -380,16 +387,25 @@ export function loadedFor(record: ProjectRecord, declared: GatheredBrings, optio
 }
 
 /**
+ * THE AGENT WHO IS COMING FOR A PHASE, at a door: the first seat the crew list gives that phase, when no seat of that phase is live there.
+ * Null when a live agent works it.
+ */
+export function comingFor(phase: JourneyPhase, door: JourneyDoor): string | null {
+  const seats = CREW.filter((s) => s.phase === phase.name);
+  if (seats.length === 0 || seats.some((s) => isLive(s.id, door))) return null;
+  return seats[0]!.name;
+}
+
+/**
  * WHAT THE RAIL AND BOTH SHELVES SHOW. One source: the Library is every phase's `outputs`, the Workspace is every phase's
  * `others`, and the rail lists both, under every phase, on every tab (the maintainer's walk of 4 Dec).
  *
- * - All six phases are listed, always, and every one folds open on every tab. The current phase starts open and carries the
- *   one "YOU ARE HERE". Later phases are pale ("not yet due", never "locked"). A phase with nothing real in it reads
- *   "coming soon" when opened. A phase shows `finished` only when it has real things and every one is submitted.
+ * - All six phases are listed, always, with their things under them on every tab. Later phases are pale ("not yet due", never
+ *   "locked") and carry one note. A phase with nothing real in it reads "coming soon" when opened. A phase shows `finished` only when it has real things and every one is submitted.
  * - What fills the phases comes from the agents' packages (`options.brings`), filtered by `loadedFor`.
  * - A phase's state is its own: `due` when an agent the map calls has work for the person in it, `in-progress` when
  *   something in it has begun, `nothing-yet` otherwise.
- * - `current` null: no phase is current (Manage, Home), so nothing says "you are here" and nothing is pale.
+ * - `current` null: no phase is current (Manage, Home), so no phase is pale for being after it.
  * - It does no sums and reads no page. It never changes the agent in the right rail.
  */
 export function railView(record: ProjectRecord, current: PhaseId | null, options: RailOptions = {}): RailViewData {
@@ -424,15 +440,16 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
     const state = open.includes(p.id) ? stateOf(p.id) : "nothing-yet";
     const mine = items.filter((i) => i.phase === p.id);
     const afterSignUp = !open.includes(p.id);
-    const later = currentNumber !== null && p.number > currentNumber;
+    const coming = door === "paid-site" ? comingFor(p, door) : null;
+    const later = (currentNumber !== null && p.number > currentNumber) || afterSignUp || coming !== null;
     const outputs = group(p.id, (k) => k === "output");
     const others = group(p.id, (k) => k !== "output");
     const both = items.filter((i) => i.phase === p.id).sort((a, b) => Number(a.shelf === "library") - Number(b.shelf === "library") || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
     return {
       ...p, state, stateWords: JOURNEY_WORDS.phaseStates[state], current: p.id === shown,
       finished: mine.length > 0 && mine.every((i) => i.state === "submitted"),
-      later, afterSignUp,
-      note: later ? (options.laterNote ?? (afterSignUp ? JOURNEY_WORDS.afterSignUp : null)) : afterSignUp ? JOURNEY_WORDS.afterSignUp : null,
+      later, afterSignUp, coming,
+      note: afterSignUp ? JOURNEY_WORDS.afterSignUp : coming !== null ? JOURNEY_WORDS.coming(coming) : null,
       outputs, others,
       listed: { items: both, notOpenYet: both.length === 0 },
       eligibilityFirst: p.id === "quantify" && rulingInForce(record, options.changes) === null && both.length === 0,

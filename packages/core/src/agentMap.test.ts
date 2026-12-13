@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { AGENT_MAP_VERSION, METHODS, agentMap, joiningCalculators, ruleOn, stepOf, type AgentCall, type AgentMap, type MapInput } from "./agentMap";
 import { emptyRecord, addGivenFacts, type AgentId, type PathwayReading, type ProjectRecord, type Reading } from "./record";
-import { TYPE_ASK } from "./projectKinds";
+import { KIND_ASKS, TYPE_ASK } from "./projectKinds";
 import type { StandardId } from "./standards";
 import { HOME, PLACES, TEAM_LEAD_PLACES, doorBlock, hasProjectRecord } from "./places";
 
@@ -93,9 +93,9 @@ describe("rule 3: the eligibility agent is called once the basic facts are in, w
   test("with a basic fact blank, Phoebe waits and Wellington gathers it", () => {
     const map = agentMap({ place: "free-site", record: emptyRecord() });
     expect(call(map, "phoebe")).toEqual({ agent: "phoebe", called: false, because: "waiting for basic facts" });
-    // The team lead confirms the type first, from core's list; he never assumes it is drinking water (5 Dec). Nobody is asked for a kind.
-    expect(map.next).toEqual({ step: "gather facts", facts: ["type"] });
-    expect(map.ask).toEqual(TYPE_ASK);
+    // The type is never picked (the console target of 12 Dec): the three facts it is worked out from are on the form. Nobody is asked for a kind.
+    expect(map.next).toEqual({ step: "gather facts", facts: ["waterSource", "treatment", "homeUse"] });
+    expect(map.ask).toEqual(KIND_ASKS.waterSource);
     // The source and the treatment follow only for a drinking-water type.
     const water = addGivenFacts(emptyRecord(), "wellington", { type: "C-19" }).record;
     expect(agentMap({ place: "free-site", record: water }).next).toEqual({ step: "gather facts", facts: ["waterSource", "treatment"] });

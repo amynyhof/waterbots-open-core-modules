@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { checkAnswerFacts } from "./factGuard";
 import { wordsSay } from "./factWords";
-import { COUNTRY_SETTLED_NOTE, addPinCountry, countryClash, countryClashLine, countryFromWords, countryIsoFor, settleCountry, withoutPinCountry } from "./country";
+import { COUNTRY_SETTLED_NOTE, addPinCountry, countryClash, countryClashLine, countryIsoFor, settleCountry, withoutPinCountry } from "./country";
 import { openingFacts } from "./opening";
 import { KIND_ASKS, TREATMENT_LABEL, TREATMENTS, kindRow, knownKindFacts, waterAnswerFor } from "./projectKinds";
 import { agentMap, joiningCalculators, ruleOn, rulingReading } from "./agentMap";
@@ -111,12 +111,6 @@ describe("a country the person names (item 7)", () => {
     expect(countryIsoFor("Kenya and Uganda", COUNTRIES)).toBeNull();
     expect(countryIsoFor("Kenyan hills", COUNTRIES)).toBeNull();
     expect(countryIsoFor("Niger or Nigeria", COUNTRIES)).toBeNull();
-  });
-  test("only a country the person's own messages name counts", () => {
-    expect(countryFromWords("Kenya", ["We are in Kenya"], COUNTRIES)).toBe("KEN");
-    expect(countryFromWords("Kenya", ["We are near Nairobi"], COUNTRIES)).toBeNull();
-    expect(countryFromWords("Kenya", ["(The visitor opened Calvin's chat.)"], COUNTRIES)).toBeNull();
-    expect(countryFromWords("Nairobi", ["We are near Nairobi"], COUNTRIES)).toBeNull();
   });
   test("a pin near a border gives no country by itself, and the person's country is checked against the pin", () => {
     const pinned = addPinCountry(addGivenFacts(newProjectRecord(), "bridget", { basin: NAIROBI }).record);

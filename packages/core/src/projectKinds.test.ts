@@ -242,8 +242,8 @@ const called = (m: ReturnType<typeof agentMap>, a: string) => m.agents.find((x) 
 describe("the map", () => {
   test("one small question at a time, about one fact, and never a kind", () => {
     const m = agentMap({ place: "free-site", record: newProjectRecord() });
-    expect(m.next).toEqual({ step: "gather facts", facts: ["type"] });
-    expect(m.ask).toEqual(TYPE_ASK);
+    expect(m.next).toEqual({ step: "gather facts", facts: ["waterSource", "treatment", "homeUse"] });
+    expect(m.ask).toEqual(KIND_ASKS.waterSource);
     const typed = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19" }).record;
     expect(agentMap({ place: "free-site", record: typed }).ask).toEqual(KIND_ASKS.waterSource);
     const r = addGivenFacts(typed, "wellington", { waterSource: "new" }).record;

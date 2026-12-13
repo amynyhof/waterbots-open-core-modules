@@ -1,7 +1,7 @@
 # @waterbots/wellington
 
-Wellington, the Team Lead. He hosts the desk, learns the visitor's project in plain words, and introduces them to the
-colleague who helps next. He leads from core's agent map. He has no tool.
+Wellington, the Team Lead. He hosts the desk, sits beside the record form while the person fills it in, explains each field
+and points to the one he is asking about, and introduces them to the colleague who helps next. He writes no fact. He leads from core's agent map. He has no tool.
 
 **Built here, not seeded.** It comes from the open site's own files (J5, 2026-11-25), carried and checked.
 
@@ -16,18 +16,17 @@ colleague who helps next. He leads from core's agent map. He has no tool.
   he names come from core's crew list.
 - `projectTypesText`: the twenty water stewardship activity types and "none of these", as he reads them. The words are
   core's one copy (`@waterbots/core/projectWords`).
-- `readWellingtonAnswer` and `WELLINGTON_RESPONSE_SCHEMA`: his answer's shape and the checks on it. A route and what he
-  heard are fields from closed lists; the site acts on them, never on his words. `addWellingtonFacts` puts what he heard
-  on the record through core's `changeFacts`.
+- `readWellingtonAnswer` and `WELLINGTON_RESPONSE_SCHEMA`: his answer's shape and the checks on it. A route and the one
+  field he is asking about (`asking`, a row of core's record form) are fields from closed lists; the site acts on them,
+  never on his words. His answer carries no project fact.
 - `mapNote`, `mapBlock`, `stepEndNote`, `stepEndRoute`, `guardRoute`, `saysAllDone`: how he reads core's map and hosts
   by step. `readMap` checks a map that came from the browser.
 - `wellingtonBlocks` and `checkWellingtonTurn`: the blocks for one turn, in order, and what to do with his answer: show
   it, ask the same question once more, or say it could not be shown.
-- `countryIsoFor`: the one country a place names, word for word, from a list the site gives.
 
-**No kind, no class (decided 2026-11-25).** He learns where the water comes from, whether it is treated and where, and
-whether the water at the source is safe to drink, as plain facts in ordinary conversation. Core works out how the project
-is counted. He never asks for a kind or a class.
+**No kind, no class, no type picked (decided 2026-11-25 and 12 Dec).** The person fills in where the water comes from,
+whether it is treated and where, and whether people use it, on core's record form. Core works out the type and how the
+project is counted. He never asks for a kind or a class.
 
 ## What a site must do
 
@@ -37,11 +36,8 @@ is counted. He never asks for a kind or a class.
    `FoundPathway` lines, never her sentences.
 3. Put `wellingtonBlocks(...)` after his instructions. Read his answer with `checkWellingtonTurn(...)`: show it, ask once
    more with `pass: 2`, or say it could not be shown.
-   Pass `messages`, the visitor's own messages, and `asked`, the `asking` of his last answer: a fact about the kind is
-   filled only when the visitor gave it, and one he asks about in the same reply never is (core's guard on facts,
-   0.2.0). Pass `door`, the door's plain facts.
-4. Put `answer.context` on the record with `addWellingtonFacts`. Show `REFUSED_LINE[refusedCount(...)]` beside a refused
-   count.
+   Pass `messages`, the visitor's own messages (read only to know whether he has spoken), and `door`, the door's plain facts.
+4. Outline the field he names: pass `answer.asking` to core's `RecordForm` as `asking`. Write nothing from his answer.
 5. Read his answer chips with core's `readChips` (already done in his answer) and draw them yourself.
 
 **Remove:** your own copy of his instructions, his answer's checks, the project types and classes, the map's reading,
@@ -49,6 +45,14 @@ the step notes and the route guards; any question for a class, and the class fie
 
 ## Versions
 
+- 0.6.0 (the one-console sprint, round 1; the maintainer, 12 Dec 2026; **not released**; core 0.9.0 with it): **he writes no fact.** He hosts,
+  explains and points to the field on core's record form; the person fills it in there, and core writes it. His answer has no `context`
+  and no heard words; `asking` is now a row of the record form (`RecordRowKey`), which the site outlines. The hand-off button follows
+  core's one rule: it shows with his message whenever the map calls the next agent, and is held back only while a fact that agent needs is
+  blank (the map's "gather facts"). Removed: `Learned`, `learnedFacts`, `addWellingtonFacts`, `readServed`, `Served`, `SERVED_UNITS`,
+  `MAX_SERVED`, `HIS_KIND_FACTS`, `refusedCount`, `REFUSED_LINE`, `afterHomeUse`, `asksOpenFact`, `factsLeftToGather`, `endsOnQuestion`,
+  `Known.type`, `Known.asked`, `Known.messages`, `Known.countries`, `TurnInput.asked`, and "type" from `MAP_FACTS`. His own files say he
+  points to the field and writes nothing. Core's shared pieces that Phoebe still uses (`factGuard`, `factWords`, `saidIn`) stay in core.
 - 0.5.4 (the walks of 10 Dec; the maintainer; **not released**; core 0.8.5 with it): a reply that asks the visitor a fact (`asking`) draws no hand-off button: its route is "none" until he has nothing left to ask. A route core sets itself, on a hand-off page or at the end of a step, stands. After the attack on this round: the button is hidden only while he asks for a fact still blank (an `asking` that names one, or a reply that ends on a question while the map still has him gather one). His final message keeps the button even when it ends on a question ("Ready to meet Phoebe?", the maintainer, 10 Dec). The open-items words are gone with core's open-items state.
 - 0.5.3 (the free preview's walk of 8 Dec; the maintainer; **not released**; core 0.8.4 with it): the source, the treatment, the source's safety and community use the person states outright are kept even when his answer leaves them out (core's `saidIn`); nothing is kept where his answer disagrees with their words.
 - 0.5.2 (the paid preview's walk on core 0.8.2; the maintainer, 7 Dec 2026; **not released**; core 0.8.3 with it): the safety of the source, said in the opening words ("the water isn't safe at the source"), is kept: it is read from the person's words and no longer taken only as the answer to a question. His reply and chips are in American spelling, and his own files say "organize" and "programs". Added: he asks whether the source water is safe, once, in plain words, when it decides whether Violet can count the project (the map's one next step, after Phoebe's part is ended), and sends nobody on until it is answered; he records a start date (`startDate`) and never asks the stage when the record shows a stage or a start date.

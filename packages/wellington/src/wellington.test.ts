@@ -9,17 +9,9 @@ import { PLACES } from "@waterbots/core/places";
 import { trackChanges } from "@waterbots/core/changes";
 import { addPinCountry, countryIsoFor } from "@waterbots/core/country";
 import { PROJECT_TYPE_IDS, addGivenFacts, emptyRecord, newProjectRecord, setAgentResults, type ProjectRecord } from "@waterbots/core/record";
-import {
-  HIS_KIND_FACTS,
-  REFUSED_LINE,
-  WELLINGTON_RESPONSE_SCHEMA,
-  addWellingtonFacts,
-  learnedFacts,
-  readWellingtonAnswer as validate,
-  refusedCount,
-} from "./answer";
+import { WELLINGTON_RESPONSE_SCHEMA, readWellingtonAnswer as validate } from "./answer";
 import { crewRoles, firstLine, placeLines, rulesPart, wellingtonInstructions, type SharedTexts } from "./instructions";
-import { STEP_NAMES, afterHomeUse, asksHomeUse, guardRoute, mapBlock, mapNote, readMap, saysAllDone, stepEndNote, stepEndRoute } from "./map";
+import { STEP_NAMES, asksHomeUse, guardRoute, mapBlock, mapNote, readMap, saysAllDone, stepEndNote, stepEndRoute } from "./map";
 import { FREE_SITE_MD, HOME_MD, LOBBY_CHAT_MD, PAID_SITE_MD, PRIMER_MD, PROMPT_MD } from "./ownText.generated";
 import { PROJECT_TYPE_WORDS } from "@waterbots/core/projectWords";
 import { projectTypesText } from "./projectTypes";
@@ -102,69 +94,8 @@ describe("his answer, checked (carried)", () => {
     expect(validate({ reply: "  ", route: "none" })).toBeNull();
     expect(validate("text")).toBeNull();
   });
-  test("home use: one of three, and only as the answer to the question his last reply asked", () => {
-    const said = (homeUse: string, known: Record<string, unknown>) => validate({ reply: "Thank you.", route: "none", abstained: false, context: { homeUse } }, known);
-    expect(said("not sure", { type: "C-11", asked: "homeUse", messages: ["Not sure yet."] })?.context?.homeUse).toBe("not sure");
-    // The river words state an existing source, which core keeps (8 Dec). They say nothing about drinking or household use.
-    expect(said("yes", { type: "C-11", messages: ["People already use the river water."] })?.context).toEqual({ waterSource: "existing" });
-    expect(said("yes", { type: "C-19", messages: ["Yes."] })?.context).toBeUndefined();
-    expect(said("maybe", { type: "C-11", asked: "homeUse", messages: ["Maybe."] })?.context).toBeUndefined();
-    expect(said("yes", { asked: "homeUse", messages: ["Yes, they drink it at home."] })?.context?.homeUse).toBe("yes");
-  });
 });
 
-describe("the source, the treatment and the water's safety, as plain facts", () => {
-  const ctx = (context: Record<string, unknown>, known = {}, more = {}) => validate({ reply: "Thank you for that.", route: "none", abstained: false, context, ...more }, known)?.context;
-  const well = { messages: ["We will drill a new well, with no treatment.", "Yes, it was tested and is safe to drink."] };
-  const words = { heard: [{ fact: "waterSource", words: "drill a new well" }, { fact: "treatment", words: "no treatment" }] };
-  test("he returns them as core's facts; a class is never kept", () => {
-    expect(ctx({ waterSource: "new", treatment: "none", sourceSafe: true, gsClass: "CWS", technologyClass: "CWS" }, { ...well, asked: "sourceSafe" }, words)).toEqual({ waterSource: "new", treatment: "none", sourceSafe: true });
-    expect(ctx({ waterSource: "well", treatment: "a filter" })).toBeUndefined();
-    expect(HIS_KIND_FACTS).toEqual(["waterSource", "treatment", "sourceSafe"]);
-  });
-  test("they belong to a project that gives people water, and the rest only when the map asked", () => {
-    expect(ctx({ waterSource: "new", type: "C-12" })).toEqual({ type: "C-12" });
-    expect(ctx({ waterSource: "restored" }, { type: "C-12" })).toBeUndefined();
-    const fixed = { messages: ["We are fixing the old borehole that broke."] };
-    expect(ctx({ waterSource: "restored", outThreeMonths: true }, fixed, { heard: [{ fact: "waterSource", words: "fixing the old borehole" }] })).toEqual({ waterSource: "restored" });
-    expect(ctx({ outThreeMonths: true }, { asked: "outThreeMonths", messages: ["Yes, for half a year."] })).toEqual({ outThreeMonths: true });
-  });
-  test("a fact is filled only when the visitor gave it (2026-11-26): the river case, and no words of theirs", () => {
-    const river = { messages: ["We want to treat it at the tank. People already use the river water."], asked: "waterSource" };
-    const answer = validate(
-      { reply: "Thank you. Is it the public piped supply?", route: "none", abstained: false, asking: "publicPiped", context: { waterSource: "existing", publicPiped: false, homeUse: "yes", pipedShownUnsafe: false }, heard: [{ fact: "waterSource", words: "already use the river water" }] },
-      { ...river, type: "C-19" },
-    );
-    expect(answer?.context).toEqual({ waterSource: "existing" });
-    expect(answer?.asking).toBe("publicPiped");
-    expect(ctx({ waterSource: "new" }, { messages: ["Hello there."] })).toBeUndefined();
-    expect(ctx({ waterSource: "new" })).toBeUndefined();
-  });
-  test("his shape asks for them by core's own words, and for no class", () => {
-    const c = WELLINGTON_RESPONSE_SCHEMA.properties.context.properties as Record<string, { description?: string }>;
-    expect(Object.keys(c)).toEqual(["does", "name", "place", "type", "waterSource", "treatment", "sourceSafe", "stage", "startDate", "served", "homeUse", "country"]);
-    expect(c.waterSource!.description).toMatch(/never asked as a list/);
-  });
-  test("what he heard goes on the record through core: kind facts, a count as said, the place in their words", () => {
-    const learned = { does: "A made-up borehole.", type: "C-19", waterSource: "new", treatment: "none", stage: "paper", served: { count: 240, unit: "households" }, place: "A made-up valley" } as const;
-    expect(learnedFacts(learned)).toEqual({ waterSource: "new", treatment: "none", does: "A made-up borehole.", placeWords: "A made-up valley", type: "C-19", stage: "paper", population: { served: 240, mode: "households" } });
-    const out = addWellingtonFacts(newProjectRecord(), learned);
-    expect([out.record.facts.waterSource?.value, out.record.facts.population?.value, out.record.place.words?.value]).toEqual(["new", { served: 240, mode: "households" }, "A made-up valley"]);
-  });
-  test("a screening made before these rules takes no fact about its kind", () => {
-    const old = emptyRecord();
-    old.facts.technology = { label: "Community water supply", code: "CWS", source: by };
-    const out = addWellingtonFacts(old, { waterSource: "existing", treatment: "homes", does: "A made-up supply." });
-    expect([out.newScreening, out.record.facts.waterSource, out.record.facts.does?.value]).toEqual([["waterSource", "treatment"], undefined, "A made-up supply."]);
-  });
-  test("a count core refuses is kept off, and the visitor is told why", () => {
-    expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { served: { count: -3, unit: "people" } } })?.context).toBeUndefined();
-    expect(refusedCount({ served: { count: -3, unit: "people" } })).toBe("below zero");
-    expect(refusedCount({ served: { count: 2.5, unit: "people" } })).toBe("not a whole number");
-    expect(refusedCount({ served: { count: 30, unit: "people" } })).toBeNull();
-    expect(REFUSED_LINE["below zero"]).toMatch(/not kept/);
-  });
-});
 
 describe("the map's steps (carried)", () => {
   const at = (over: Record<string, unknown>) => readMap({ next: "call", agent: "calvin", agents: ["calvin", "violet"], done: ["eligibility", "partners"], ...over })!;
@@ -181,9 +112,10 @@ describe("the map's steps (carried)", () => {
   });
   test("home use is asked before the next step is named, and then the next agent follows", () => {
     const homeUse = at({ next: "gather facts", facts: ["homeUse"], agent: "bridget", agents: ["bridget"], done: ["eligibility"] });
-    expect([asksHomeUse(homeUse), stepEndRoute("eligibility", homeUse), afterHomeUse(homeUse)]).toEqual([true, "none", "map"]);
+    expect([asksHomeUse(homeUse), stepEndRoute("eligibility", homeUse)]).toEqual([true, "none"]);
     expect(stepEndNote("eligibility", homeUse)).toMatch(/whether people use the water for drinking, cooking or other household needs/);
-    expect(stepEndNote("eligibility", homeUse, true)).toMatch(/return it in context\.homeUse/);
+    expect(stepEndNote("eligibility", homeUse, true)).toMatch(/filled in the field/);
+    expect(stepEndNote("eligibility", homeUse)).toMatch(/asking "homeUse"/);
   });
   test("a route to a desk the map has closed is none", () => {
     expect(guardRoute("quantification", at({ closed: ["calvin"] }))).toBe("none");
@@ -284,14 +216,6 @@ describe("one turn", () => {
     expect(lobby).toMatch(/header names you/);
     expect(lobby).not.toMatch(/already spoken|record holds/);
   });
-  test("with no type on the record, the map's one small question is the type, from core's list", () => {
-    const blank = emptyRecord();
-    const note = mapNote(blank, agentMap({ place: "free-site", record: blank }))!;
-    expect(note.next).toBe("gather facts");
-    expect(note.facts).toEqual(["type"]);
-    expect(mapBlock(note)).toContain(TYPE_ASK.about);
-    expect(mapBlock(note)).not.toMatch(/which country/);
-  });
   test("after his answer: the route is the map's, a look-up goes again once, and done too soon goes again", () => {
     const note = readMap({ next: "call", agent: "bridget", agents: ["bridget"], done: ["eligibility"] })!;
     const reply = "Step 1, Eligibility, is done, and two paths look open. Bridget helps next with the map of your area.";
@@ -315,17 +239,6 @@ describe("one turn", () => {
   });
 });
 
-test("the country a place names, word for word, and none when it names two", () => {
-  const countries = [
-    { iso: "AAA", name: "Made Up Land" },
-    { iso: "BBB", name: "Land" },
-    { iso: "CCC", name: "Côte Invented" },
-  ];
-  expect(countryIsoFor("a valley in Made Up Land", countries)).toBe("AAA");
-  expect(countryIsoFor("near the cote invented hills", countries)).toBe("CCC");
-  expect(countryIsoFor("Land and Côte Invented", countries)).toBeNull();
-  expect(countryIsoFor("", countries)).toBeNull();
-});
 
 test("an agent who has finished his part is done on the record the map reads", () => {
   const r = setAgentResults(addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, country: "XKX" }).record, "phoebe", { done: true });
@@ -424,7 +337,7 @@ describe("on the signed-in Home: he directs and answers, and keeps nothing", () 
     expect(answer).toEqual({ reply: "Your first ask is on the borehole.", answers: [], route: "none", abstained: false, openProject: "p-1" });
     const schema = wellingtonResponseSchema("home", ["p-1", "p-2"]) as { properties: Record<string, unknown> };
     expect(Object.keys(schema.properties).sort()).toEqual(["abstained", "abstentionTopic", "answers", "openProject", "reply"]);
-    expect(Object.keys((wellingtonResponseSchema("paid-site") as { properties: Record<string, unknown> }).properties)).toContain("context");
+    expect(Object.keys((wellingtonResponseSchema("paid-site") as { properties: Record<string, unknown> }).properties)).toContain("asking");
   });
   test("he can point only at a project in the list", () => {
     expect(validate({ reply: "Open it.", openProject: "p-9", abstained: false }, { place: "home", projectIds: ["p-1"] })?.openProject).toBeUndefined();
@@ -438,55 +351,6 @@ describe("on the signed-in Home: he directs and answers, and keeps nothing", () 
 });
 
 // ── The paid preview's walk of 6 Dec (core 0.8.2) ──────────────────────────────────────────────────────────────────
-describe("the walk of 6 Dec: a fact is filled only when the words say it", () => {
-  const HAND_PUMPS = "It is community hand pumps. We put chlorine in at the pumps where people collect the water, around the community. People collect the water at the pumps and drink it.";
-  const turnOf = (context: Record<string, unknown>, extra: Record<string, unknown>, known: Record<string, unknown> = {}) =>
-    validate({ reply: "Thank you. What stage is it at?", route: "none", abstained: false, context, ...extra }, { place: "free-site", messages: [HAND_PUMPS], ...known });
-
-  test("item 1: the source stays blank when the words do not say it, whoever filled it and however it was cited", () => {
-    // The model fills "new" and cites the person's own words: they are in the message, but they do not say "new".
-    expect(turnOf({ waterSource: "new" }, { heard: [{ fact: "waterSource", words: "community hand pumps" }] })?.context?.waterSource).toBeUndefined();
-    // The question just asked was the source, and the answer did not say which: still blank.
-    expect(turnOf({ waterSource: "new" }, {}, { asked: "waterSource" })?.context?.waterSource).toBeUndefined();
-    // No words at all: blank, as before.
-    expect(turnOf({ waterSource: "new" }, {})?.context?.waterSource).toBeUndefined();
-    // Words that fit two answers fill nothing.
-    const two = "We are drilling a new borehole to replace the old one that people already use.";
-    expect(validate({ reply: "Thanks. Is it treated?", route: "none", abstained: false, context: { waterSource: "new" }, heard: [{ fact: "waterSource", words: two }] }, { place: "free-site", messages: [two] })?.context?.waterSource).toBeUndefined();
-  });
-  test("item 1: words that say it fill it, and the person is the source", () => {
-    const said = "We are drilling a new borehole.";
-    const a = validate({ reply: "Thanks. Is it treated?", route: "none", abstained: false, context: { waterSource: "new" }, heard: [{ fact: "waterSource", words: "drilling a new borehole" }] }, { place: "free-site", messages: [said] });
-    expect(a?.context?.waterSource).toBe("new");
-    const r = addWellingtonFacts(newProjectRecord(), a!.context!).record;
-    expect(r.facts.waterSource?.value).toBe("new");
-    expect(r.facts.waterSource?.source.by).toBe("person");
-    // The answer path keeps working with the person's words: a chip's words say it too.
-    expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { waterSource: "existing" } }, { place: "free-site", asked: "waterSource", messages: ["One people already use"] })?.context?.waterSource).toBe("existing");
-    expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { waterSource: "restored" } }, { place: "free-site", asked: "waterSource", messages: ["It stopped working last year"] })?.context?.waterSource).toBe("restored");
-  });
-  test("item 1: his own instructions no longer turn a borehole or a well into a new source", () => {
-    expect(PROMPT_MD).not.toMatch(/is a new source unless/);
-    expect(PROMPT_MD).toMatch(/never whether the source is new/);
-  });
-  test("item 2 (VWBA 2.0, D-3, p.45): water collected at the pumps and drunk is home use yes, said in passing, in any kind of project; not used at home alone says neither", () => {
-    for (const type of ["C-19", "C-11"] as const) {
-      const a = validate({ reply: "Thanks. What stage is it at?", route: "none", abstained: false, context: { type, homeUse: "yes" }, heard: [{ fact: "homeUse", words: "People collect the water at the pumps and drink it" }] }, { place: "free-site", messages: [HAND_PUMPS] });
-      expect(a?.context?.homeUse, type).toBe("yes");
-      expect(addWellingtonFacts(newProjectRecord(), a!.context!).record.facts.homeUse?.value, type).toBe("yes");
-    }
-    // Words that do not say it fill nothing: "no" against water that is collected and drunk, and either answer against "not used at home" alone.
-    expect(turnOf({ homeUse: "no" }, { heard: [{ fact: "homeUse", words: "People collect the water at the pumps and drink it" }] })?.context?.homeUse).toBeUndefined();
-    const athome = "The water is not used at home.";
-    for (const v of ["yes", "no"] as const) expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { homeUse: v }, heard: [{ fact: "homeUse", words: athome }] }, { place: "free-site", messages: [athome] })?.context?.homeUse).toBeUndefined();
-    expect(turnOf({ homeUse: "no" }, { heard: [{ fact: "homeUse", words: "community hand pumps" }] })?.context?.homeUse).toBeUndefined();
-    // As the answer to his own question, a plain yes still works.
-    expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { homeUse: "yes" } }, { place: "free-site", asked: "homeUse", messages: ["Yes"] })?.context?.homeUse).toBe("yes");
-  });
-  test("item 2: the fact table says home use is written whenever the person says it", () => {
-    expect(String(WELLINGTON_RESPONSE_SCHEMA.properties.context.properties.homeUse.description)).toMatch(/whenever the visitor says it/);
-  });
-});
 
 describe("the walk of 6 Dec: the lobby, his header, the change he noticed and the country", () => {
   test("item 4: no answer chip repeats a lobby button", () => {
@@ -518,34 +382,6 @@ describe("the walk of 6 Dec: the lobby, his header, the change he noticed and th
     expect(wellingtonBlocks({ place: "paid-site", record: tracked.record, changes: tracked.log, lastSeen: tracked.record.revision ?? 0 }).find((b) => b.startsWith("# How you open"))).not.toMatch(/noticed it/);
   });
 
-  const COUNTRIES = [{ iso: "KEN", name: "Kenya" }, { iso: "UGA", name: "Uganda" }, { iso: "GIN", name: "Guinea" }, { iso: "GNB", name: "Guinea-Bissau" }];
-  const countryAnswer = (messages: string[], country: unknown) => validate({ reply: "Thank you. What stage is it at?", route: "none", abstained: false, context: { country } }, { place: "free-site", messages, countries: COUNTRIES })?.context?.country;
-  test("item 7: a country the person names exactly fills the country, with the person as its source", () => {
-    expect(countryAnswer(["The project is in Kenya."], "Kenya")).toBe("KEN");
-    expect(countryAnswer(["It is in Guinea-Bissau"], "Guinea-Bissau")).toBe("GNB");
-    const r = addWellingtonFacts(newProjectRecord(), { country: "KEN" }).record;
-    expect(r.place.country?.value).toBe("KEN");
-    expect(r.place.country?.source.by).toBe("person");
-  });
-  test("item 7: never from a city or a region, two countries, a country the person did not name, or with no list", () => {
-    expect(countryAnswer(["It is near Nairobi"], "Kenya")).toBeUndefined();
-    expect(countryAnswer(["Somewhere in East Africa"], "Kenya")).toBeUndefined();
-    expect(countryAnswer(["Kenya and Uganda"], "Kenya")).toBeUndefined();
-    expect(countryAnswer(["Kenyan hills"], "Kenya")).toBeUndefined();
-    expect(countryAnswer(["The project is in Uganda"], "Kenya")).toBeUndefined();
-    expect(validate({ reply: "Thanks.", route: "none", abstained: false, context: { country: "Kenya" } }, { place: "free-site", messages: ["Kenya"] })?.context?.country).toBeUndefined();
-  });
-  test("item 7: a country the person names takes the place of one worked out from the pin, and the two are then checked", () => {
-    const pinned = addPinCountry(addGivenFacts(newProjectRecord(), "bridget", { basin: { id: 1, level: 6, areaKm2: 100, stressLabel: "Low", point: { lat: -1.3, lng: 36.8 } } }).record);
-    // Nairobi's pin: Kenya, worked out. The person says Uganda.
-    expect(pinned.place.country?.value).toBe("KEN");
-    const said = addWellingtonFacts(pinned, { country: "UGA" }).record;
-    expect(said.place.country?.value).toBe("UGA");
-    expect(said.place.country?.source.by).toBe("person");
-    const block = wellingtonBlocks({ place: "paid-site", record: said, countries: COUNTRIES }).find((b) => b.startsWith("# How you open"))!;
-    expect(block).toMatch(/said the country is Uganda, and the pin they placed is in Kenya/);
-    expect(block).toMatch(/which is right/);
-  });
 });
 
 describe("the walk of 6 Dec, 5c: her saved ruling is the one answer, and the next step reaches him", () => {

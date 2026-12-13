@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { JOURNEY_WORDS } from "./consoleWords.js";
 import { LOOK, labelStyle, token } from "./look.js";
 import { RECORD_ITEM, firstItem, railView, type PhaseId, type RailItem, type RailOptions, type RailPhase, type Shelf } from "./journey.js";
@@ -16,11 +16,9 @@ import { TAP_MIN } from "./tap.js";
  * - The rail is the same on every tab (the walk of 4 Dec): every phase lists both its tools and its documents. Choosing one
  *   gives the site its shelf (`onOpen(id, shelf)`), so the site takes the person there. A phase with nothing in it reads
  *   "coming soon" when opened: no phase is a dead end.
- * - All six phases, in small capitals. A phase starts folded, except the one the person is in, and any phase can be opened to look and
- *   folded shut again; the phase the person is in opens itself when it becomes the current one (the maintainer, 5 Dec). The rail has no
- *   heading of its own: the phases make it plain. A finished phase has a quiet check. The current phase
- *   carries the one "YOU ARE HERE" (folding another open never does). An item reads as something to click: blue words and a chevron. The open item sits on a white pill with a small
- *   blue dot. A later phase is pale: "not yet due", never "locked".
+ * - All six phases, numbered, in title case (the console target of 12 Dec, change 3). The current and earlier phases are bold; a later one
+ *   is pale and carries one quiet note, and still opens: pale means "not yet due", never "locked". No folds, no "YOU ARE HERE", no count.
+ *   Under a phase, its deliverables (tools and documents) in lighter text, each with a gray dot; the open one has dark text and a blue dot.
  * - The separate journey bar across the top is retired from the console: the journey shows once, here.
  * - A click never changes the agent in the right rail. That is the site's, and this part never touches it.
  * - Every control is at least `TAP_MIN` high (rules 8 and 20). The small spaced labels are 12 pixels (new look, rule 6, as ruled on 3 Dec);
@@ -30,6 +28,8 @@ import { TAP_MIN } from "./tap.js";
 const reset: CSSProperties = { font: "inherit", color: "inherit", background: "none", border: 0, padding: 0, margin: 0, textAlign: "left", cursor: "pointer" };
 const tap: CSSProperties = { minHeight: TAP_MIN, minWidth: TAP_MIN };
 const blue = token("blue", LOOK.colours.blue);
+/** A deliverable's gray dot; the open one's is blue. */
+const DOT = "#C3C8D6";
 const hidden: CSSProperties = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
 
 // ── The head ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -68,8 +68,8 @@ export function RailHead({ level, back, name, line }: RailHeadProps) {
 export interface JourneyRailProps {
   record: ProjectRecord;
   /**
-   * The project's current phase: it is open and carries "YOU ARE HERE". Null where no phase is current (a screen with no
-   * journey position): nothing says "you are here" and nothing is pale.
+   * The project's current phase: the phases after it are pale. Null where no phase is current (a screen with no
+   * journey position): no phase is pale for being after it.
    */
   current: PhaseId | null;
   /** The item open in the centre: an item's id, or `RECORD_ITEM`. */
@@ -103,16 +103,10 @@ function Item({ item, onOpen }: { item: RailItem; onOpen: (id: string, shelf: Sh
         type="button"
         onClick={() => onOpen(item.id, item.shelf)}
         aria-current={item.open ? "true" : undefined}
-        style={{
-          ...reset, ...tap, display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "4px 12px", fontSize: 15, borderRadius: 8,
-          fontWeight: item.open ? 600 : 500, color: item.open ? token("ink", LOOK.colours.ink) : blue,
-          background: item.open ? token("white", LOOK.colours.white) : "transparent",
-          boxShadow: item.open ? LOOK.shadow : "none",
-        }}
+        style={{ ...reset, ...tap, display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "0 0 0 22px", fontSize: 14, color: item.open ? token("ink", LOOK.colours.ink) : token("quiet", LOOK.colours.quiet) }}
       >
-        <span aria-hidden="true" data-dot="" style={{ width: 6, height: 6, borderRadius: "50%", flex: "none", background: item.open ? blue : "transparent" }} />
+        <span aria-hidden="true" data-dot="" style={{ width: 5, height: 5, borderRadius: "50%", flex: "none", background: item.open ? blue : DOT }} />
         <span data-item-name="" style={{ flex: 1 }}>{item.name}</span>
-        {item.open ? null : <span aria-hidden="true" data-chevron="" style={{ color: blue, fontSize: 18 }}>›</span>}
         <span data-state-words="" style={hidden}>{item.stateWords}</span>
         <span data-opens-in="" style={hidden}>{JOURNEY_WORDS.opensIn[item.shelf]}</span>
       </button>
@@ -138,80 +132,52 @@ export function EligibilityFirst({ onOpen, indent = true }: { onOpen?: () => voi
   );
 }
 
-function Items({ phase, onOpen, check }: { phase: RailPhase; onOpen: (id: string, shelf: Shelf) => void; check: RailItem | null }) {
-  if (phase.eligibilityFirst) return <EligibilityFirst {...(check === null ? {} : { onOpen: () => onOpen(check.id, check.shelf) })} />;
-  if (phase.listed.items.length === 0) {
-    // A phase with nothing real in it says so when it is opened, so no phase is a dead end.
-    return (
-      <p data-not-open-yet="" style={{ margin: 0, padding: "4px 12px 8px 40px", fontSize: 14, color: token("quiet", LOOK.colours.quiet) }}>{JOURNEY_WORDS.notOpenYet}</p>
-    );
-  }
+/**
+ * ONE PHASE (the console target of 12 Dec, change 3): its number and its name in title case, bold while it is current or done, pale when it
+ * is later, with one quiet note at the right on a later phase ("after sign-up" on the free site; on the paid site the agent who is coming, from
+ * the crew list). Its deliverables follow, each with a dot. There are no folds and no marks. A later phase still opens: choosing it opens its
+ * first deliverable, and a phase with none says so in place ("coming soon", or that the eligibility check comes first), so no phase is a dead end.
+ */
+function Phase({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf) => void; check: RailItem | null }) {
+  const [said, setSaid] = useState(false);
+  const first = phase.listed.items[0];
+  const choose = (): void => (first !== undefined ? onOpen(first.id, first.shelf) : setSaid((v) => !v));
   return (
-    <ul style={{ listStyle: "none", margin: 0, padding: "0 0 8px 12px" }}>
-      {phase.listed.items.map((i) => (
-        <Item key={i.id} item={i} onOpen={onOpen} />
-      ))}
-    </ul>
-  );
-}
-
-function PhaseRow({ phase }: { phase: RailPhase }) {
-  const pale = phase.later;
-  return (
-    <span style={{ display: "inline-flex", verticalAlign: "middle", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: TAP_MIN, width: "calc(100% - 22px)", boxSizing: "border-box" }}>
-      <span style={{ display: "flex", flexDirection: "column" }}>
-        <span
-          data-phase-name=""
-          style={{ fontSize: 14, letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: pale ? 400 : 600, color: pale ? token("pale", LOOK.colours.pale) : token("ink", LOOK.colours.ink) }}
-        >
+    <section aria-label={phase.name} {...attrs} style={{ marginBottom: 6 }}>
+      <button
+        type="button"
+        data-phase-row=""
+        onClick={choose}
+        aria-expanded={first === undefined ? said : undefined}
+        style={{ ...reset, ...tap, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}
+      >
+        <span data-phase-name="" style={{ fontSize: 15, fontWeight: phase.later ? 400 : 600, color: phase.later ? token("pale", LOOK.colours.pale) : token("ink", LOOK.colours.ink) }}>
+          <span data-phase-number="" style={{ color: token("pale", LOOK.colours.pale), fontWeight: 400, marginRight: 10 }}>{phase.number}</span>
           {phase.name}
         </span>
-        <span data-state-words="" style={phase.state === "nothing-yet" || phase.current || phase.finished ? hidden : { fontSize: 14, color: token("quiet", LOOK.colours.quiet) }}>
-          {phase.stateWords}
-        </span>
-      </span>
-      {phase.finished ? (
-        <span data-finished-mark="" style={{ color: token("quiet", LOOK.colours.quiet), fontSize: 14 }}>
-          <span aria-hidden="true">✓</span>
-          <span style={hidden}>{JOURNEY_WORDS.finished}</span>
-        </span>
+        {phase.note === null ? (phase.later ? <span style={hidden}>{JOURNEY_WORDS.notYetDue}</span> : null) : (
+          <span data-note="" style={{ fontSize: 14, color: token("pale", LOOK.colours.pale), textAlign: "right" }}>{phase.note}</span>
+        )}
+      </button>
+      {/* A later phase lists its things once one of them is open (picture 3); otherwise it shows only its note (picture 6). */}
+      {phase.listed.items.length > 0 && (!phase.later || phase.listed.items.some((i) => i.open)) ? (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {phase.listed.items.map((i) => (
+            <Item key={i.id} item={i} onOpen={onOpen} />
+          ))}
+        </ul>
+      ) : said || (!phase.later && phase.eligibilityFirst) ? (
+        phase.eligibilityFirst ? (
+          <EligibilityFirst {...(check === null ? {} : { onOpen: () => onOpen(check.id, check.shelf) })} />
+        ) : (
+          <p data-not-open-yet="" style={{ margin: 0, padding: "0 0 8px 22px", fontSize: 14, color: token("quiet", LOOK.colours.quiet) }}>{JOURNEY_WORDS.notOpenYet}</p>
+        )
       ) : null}
-      {phase.current ? (
-        <span data-you-are-here="" style={{ ...labelStyle, color: blue, fontWeight: 700 }}>{JOURNEY_WORDS.youAreHere}</span>
-      ) : phase.note !== null ? (
-        <span data-note="" style={{ fontSize: 14, color: token("pale", LOOK.colours.pale) }}>{phase.note}</span>
-      ) : null}
-    </span>
+    </section>
   );
 }
 
-/**
- * ONE PHASE'S FOLD. A phase starts folded unless it is the one the person is in (the maintainer, 5 Dec). `open` is written once, at
- * the first draw, and React never writes it again, so the person's own opening and closing stand through every redraw (typing,
- * opening an item). When a phase becomes the current one it opens itself, which touches no other phase; the person can fold it shut.
- */
-function PhaseFold({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf) => void; check: RailItem | null }) {
-  const fold = useRef<HTMLDetailsElement>(null);
-  const [startsOpen] = useState(phase.current);
-  /* It opens itself only when the phase BECOMES current: a change from not current to current, never a redraw while it is current. So a
-     person who folds the current phase keeps it folded until another phase becomes current and then this one comes round again. */
-  const wasCurrent = useRef(phase.current);
-  useEffect(() => {
-    if (phase.current && !wasCurrent.current && fold.current !== null) fold.current.open = true;
-    wasCurrent.current = phase.current;
-  }, [phase.current]);
-  return (
-    <details ref={fold} {...(startsOpen ? { open: true } : {})} aria-label={phase.name} {...attrs}>
-      <summary style={{ cursor: "pointer", display: "list-item", listStylePosition: "inside" }}><PhaseRow phase={phase} /></summary>
-      <Items phase={phase} onOpen={onOpen} check={check} />
-    </details>
-  );
-}
-
-/**
- * THE LEFT RAIL. The head, then the six phases. Every phase but the current one starts folded and folds open and shut again (a native
- * fold), and the person's own opening and closing stand; the current phase opens itself.
- */
+/** THE LEFT RAIL. The head, then the six phases with their deliverables. */
 export function JourneyRail({ record, current, openItem, options, projectName, onHome, homeLabel, onRecord, onOpen, foot }: JourneyRailProps) {
   const view = railView(record, current, openItem === undefined ? { ...options } : { ...options, openItem });
   const check = firstItem(view, { phase: "eligibility" });
@@ -247,7 +213,7 @@ export function JourneyRail({ record, current, openItem, options, projectName, o
             "data-phase": p.id, "data-state": p.state, "data-current": p.current ? "" : undefined, "data-later": p.later ? "" : undefined,
             "data-finished": p.finished ? "" : undefined, "data-after-sign-up": p.afterSignUp ? "" : undefined,
           };
-          return <PhaseFold key={p.id} phase={p} attrs={attrs} onOpen={onOpen} check={check} />;
+          return <Phase key={p.id} phase={p} attrs={attrs} onOpen={onOpen} check={check} />;
         })}
       </div>
       {foot === undefined ? null : <footer data-rail-foot="" style={{ borderTop: `1px solid ${token("line", LOOK.colours.line)}`, padding: "8px 24px", fontSize: 14 }}>{foot}</footer>}

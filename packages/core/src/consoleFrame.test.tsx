@@ -26,7 +26,7 @@ function contrast(a: string, b: string): number {
 describe("the look's numbers (rules 1, 3 and 6)", () => {
   it("are the maintainer's: a 66 px bar, a 316 px left rail, a right rail of 352 px and up (see the width rule), 14 px corners, 12 px labels", () => {
     expect(LOOK).toMatchObject({ barHeight: 66, leftRail: 316, rightRailMin: 352, rightRailMax: 450, measure: 960, cardRadius: 14, labelPx: 12, titlePx: 26, titleWeight: 600 });
-    expect(LOOK.colours).toMatchObject({ blue: "#2B5BFF", navy: "#0F1B3D", underline: "#9DB6FF", rail: "#FBFBFE", page: "#F5F4FA" });
+    expect(LOOK.colours).toMatchObject({ blue: "#2B5BFF", navy: "#0F1B3D", underline: "#9DB6FF", rail: "#FBFBFE", page: "#F3F6FC", desk: "#EEF0F5", documentInk: "#1F2E6B" });
   });
   it("the quiet and pale inks pass the contrast test on the rail", () => {
     expect(contrast(LOOK.colours.quiet, LOOK.colours.rail)).toBeGreaterThanOrEqual(4.5);
@@ -54,10 +54,14 @@ describe("the top bar, in three kinds (rule 1)", () => {
     expect(html).toContain("Made-up button");
     expect(html).not.toContain("Free screening");
   });
-  it("free is bright blue with white words and the label", () => {
-    const html = renderToStaticMarkup(<TopBar kind="free" />);
-    expect(html).toContain("background:#2B5BFF");
+  it("free is white, with the label in blue, the site's links, Sign in and a blue Save and sign up (the console target of 12 Dec, change 1)", () => {
+    const html = renderToStaticMarkup(<TopBar kind="free" nav={[{ id: "a", label: "A made-up page", href: "/a" }]} signIn={{ href: "/in" }} save={{ onClick: noop }} />);
+    expect(html).toContain("background:#FFFFFF");
+    expect(html).toMatch(/data-free-label=""[^>]*color:var\(--wb-blue/);
     expect(html).toContain(FRAME_WORDS.freeScreening);
+    expect(html).toContain('href="/a"');
+    expect(html).toContain(FRAME_WORDS.signIn);
+    expect(html).toMatch(/data-save-and-sign-up=""[^>]*>Save and sign up</);
   });
   it("signed in is navy; inside a project it holds the six tabs with one open, at Home it holds none", () => {
     const inside = renderToStaticMarkup(<TopBar kind="signed-in" logo={<i data-made-up-logo="" />} tabs={{ open: "library", onTab: noop }} />);
@@ -392,7 +396,7 @@ describe("one path to an agent, and one set of inputs to a bar (the second attac
     // @ts-expect-error the free bar takes no logo
     const c = () => renderToStaticMarkup(<TopBar kind="free" logo={<i />} />);
     expect(a).toThrow('TopBar: "tabs" belongs to the signed-in bar, and this is the public bar.');
-    expect(b).toThrow('TopBar: "nav" belongs to the public bar, and this is the signed-in bar.');
+    expect(b).toThrow('TopBar: "nav" belongs to the public or free bar, and this is the signed-in bar.');
     expect(c).toThrow('TopBar: "logo" belongs to the signed-in bar, and this is the free bar.');
   });
 });

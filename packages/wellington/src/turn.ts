@@ -18,7 +18,7 @@ import { NAMED_BY_HEADER, openingFacts } from "@waterbots/core/opening";
 import { isDegenerateReply } from "@waterbots/core/reply";
 import { DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, type ProjectRecord } from "@waterbots/core/record";
 import { readWellingtonAnswer, type Route, type WellingtonAnswer } from "./answer.js";
-import { afterHomeUse, asksDeciding, asksHomeUse, guardRoute, mapBlock, saysAllDone, stepEndNote, stepEndRoute, type Joined, type MapNote } from "./map.js";
+import { guardRoute, mapBlock, saysAllDone, stepEndNote, stepEndRoute, type Joined, type MapNote } from "./map.js";
 
 // ── What the record already holds ───────────────────────────────────────────────────────────────────────────────
 
@@ -41,7 +41,6 @@ export function stillBlank(record: ProjectRecord): string[] {
   const water = type === undefined || WATER_TYPES.includes(type);
   const out: string[] = [];
   if (facts.does === undefined) out.push("what it does");
-  if (type === undefined) out.push("what type");
   if (water && facts.waterSource === undefined) out.push("where the water comes from");
   if (water && facts.treatment === undefined) out.push("whether it is treated, and where");
   if (facts.stage === undefined) out.push("stage");
@@ -265,16 +264,14 @@ export interface TurnInput {
   replyingAt?: Joined;
   /** 1 for the first call, 2 when the same question goes again. */
   pass?: number;
-  /** The visitor's own messages in this chat, oldest first. Never his. A fact about the kind is filled only from them. */
+  /** The visitor's own messages in this chat, oldest first. Never his. Read only to tell whether he has spoken in this visit: no fact is read from them. */
   messages?: readonly string[];
-  /** The fact his last reply asked for: that answer's `asking`. */
-  asked?: string;
   /** The door's plain facts, from the site. */
   door?: DoorFacts;
   /** The project's change list, and the revision he last saw: with them he is told what someone else changed since his last turn. */
   changes?: ChangeLog;
   lastSeen?: number;
-  /** The countries the site lists, with their codes: a country the person names exactly is matched to this list, and a pin's country is named from it. */
+  /** The countries the site lists, with their codes: the record's country is named from it. */
   countries?: readonly { iso: string; name: string }[];
 }
 
@@ -333,28 +330,6 @@ export type TurnOutcome =
   /** No answer can be shown. The site says so in its own words. */
   | { ok: false; fault: "empty" | "too short" | "no answer" };
 
-function pick(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null ? (value as Record<string, unknown>)[key] : undefined;
-}
-
-/** True when `asking` names a fact that is still blank: on the record and in this reply's own context. */
-export function asksOpenFact(asking: string | undefined, facts: object | undefined, context: object | undefined): boolean {
-  if (asking === undefined) return false;
-  const filled = (o: object | undefined): boolean => o !== undefined && (o as Record<string, unknown>)[asking] !== undefined && (o as Record<string, unknown>)[asking] !== null;
-  return !filled(facts) && !filled(context);
-}
-
-/** True when the map still has him gather a fact that is blank on the record and not filled by this reply. */
-export function factsLeftToGather(map: MapNote | null, context: object | undefined): boolean {
-  if (map === null || map.next !== "gather facts") return false;
-  return map.facts.some((f) => context === undefined || (context as Record<string, unknown>)[f] === undefined);
-}
-
-/** True when the reply's own words end on a question: its last mark is "?", after any closing quote, bracket or space. */
-export function endsOnQuestion(reply: string): boolean {
-  return /\?[\s"'”’)\]]*$/.test(reply);
-}
-
 /**
  * Checks his answer as it came from the model. On a hand-off the route is that page's; at the end of a step it is the
  * map's next one, so a hand-off never hangs on his remembering it. A desk the map has closed is never routed to. A hand-off
@@ -366,29 +341,19 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   const pass = t.pass ?? 1;
   const handTo = t.opened && "handoff" in t.opened ? t.opened.handoff : null;
   const at = t.opened && "at" in t.opened ? t.opened.at : null;
-  const answersHomeUse = t.replyingAt !== undefined && map !== null && asksDeciding(map) && pick(pick(parsed, "context"), asksHomeUse(map) ? "homeUse" : "sourceSafe") !== undefined;
-  const set: Route | null =
-    handTo ??
-    (map && at && at !== "open" ? stepEndRoute(at, map) : map && t.replyingAt ? (answersHomeUse ? afterHomeUse(map) : stepEndRoute(t.replyingAt, map)) : null);
-  // The question the visitor's last message answers is the one his last reply asked, never the one the map asks now.
+  const set: Route | null = handTo ?? (map && at && at !== "open" ? stepEndRoute(at, map) : map && t.replyingAt ? stepEndRoute(t.replyingAt, map) : null);
   const checked = readWellingtonAnswer(set !== null && typeof parsed === "object" && parsed !== null ? { ...parsed, route: set } : parsed, {
     place: t.place,
-    ...(t.record?.facts.type ? { type: t.record.facts.type.value } : {}),
-    ...(t.asked !== undefined ? { asked: t.asked } : {}),
-    messages: t.messages ?? [],
-    ...(t.countries !== undefined ? { countries: t.countries } : {}),
     ...(t.place === "home" ? { projectIds: homeShown(t.home).map((p) => homePiece(p.id, HOME_CAPS.id)) } : {}),
   });
   if (!checked) return { ok: false, fault: "empty" };
-  // WHILE HE IS STILL ASKING, NOTHING IS HANDED ON (the free preview's walk of 10 Dec): a reply that asks the visitor for a fact draws no
-  // hand-off button under it, whatever route the model set. A route core set itself (a hand-off page, the end of a step) stands. HIDDEN ONLY
-  // WHILE HE ASKS FOR A FACT STILL BLANK (the maintainer, 10 Dec: "Phoebe's chip should show up with Wellington's final message"): an
-  // `asking` that names a blank fact, or a reply ending on a question while the map still has him gather a blank fact. His final message,
-  // with nothing left to ask, keeps the button even when it ends on a question ("Ready to meet Phoebe?").
-  const asksNow =
-    set === null && (asksOpenFact(checked.asking, t.record?.facts, checked.context) || (endsOnQuestion(checked.reply) && factsLeftToGather(map, checked.context)));
+  // THE HAND-OFF RULE (the maintainer, 10 and 12 Dec; core's `handOn` on the map): the button shows with his message whenever the map calls
+  // the next agent, his final message included, whatever his words. It is held back only while a fact that agent needs is blank on the
+  // record: the map's next step is then "gather facts", and he points to its field. A route core set itself (a hand-off page, the end of a
+  // step) stands.
+  const holds = set === null && map !== null && map.next === "gather facts";
   const guarded = map ? guardRoute(checked.route, map) : checked.route;
-  const route = asksNow ? "none" : guarded;
+  const route = holds ? "none" : guarded;
   const answer: WellingtonAnswer = { ...checked, route };
   // On a hand-off his reply is the hand-off itself, and may be one short sentence.
   if (isDegenerateReply(answer.reply) && !handTo) return { ok: false, fault: "too short" };
