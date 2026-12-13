@@ -17,6 +17,10 @@ import type { ChangeLog } from "@waterbots/core/changes";
 import { NAMED_BY_HEADER, openingFacts } from "@waterbots/core/opening";
 import { isDegenerateReply } from "@waterbots/core/reply";
 import { DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, type ProjectRecord } from "@waterbots/core/record";
+import { outsideTodaysTypes } from "@waterbots/core/recordRows";
+
+/** What he tells a visitor whose project is not a safe water supply (the coach's call of 13 Dec). Wider types are filed in the methods family (F2). */
+export const NOT_WATER_LINE = "not worked out yet. Today's funding pathways cover safe water supply, and this project is not one. Tell the visitor that plainly, in one sentence, and do not guess a type.";
 import { readWellingtonAnswer, type Route, type WellingtonAnswer } from "./answer.js";
 import { guardRoute, mapBlock, saysAllDone, stepEndNote, stepEndRoute, type Joined, type MapNote } from "./map.js";
 
@@ -56,6 +60,8 @@ function recordLines(record: ProjectRecord): string[] {
   if (facts.does) lines.push(`- What it does: ${facts.does.value}`);
   const type = facts.type ? typeWords(facts.type.value) : undefined;
   if (type) lines.push(`- What type: ${type.name} — ${type.plain}`);
+  // Every fact the type is worked out from is given, and it is not a safe water supply (the coach's call of 13 Dec): he says so plainly.
+  else if (outsideTodaysTypes(record)) lines.push(`- What type: ${NOT_WATER_LINE}`);
   for (const line of knownKindFacts(facts)) lines.push(`- ${line}`);
   const stage = facts.stage ? stageWords(facts.stage.value) : undefined;
   if (stage) lines.push(`- Stage: ${stage.words} — ${stage.plain}`);

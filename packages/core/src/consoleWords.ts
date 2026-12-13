@@ -273,6 +273,77 @@ export const EMPTY_WORDS = {
   notGiven: "Not given yet",
   /** The record form's type row, before the facts it is worked out from are given. */
   typeWaits: "Fills in once the facts above are given",
+  /** The type, when every fact it is worked out from is given and the project is not a safe water supply (the coach's call of 13 Dec). */
+  typeNotWorkedOut: "Not worked out yet. Today's funding pathways cover safe water supply.",
+  // The paid site's own screens (A 7.5).
+  /** Manage, for a person in no organization. */
+  noOrganization: "You are not in an organization yet. Ask its owner to invite you, or start one.",
+  /** An agent's feedback list, before anyone has left any. */
+  noFeedback: "No feedback yet.",
+  /** The agent runs list, before any run is recorded. */
+  noAgentRuns: "No agent runs recorded yet.",
+  /** A document or a value the project does not hold yet. */
+  notHeld: "Not held yet.",
+  /** Home's active list, when every project is archived. */
+  noActiveProjects: "No active projects. Start one, or open an archived one.",
+  /** A page address that is not part of this project. */
+  pageNotOnProject: "That page is not on this project.",
+  /** The registrar and librarian's chat, which is not built yet. */
+  keeperChatNotBuilt: "Reggie's chat is not built yet. The Library's documents are here to read.",
+  /** The map's readout, and the record, before a basin is found. */
+  noBasin: "No basin recorded yet. Drop a pin on the map to find it.",
+  // The free site's own (B C9).
+  /** A calculator with no calculator for this kind of project. */
+  noCalculatorYet: NO_CALCULATOR_YET,
+  /** An agent's About page, for an agent with no Knowledge Pack. */
+  noKnowledgePack: (agentName: string) => `${agentName} carries no Knowledge Pack. ${agentName} works from the project record and the methods it names.`,
+  /** A document or a name box with nothing typed. */
+  untitled: "Untitled",
+  /** The project name box, empty. */
+  typeAName: "Type a name",
+  /** Export, when the browser opened no print window. */
+  noPrintWindow: "Your browser did not open a print window. Allow pop-ups for this site, then press Export again.",
+} as const;
+
+/** THE MAP'S FOUR READOUT LINES (B C9): the pin, the basin, its water stress and the country, each with its empty words. */
+export const MAP_READOUT_WORDS = {
+  pin: { label: "Pin", empty: "No pin yet" },
+  basin: { label: "Basin", empty: "Found once the pin is down" },
+  stress: { label: "Water stress", empty: "Read from the basin" },
+  country: { label: "Country", empty: "Worked out from the pin" },
+} as const;
+
+/** A CALCULATOR THAT IS CLOSED (B C9): it was shown, and now the map does not call it. */
+export const CLOSED_CALCULATOR_WORDS = {
+  why: "Why",
+  wouldChange: "What would change it",
+  /** Under "What would change it". */
+  reopen: "If one of those answers changes, the calculator opens again with what you typed.",
+  /** The line for a calculator the map does not call, with the reason. */
+  because: (reason: string) => reason,
+  /** A calculator not built for this site. */
+  notHere: (agentName: string) => `${agentName} is part of WaterBots, but it does not open there yet.`,
+} as const;
+
+/** THE CALCULATORS' NAMES (A 7.4), for the rail's deliverables and a dispatch. The same names as the tool pages' titles. */
+export const CALCULATOR_NAMES = {
+  calvin: "Carbon credits calculator",
+  violet: "Volumetric water benefits calculator",
+} as const;
+
+/** A READING'S WORDS (A 7.4): one set for her three readings, wherever a reading shows. */
+export const READING_WORDS = {
+  likely: "Likely",
+  "more to learn": "More to learn",
+  unlikely: "Unlikely",
+} as const;
+
+/** A METHOD'S WORDS (A 7.4): its short name, for a list or a dispatch. The method's full line is `METHODS[].what`. */
+export const METHOD_WORDS = {
+  "carbon-v2.0": "Carbon method V2.0",
+  "carbon-v1.0": "Carbon method V1.0 (legacy)",
+  "carbon-transition": "Transition from V1.0 to V2.0",
+  "vwba-d3": "VWBA 2.0, D-3 Volume Provided",
 } as const;
 
 /**
@@ -351,4 +422,37 @@ export const SIGN_UP_WORDS = {
   email: "Your email",
   emailPlaceholder: "name@organization.org",
   create: "Create my account",
+  /** A person who already has an account (A 7.15). */
+  haveAccount: {
+    open: (name: string | undefined) => `You already have an account. Sign in to carry ${projectNameInSentence(name)} into it.`,
+    button: "Sign in and carry it in",
+  },
+  /** A person who already has an account and an organization, or was invited to one by email (A 7.15; A's risk 8). */
+  inOrganization: {
+    open: (name: string | undefined, organization: string) => `You are a member of ${organization}. Carry ${projectNameInSentence(name)} into it.`,
+    button: "Carry it in",
+  },
+} as const;
+
+/** THE FREE TOP BAR'S WORDS (the coach's call of 13 Dec). The links are the site's to point; these are their words. */
+export const FREE_BAR_WORDS = {
+  links: { consulting: "Consulting", openSource: "Open Source", agentCommons: "Agent Commons", registerInterest: "Register your interest" },
+  /** The button, before anything is on the record. */
+  signUp: "Sign up",
+  /** The button, once something is on the record. */
+  saveAndSignUp: "Save and sign up",
+  /** Shown once something is on the record. */
+  export: "Export",
+} as const;
+
+/** THE TEAM LEAD'S ABOUT PAGE AND RAIL PANEL (A 7.14, B C6): the words of the "About [agent]" page, which core frames for every agent. */
+export const ABOUT_WORDS = {
+  title: (agentName: string) => `About ${agentName}`,
+  tabs: { about: "About", knowledgePack: "Knowledge pack", credentials: "Credentials" },
+  helpsWith: "Helps with",
+  phase: "Phase",
+  allPhases: "Every phase",
+  knowledgePack: "Knowledge pack",
+  credentials: "Credentials",
+  noCredentials: (agentName: string) => `${agentName} holds no credentials of its own. Its work rests on the sources it cites.`,
 } as const;

@@ -394,11 +394,12 @@ export function addScreeningTicket(record: ProjectRecord, ticket: unknown): { re
  * WHERE THE TEAM LEAD SITS. In open chat (the front page's lobby, Home) he is the hero in the center. While a project is being set up, the
  * record form takes the center and he sits in the right rail beside it, on both sites, so a new project starts the same way at both doors:
  * him beside the form, then Phoebe (F1.65). Once it is set up he is in the center again, on the project's Dispatches. On the record page
- * (its Edit) the form comes back with him beside it: `RECORD_FORM_AGENT`.
+ * (its Edit) the form comes back with him beside it: `RECORD_FORM_AGENT`. On the free site there are no Dispatches: once the set-up facts are
+ * filled he stays in the right rail, and the center shows the saved record with its Edit (the coach's call of 13 Dec, B C3).
  */
 export interface TeamLeadSeat {
   seat: "center" | "right rail";
-  center: "open chat" | "record form" | "dispatches";
+  center: "open chat" | "record form" | "dispatches" | "saved record";
 }
 
 /** The agent who sits beside the record form, whenever it shows. */
@@ -409,7 +410,8 @@ const NO_STEP: NextStep = { step: "answer questions", doors: [] };
 
 function seatOf(place: TeamLeadPlace, settingUp: boolean): TeamLeadSeat {
   if (place !== "free-site" && place !== "paid-site") return OPEN_CHAT_SEAT;
-  return settingUp ? { seat: "right rail", center: "record form" } : { seat: "center", center: "dispatches" };
+  if (settingUp) return { seat: "right rail", center: "record form" };
+  return place === "free-site" ? { seat: "right rail", center: "saved record" } : { seat: "center", center: "dispatches" };
 }
 
 /**

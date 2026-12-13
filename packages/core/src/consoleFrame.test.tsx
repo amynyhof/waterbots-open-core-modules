@@ -55,7 +55,7 @@ describe("the top bar, in three kinds (rule 1)", () => {
     expect(html).not.toContain("Free screening");
   });
   it("free is white, with the label in blue, the site's links, Sign in and a blue Save and sign up (the console target of 12 Dec, change 1)", () => {
-    const html = renderToStaticMarkup(<TopBar kind="free" nav={[{ id: "a", label: "A made-up page", href: "/a" }]} signIn={{ href: "/in" }} save={{ onClick: noop }} />);
+    const html = renderToStaticMarkup(<TopBar kind="free" nav={[{ id: "a", label: "A made-up page", href: "/a" }]} signIn={{ href: "/in" }} save={{ onClick: noop }} onRecord />);
     expect(html).toContain("background:#FFFFFF");
     expect(html).toMatch(/data-free-label=""[^>]*color:var\(--wb-blue/);
     expect(html).toContain(FRAME_WORDS.freeScreening);
@@ -341,7 +341,7 @@ describe("the look's tokens", () => {
       [c.blue, c.white, c.rail, c.page, c.line, c.ink, c.quiet, c.pale].map((x) => x.toLowerCase()),
     );
     expect(css).toContain(`--wb-label: ${LOOK.labelPx}px;`);
-    expect(css).toContain(".eyebrow { font-family: var(--font-sans); font-size: var(--wb-label, 12px);");
+    expect(css).toContain(":where(.eyebrow) { font-family: var(--font-sans); font-size: var(--wb-label, 12px);");
     expect(css).toContain(`--wb-bar-height: ${LOOK.barHeight}px;`);
     expect(css).toContain(`--wb-left-rail: ${LOOK.leftRail}px;`);
   });

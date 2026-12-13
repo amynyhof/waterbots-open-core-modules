@@ -89,19 +89,20 @@ export interface JourneyRailProps {
   onRecord: () => void;
   /**
    * A journey item was clicked, with the shelf it belongs to (`"workspace"` or `"library"`): the site takes the person there
-   * and opens the item in the centre. The agent in the right rail is the site's.
+   * and opens the item in the centre. The item itself comes third, with its phase and agent, so the site needs no click rule of its own
+   * to know which item was opened (B C5). The agent in the right rail is the site's.
    */
-  onOpen: (itemId: string, shelf: Shelf) => void;
+  onOpen: (itemId: string, shelf: Shelf, item: RailItem) => void;
   /** The rail's foot, which stays at the bottom: "Manage" on the paid site, "Sign up to manage projects" and the menu links on the free one. */
   foot?: ReactNode;
 }
 
-function Item({ item, onOpen }: { item: RailItem; onOpen: (id: string, shelf: Shelf) => void }) {
+function Item({ item, onOpen }: { item: RailItem; onOpen: (id: string, shelf: Shelf, item: RailItem) => void }) {
   return (
     <li data-item={item.id} data-kind={item.kind} data-shelf={item.shelf} data-state={item.state} data-open={item.open ? "" : undefined}>
       <button
         type="button"
-        onClick={() => onOpen(item.id, item.shelf)}
+        onClick={() => onOpen(item.id, item.shelf, item)}
         aria-current={item.open ? "true" : undefined}
         style={{ ...reset, ...tap, display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "0 0 0 22px", fontSize: 14, color: item.open ? token("ink", LOOK.colours.ink) : token("quiet", LOOK.colours.quiet) }}
       >
@@ -138,10 +139,10 @@ export function EligibilityFirst({ onOpen, indent = true }: { onOpen?: () => voi
  * the crew list). Its deliverables follow, each with a dot. There are no folds and no marks. A later phase still opens: choosing it opens its
  * first deliverable, and a phase with none says so in place ("coming soon", or that the eligibility check comes first), so no phase is a dead end.
  */
-function Phase({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf) => void; check: RailItem | null }) {
+function Phase({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf, item: RailItem) => void; check: RailItem | null }) {
   const [said, setSaid] = useState(false);
   const first = phase.listed.items[0];
-  const choose = (): void => (first !== undefined ? onOpen(first.id, first.shelf) : setSaid((v) => !v));
+  const choose = (): void => (first !== undefined ? onOpen(first.id, first.shelf, first) : setSaid((v) => !v));
   return (
     <section aria-label={phase.name} {...attrs} style={{ marginBottom: 6 }}>
       <button
@@ -168,7 +169,7 @@ function Phase({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Recor
         </ul>
       ) : said || (!phase.later && phase.eligibilityFirst) ? (
         phase.eligibilityFirst ? (
-          <EligibilityFirst {...(check === null ? {} : { onOpen: () => onOpen(check.id, check.shelf) })} />
+          <EligibilityFirst {...(check === null ? {} : { onOpen: () => onOpen(check.id, check.shelf, check) })} />
         ) : (
           <p data-not-open-yet="" style={{ margin: 0, padding: "0 0 8px 22px", fontSize: 14, color: token("quiet", LOOK.colours.quiet) }}>{JOURNEY_WORDS.notOpenYet}</p>
         )

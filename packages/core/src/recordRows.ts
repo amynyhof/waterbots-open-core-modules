@@ -13,12 +13,15 @@ import { COUNTRY_NAMES, countryName } from "./countryNames.js";
 import { FACT_NAMES } from "./factNames.js";
 import { TREATMENTS, TREATMENT_LABEL, WATER_SOURCES, YES_NO_FACTS, type Treatment, type WaterSource } from "./projectKinds.js";
 import { STAGE_WORDS, typeWords } from "./projectWords.js";
-import { trackChanges, writeByPerson, type ChangeEntry, type ChangeLog } from "./changes.js";
+import { clearByPerson, trackChanges, writeByPerson, type ChangeEntry, type ChangeLog } from "./changes.js";
+import { CREW } from "./crew.js";
 import {
   HOME_USES,
   PROJECT_STAGES,
   START_DATE,
   TEXT_LIMITS,
+  WORKED_TYPE_NOTE,
+  factText,
   carbonAnswer,
   waterAnswer,
   type FactKey,
@@ -26,6 +29,7 @@ import {
   type HomeUse,
   type ProjectRecord,
   type ProjectStage,
+  type Source,
 } from "./record.js";
 
 /** A row of the record. Each is one fact, except "population", which is the count and its unit. */
@@ -105,6 +109,10 @@ export const RECORD_FORM_WORDS = {
   filled: (filled: number, rows: number) => `${filled} of ${rows} filled`,
   edit: "Edit",
   saved: (date: string) => `Saved ${date}`,
+  /** A value the form could not keep (A's risk 1). The record keeps what it held. */
+  notKept: (row: string, value: string) => `${row}: "${value}" could not be kept, so the record still holds what it had. Pick it from the list or type it again.`,
+  /** A box emptied on the form. */
+  cleared: (row: string) => `${row} is blank now.`,
 } as const;
 
 /** "2027-03" as "March 2027", "2027" as "2027". */
@@ -174,7 +182,17 @@ export function recordRows(record: ProjectRecord): RecordRow[] {
 export function typeRow(record: ProjectRecord): { label: string; shown: string; workedOut: boolean } {
   const t = record.facts.type?.value;
   const name = t === undefined ? undefined : typeWords(t)?.name;
-  return { label: RECORD_FORM_WORDS.type, shown: name ?? EMPTY_WORDS.typeWaits, workedOut: name !== undefined };
+  if (name !== undefined) return { label: RECORD_FORM_WORDS.type, shown: name, workedOut: true };
+  // Every fact the type is worked out from is given, and still no type: today's pathways cover safe water supply, and this project is not
+  // one (the coach's call of 13 Dec). The wider types are filed in the methods family.
+  const f = record.facts;
+  const allGiven = f.waterSource !== undefined && f.treatment !== undefined && f.homeUse !== undefined;
+  return { label: RECORD_FORM_WORDS.type, shown: allGiven ? EMPTY_WORDS.typeNotWorkedOut : EMPTY_WORDS.typeWaits, workedOut: false };
+}
+
+/** True when the type cannot be worked out because the project is not a safe water supply (`typeRow` says "not worked out yet"). */
+export function outsideTodaysTypes(record: ProjectRecord): boolean {
+  return typeRow(record).shown === EMPTY_WORDS.typeNotWorkedOut;
 }
 
 /** "6 of 9 filled". */
@@ -234,21 +252,98 @@ export function givenOf(change: RowChange): GivenFacts | null {
   }
 }
 
+/** The facts one row holds, for clearing it. */
+function rowFacts(key: RecordRowKey): FactKey[] {
+  return key === "population" ? ["population.served"] : [key];
+}
+
+/** What one write on the form came to. */
+export interface RowWrite {
+  record: ProjectRecord;
+  log: ChangeLog;
+  entries: ChangeEntry[];
+  /**
+   * The row whose value could not be kept, or null. The record keeps what it held before, so a date typed in words never empties the
+   * stored date. A site never says "Saved" for a write that dropped a value: it shows `droppedLine` (A's risk 1).
+   */
+  dropped: { key: RecordRowKey; value: string } | null;
+  /** True when the person emptied the box and the fact came off. */
+  cleared: boolean;
+}
+
 /**
- * THE PERSON WRITES ONE ROW of the record form. It goes through `writeByPerson` from the Project Record page, so the checks are the same as
- * everywhere: a refused value leaves the record as it was, the type is worked out again from the facts, and the change list gets one entry
- * for each fact that changed. The site saves what comes back. The record handed in is not changed.
+ * THE PERSON WRITES ONE ROW of the record form. It goes through `writeByPerson` (or `clearByPerson`, for an emptied box) from the Project
+ * Record page, so the checks are the same as everywhere, the type is worked out again from the facts, and the change list gets one entry
+ * for each fact that changed, written as the person's (never an agent's). A value core cannot take leaves the record as it was and comes
+ * back as `dropped`. The site saves what comes back. The record handed in is not changed.
  */
 export function writeRecordRow(
   record: ProjectRecord,
   change: RowChange,
   options: { log?: ChangeLog; saved?: boolean; at?: string } = {},
-): { record: ProjectRecord; log: ChangeLog; entries: ChangeEntry[] } {
+): RowWrite {
   const log = options.log ?? { entries: [] };
+  const writer = { via: "record page" as const, by: "person" as const, ...(options.at === undefined ? {} : { at: options.at }) };
+  const v = change.value.trim();
+  // AN EMPTIED BOX BLANKS THAT FACT (the coach's call of 13 Dec), as the person's own write. The count row's unit alone is not an emptied box.
+  if (v === "" && !(change.key === "population" && change.unit !== undefined)) {
+    const done = clearByPerson(record, rowFacts(change.key));
+    return { ...trackChanges(record, done.record, writer, log), dropped: null, cleared: done.cleared.length > 0 };
+  }
   const given = givenOf(change);
-  if (given === null) return { record, log, entries: [] };
+  if (given === null) return { record, log, entries: [], dropped: { key: change.key, value: change.value }, cleared: false };
   const done = writeByPerson(record, RECORD_FORM_WRITER, given, { via: "record page", by: "owner", ...(options.saved === undefined ? {} : { saved: options.saved }) });
-  return trackChanges(record, done.record, { via: "record page", by: "person", ...(options.at === undefined ? {} : { at: options.at }) }, log);
+  const out = trackChanges(record, done.record, writer, log);
+  // Nothing changed, and the box does not say what the record already holds: the value was refused (too long, out of range).
+  const held = row(record, change.key);
+  const same = held.value === v && (change.unit === undefined || held.unit === change.unit);
+  return { ...out, dropped: out.entries.length === 0 && !same ? { key: change.key, value: change.value } : null, cleared: false };
+}
+
+/** The line a form shows for a value it could not keep. Never "Saved". */
+export function droppedLine(dropped: { key: RecordRowKey; value: string }): string {
+  return RECORD_FORM_WORDS.notKept(RECORD_ROW_WORDS[dropped.key].label, dropped.value.trim());
+}
+
+// ── Who gave each fact (A 7.1: the row marks and the "who gave it" help, as core's words) ─────────────────────────────
+
+/** The mark beside a row: who gave its value. */
+export type RowMark = "you" | "screening" | "worked out" | "agent" | "site";
+
+/** The words of each mark, and its help line. */
+export const WHO_GAVE_WORDS = {
+  you: { mark: "You", help: "You gave this on the project record." },
+  screening: { mark: "Screening", help: "Carried over from your free screening." },
+  "worked out": { mark: "Worked out", help: "Worked out from your answers." },
+  agent: { mark: "From a chat", help: (name: string) => `${name} filled this in from what you said.` },
+  site: { mark: "Set up", help: "Filled in when the project was set up." },
+} as const;
+
+/** Who gave a source, as a mark. */
+function markOf(source: Source): RowMark {
+  if (source.note === WORKED_TYPE_NOTE) return "worked out";
+  if (source.by === "person") return /screening/.test(source.note) ? "screening" : "you";
+  return source.by === "site intake" ? "site" : "agent";
+}
+
+/** The source of the fact a row holds, or null when the row is blank. */
+function sourceOf(record: ProjectRecord, key: RecordRowKey | "type"): Source | null {
+  if (key === "country") return record.place.country?.source ?? null;
+  if (key === "name") return record.facts.name === undefined ? null : { by: "person", note: "given on the Project Record page" };
+  if (key === "population") return record.facts.population?.partSources?.served ?? record.facts.population?.source ?? null;
+  const f = (record.facts as Record<string, { source?: Source } | undefined>)[key];
+  return f?.source ?? null;
+}
+
+/** WHO GAVE A ROW'S VALUE: its mark and help line, in core's words. Null when the row is blank. */
+export function whoGave(record: ProjectRecord, key: RecordRowKey | "type"): { mark: RowMark; words: string; help: string } | null {
+  if (key !== "type" && key !== "country" && key !== "name" && key !== "population" && factText(record, key) === undefined) return null;
+  const source = sourceOf(record, key);
+  if (source === null) return null;
+  const mark = markOf(source);
+  const w = WHO_GAVE_WORDS[mark];
+  const agent = CREW.find((c) => c.id === source.by)?.name ?? "An agent";
+  return { mark, words: w.mark, help: typeof w.help === "function" ? w.help(agent) : w.help };
 }
 
 /** The agent whose page the form is on, for the change list: the team lead, who sits beside it. He writes nothing himself. */

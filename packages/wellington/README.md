@@ -45,7 +45,7 @@ the step notes and the route guards; any question for a class, and the class fie
 
 ## Versions
 
-- 0.6.0 (the one-console sprint, round 1; the maintainer, 12 Dec 2026; **not released**; core 0.9.0 with it): **he writes no fact.** He hosts,
+- 0.6.0 (the one-console sprint, round 1; the maintainer, 12 Dec 2026; **not released**; core 0.9.0 with it): for a project that is not a safe water supply he says plainly that today's pathways cover safe water supply (`NOT_WATER_LINE`). **He writes no fact.** He hosts,
   explains and points to the field on core's record form; the person fills it in there, and core writes it. His answer has no `context`
   and no heard words; `asking` is now a row of the record form (`RecordRowKey`), which the site outlines. The hand-off button follows
   core's one rule: it shows with his message whenever the map calls the next agent, and is held back only while a fact that agent needs is

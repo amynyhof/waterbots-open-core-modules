@@ -66,10 +66,13 @@ describe("the record form's rows (picture 5)", () => {
   });
   test("a value a row does not take changes nothing", () => {
     const r = fill(FILLED);
-    for (const bad of [{ key: "stage", value: "flying" }, { key: "country", value: "XXX" }, { key: "population", value: "-4" }, { key: "startDate", value: "next spring" }, { key: "name", value: "  " }] as RowChange[]) {
+    for (const bad of [{ key: "stage", value: "flying" }, { key: "country", value: "XXX" }, { key: "population", value: "-4" }, { key: "startDate", value: "next spring" }] as RowChange[]) {
       expect(givenOf(bad)).toBeNull();
-      expect(writeRecordRow(r, bad)).toMatchObject({ record: r, entries: [] });
+      expect(writeRecordRow(r, bad)).toMatchObject({ record: r, entries: [], dropped: { key: bad.key } });
     }
+    // An emptied box is not a value the row refuses: it blanks the fact (the coach's call of 13 Dec).
+    expect(givenOf({ key: "name", value: "  " })).toBeNull();
+    expect(writeRecordRow(r, { key: "name", value: "  " }).record.facts.name).toBeUndefined();
   });
   test("the unit may change alone, and a later write stands over the person's own earlier one", () => {
     const r = fill([{ key: "population", value: "", unit: "households" }], fill(FILLED));
@@ -152,7 +155,7 @@ describe("the hand-off and where the team lead sits (F1.65)", () => {
       expect(before.handOn.show).toBe(false);
       const after = agentMap({ place, record: fill(FILLED), reads: ["vwba", "carbon"] });
       expect(after.handOn).toEqual({ show: true, to: "phoebe", waitingOn: [] });
-      expect(after.teamLead).toEqual({ seat: "center", center: "dispatches" });
+      expect(after.teamLead).toEqual(place === "free-site" ? { seat: "right rail", center: "saved record" } : { seat: "center", center: "dispatches" });
     }
   });
   test("open chat keeps him in the center, with no hand-off", () => {

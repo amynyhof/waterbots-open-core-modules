@@ -2,37 +2,12 @@
 // read back the way the paid site reads it (the seal), gives Calvin the same project and the same figure. Every project here is made up.
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { ruleOn } from "@waterbots/core/agentMap";
 import { COUNTRY_NAMES } from "@waterbots/core/countryNames";
-import { newProjectRecord, type ProjectRecord } from "@waterbots/core/record";
-import { writeRecordRow, type RowChange } from "@waterbots/core/recordRows";
-import { readSeal, writeSeal } from "@waterbots/core/seal";
+import type { ProjectRecord } from "@waterbots/core/record";
+import { SAME_NUMBERS_PROJECTS, sameNumbersPair } from "@waterbots/core/sameNumbers";
 import { computeScenario } from "../engine";
 import { seedCalcState, toScenarioInput } from "../screen/state";
 import { calvinProjectFromRecord } from "./record";
-
-const PROJECTS: Record<string, RowChange[]> = {
-  "a new borehole, treated in the community": [
-    { key: "name", value: "Made-up borehole" }, { key: "stage", value: "building" }, { key: "country", value: "ZMB" },
-    { key: "population", value: "600", unit: "people" }, { key: "waterSource", value: "new" }, { key: "treatment", value: "central" }, { key: "homeUse", value: "yes" },
-  ],
-  "a supply people already use, counted in households": [
-    { key: "name", value: "Made-up hand pumps" }, { key: "stage", value: "running" }, { key: "startDate", value: "2023-03" }, { key: "country", value: "LSO" },
-    { key: "population", value: "250", unit: "households" }, { key: "waterSource", value: "existing" }, { key: "treatment", value: "central" }, { key: "homeUse", value: "yes" },
-    { key: "publicPiped", value: "no" }, { key: "sourceSafe", value: "no" },
-  ],
-  "a source brought back, treated in homes": [
-    { key: "stage", value: "paper" }, { key: "country", value: "KEN" }, { key: "population", value: "1200", unit: "people" },
-    { key: "waterSource", value: "restored" }, { key: "treatment", value: "homes" }, { key: "homeUse", value: "yes" },
-  ],
-};
-
-function filled(changes: readonly RowChange[]): ProjectRecord {
-  const r = changes.reduce((rec, c) => writeRecordRow(rec, c).record, newProjectRecord());
-  r.pathways.carbon = { reading: "likely", reason: "made up", wouldChange: "made up", source: { by: "phoebe", note: "made up" } };
-  r.ruling = ruleOn(r);
-  return r;
-}
 
 const figure = (r: ProjectRecord): string => {
   try {
@@ -42,14 +17,12 @@ const figure = (r: ProjectRecord): string => {
   }
 };
 
-describe("V14: the same numbers after the crossing, on made-up projects filled in on the form", () => {
-  for (const [name, changes] of Object.entries(PROJECTS)) {
-    it(name, () => {
-      const before = filled(changes);
-      const read = readSeal(JSON.parse(JSON.stringify(writeSeal({ record: before, sealedAt: "2026-12-12T10:00:00.000Z" }))));
-      if (!read.ok) throw new Error(read.why);
-      expect(calvinProjectFromRecord(read.record)).toEqual(calvinProjectFromRecord(before));
-      expect(figure(read.record)).toBe(figure(before));
+describe("V14: the same numbers after the crossing, on core's made-up projects filled in on the form", () => {
+  for (const p of SAME_NUMBERS_PROJECTS) {
+    it(p.name, () => {
+      const { before, after } = sameNumbersPair(p);
+      expect(calvinProjectFromRecord(after)).toEqual(calvinProjectFromRecord(before));
+      expect(figure(after)).toBe(figure(before));
     });
   }
 });

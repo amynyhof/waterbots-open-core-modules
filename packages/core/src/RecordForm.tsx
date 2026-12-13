@@ -1,12 +1,14 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ToolPage } from "./ConsoleFrame.js";
 import { EMPTY_WORDS } from "./consoleWords.js";
 import { LOOK, labelStyle, token } from "./look.js";
 import type { ProjectRecord } from "./record.js";
 import type { ChangeEntry, ChangeLog } from "./changes.js";
-import { MONTHS, RECORD_FORM_WORDS, filledLine, recordRows, recordTitle, typeRow, writeRecordRow, type RecordRow, type RecordRowKey, type RowChange } from "./recordRows.js";
+import { MONTHS, RECORD_FORM_WORDS, droppedLine, filledLine, recordRows, recordTitle, typeRow, whoGave, writeRecordRow, type RecordRow, type RecordRowKey, type RowChange, type RowWrite } from "./recordRows.js";
+import SaveNoticeBox from "./SaveNotice.js";
+import type { SaveNotice } from "./saveOutcome.js";
 import { TAP_MIN } from "./tap.js";
 
 /**
@@ -18,7 +20,10 @@ import { TAP_MIN } from "./tap.js";
  * - `RecordPage` (picture 6): the saved record as a plain page, with the name, the description, one line per fact and one Edit button.
  *   Edit is the site's: it brings back the form with the team lead beside it.
  *
- * Both sit in the one page frame (`ToolPage`, "Project record"), so a site adds no title or card of its own.
+ * Both sit in the one page frame (`ToolPage`, "Project record"), so a site adds no title or card of its own. What both sites asked of them
+ * (A 7.1 to 7.3, B C1): rows of the site's own in core's row style (`extraRows`, `extra`), a read-only face, `onDirty` for the site's leave
+ * warning, the "who gave it" mark on every row, a typed box that is kept when the record changes underneath it, a value that could not be
+ * kept shown as such and never as "Saved", and no "Saved" line on the free site.
  */
 
 const ink = token("ink", LOOK.colours.ink);
@@ -26,23 +31,41 @@ const quiet = token("quiet", LOOK.colours.quiet);
 const line = token("line", LOOK.colours.line);
 const blue = token("blue", LOOK.colours.blue);
 
-export interface RecordChange extends RowChange {
-  /** The record after the change, written by core. The site saves it. */
-  record: ProjectRecord;
-  log: ChangeLog;
-  entries: ChangeEntry[];
+export interface RecordChange extends RowChange, RowWrite {}
+
+/** A row of the site's own (a paid-only fact, the crediting period), drawn in core's row style. */
+export interface ExtraRow {
+  key: string;
+  label: ReactNode;
+  /** The box on the form, or the value on the page. */
+  content: ReactNode;
 }
 
 export interface RecordFormProps {
   record: ProjectRecord;
   /** The field the team lead is asking about: outlined. `rowOf(fact)` turns the map's fact into a row. */
   asking?: RecordRowKey | null;
-  /** Each change, with the record core wrote. The site saves it. */
+  /**
+   * Each write, with the record core wrote. The site saves `change.record`. A write that could not keep its value comes too, with
+   * `dropped` set and the record as it was: the form shows what could not be kept, and the site must not say "Saved" for it.
+   */
   onChange: (change: RecordChange) => void;
+  /** True while a box holds typing not yet written, so the site's leave warning keeps working. */
+  onDirty?: (dirty: boolean) => void;
   /** The project's change list, carried on. */
   log?: ChangeLog;
   /** True for a saved project, so a change to the kind facts is allowed on this page. */
   saved?: boolean;
+  /** No boxes: the values as text (a contributor, an archived project). */
+  readOnly?: boolean;
+  /** Rows of the site's own, after core's, in core's row style. */
+  extraRows?: readonly ExtraRow[];
+  /** A panel of the site's own under the rows (the crediting period). */
+  extra?: ReactNode;
+  /** The site's save notice (`saveNotice`), shown under the form. A value the form could not keep is shown first, and "Saved" never with it. */
+  notice?: SaveNotice | null;
+  /** The mark beside each row saying who gave it. Default true. */
+  marks?: boolean;
 }
 
 const box: CSSProperties = {
@@ -59,75 +82,74 @@ const box: CSSProperties = {
 };
 const outlined: CSSProperties = { border: `1.5px solid ${blue}`, boxShadow: "0 0 0 3px rgba(43, 91, 255, 0.12)" };
 
-function Field({ row, asking, change }: { row: RecordRow; asking: boolean; change: (c: Omit<RowChange, "key">) => void }) {
+interface FieldProps {
+  row: RecordRow;
+  asking: boolean;
+  /** The typing in this box not yet written, or undefined. */
+  draft: string | undefined;
+  type: (value: string) => void;
+  commit: (c: Omit<RowChange, "key">) => void;
+}
+
+function Field({ row, asking, draft, type, commit }: FieldProps) {
   const style = { ...box, ...(asking ? outlined : {}) };
   const id = `wb-record-${row.key}`;
   const input = row.input;
+  // A box keeps what the person typed while the record changes underneath it; it shows the record's value again once that is written.
+  const text = draft ?? row.value;
+  const choice = (list: readonly { value: string; label: string }[], value: string, placeholder: string, onPick: (v: string) => void, extra: CSSProperties = {}, label?: string) => (
+    <select id={label === undefined ? id : undefined} aria-label={label} style={{ ...style, ...extra, color: value === "" ? quiet : ink }} value={value} onChange={(e) => onPick(e.currentTarget.value)}>
+      {/* The first choice empties the box: an emptied box blanks that fact. */}
+      <option value="">{placeholder}</option>
+      {list.map((c) => (
+        <option key={c.value} value={c.value}>
+          {c.label}
+        </option>
+      ))}
+    </select>
+  );
   switch (input.kind) {
     case "text":
     case "long text":
-      // Keyed by the held value, so a value saved elsewhere shows here at once.
-      return <input key={row.value} id={id} style={style} defaultValue={row.value} maxLength={input.limit} onBlur={(e) => change({ value: e.currentTarget.value })} />;
+      return <input id={id} style={style} value={text} maxLength={input.limit} onChange={(e) => type(e.currentTarget.value)} onBlur={(e) => commit({ value: e.currentTarget.value })} />;
     case "choice":
-      return (
-        <select id={id} style={{ ...style, color: row.value === "" ? quiet : ink }} value={row.value} onChange={(e) => change({ value: e.currentTarget.value })}>
-          <option value="" disabled>
-            {input.placeholder}
-          </option>
-          {input.choices.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      );
+      return choice(input.choices, row.value, input.placeholder, (v) => commit({ value: v }));
     case "month and year": {
       const [year = "", month = ""] = row.value.split("-");
       const now = new Date().getFullYear();
-      const years = Array.from({ length: 61 }, (_, i) => String(now + 10 - i));
+      const years = Array.from({ length: 61 }, (_, i) => String(now + 10 - i)).map((y) => ({ value: y, label: y }));
+      const months = MONTHS.map((m, i) => ({ value: String(i + 1).padStart(2, "0"), label: m }));
       return (
         <div style={{ display: "flex", gap: 8 }}>
-          <select id={id} aria-label="Month" style={{ ...style, color: month === "" ? quiet : ink }} value={month} onChange={(e) => change({ value: year === "" ? "" : e.currentTarget.value === "" ? year : `${year}-${e.currentTarget.value}` })}>
-            <option value="">Month</option>
-            {MONTHS.map((m, i) => (
-              <option key={m} value={String(i + 1).padStart(2, "0")}>
-                {m}
-              </option>
-            ))}
-          </select>
-          <select aria-label="Year" style={{ ...style, color: year === "" ? quiet : ink }} value={year} onChange={(e) => change({ value: month === "" ? e.currentTarget.value : `${e.currentTarget.value}-${month}` })}>
-            <option value="" disabled>
-              Year
-            </option>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
+          {choice(months, month, "Month", (m) => commit({ value: year === "" ? "" : m === "" ? year : `${year}-${m}` }), {}, "Month")}
+          {choice(years, year, "Year", (y) => commit({ value: y === "" ? "" : month === "" ? y : `${y}-${month}` }), {}, "Year")}
         </div>
       );
     }
     case "count":
       return (
         <div style={{ display: "flex", gap: 8 }}>
-          <input key={row.value} id={id} inputMode="numeric" style={style} defaultValue={row.value} onBlur={(e) => change({ value: e.currentTarget.value })} />
-          <select aria-label="People or households" style={{ ...style, ...(asking ? outlined : {}), color: row.unit === undefined ? quiet : ink }} value={row.unit ?? ""} onChange={(e) => change({ value: "", unit: e.currentTarget.value as "people" | "households" })}>
-            <option value="" disabled>
-              {"People or households"}
-            </option>
-            {input.units.map((u) => (
-              <option key={u.value} value={u.value}>
-                {u.label}
-              </option>
-            ))}
-          </select>
+          <input id={id} inputMode="numeric" style={style} value={text} onChange={(e) => type(e.currentTarget.value)} onBlur={(e) => commit({ value: e.currentTarget.value })} />
+          {choice(input.units, row.unit ?? "", "People or households", (u) => (u === "" ? undefined : commit({ value: "", unit: u as "people" | "households" })), asking ? outlined : {}, "People or households")}
         </div>
       );
   }
 }
 
-function Line({ label, children, last = false }: { label: ReactNode; children: ReactNode; last?: boolean }) {
+/** The mark beside a row's label: who gave its value, with the help line on hover and for a screen reader. */
+function Mark({ record, rowKey }: { record: ProjectRecord; rowKey: RecordRowKey | "type" }) {
+  const who = whoGave(record, rowKey);
+  if (who === null) return null;
+  return (
+    <span data-row-mark={who.mark} title={who.help} style={{ ...labelStyle, marginLeft: 10, color: quiet, whiteSpace: "nowrap" }}>
+      {who.words}
+      <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{`: ${who.help}`}</span>
+    </span>
+  );
+}
+
+/** One row in core's row style: the label on the left, the box or value on the right. A site's own rows use it too (`extraRows`). */
+export function RecordLine({ label, children, last = false }: { label: ReactNode; children: ReactNode; last?: boolean }) {
   return (
     <div data-record-row="" style={{ display: "grid", gridTemplateColumns: "minmax(160px, 1fr) minmax(0, 1.6fr)", alignItems: "center", gap: 16, padding: "10px 0", borderBottom: last ? 0 : `1px solid ${line}` }}>
       {label}
@@ -136,29 +158,76 @@ function Line({ label, children, last = false }: { label: ReactNode; children: R
   );
 }
 
-export function RecordForm({ record, asking = null, onChange, log, saved }: RecordFormProps) {
+export function RecordForm({ record, asking = null, onChange, onDirty, log, saved, readOnly = false, extraRows = [], extra, notice = null, marks = true }: RecordFormProps) {
   const rows = recordRows(record);
   const type = typeRow(record);
-  const change = (key: RecordRowKey) => (c: Omit<RowChange, "key">) => {
+  const [drafts, setDrafts] = useState<Partial<Record<RecordRowKey, string>>>({});
+  const [dropped, setDropped] = useState<RowWrite["dropped"]>(null);
+  const dirty = Object.keys(drafts).length > 0;
+  const told = useRef(false);
+  useEffect(() => {
+    if (told.current === dirty) return;
+    told.current = dirty;
+    onDirty?.(dirty);
+  }, [dirty, onDirty]);
+  const forget = (key: RecordRowKey) =>
+    setDrafts((d) => {
+      const { [key]: _gone, ...rest } = d;
+      return rest;
+    });
+  const commit = (key: RecordRowKey) => (c: Omit<RowChange, "key">) => {
+    const held = rows.find((r) => r.key === key);
+    // Leaving a box without changing it writes nothing.
+    if (held !== undefined && c.unit === undefined && c.value.trim() === held.value) {
+      forget(key);
+      return;
+    }
     const done = writeRecordRow(record, { key, ...c }, { ...(log === undefined ? {} : { log }), ...(saved === undefined ? {} : { saved }) });
-    if (done.entries.length > 0) onChange({ key, ...c, ...done });
+    setDropped(done.dropped);
+    // A value that could not be kept stays in its box, so the person sees what they typed beside the line that says so.
+    if (done.dropped === null) forget(key);
+    if (done.entries.length > 0 || done.dropped !== null) onChange({ key, ...c, ...done });
   };
+  const label = (r: { key: RecordRowKey; label: string }) => (
+    <span style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap" }}>
+      <label htmlFor={`wb-record-${r.key}`} style={{ fontSize: 15, color: ink }}>{r.label}</label>
+      {marks ? <Mark record={record} rowKey={r.key} /> : null}
+    </span>
+  );
+  const all = rows.length + extraRows.length;
+  // A value the form could not keep outranks the site's own notice: a save that dropped a value never reads "Saved".
+  const shown: SaveNotice | null = dropped !== null ? { tone: "fail", text: droppedLine(dropped) } : notice !== null && notice.tone === "ok" && dirty ? null : notice;
   return (
     <ToolPage tool="record" action={<span data-record-filled="" style={{ fontSize: 14, color: quiet }}>{filledLine(rows)}</span>}>
-      <form data-record-form="" onSubmit={(e) => e.preventDefault()} style={{ fontFamily: LOOK.fonts.sans }}>
+      <form data-record-form="" {...(readOnly ? { "data-read-only": "" } : {})} onSubmit={(e) => e.preventDefault()} style={{ fontFamily: LOOK.fonts.sans }}>
         {rows.map((r, i) => (
           <div key={r.key} data-record-field={r.key} {...(asking === r.key ? { "data-asking": "" } : {})}>
-            <Line label={<label htmlFor={`wb-record-${r.key}`} style={{ fontSize: 15, color: ink }}>{r.label}</label>} last={i === rows.length - 1}>
-              <Field row={r} asking={asking === r.key} change={change(r.key)} />
-            </Line>
+            <RecordLine label={label(r)} last={i === all - 1}>
+              {readOnly ? (
+                <span style={{ fontSize: 15, color: r.shown === null ? quiet : ink }}>{r.shown ?? EMPTY_WORDS.notGiven}</span>
+              ) : (
+                <Field row={r} asking={asking === r.key} draft={drafts[r.key]} type={(v) => setDrafts((d) => ({ ...d, [r.key]: v }))} commit={commit(r.key)} />
+              )}
+            </RecordLine>
           </div>
         ))}
+        {extraRows.map((x, i) => (
+          <div key={x.key} data-record-extra={x.key}>
+            <RecordLine label={<span style={{ fontSize: 15, color: ink }}>{x.label}</span>} last={rows.length + i === all - 1}>
+              {x.content}
+            </RecordLine>
+          </div>
+        ))}
+        {extra === undefined ? null : <div data-record-extra-panel="" style={{ marginTop: 16 }}>{extra}</div>}
         <p style={{ ...labelStyle, margin: "20px 0 4px", color: quiet }}>{RECORD_FORM_WORDS.workedOut}</p>
-        <Line label={<span style={{ fontSize: 15, color: ink }}>{type.label}</span>} last>
+        <RecordLine label={<span style={{ display: "flex", alignItems: "baseline" }}><span style={{ fontSize: 15, color: ink }}>{type.label}</span>{marks ? <Mark record={record} rowKey="type" /> : null}</span>} last>
           <div data-record-type="" style={{ ...box, display: "flex", alignItems: "center", borderStyle: "dashed", background: "transparent", color: type.workedOut ? ink : quiet }}>
             {type.shown}
           </div>
-        </Line>
+        </RecordLine>
+        <div data-record-notice="">
+          <SaveNoticeBox notice={shown} />
+        </div>
       </form>
     </ToolPage>
   );
@@ -166,34 +235,48 @@ export function RecordForm({ record, asking = null, onChange, log, saved }: Reco
 
 export interface RecordPageProps {
   record: ProjectRecord;
-  /** The site's Edit: it shows the form again, with the team lead beside it. */
-  onEdit: () => void;
-  /** The day it was saved, as the site formats it. */
+  /** The site's Edit: it shows the form again, with the team lead beside it. Left out, or `readOnly`: no Edit. */
+  onEdit?: () => void;
+  /** The day it was saved, as the site formats it. The free site passes none: nothing is saved there (B C1). */
   savedOn?: string;
+  /** No Edit (a contributor, an archived project). */
+  readOnly?: boolean;
+  /** The site's own rows, after core's, in core's row style. */
+  extraRows?: readonly ExtraRow[];
+  /** A panel of the site's own under the rows (the crediting period). */
+  extra?: ReactNode;
+  /** The mark beside each line saying who gave it. Default false: the saved face reads as a plain page. */
+  marks?: boolean;
 }
 
-export function RecordPage({ record, onEdit, savedOn }: RecordPageProps) {
+export function RecordPage({ record, onEdit, savedOn, readOnly = false, extraRows = [], extra, marks = false }: RecordPageProps) {
   const rows = recordRows(record).filter((r) => r.key !== "name" && r.key !== "does");
   const type = typeRow(record);
   const does = record.facts.does?.value;
+  const lines: { key: string; label: ReactNode; shown: ReactNode; blank: boolean; mark?: RecordRowKey | "type" }[] = [
+    ...rows.map((r) => ({ key: r.key, label: r.pageLabel, shown: r.shown ?? EMPTY_WORDS.notGiven, blank: r.shown === null, mark: r.key })),
+    ...extraRows.map((x) => ({ key: x.key, label: x.label, shown: x.content, blank: false })),
+    { key: "type", label: type.label, shown: type.shown, blank: !type.workedOut, mark: "type" as const },
+  ];
+  const edit = readOnly || onEdit === undefined ? undefined : (
+    <button type="button" data-record-edit="" onClick={onEdit} style={{ minHeight: TAP_MIN, padding: "0 16px", font: "inherit", fontSize: 15, color: blue, background: LOOK.colours.white, border: `1px solid ${blue}`, borderRadius: 8, cursor: "pointer" }}>
+      {RECORD_FORM_WORDS.edit}
+    </button>
+  );
   return (
-    <ToolPage
-      tool="record"
-      cardTitle={recordTitle(record)}
-      action={
-        <button type="button" data-record-edit="" onClick={onEdit} style={{ minHeight: TAP_MIN, padding: "0 16px", font: "inherit", fontSize: 15, color: blue, background: LOOK.colours.white, border: `1px solid ${blue}`, borderRadius: 8, cursor: "pointer" }}>
-          {RECORD_FORM_WORDS.edit}
-        </button>
-      }
-    >
+    <ToolPage tool="record" cardTitle={recordTitle(record)} {...(edit === undefined ? {} : { action: edit })}>
       <div data-record-page="" style={{ fontFamily: LOOK.fonts.sans, fontSize: 15, color: ink }}>
         <p style={{ margin: "0 0 12px" }}>{does ?? EMPTY_WORDS.notGiven}</p>
-        {[...rows.map((r) => ({ key: r.key, label: r.pageLabel, shown: r.shown ?? EMPTY_WORDS.notGiven, blank: r.shown === null })), { key: "type", label: type.label, shown: type.shown, blank: !type.workedOut }].map((r, i, all) => (
-          <div key={r.key} data-record-line={r.key} style={{ display: "grid", gridTemplateColumns: "minmax(160px, 1fr) minmax(0, 2.6fr)", gap: 16, padding: "12px 0", borderBottom: i === all.length - 1 ? 0 : `1px solid ${line}` }}>
-            <span style={{ color: quiet }}>{r.label}</span>
+        {lines.map((r, i) => (
+          <div key={r.key} data-record-line={r.key} style={{ display: "grid", gridTemplateColumns: "minmax(160px, 1fr) minmax(0, 2.6fr)", gap: 16, padding: "12px 0", borderBottom: i === lines.length - 1 ? 0 : `1px solid ${line}` }}>
+            <span style={{ color: quiet }}>
+              {r.label}
+              {marks && r.mark !== undefined ? <Mark record={record} rowKey={r.mark} /> : null}
+            </span>
             <span style={{ color: r.blank ? quiet : ink }}>{r.shown}</span>
           </div>
         ))}
+        {extra === undefined ? null : <div data-record-extra-panel="" style={{ marginTop: 16 }}>{extra}</div>}
         {savedOn === undefined ? null : <p data-record-saved="" style={{ margin: "16px 0 0", paddingTop: 16, borderTop: `1px solid ${line}`, fontSize: 14, color: quiet }}>{RECORD_FORM_WORDS.saved(savedOn)}</p>}
       </div>
     </ToolPage>

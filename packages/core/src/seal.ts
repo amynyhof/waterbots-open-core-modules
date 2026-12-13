@@ -58,6 +58,8 @@ export const SEAL_LIMITS = {
   answers: 40,
   answer: 200,
   humanNote: 280,
+  /** The free site's release, as it names it ("free-site 2026.12.13"). */
+  release: 80,
   label: 120,
   sheets: 10,
   rows: 100,
@@ -93,6 +95,8 @@ export interface Seal {
   olderRows?: OlderRow[];
   wantsHuman?: true;
   humanNote?: string;
+  /** The free site's release that ran the screening (A 7.19), so the paid site can say when the screening ran a different release. Left out when the site gives none. */
+  release?: string;
 }
 
 /** What a site hands `writeSeal`. */
@@ -103,6 +107,8 @@ export interface SealInput {
   packs?: readonly SealPack[];
   wantsHuman?: boolean;
   humanNote?: string;
+  /** The free site's release, as it names it (its version, or its build). */
+  release?: string;
 }
 
 // ── Write ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -185,6 +191,7 @@ export function writeSeal(input: SealInput): Seal {
     packs,
     ...(olderRowsOf(record).length > 0 ? { olderRows: olderRowsOf(record) } : {}),
     ...(input.wantsHuman === true ? { wantsHuman: true as const, humanNote: clip((input.humanNote ?? "").trim(), SEAL_LIMITS.humanNote) } : {}),
+    ...(input.release === undefined || input.release.trim() === "" ? {} : { release: clip(input.release.trim(), SEAL_LIMITS.release) }),
   };
 }
 
@@ -199,6 +206,8 @@ export type SealRead =
       wantsHuman: boolean;
       humanNote: string;
       sealedAt: string;
+      /** The free site's release that ran the screening, or "" when the seal names none (an older seal, or a site that gave none). */
+      release: string;
       /** The shape the seal was written in. */
       shape: typeof SEAL_SHAPE | (typeof OLDER_SEAL_SHAPES)[number];
       /** True for an older shape. */
@@ -247,6 +256,7 @@ const SEAL_SPEC: Spec = {
   olderRows: { [EACH]: { number: true, state: true, routeForward: true } },
   wantsHuman: true,
   humanNote: true,
+  release: true,
 };
 const OLDER_SPEC: Spec = {
   shape: true,
@@ -289,6 +299,8 @@ function unknownKey(value: unknown, spec: Spec, path: string): string | null {
 function overLimit(s: Record<string, unknown>, older: boolean): string | null {
   const str = (v: unknown, max: number): boolean => typeof v === "string" && v.length > max;
   if (str(s.humanNote, SEAL_LIMITS.humanNote)) return "humanNote";
+  if (str(s.release, SEAL_LIMITS.release)) return "release";
+  if (s.release !== undefined && typeof s.release !== "string") return "release";
   const packs = s.packs;
   if (Array.isArray(packs)) {
     if (packs.length > SEAL_LIMITS.packs) return "packs";
@@ -500,6 +512,7 @@ export function readSeal(value: unknown): SealRead {
     wantsHuman: wants,
     humanNote: wants && typeof s.humanNote === "string" ? clip(s.humanNote.trim(), SEAL_LIMITS.humanNote) : "",
     sealedAt: typeof s.sealedAt === "string" ? s.sealedAt : "",
+    release: typeof s.release === "string" ? s.release : "",
     shape: older ? OLDER_SEAL_SHAPES[0] : SEAL_SHAPE,
     older,
     ruling: arrived.ruling,
@@ -551,3 +564,12 @@ export function sealedLines(record: Pick<ProjectRecord, "packs" | "olderRows">):
 
 /** Core's seven row states, for a site that shows what a seal's worksheet may hold. */
 export type SealRowState = RowState;
+
+/**
+ * WHEN THE SCREENING RAN ANOTHER RELEASE (A 7.19): a plain line for the paid site, or null when the seal names no release or the same one the
+ * site gives. The site passes the free site's release it expects now.
+ */
+export function releaseLine(read: Pick<Extract<SealRead, { ok: true }>, "release">, current: string): string | null {
+  if (read.release === "" || read.release === current) return null;
+  return `This screening ran on the free site's release ${read.release}. Today's is ${current}, so a reading may differ if the project is screened again.`;
+}

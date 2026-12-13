@@ -32,7 +32,7 @@ both is an open question (N14 in `BUILD_PLAN.md`).
 
 ## Changes in 0.13.4
 
-One console, round 1 (the maintainer, 12 Dec 2026; **not released**; core 0.9.0 with it): nothing she does changed. The dependency on core moves to the 0.9 series (pin `~0.9.0`). A new test (V14) proves that a project filled in on core's record form gives her the same inputs and the same figure after the crossing.
+One console, round 1 (the maintainer, 12 Dec 2026; **not released**; core 0.9.0 with it): nothing she does changed. The dependency on core moves to the 0.9 series (pin `~0.9.0`). A new test (V14) proves that a project filled in on core's record form gives her the same inputs and the same figure after the crossing, on core's made-up projects (`@waterbots/core/sameNumbers`). She writes her own seal pack (`violetPack`, from `@waterbots/violet/screen`).
 
 ## Changes in 0.13.3
 
