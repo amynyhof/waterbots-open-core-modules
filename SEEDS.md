@@ -220,3 +220,16 @@ Two packages from `main` after #119, packed twice with the same result, every fi
 |---|---|---|
 | Core 0.8.6 | `core-v0.8.6` | `056d087fff4b665a9fe7c56b979e3b933947365cb68e341127b0c651558b8740` |
 | Phoebe 0.10.6 | `phoebe-v0.10.6` | `6451fbb8e52decbf36d8a02fa874aec4ffd56d0033a6efbc5fe29795954bb145` |
+
+### Release of 2026-12-13 (one console, round 1; #121)
+
+Six packages from `main` after #121, packed twice with the same result, every file of every package scanned for names. Every package whose number moved in #121 is released.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.9.0 | `core-v0.9.0` | `7c77cd657d8eda59eed853ab498e8c769d6c0e69d6cb796ff1ae186f29494235` |
+| Wellington 0.6.0 | `wellington-v0.6.0` | `43bcb67171fe335dab5c66238717c58f6cf636ac983349b1f8f2add3112abdb5` |
+| Calvin 0.14.4 | `calvin-v0.14.4` | `30e184bc0319cc9bc117249c153ac628bc0fef6ed6a1bc4e6d30f71258b0681d` |
+| Violet 0.13.4 | `violet-v0.13.4` | `b7495ef37bea6ec4d538774592eb2a6fff73bdef57c0433e27667f3e6f9f9cfc` |
+| Phoebe 0.10.7 | `phoebe-v0.10.7` | `ac2ae11d8598195ec0637b399321d7e7326ea6f8849123f5ab00ffb97ce39976` |
+| Bridget 0.5.3 | `bridget-v0.5.3` | `c30c6ff4abb4dba030020ecbe1a00b3699a25c7b6906fb8806698dfc77cae86b` |
