@@ -12,7 +12,7 @@ import { FACT_TABLE } from "./facts";
 import { landingDispatches, landingWelcome } from "./landing";
 import { NO_CALCULATOR_YET } from "./projectKinds";
 import { RecordForm, RecordPage } from "./RecordForm";
-import { RECORD_ROW_KEYS, filledLine, givenOf, recordRows, recordTitle, rowOf, startDateWords, typeRow, writeRecordRow, type RowChange } from "./recordRows";
+import { RECORD_ROW_KEYS, factsOfRow, filledLine, givenOf, recordRows, recordTitle, rowOf, startDateWords, typeRow, writeRecordRow, type RowChange } from "./recordRows";
 import { FACT_KEYS, factText, newProjectRecord, type ProjectRecord } from "./record";
 import { readSeal, writeSeal } from "./seal";
 import { SignUpCard } from "./SignUpCard";
@@ -88,7 +88,7 @@ describe("the record form's rows (picture 5)", () => {
   });
   test("a start date reads as a month and a year, and a fact the map asks maps to its row", () => {
     expect([startDateWords("2027-03"), startDateWords("2023")]).toEqual(["March 2027", "2023"]);
-    expect([rowOf("population.mode"), rowOf("waterSource"), rowOf("basin"), rowOf("type")]).toEqual(["population", "waterSource", null, null]);
+    expect([rowOf("population.mode"), rowOf("waterSource"), rowOf("basin"), rowOf("type"), rowOf("population.householdSize"), rowOf("lpcd")]).toEqual(["population", "waterSource", "basin", "type", "householdSize", null]);
     expect(RECORD_ROW_KEYS).toContain("homeUse");
   });
 });
@@ -232,7 +232,8 @@ describe("who may write each fact", () => {
   });
   test("every row of the form is a fact the table says is written on the record form", () => {
     const onForm = new Set(FACT_TABLE.filter((f) => f.writtenIn.includes("record form")).map((f) => f.key));
-    for (const key of RECORD_ROW_KEYS) expect(key === "population" ? onForm.has("population.served") && onForm.has("population.mode") : onForm.has(key), key).toBe(true);
+    // The basin is only shown on the form: it is written with the map pin.
+    for (const key of RECORD_ROW_KEYS.filter((k) => k !== "basin")) for (const fact of factsOfRow(key)) expect(onForm.has(fact), fact).toBe(true);
     expect(countryName("ZMB")).toBe("Zambia");
   });
 });

@@ -61,10 +61,11 @@ const render = (extra: Partial<Parameters<typeof ScreeningReport>[0]> = {}) =>
 const sections = (html: string) => [...html.matchAll(/data-report-section="([a-z]+)"/g)].map((m) => m[1]);
 
 describe("one masthead (rule 45)", () => {
-  it("is waterbots.ai, the title, the day prepared and the directional line, once", () => {
+  it("is the header of the target (the organization left, the date right), the title and the directional line, once", () => {
     const html = render();
-    expect(html).toContain('<div class="wb-report-kicker">waterbots.ai</div><h1>Screening report</h1>');
-    expect(html).toContain('data-report-prepared="">Prepared 29 November 2026</p>');
+    expect(html).toContain('<div class="wb-report-org-line" data-report-org-line=""><span data-report-organization="">waterbots.ai</span><span class="wb-report-prepared" data-report-prepared="">29 November 2026</span></div><h1>Screening report</h1>');
+    expect(renderToStaticMarkup(<ScreeningReport prepared="2026-11-29" organization=" A made-up water trust " record={record} />)).toContain('<span data-report-organization="">A made-up water trust</span>');
+    expect(html).not.toContain("wb-report-kicker");
     expect(html.match(/This is a directional estimate, not a validated result\./g)).toHaveLength(1);
     expect(html.match(/<h1>/g)).toHaveLength(1);
     expect(html).not.toMatch(/open\.waterbots\.ai|waterbots-open-core-modules|\d{2}:\d{2}/);
@@ -91,9 +92,11 @@ describe("one order (rule 46)", () => {
     }
     expect(html).toMatch(/data-report-footer=""><p>Nothing from this visit is kept on this site\.<\/p><\/footer>/);
   });
-  it("names each section's agent, in the agent's colour", () => {
+  it("names each section's agent, in the agent's colour, but the project record, which is the person's", () => {
     const html = render();
-    for (const name of ["Wellington", "Phoebe", "Bridget", "Calvin", "Violet"]) expect(html).toContain(`<p class="wb-report-by">${name}</p>`);
+    for (const name of ["Phoebe", "Bridget", "Calvin", "Violet"]) expect(html).toContain(`<p class="wb-report-by">${name}</p>`);
+    expect(html).toContain('<section class="wb-report-section" data-report-section="record"><h2>1. Project record</h2>');
+    expect(html).not.toContain('<p class="wb-report-by">Wellington</p>');
     expect(html).toContain('data-report-agent="calvin" style="--agent:#0E8A94"');
   });
   it("leaves out a section it does not have, and the numbers follow the sections it has", () => {
@@ -207,6 +210,8 @@ describe("chips every time an agent asks a question with a few clear answers (ru
 describe("the page's print settings (rule 45)", () => {
   it("set every top and bottom margin box, so the browser's own date, title and address stay off the page", () => {
     const css = readFileSync(new URL("./report.css", import.meta.url), "utf8");
-    for (const box of ["top-left", "top-center", "top-right", "bottom-left", "bottom-right"]) expect(css).toContain(`@${box} { content: ""; }`);
+    for (const box of ["top-left", "top-center", "top-right", "bottom-left", "bottom-center"]) expect(css).toContain(`@${box} { content: ""; }`);
+    // The page number sits at the bottom right (round 3, item 6).
+    expect(css).toContain('@bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 9px; }');
   });
 });

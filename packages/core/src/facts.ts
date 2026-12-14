@@ -69,18 +69,20 @@ const KIND_READERS: readonly AgentId[] = ["wellington", "phoebe", "calvin", "vio
 
 const FORM: readonly FactPlace[] = ["record form"];
 const CALC: readonly FactPlace[] = ["calculator"];
+// Round 3, item 7: the eight rows the paid site's old editor had are on the record form too, so the person writes those facts there as well.
+const CALC_AND_FORM: readonly FactPlace[] = ["calculator", "record form"];
 const WRITTEN_IN: Partial<Record<FactKey, readonly FactPlace[]>> = {
-  type: ["core"],
-  technologyClass: ["older project"],
+  type: ["core", "record form"],
+  technologyClass: ["older project", "record form"],
   creditedUnderV1: ["calculator", "her check"],
   technology: ["older project"],
-  "population.householdSize": CALC,
+  "population.householdSize": CALC_AND_FORM,
   lpcd: CALC,
-  pumpPower: CALC,
-  accessLevel: CALC,
-  withoutProjectM3PerYear: CALC,
+  pumpPower: CALC_AND_FORM,
+  accessLevel: CALC_AND_FORM,
+  withoutProjectM3PerYear: CALC_AND_FORM,
   country: ["record form", "map pin"],
-  placeWords: ["older project"],
+  placeWords: ["older project", "record form"],
   basin: ["map pin"],
 };
 

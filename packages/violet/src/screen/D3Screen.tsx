@@ -293,6 +293,8 @@ export interface D3ScreenProps {
   lockView?: D3View;
   /** Called with the input after every change, so a host can save it. */
   onChange?: (input: D3Input, result: D3Result) => void;
+  /** Inputs carried from the screening (`violetPackInputs(pack).input`), filled in when the screen opens. Goes to the hook. */
+  carried?: Partial<D3Input>;
   /**
    * WHERE VIOLET IS WORKING (J2; agent rule 21). On the Paid site the values take the person's notes, and before the
    * project runs the anticipated values are typed boxes, as on Calvin's paid screen. On the Free site and in
@@ -346,6 +348,7 @@ export default function D3Screen({
   unpinFigureBlock = false,
   recordPage = true,
   reportFooter,
+  carried,
 }: D3ScreenProps) {
   const own = useD3State(
     givenState !== undefined
@@ -357,6 +360,7 @@ export default function D3Screen({
           ...(lockView !== undefined ? { lockView } : {}),
           ...(place !== undefined ? { place } : {}),
           ...(onChange !== undefined ? { onChange } : {}),
+          ...(carried !== undefined ? { carried } : {}),
         },
   );
   const { project, input, result, error, readOnly, refusals, stop, update, choose, switchView } = givenState ?? own;

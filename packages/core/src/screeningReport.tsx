@@ -143,8 +143,13 @@ export interface ScreeningReportProps {
   /** Hidden on screen: the report shows only when printed or opened in its own tab. */
   hidden?: boolean;
   data?: Readonly<Record<`data-${string}`, string>>;
-  /** The day it was prepared. Only the day is printed (rule 45). */
+  /** The day it was prepared. Only the day is printed (rule 45), at the right of the header. */
   prepared: Date | string;
+  /**
+   * The organization, at the left of the header (round 3, item 6: the header of the target, in dark blue text: the organization on the left,
+   * the date on the right). Left out (the free site, where nobody has an organization yet): core's one name, waterbots.ai.
+   */
+  organization?: string;
   /** The time zone the day is read in; the browser's own when left out. */
   timeZone?: string;
   title?: string;
@@ -270,7 +275,9 @@ export function RecordTable({ rows, extra }: { rows: readonly RecordRow[]; extra
   );
 }
 
-function Section({ id, n, title, part, children }: { id: ScreeningSectionId; n: number; title: string; part?: ReportPart; children: ReactNode }) {
+function Section({ id, n, title, part: given, children }: { id: ScreeningSectionId; n: number; title: string; part?: ReportPart; children: ReactNode }) {
+  // THE PROJECT RECORD IS THE PERSON'S (round 3, item 6): no agent's name under its heading, and none of the team lead's colour.
+  const part = id === "record" ? undefined : given;
   return (
     <section
       className="wb-report-section"
@@ -282,7 +289,7 @@ function Section({ id, n, title, part, children }: { id: ScreeningSectionId; n: 
       </h2>
       {part ? <p className="wb-report-by">{part.agentName}</p> : null}
       {/* Each agent's section is a part of its own: its short forms are spelled out at first use (rule 49). */}
-      {part ? <ShortFormPart>{plainStrings(children)}</ShortFormPart> : children}
+      {given ? <ShortFormPart>{plainStrings(children)}</ShortFormPart> : children}
     </section>
   );
 }
@@ -344,11 +351,13 @@ export function ScreeningReport(props: ScreeningReportProps) {
       {...(hidden ? { "data-wb-report-hidden": "" } : {})}
     >
       <header className="wb-report-head" data-report-section="masthead">
-        <div className="wb-report-kicker">{REPORT_WORDS.brand}</div>
+        <div className="wb-report-org-line" data-report-org-line="">
+          <span data-report-organization="">{props.organization === undefined || props.organization.trim() === "" ? REPORT_WORDS.brand : props.organization.trim()}</span>
+          <span className="wb-report-prepared" data-report-prepared="">
+            {preparedDay(prepared, timeZone)}
+          </span>
+        </div>
         <h1>{title}</h1>
-        <p className="wb-report-prepared" data-report-prepared="">
-          {REPORT_WORDS.prepared} {preparedDay(prepared, timeZone)}
-        </p>
         <p className="wb-report-directional" data-report-directional="">
           {REPORT_WORDS.directional}
         </p>

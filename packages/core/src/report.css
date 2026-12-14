@@ -50,7 +50,9 @@
 
 /* The one report (rules 45 to 52): the masthead's day and directional line, the agent under each heading, the assumed
    list, the pointers to the numbered sources, and the footer's lines. */
-.wb-report .wb-report-prepared { margin: 2px 0 0; color: var(--fg-2, #3a4a55); font-size: 11px; }
+/* THE HEADER OF THE TARGET (round 3, item 6): the organization on the left and the date on the right, in dark blue text. */
+.wb-report .wb-report-org-line { display: flex; justify-content: space-between; gap: 16px; color: var(--wb-document-ink, #1f2e6b); font-size: 11px; }
+.wb-report .wb-report-prepared { margin: 0; color: var(--wb-document-ink, #1f2e6b); font-size: 11px; }
 .wb-report .wb-report-directional { margin: 4px 0 0; color: var(--fg-1, #14212b); font-size: 11px; font-weight: 600; }
 .wb-report .wb-report-by { margin: -4px 0 6px; color: var(--fg-2, #3a4a55); font-size: 10.5px; font-weight: 600; }
 .wb-report [data-report-assumed] ul, .wb-report [data-report-sources] { margin: 4px 0; padding-left: 20px; }
@@ -173,8 +175,9 @@ body.wb-report-tab .wb-report :not(svg, svg *, img, canvas, video, picture, ifra
     @top-center { content: ""; }
     @top-right { content: ""; }
     @bottom-left { content: ""; }
-    @bottom-center { content: "Page " counter(page) " of " counter(pages); font-size: 9px; }
-    @bottom-right { content: ""; }
+    @bottom-center { content: ""; }
+    /* The page number at the bottom right (round 3, item 6). */
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 9px; }
   }
 }
 
@@ -182,5 +185,5 @@ body.wb-report-tab .wb-report :not(svg, svg *, img, canvas, video, picture, ifra
    organization, the date) and the title, so the report's own band and title step aside, and its headings are dark blue. */
 .wb-document .wb-report { padding: 0; }
 .wb-document .wb-report .wb-report-head { border-bottom: 0; padding-bottom: 0; }
-.wb-document .wb-report .wb-report-kicker, .wb-document .wb-report .wb-report-head h1 { display: none; }
+.wb-document .wb-report .wb-report-kicker, .wb-document .wb-report .wb-report-org-line, .wb-document .wb-report .wb-report-head h1 { display: none; }
 .wb-document .wb-report h2, .wb-document .wb-report h3 { color: var(--wb-document-ink, #1f2e6b); }

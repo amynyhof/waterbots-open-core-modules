@@ -30,6 +30,10 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
+## Changes in 0.13.5
+
+One console, round 3 (the maintainer, 14 Dec 2026; **not released**; core 0.10.0 with it): nothing she computes changed. Her own seal pack reads back into her inputs (`violetPackInputs`), and her screen opens with them (`carried`, on `D3Screen` and `useD3State`). A number outside the range its own box takes is left out (`D3_RANGES`), since the pack comes from a seal a visitor sent. Only inputs cross; the people served and the access level stay the record's. The dependency on core moves to the 0.10 series (pin `~0.10.0`).
+
 ## Changes in 0.13.4
 
 One console, round 1 (the maintainer, 12 Dec 2026; **not released**; core 0.9.0 with it): nothing she does changed. The dependency on core moves to the 0.9 series (pin `~0.9.0`). A new test (V14) proves that a project filled in on core's record form gives her the same inputs and the same figure after the crossing, on core's made-up projects (`@waterbots/core/sameNumbers`). She writes her own seal pack (`violetPack`, from `@waterbots/violet/screen`).

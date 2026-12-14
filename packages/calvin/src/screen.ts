@@ -29,7 +29,7 @@ export { ALL_CALVIN_SOURCES, CALVIN_SOURCE_OF, CDM_TOOL33, DAF_TOOL, FNRB_TOOL, 
 export { default as VersionTabs } from "./modules/calvin/screen/VersionTabs.js";
 export { calvinAgentNoteLines } from "./modules/calvin/agent/exportNotes.js";
 // His seal pack, written from his inputs (`onInputsChange`), for the free site's seal (B C8).
-export { calvinPack } from "./modules/calvin/screen/sealPack.js";
+export { calvinPack, calvinPackInputs, type CalvinCarried } from "./modules/calvin/screen/sealPack.js";
 export type { CalcState, CalvinProject } from "./modules/calvin/screen/state.js";
 export type { SavedAnalysis } from "./modules/calvin/screen/analysis.js";
 // A site's own country tables, passed to `useCalculatorState` as `options.tables` (V13).

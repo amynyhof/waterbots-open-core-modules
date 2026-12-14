@@ -45,6 +45,7 @@ the step notes and the route guards; any question for a class, and the class fie
 
 ## Versions
 
+- 0.7.0 (one console, round 3; the maintainer, 14 Dec 2026; **not released**; core 0.10.0 with it): when he asks about a field with a fixed list, his answer carries that field's own options as chips (`fieldChips`, core's words, each with its field and value), and his own `answers` are empty; a site writes a picked one through the form with core's `chipWrite`, never as chat. Asked about a name or a number, he shows no chips. He points to every row of the form but the type, the class and the basin (`HIS_ROWS`, which is core's `TEAM_LEAD_ROWS`). He is told the journey's steps are numbered and that he never states a total (the free site's walk of 14 Dec: he had said "step 1 of 2", then "step 2 of 3"). The dependency on core moves to the 0.10 series.
 - 0.6.0 (the one-console sprint, round 1; the maintainer, 12 Dec 2026; **not released**; core 0.9.0 with it): for a project that is not a safe water supply he says plainly that today's pathways cover safe water supply (`NOT_WATER_LINE`). **He writes no fact.** He hosts,
   explains and points to the field on core's record form; the person fills it in there, and core writes it. His answer has no `context`
   and no heard words; `asking` is now a row of the record form (`RecordRowKey`), which the site outlines. The hand-off button follows
