@@ -4,6 +4,8 @@ import { CALCULATOR_NAMES } from "@waterbots/core/consoleWords";
 import { seedCalcState, toSavedAnalysis, type CalcState, type CalvinProject } from "./state";
 import type { SavedAnalysis } from "./analysis";
 import { FUEL_SHARE_KEYS, STOVE_SHARE_KEYS } from "../engine";
+import { checkRange } from "@waterbots/core/ranges";
+import { stateValues, type StateValue } from "./valueRanges";
 
 /**
  * CALVIN'S SEAL PACK (B C8): his inputs as the person set them, as short texts, for the free site's seal. Complete once the four project facts
@@ -61,11 +63,15 @@ const KINDS: Record<string, "number" | "yes or no" | readonly string[]> = {
  * HIS PACK, READ BACK INTO HIS INPUTS (round 3, item 8): the one call that turns his own seal pack into his own inputs, so a site opens his
  * calculator with them filled in: the analysis goes on the project (`project.analysis`) the screen opens with. Only inputs cross, never a figure:
  * the pack holds none. The facts the record owns (the country, the method, people or households, what powers the pump) are the record's, which
- * crosses whole, so they are not read from the pack. A text that is not a value he takes is left out. The rest starts as his screen would.
+ * crosses whole, so they are not read from the pack. A text that is not a value he takes is left out, and so is a number outside the range its
+ * own box takes (`stateValues`, core's ranges), or one with no box: the pack comes from a seal a visitor sent. The rest starts as his screen would.
  */
 export function calvinPackInputs(pack: SealPack | null | undefined, project: CalvinProject): CalvinCarried {
   const state = seedCalcState(project) as unknown as Record<string, unknown>;
   const carried: string[] = [];
+  /* Each number's own box and range, for either method, so a value of the other method is checked too. */
+  const boxes = new Map<string, StateValue>();
+  for (const v of [...stateValues(state as unknown as CalcState), ...stateValues({ ...(state as unknown as CalcState), method: 2 })]) if (!boxes.has(v.id)) boxes.set(v.id, v);
   if (pack !== null && pack !== undefined && pack.key === "calvin") {
     for (const [name, text] of Object.entries(pack.answers)) {
       const kind = KINDS[name];
@@ -73,7 +79,8 @@ export function calvinPackInputs(pack: SealPack | null | undefined, project: Cal
       let value: unknown;
       if (kind === "number") {
         const n = Number(text);
-        value = text.trim() !== "" && Number.isFinite(n) ? n : undefined;
+        const box = boxes.get(name);
+        value = text.trim() !== "" && Number.isFinite(n) && box !== undefined && checkRange(box.key, n, box.words ?? {}).ok ? n : undefined;
       } else if (kind === "yes or no") value = text === "yes" ? true : text === "no" ? false : undefined;
       else value = kind.includes(text) ? text : undefined;
       if (value === undefined) continue;

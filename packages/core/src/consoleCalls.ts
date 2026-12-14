@@ -14,7 +14,7 @@
 import { noFigureWords, stepOf, type AgentCall, type AgentMap, type NotCalled } from "./agentMap.js";
 import { CONSOLE_STEPS, CLOSED_CALCULATOR_WORDS, HANDOFF_READY_WORDS, JOURNEY_WORDS, handoffLabel, notCalledLine, type ConsoleStep } from "./consoleWords.js";
 import { isNewProject } from "./opening.js";
-import { factsOfRow, setupFinished, type FieldChip, type RecordRowKey } from "./recordRows.js";
+import { factsOfRow, setupFinished, type FieldChip, type RecordRowKey, type RowOptions } from "./recordRows.js";
 import { CREW, type CrewDoor, type CrewLevel } from "./crew.js";
 import type { ToolPageId } from "./ConsoleFrame.js";
 import { factText, type AgentId, type FactKey, type ProjectRecord } from "./record.js";
@@ -48,21 +48,24 @@ export interface Landing {
  * with \`saved: true\` for a saved project.
  */
 export function landingFor(record: ProjectRecord, map: AgentMap, options: { justSaved?: boolean; isNew?: boolean; done?: boolean; asks?: readonly FactKey[] } = {}): Landing {
+  const face = { map, ...(options.done === undefined ? {} : { done: options.done }), ...(options.asks === undefined ? {} : { asks: options.asks }) };
   if (options.isNew === true) return { center: "record form", seat: "right rail" };
   if (options.justSaved === true && map.place === "paid-site") return { center: "dispatches", seat: "center" };
   // The saved record waits for Done, or for a set-up finished on an earlier visit (round 3, item 2): never the moment a box is filled.
-  if (map.teamLead.center === "saved record" && recordFace(record, options) === "form") return { center: "record form", seat: "right rail" };
+  if (map.teamLead.center === "saved record" && recordFace(record, face) === "form") return { center: "record form", seat: "right rail" };
   return { center: map.teamLead.center, seat: map.teamLead.seat };
 }
 
 /**
  * THE RECORD'S FACE (round 3, item 2): "form" until the person presses Done (`done`), "page" (`RecordPage`) after it, or at once for a record whose
  * set-up was finished on an earlier visit (`setupFinished`). Both sites read this one call, and neither swaps the form for the page when a box is
- * filled. Pass `done: true` once Done is pressed, for as long as the record stays open; pass the same `asks` the form has.
+ * filled. Pass `done: true` once Done is pressed, for as long as the record stays open, and the site's map: core reads what it asks for now
+ * from it (`asksFor`), the same list the form reads.
  */
-export function recordFace(record: ProjectRecord, options: { done?: boolean; asks?: readonly FactKey[] } = {}): "form" | "page" {
+export function recordFace(record: ProjectRecord, options: RowOptions & { done?: boolean } = {}): "form" | "page" {
   if (options.done === true) return "page";
-  return setupFinished(record, { ...(options.asks === undefined ? {} : { asks: options.asks }) }) ? "page" : "form";
+  const { done: _done, ...rows } = options;
+  return setupFinished(record, rows) ? "page" : "form";
 }
 
 /**

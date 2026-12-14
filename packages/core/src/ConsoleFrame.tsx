@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { KEEPER_COLOUR, agentColour, agentTint } from "./agentColours.js";
 import { safeHref } from "./links.js";
-import { FRAME_WORDS, FREE_BAR_WORDS } from "./consoleWords.js";
+import { FRAME_WORDS, FREE_BAR_WORDS, backTo } from "./consoleWords.js";
 import { ScreenMore } from "./heroChat/screenMore.js";
 import ScreenChat from "./heroChat/ScreenChat.js";
 import { HostBubble } from "./heroChat/Transcript.js";
@@ -418,6 +418,11 @@ export function CenterFrame({ title, line: quietLine, cardTitle, action, childre
  * and its card's title. Core owns them, so no site writes a page title or a card of its own. The agents' names come from the crew list.
  */
 const crewName = (id: string): string => CREW.find((s) => s.id === id)?.name ?? id;
+/** The way back from an About page to a tool page, naming it: "Back to Map and basin" (`backTo`, with the page's own title). */
+export function backToPage(tool: keyof typeof TOOL_PAGE_WORDS): string {
+  return backTo(TOOL_PAGE_WORDS[tool].title);
+}
+
 export const TOOL_PAGE_WORDS = {
   record: { title: "Project record", line: "The facts every agent reads.", card: "About the project" },
   "eligibility-check": { title: "Eligibility check", line: `${crewName("phoebe")} checks your project against each criterion as you talk.`, card: "Which funding pathways could count" },

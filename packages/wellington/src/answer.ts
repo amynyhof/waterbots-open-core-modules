@@ -9,7 +9,7 @@
  * in it is read out of a sentence. It names the one field he is asking about (`asking`, a row of the form), and the site outlines it.
  */
 import { ANSWERS_SCHEMA, readChips } from "@waterbots/core/chips";
-import { RECORD_ROW_KEYS, fieldChips, type FieldChip, type RecordRowKey } from "@waterbots/core/recordRows";
+import { TEAM_LEAD_ROWS, fieldChips, type FieldChip, type RecordRowKey } from "@waterbots/core/recordRows";
 import type { TeamLeadPlace } from "@waterbots/core/places";
 import { americanSpelling } from "@waterbots/core/spelling";
 
@@ -18,10 +18,10 @@ export const ROUTES = ["none", "eligibility", "quantification", "water", "map", 
 export type Route = (typeof ROUTES)[number];
 
 /**
- * THE ROWS HE MAY POINT TO: every row of the form but three. He never names a type or a class (core works the type out, and Phoebe asks the
- * class), and the basin has no box (it is pinned on the map).
+ * THE ROWS HE MAY POINT TO: core's `TEAM_LEAD_ROWS`, every row of the form but three. He never names a type or a class (core works the type
+ * out, and Phoebe asks the class), and the basin has no box (it is pinned on the map). A row outside it gives no field chips (`fieldChips`).
  */
-export const HIS_ROWS: readonly RecordRowKey[] = RECORD_ROW_KEYS.filter((k) => k !== "type" && k !== "technologyClass" && k !== "basin");
+export const HIS_ROWS: readonly RecordRowKey[] = TEAM_LEAD_ROWS;
 
 export interface WellingtonAnswer {
   reply: string;

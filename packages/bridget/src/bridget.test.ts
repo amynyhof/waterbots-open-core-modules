@@ -251,3 +251,12 @@ describe("her instructions", () => {
     expect(() => rulesFrom("# Nothing here\n")).toThrow(/How an agent talks/);
   });
 });
+
+describe("the map page's name (the free site's walk of 14 Dec)", () => {
+  test("her text names the page as core does, \"Map and basin\", and never a Map tab", async () => {
+    const { TOOL_PAGE_WORDS } = await import("@waterbots/core/ConsoleFrame");
+    expect(prompt).toContain(`"${TOOL_PAGE_WORDS["basin-map"].title}"`);
+    expect(prompt).not.toMatch(/Map tab/);
+    expect(JSON.stringify(BRIDGET_ANSWER_SCHEMA)).not.toMatch(/Map tab/);
+  });
+});

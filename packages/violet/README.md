@@ -32,7 +32,7 @@ both is an open question (N14 in `BUILD_PLAN.md`).
 
 ## Changes in 0.13.5
 
-One console, round 3 (the maintainer, 14 Dec 2026; **not released**; core 0.10.0 with it): nothing she computes changed. Her own seal pack reads back into her inputs (`violetPackInputs`), and her screen opens with them (`carried`, on `D3Screen` and `useD3State`). Only inputs cross; the people served and the access level stay the record's. The dependency on core moves to the 0.10 series (pin `~0.10.0`).
+One console, round 3 (the maintainer, 14 Dec 2026; **not released**; core 0.10.0 with it): nothing she computes changed. Her own seal pack reads back into her inputs (`violetPackInputs`), and her screen opens with them (`carried`, on `D3Screen` and `useD3State`). A number outside the range its own box takes is left out (`D3_RANGES`), since the pack comes from a seal a visitor sent. Only inputs cross; the people served and the access level stay the record's. The dependency on core moves to the 0.10 series (pin `~0.10.0`).
 
 ## Changes in 0.13.4
 

@@ -5,6 +5,7 @@ import { ToolPage } from "./ConsoleFrame.js";
 import { EMPTY_WORDS } from "./consoleWords.js";
 import { LOOK, labelStyle, token } from "./look.js";
 import type { ProjectRecord } from "./record.js";
+import type { AgentMap } from "./agentMap.js";
 import type { ChangeEntry, ChangeLog } from "./changes.js";
 import { MONTHS, RECORD_FORM_WORDS, droppedLine, filledLine, recordRows, recordTitle, setupBlank, typeRow, whoGave, writeRecordRow, type RecordRow, type RecordRowKey, type RowChange, type RowWrite } from "./recordRows.js";
 import type { FactKey } from "./record.js";
@@ -68,9 +69,11 @@ export interface RecordFormProps {
   /** The mark beside each row saying who gave it. Default true. */
   marks?: boolean;
   /**
-   * The facts core asks for now (`asksFor(record, map).now`, as facts). A row of the eight that core asks for shows while it is blank, and the
-   * set-up waits for it. Pass the same to `setupFinished`.
+   * The site's map (`agentMap`). Core reads what it asks for now from it (`asksFor(record, map).now`): a row of the eight that core asks for shows
+   * while it is blank, and the set-up waits for it. Pass the same map to `recordFace`, `landingFor` and `setupFinished`.
    */
+  map?: AgentMap;
+  /** Overrides the map's list, only for a caller with a list of its own. Left out, the map's is used. */
   asks?: readonly FactKey[];
   /**
    * THE FORM'S DONE BUTTON (round 3, item 2). The site shows the saved page when it is pressed, never on its own when a box is filled. Left out:
@@ -100,9 +103,18 @@ interface FieldProps {
   draft: string | undefined;
   type: (value: string) => void;
   commit: (c: Omit<RowChange, "key">) => void;
+  /** One pick in the month and year boxes, read and written through the form's one held value (`RecordForm`). */
+  pickDatePart: (part: "month" | "year", value: string) => void;
 }
 
-function Field({ row, asking, draft, type, commit }: FieldProps) {
+/** The years the start date offers: ten ahead and fifty back, with a stored year outside them still there, so it shows as picked. */
+export function dateYears(stored: string, now = new Date().getFullYear()): string[] {
+  const years = Array.from({ length: 61 }, (_, i) => String(now + 10 - i));
+  if (/^\d{4}$/.test(stored) && !years.includes(stored)) years.push(stored);
+  return years.sort((a, b) => Number(b) - Number(a));
+}
+
+function Field({ row, asking, draft, type, commit, pickDatePart }: FieldProps) {
   const style = { ...box, ...(asking ? outlined : {}) };
   const id = `wb-record-${row.key}`;
   const input = row.input;
@@ -128,16 +140,12 @@ function Field({ row, asking, draft, type, commit }: FieldProps) {
     case "month and year": {
       // THE MONTH IS KEPT IN BOTH ORDERS (round 3, item 1). Both picks are held on the screen (the draft) until the record shows them, so a pick
       // made while the last save is still on its way builds on the other pick and not on the record as it was. A month picked before the year
-      // waits on the screen for the year, and is never thrown away.
+      // waits on the screen for the year, and is never thrown away. Each pick reads and writes the form's one held value, which is current at the
+      // moment of the pick, so two picks before the screen draws again keep both (the attack on 123).
       const [year = "", month = ""] = (draft ?? dateDraft(row.value)).split("|");
-      const now = new Date().getFullYear();
-      const years = Array.from({ length: 61 }, (_, i) => String(now + 10 - i)).map((y) => ({ value: y, label: y }));
+      const years = dateYears(year).map((y) => ({ value: y, label: y }));
       const months = MONTHS.map((m, i) => ({ value: String(i + 1).padStart(2, "0"), label: m }));
-      const pick = (part: "month" | "year", value: string) => {
-        const next = pickDate(draft ?? dateDraft(row.value), part, value, row.value);
-        type(next.held);
-        if (next.write !== null) commit({ value: next.write });
-      };
+      const pick = pickDatePart;
       return (
         <div style={{ display: "flex", gap: 8 }}>
           {choice(months, month, "Month", (m) => pick("month", m), {}, "Month")}
@@ -185,6 +193,25 @@ export function pickDate(held: string, part: "month" | "year", value: string, re
   return { held: next, write: recordValue !== "" ? "" : null };
 }
 
+/**
+ * THE START DATE'S HELD PICKS, IN ONE PLACE (the attack on 123): each pick reads the value held now and writes the next one back at once, so
+ * two picks that land before the screen draws again keep both, in either order. It starts from the record's value when nothing is held.
+ */
+export function heldDatePicks(): { pick: (part: "month" | "year", value: string, recordValue: string) => { held: string; write: string | null }; forget: () => void; held: () => string | undefined } {
+  let held: string | undefined;
+  return {
+    pick: (part, value, recordValue) => {
+      const next = pickDate(held ?? dateDraft(recordValue), part, value, recordValue);
+      held = next.held;
+      return next;
+    },
+    forget: () => {
+      held = undefined;
+    },
+    held: () => held,
+  };
+}
+
 /** The mark beside a row's label: who gave its value, with the help line on hover and for a screen reader. */
 function Mark({ record, rowKey }: { record: ProjectRecord; rowKey: RecordRowKey | "type" }) {
   const who = whoGave(record, rowKey);
@@ -207,10 +234,13 @@ export function RecordLine({ label, children, last = false }: { label: ReactNode
   );
 }
 
-export function RecordForm({ record, asking = null, onChange, onDirty, log, saved, readOnly = false, extraRows = [], extra, notice = null, marks = true, asks = [], onDone }: RecordFormProps) {
-  const rows = recordRows(record, { asks });
+export function RecordForm({ record, asking = null, onChange, onDirty, log, saved, readOnly = false, extraRows = [], extra, notice = null, marks = true, map, asks, onDone }: RecordFormProps) {
+  const asked = { ...(map === undefined ? {} : { map }), ...(asks === undefined ? {} : { asks }) };
+  const rows = recordRows(record, asked);
   const type = typeRow(record);
   const [drafts, setDrafts] = useState<Partial<Record<RecordRowKey, string>>>({});
+  // The start date's held picks, in one place that is current at the moment of a pick (not the value of the last drawn screen).
+  const heldDate = useRef(heldDatePicks()).current;
   const [dropped, setDropped] = useState<RowWrite["dropped"]>(null);
   const dirty = Object.keys(drafts).length > 0;
   const told = useRef(false);
@@ -224,11 +254,19 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
   useEffect(() => {
     if (drafts.startDate !== undefined && dateDraft(startDate) === drafts.startDate) forget("startDate");
   }, [startDate, drafts.startDate]);
-  const forget = (key: RecordRowKey) =>
+  const forget = (key: RecordRowKey) => {
+    if (key === "startDate") heldDate.forget();
     setDrafts((d) => {
       const { [key]: _gone, ...rest } = d;
       return rest;
     });
+  };
+  const pickDatePart = (part: "month" | "year", value: string) => {
+    const recordValue = rows.find((r) => r.key === "startDate")?.value ?? "";
+    const next = heldDate.pick(part, value, recordValue);
+    setDrafts((d) => ({ ...d, startDate: next.held }));
+    if (next.write !== null) commit("startDate")({ value: next.write });
+  };
   const commit = (key: RecordRowKey) => (c: Omit<RowChange, "key">) => {
     const held = rows.find((r) => r.key === key);
     // Leaving a box without changing it writes nothing.
@@ -251,7 +289,7 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
   );
   const all = rows.length + extraRows.length;
   const picked = rows.some((r) => r.key === "type");
-  const blank = setupBlank(record, { asks }).length;
+  const blank = setupBlank(record, asked).length;
   // A value the form could not keep outranks the site's own notice: a save that dropped a value never reads "Saved".
   const shown: SaveNotice | null = dropped !== null ? { tone: "fail", text: droppedLine(dropped) } : notice !== null && notice.tone === "ok" && dirty ? null : notice;
   return (
@@ -263,7 +301,7 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
               {readOnly ? (
                 <span style={{ fontSize: 15, color: r.shown === null ? quiet : ink }}>{r.shown ?? EMPTY_WORDS.notGiven}</span>
               ) : (
-                <Field row={r} asking={asking === r.key} draft={drafts[r.key]} type={(v) => setDrafts((d) => ({ ...d, [r.key]: v }))} commit={commit(r.key)} />
+                <Field row={r} asking={asking === r.key} draft={drafts[r.key]} type={(v) => setDrafts((d) => ({ ...d, [r.key]: v }))} commit={commit(r.key)} pickDatePart={pickDatePart} />
               )}
             </RecordLine>
           </div>

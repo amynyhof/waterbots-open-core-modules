@@ -15,6 +15,8 @@ import { KIND_FACTS, TREATMENTS, TREATMENT_LABEL, WATER_SOURCES, YES_NO_FACTS, t
 import { CLASS_WORDS, PROJECT_TYPE_WORDS, STAGE_WORDS, typeWords } from "./projectWords.js";
 import { clearByPerson, trackChanges, writeByPerson, type ChangeEntry, type ChangeLog } from "./changes.js";
 import { CREW } from "./crew.js";
+import type { AgentMap } from "./agentMap.js";
+import { asksFor } from "./facts.js";
 import {
   DRINKING_WATER_TYPE,
   HOME_USES,
@@ -247,9 +249,20 @@ function row(record: ProjectRecord, key: RecordRowKey): RecordRow {
   }
 }
 
-/** What core asks for now, as the site has it: the facts of `asksFor(record, map).now` (or `factsToAsk`). */
+/**
+ * WHAT CORE ASKS FOR NOW (the attack on 123): pass the site's map, and core reads `asksFor(record, map).now` itself, so the form, the record's
+ * face, the landing and the set-up always read the same list. `asks` overrides it, only for a caller with a list of its own (a package's own
+ * needs); left out, the map's list is used. With neither, nothing is asked.
+ */
 export interface RowOptions {
+  map?: AgentMap;
   asks?: readonly FactKey[];
+}
+
+/** The facts core asks for now, for these options: `asks` when given, else the map's `asksFor(record, map).now`, else none. */
+export function askedNow(record: ProjectRecord, options: RowOptions = {}): readonly FactKey[] {
+  if (options.asks !== undefined) return options.asks;
+  return options.map === undefined ? [] : asksFor(record, options.map).now.map((a) => a.fact);
 }
 
 /**
@@ -294,7 +307,7 @@ const MORE_AFTER: Record<MoreRowKey, RecordRowKey> = {
  * (`moreRows`). Pass `asks` (the facts core asks for now) so a row core asks for shows while it is blank.
  */
 export function recordRows(record: ProjectRecord, options: RowOptions = {}): RecordRow[] {
-  const more = moreRows(record, options.asks ?? []);
+  const more = moreRows(record, askedNow(record, options));
   const keys: { key: RecordRowKey; optional: boolean }[] = [];
   const after = (k: RecordRowKey) => more.filter((m) => MORE_AFTER[m.key] === k);
   for (const k of MAIN_ROWS) {
@@ -309,7 +322,7 @@ export function recordRows(record: ProjectRecord, options: RowOptions = {}): Rec
 /**
  * THE ONE CALL THAT SAYS WHETHER THE SET-UP IS FINISHED (round 3, item 2), so no site decides it. True when every row the set-up waits for
  * is filled: the nine, every yes-or-no fact a method asks of this project now (the two that appear when the ninth box is filled among them),
- * and each of the eight that core asks for (`asks`). A project made under the older rules does not wait for the kind facts, which it cannot
+ * and each of the eight that core asks for (read from the map). A project made under the older rules does not wait for the kind facts, which it cannot
  * take. The site shows the saved page when the person presses Done, or when this is true for a record opened on a later visit.
  */
 export function setupFinished(record: ProjectRecord, options: RowOptions = {}): boolean {
@@ -499,11 +512,19 @@ export interface FieldChip {
 export const MOST_FIELD_CHIPS = 6;
 
 /**
+ * THE ROWS THE TEAM LEAD MAY POINT TO: every row of the form but three. He never names a type or a class (core works the type out, and the
+ * eligibility agent asks the class), and the basin has no box (it is pinned on the map). Wellington's `HIS_ROWS` is this list.
+ */
+export const TEAM_LEAD_ROWS: readonly RecordRowKey[] = RECORD_ROW_KEYS.filter((k) => k !== "type" && k !== "technologyClass" && k !== "basin");
+
+/**
  * THE CHIPS FOR A FIELD: when the team lead asks about a field with a fixed list, its chips are that field's own options, in core's words, each
  * carrying the field and the value. A field with no fixed list (a name, a number, a date) or a list too long to tap through (the countries) has
- * none: an empty list, and no chip that looks like an answer is shown in its place.
+ * none: an empty list, and no chip that looks like an answer is shown in its place. A row the team lead does not point to (outside
+ * `TEAM_LEAD_ROWS`: the type, the class, the basin) gives none, whatever its list.
  */
 export function fieldChips(field: RecordRowKey): FieldChip[] {
+  if (!TEAM_LEAD_ROWS.includes(field)) return [];
   const input = row(emptyRecord(), field).input;
   if (input.kind !== "choice" || input.choices.length > MOST_FIELD_CHIPS) return [];
   return input.choices.map((c) => ({ field, value: c.value, label: c.label }));

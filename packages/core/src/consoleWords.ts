@@ -290,6 +290,11 @@ export const EMPTY_WORDS = {
   pageNotOnProject: "That page is not on this project.",
   /** The registrar and librarian's chat, which is not built yet. */
   keeperChatNotBuilt: "Reggie's chat is not built yet. The Library's documents are here to read.",
+  /**
+   * THE RIGHT RAIL BESIDE A CALCULATOR NOBODY HAS CALLED (the free site's walk of 14 Dec): in place of the agent's chat, never a blank rail.
+   * Where the map gives the reason, `notCalledLine` goes under it.
+   */
+  railNotCalled: (agentName: string) => `${agentName} has not been called to this project yet. Phoebe's check decides who joins.`,
   /** The map's readout, and the record, before a basin is found. */
   noBasin: "No basin recorded yet. Drop a pin on the map to find it.",
   // The free site's own (B C9).
@@ -337,8 +342,17 @@ export const CARRIED_INPUTS_WORDS = {
   line: "Some inputs here were carried from your free screening. Change any of them here.",
 } as const;
 
-/** The link back from a page to the tool the person was using (round 3, item 11). */
+/** The link back from a page to the tool the person was using (round 3, item 11), when the page it goes back to has no name. */
 export const BACK_TO_TOOL = "Back to the tool" as const;
+
+/**
+ * THE WAY BACK FROM AN ABOUT PAGE, NAMING THE PAGE IT GOES BACK TO (the free site's walk of 14 Dec): "Back to Map and basin". Pass the page's
+ * own title (`backToPage` in `ConsoleFrame` does it from a tool page's id). With no title, `BACK_TO_TOOL`.
+ */
+export function backTo(pageTitle: string | null | undefined): string {
+  const t = typeof pageTitle === "string" ? pageTitle.trim() : "";
+  return t === "" ? BACK_TO_TOOL : `Back to ${t}`;
+}
 
 /**
  * THE LINE BESIDE THE HAND-OFF BUTTON WHEN THE RECORD FIRST HAS WHAT THE NEXT AGENT NEEDS (round 3, item 4). Core's words, shown outside a

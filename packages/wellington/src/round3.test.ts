@@ -2,6 +2,8 @@
 import { describe, expect, test } from "vitest";
 import { chipWrite, fieldChips } from "@waterbots/core/recordRows";
 import { newProjectRecord } from "@waterbots/core/record";
+import { PROMPT_MD } from "./ownText.generated";
+import { TEAM_LEAD_ROWS } from "@waterbots/core/recordRows";
 import { HIS_ROWS, WELLINGTON_RESPONSE_SCHEMA, readWellingtonAnswer } from "./answer";
 
 describe("his chips for a field", () => {
@@ -32,5 +34,14 @@ describe("his chips for a field", () => {
     expect(HIS_ROWS).toContain("pumpPower");
     expect(readWellingtonAnswer({ reply: "Which class is it?", asking: "technologyClass", answers: [], route: "none", abstained: false }, { place: "free-site" })?.asking).toBeUndefined();
     expect(JSON.stringify(WELLINGTON_RESPONSE_SCHEMA)).toContain("the field's own choices are shown as chips");
+  });
+});
+
+describe("the walk of 14 Dec", () => {
+  test("he is told the steps are numbered and never given a total", () => {
+    expect(PROMPT_MD).toMatch(/steps are numbered, and you never state a total/);
+  });
+  test("the rows he points to are core's team-lead rows, the rows that give field chips", () => {
+    expect(HIS_ROWS).toEqual(TEAM_LEAD_ROWS);
   });
 });

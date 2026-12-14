@@ -3,10 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { agentMap } from "./agentMap";
 import { askAnswered, handOffFor, landingFor, projectStarted, readyLine, recordFace, turnButtons, turnChips } from "./consoleCalls";
-import { BACK_TO_TOOL, CARRIED_INPUTS_WORDS, HANDOFF_READY_WORDS, MAP_LOAD_WORDS, PAGE_WORDS } from "./consoleWords";
-import { RecordForm, RecordPage, dateDraft, pickDate } from "./RecordForm";
+import { backToPage } from "./ConsoleFrame";
+import { BACK_TO_TOOL, CARRIED_INPUTS_WORDS, EMPTY_WORDS, backTo, HANDOFF_READY_WORDS, MAP_LOAD_WORDS, PAGE_WORDS } from "./consoleWords";
+import { RecordForm, RecordPage, dateDraft, dateYears, heldDatePicks, pickDate } from "./RecordForm";
 import {
   RECORD_FORM_WORDS,
+  TEAM_LEAD_ROWS,
   chipWrite,
   factsOfRow,
   fieldChips,
@@ -58,6 +60,25 @@ describe("item 1: the month of the start date is kept, in both orders", () => {
     expect(pickDate("2025|03", "year", "", "2025-03")).toEqual({ held: "|03", write: "" });
     expect(pickDate("|", "month", "07", "")).toEqual({ held: "|07", write: null });
   });
+  test("two picks before the screen draws again keep both, in either order (the attack on 123)", () => {
+    // Both picks see the same record, as they would before the screen draws again.
+    const a = heldDatePicks();
+    a.pick("month", "03", "");
+    expect(a.pick("year", "2025", "")).toEqual({ held: "2025|03", write: "2025-03" });
+    const b = heldDatePicks();
+    b.pick("year", "2025", "");
+    expect(b.pick("month", "03", "")).toEqual({ held: "2025|03", write: "2025-03" });
+    b.forget();
+    expect(b.held()).toBeUndefined();
+    expect(b.pick("month", "05", "2025-03")).toEqual({ held: "2025|05", write: "2025-05" });
+  });
+  test("a stored year outside the years the form offers still shows as picked", () => {
+    expect(dateYears("1950", 2026)).toContain("1950");
+    expect(dateYears("1950", 2026)[0]).toBe("2036");
+    expect(dateYears("", 2026)).toHaveLength(61);
+    const r = writeRecordRow(newProjectRecord(), { key: "startDate", value: "1950-06" }).record;
+    expect(renderToStaticMarkup(<RecordForm record={r} onChange={noop} />)).toMatch(/<option value="1950" selected="">1950<\/option>/);
+  });
 });
 
 describe("item 2: the form stays until Done, and one call says whether the set-up is finished", () => {
@@ -79,6 +100,19 @@ describe("item 2: the form stays until Done, and one call says whether the set-u
     const all = fill([{ key: "sourceSafe", value: "no" }, { key: "publicPiped", value: "no" }], nine);
     expect([setupFinished(all), recordFace(all)]).toEqual([true, "page"]);
   });
+  test("core reads what it asks for from the map, so the form, the face, the landing and the set-up always agree (the attack on 123)", () => {
+    const all = fill([{ key: "sourceSafe", value: "no" }, { key: "publicPiped", value: "no" }], nine);
+    const map = agentMap({ place: "free-site", record: all });
+    // The map's called agents need the class now, so every one of the four waits for it, and none needs a list from the site.
+    expect(setupBlank(all, { map })).toEqual(["technologyClass"]);
+    expect([setupFinished(all, { map }), recordFace(all, { map }), landingFor(all, map).center]).toEqual([false, "form", "record form"]);
+    expect(renderToStaticMarkup(<RecordForm record={all} map={map} onChange={noop} onDone={noop} />)).toContain("1 box is still blank.");
+    const done = fill([{ key: "technologyClass", value: "CWT" }], all);
+    const after = agentMap({ place: "free-site", record: done });
+    expect([setupFinished(done, { map: after }), recordFace(done, { map: after }), landingFor(done, after).center]).toEqual([true, "page", "saved record"]);
+    // A caller with a list of its own may still override the map's.
+    expect(setupFinished(all, { map, asks: [] })).toBe(true);
+  });
   test("a fact core asks for now counts too", () => {
     const all = fill([{ key: "sourceSafe", value: "no" }, { key: "publicPiped", value: "no" }], nine);
     expect(setupBlank(all, { asks: ["accessLevel"] })).toEqual(["accessLevel"]);
@@ -93,6 +127,13 @@ describe("item 2: the form stays until Done, and one call says whether the set-u
 });
 
 describe("item 3: a chip for a field with a fixed list is that field's own option, and writes through the form", () => {
+  test("a row the team lead does not point to gives no chips, whatever its list (the attack on 123)", () => {
+    expect(TEAM_LEAD_ROWS).not.toContain("type");
+    expect(TEAM_LEAD_ROWS).not.toContain("technologyClass");
+    expect(TEAM_LEAD_ROWS).not.toContain("basin");
+    for (const k of ["type", "technologyClass", "basin"] as const) expect(fieldChips(k)).toEqual([]);
+    expect(fieldChips("pumpPower").length).toBeGreaterThan(0);
+  });
   test("the source's chips are its three options, in core's words, each with its field and value", () => {
     expect(fieldChips("waterSource")).toEqual([
       { field: "waterSource", value: "new", label: "A new source" },
@@ -214,6 +255,11 @@ describe("item 11: the missing words", () => {
     expect(MAP_LOAD_WORDS.failed).toMatch(/^The map could not load\./);
     expect([PAGE_WORDS.registerInterest.title, PAGE_WORDS.supporters.title]).toEqual(["Register your interest", "Supporters"]);
     expect(BACK_TO_TOOL).toBe("Back to the tool");
+    // The free site's walk of 14 Dec: the way back names the page, the same on both sites.
+    expect(backToPage("basin-map")).toBe("Back to Map and basin");
+    expect(backTo("Eligibility check")).toBe("Back to Eligibility check");
+    expect(backTo("  ")).toBe(BACK_TO_TOOL);
+    expect(EMPTY_WORDS.railNotCalled("Calvin")).toBe("Calvin has not been called to this project yet. Phoebe's check decides who joins.");
     expect(CARRIED_INPUTS_WORDS.line).toMatch(/carried from your free screening/);
   });
 });

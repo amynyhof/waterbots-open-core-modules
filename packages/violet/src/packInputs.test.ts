@@ -19,7 +19,7 @@ describe("her pack, read back", () => {
   test("the inputs the person set come back as they were, and are named as carried", () => {
     const back = violetPackInputs(violetPack(SET));
     expect(back.input).toEqual({ option: "capacity", flowM3PerHour: 2.5, operatingHoursPerYear: 3000, daysOfAccessPerYear: 340, withoutProjectM3PerYear: 0, litresPerPersonPerDay: { value: 30, source: "A made-up local survey" } });
-    expect(back.carried).toEqual(["option", "flowM3PerHour", "operatingHoursPerYear", "daysOfAccessPerYear", "withoutProjectM3PerYear", "litresPerPersonPerDay"]);
+    expect(back.carried).toEqual(["option", "withoutProjectM3PerYear", "flowM3PerHour", "operatingHoursPerYear", "daysOfAccessPerYear", "litresPerPersonPerDay"]);
   });
   test("people served and the access level are the record's, and never read from the pack", () => {
     const back = violetPackInputs(violetPack(SET));
@@ -31,6 +31,12 @@ describe("her pack, read back", () => {
     expect(violetPackInputs({ ...violetPack(SET), key: "calvin" })).toEqual({ input: {}, carried: [] });
     const bad = violetPackInputs({ ...violetPack(SET), answers: { option: "guess", flowM3PerHour: "fast", daysOfAccessPerYear: "-3" } });
     expect(bad).toEqual({ input: {}, carried: [] });
+  });
+  test("a number outside the range its own box takes is left out (the attack on 123: the pack comes from a seal a visitor sent)", () => {
+    const answers = { daysOfAccessPerYear: "99999", operatingHoursPerYear: "9000", flowM3PerHour: "-2", meteredM3PerYear: "-1", "litresPerPersonPerDay.value": "-5", "litresPerPersonPerDay.source": "made up", withoutProjectM3PerYear: "12" };
+    expect(violetPackInputs({ ...violetPack(SET), answers })).toEqual({ input: { withoutProjectM3PerYear: 12 }, carried: ["withoutProjectM3PerYear"] });
+    const edges = violetPackInputs({ ...violetPack(SET), answers: { daysOfAccessPerYear: "365", operatingHoursPerYear: "8760" } });
+    expect(edges.input).toEqual({ daysOfAccessPerYear: 365, operatingHoursPerYear: 8760 });
   });
 });
 

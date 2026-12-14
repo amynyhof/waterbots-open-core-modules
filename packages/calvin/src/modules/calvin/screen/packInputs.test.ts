@@ -33,4 +33,15 @@ describe("his pack, read back", () => {
     expect(calvinPackInputs({ key: "violet", name: "x", status: "complete", workedExample: false, answers: { operationalDays: "200" } }, project()).analysis).toEqual(start.analysis);
     expect(calvinPackInputs({ key: "calvin", name: "x", status: "complete", workedExample: false, answers: { operationalDays: "many", mode: "sometime" } }, project()).analysis).toEqual(start.analysis);
   });
+  test("a number outside the range its own box takes is left out (the attack on 123: the pack comes from a seal a visitor sent)", () => {
+    const start = calvinPackInputs(null, project());
+    const answers = { operationalDays: "99999", cBaseline: "-0.5", "fuelSharesEntered.wood": "7", usageHoursPerDay: "30", etaOverride: "0", populationCount: "-3", xCleanboil: "0.2" };
+    const back = calvinPackInputs({ key: "calvin", name: "x", status: "complete", workedExample: false, answers }, project());
+    expect(back.carried).toEqual(["xCleanboil"]);
+    expect(back.analysis.operationalDays).toBe(start.analysis.operationalDays);
+    expect(back.analysis.cBaseline).toBe(start.analysis.cBaseline);
+    expect(back.analysis.xCleanboil).toBe(0.2);
+    const edges = calvinPackInputs({ key: "calvin", name: "x", status: "complete", workedExample: false, answers: { operationalDays: "365", usageHoursPerDay: "24" } }, project());
+    expect(edges.carried).toEqual(["operationalDays", "usageHoursPerDay"]);
+  });
 });
