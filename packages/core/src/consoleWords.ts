@@ -9,7 +9,9 @@
  * - The export words follow rule 13: one name for the button, and a line that says to choose "Save as PDF". On a small
  *   or built-in screen, where Export opens the report in its own tab (rule 22), the line says that instead.
  */
+import type { NotCalled } from "./agentMap.js";
 import type { DoorFacts } from "./places.js";
+import { NO_CALCULATOR_YET } from "./projectKinds.js";
 import type { ExportMode, ExportOutcome } from "./print.js";
 
 /** The six steps of the journey, in order. */
@@ -177,12 +179,12 @@ export const JOURNEY_WORDS = {
   rulingChanged: "The facts changed since this ruling.",
   /** Where an item opens, for a screen reader (the item's shelf). */
   opensIn: { workspace: "Opens in the Workspace", library: "Opens in the Library" },
-  /** The one mark on the current phase (new look, rule 2). Never on a phase the person only folded open. */
-  youAreHere: "YOU ARE HERE",
   /** The small outlined tag in the rail head that names the level (new look, rule 4). */
   levels: { home: "HOME", project: "PROJECT", manage: "MANAGE" },
-  /** A finished phase quiet check, as words for a screen reader. */
-  finished: "Finished",
+  /** A later phase's one note on the paid site: the agent who is coming for it, from the crew list (the console target of 12 Dec, change 3). */
+  coming: (agentName: string) => `${agentName}, coming soon`,
+  /** For a screen reader, beside a phase that is not yet due. Pale means "not yet due", never "locked". */
+  notYetDue: "Not yet due",
   /** The rail label for the journey. */
   railLabel: "The project's journey",
   /** A phase's state, in words (B6a). */
@@ -204,6 +206,9 @@ export const FRAME_WORDS = {
   about: "About",
   /** The team lead's note about the dispatches, under his first message and above them (the maintainer, 4 Dec). */
   dispatchesNote: "These are waiting for you.",
+  /** The free bar's own two controls (the console target of 12 Dec, change 1). The site passes what each does. */
+  signIn: "Sign in",
+  saveAndSignUp: "Save and sign up",
   /** The place to open on a dispatch (new look, rule 8). */
   open: "Open",
   /** A dispatch's accessible name: what it opens, the project, what it says, and the agent it is from. The visible "Open" leads it. */
@@ -243,4 +248,211 @@ export const FEEDBACK_WORDS = {
   group: "Was this answer helpful?",
   up: "This answer helped",
   down: "This answer did not help",
+} as const;
+
+// ── One set of words for every empty state, and the rule for a project with no name (the console target of 12 Dec, change 9) ──
+
+/**
+ * EVERY EMPTY STATE, IN ONE PLACE. A site never writes its own sentence for an empty place: it shows the one here. Each says what is
+ * missing and what fills it, in plain words.
+ */
+export const EMPTY_WORDS = {
+  /** Quantify, or a calculator list, before her check has called anyone. */
+  noCalculators: "No calculators called yet. Phoebe's check decides who joins.",
+  /** The dispatches, when nothing is waiting. */
+  noDispatches: "Nothing is waiting for you right now.",
+  /** Home, before the person has a project. */
+  noProjects: "No projects yet. Start one, and Wellington will help you set it up.",
+  /** The map, before the person drops a pin. */
+  noPin: "No pin yet. Drop a pin on the map to find the basin.",
+  /** The report, before the screening has anything to report. */
+  noReport: "No report yet. It is made from the screening as the steps are done.",
+  /** A shelf, or a phase, with nothing real in it yet: never made-up items (B13). The same words as `JOURNEY_WORDS.notOpenYet`. */
+  comingSoon: JOURNEY_WORDS.notOpenYet,
+  /** A fact on the saved record that nobody has given yet. */
+  notGiven: "Not given yet",
+  /** The record form's type row, before the facts it is worked out from are given. */
+  typeWaits: "Fills in once the facts above are given",
+  /** The type, when every fact it is worked out from is given and the project is not a safe water supply (the coach's call of 13 Dec). */
+  typeNotWorkedOut: "Not worked out yet. Today's funding pathways cover safe water supply.",
+  // The paid site's own screens (A 7.5).
+  /** Manage, for a person in no organization. */
+  noOrganization: "You are not in an organization yet. Ask its owner to invite you, or start one.",
+  /** An agent's feedback list, before anyone has left any. */
+  noFeedback: "No feedback yet.",
+  /** The agent runs list, before any run is recorded. */
+  noAgentRuns: "No agent runs recorded yet.",
+  /** A document or a value the project does not hold yet. */
+  notHeld: "Not held yet.",
+  /** Home's active list, when every project is archived. */
+  noActiveProjects: "No active projects. Start one, or open an archived one.",
+  /** A page address that is not part of this project. */
+  pageNotOnProject: "That page is not on this project.",
+  /** The registrar and librarian's chat, which is not built yet. */
+  keeperChatNotBuilt: "Reggie's chat is not built yet. The Library's documents are here to read.",
+  /** The map's readout, and the record, before a basin is found. */
+  noBasin: "No basin recorded yet. Drop a pin on the map to find it.",
+  // The free site's own (B C9).
+  /** A calculator with no calculator for this kind of project. */
+  noCalculatorYet: NO_CALCULATOR_YET,
+  /** An agent's About page, for an agent with no Knowledge Pack. */
+  noKnowledgePack: (agentName: string) => `${agentName} carries no Knowledge Pack. ${agentName} works from the project record and the methods it names.`,
+  /** A document or a name box with nothing typed. */
+  untitled: "Untitled",
+  /** The project name box, empty. */
+  typeAName: "Type a name",
+  /** Export, when the browser opened no print window. */
+  noPrintWindow: "Your browser did not open a print window. Allow pop-ups for this site, then press Export again.",
+} as const;
+
+/** THE MAP'S FOUR READOUT LINES (B C9): the pin, the basin, its water stress and the country, each with its empty words. */
+export const MAP_READOUT_WORDS = {
+  pin: { label: "Pin", empty: "No pin yet" },
+  basin: { label: "Basin", empty: "Found once the pin is down" },
+  stress: { label: "Water stress", empty: "Read from the basin" },
+  country: { label: "Country", empty: "Worked out from the pin" },
+} as const;
+
+/** A CALCULATOR THAT IS CLOSED (B C9): it was shown, and now the map does not call it. */
+export const CLOSED_CALCULATOR_WORDS = {
+  why: "Why",
+  wouldChange: "What would change it",
+  /** Under "What would change it". */
+  reopen: "If one of those answers changes, the calculator opens again with what you typed.",
+  /** The line for a calculator the map does not call, with the reason. */
+  because: (reason: string) => reason,
+  /** A calculator not built for this site. */
+  notHere: (agentName: string) => `${agentName} is part of WaterBots, but it does not open there yet.`,
+} as const;
+
+/** THE CALCULATORS' NAMES (A 7.4), for the rail's deliverables and a dispatch. The same names as the tool pages' titles. */
+export const CALCULATOR_NAMES = {
+  calvin: "Carbon credits calculator",
+  violet: "Volumetric water benefits calculator",
+} as const;
+
+/** A READING'S WORDS (A 7.4): one set for her three readings, wherever a reading shows. */
+export const READING_WORDS = {
+  likely: "Likely",
+  "more to learn": "More to learn",
+  unlikely: "Unlikely",
+} as const;
+
+/** A METHOD'S WORDS (A 7.4): its short name, for a list or a dispatch. The method's full line is `METHODS[].what`. */
+export const METHOD_WORDS = {
+  "carbon-v2.0": "Carbon method V2.0",
+  "carbon-v1.0": "Carbon method V1.0 (legacy)",
+  "carbon-transition": "Transition from V1.0 to V2.0",
+  "vwba-d3": "VWBA 2.0, D-3 Volume Provided",
+} as const;
+
+/**
+ * THE NAME OF A PROJECT WITH NO NAME (one rule, the console target of 12 Dec, change 9): "Unnamed project", wherever a name is shown (the
+ * rail's head, a dispatch, a card, a report). In a sentence, where the name would follow other words, it is "your project".
+ */
+export const NO_NAME = "Unnamed project" as const;
+
+/** A project's name as every screen shows it: the name the person gave, trimmed, or `NO_NAME`. */
+export function projectName(name: string | null | undefined): string {
+  const n = typeof name === "string" ? name.trim() : "";
+  return n === "" ? NO_NAME : n;
+}
+
+/** A project's name inside a sentence ("Create your account to open …"): the name the person gave, or "your project". */
+export function projectNameInSentence(name: string | null | undefined): string {
+  const n = typeof name === "string" ? name.trim() : "";
+  return n === "" ? "your project" : n;
+}
+
+// ── An agent the map does not call, in words (the sites' console-prep of 8 Dec: "should be shared") ──────────────────────────────
+
+/**
+ * WHY AN AGENT IS NOT CALLED, AS A VISITOR READS IT: one sentence for each of the map's reasons (`NotCalled`), so both sites say the same
+ * thing beside an agent who is not working on the project. A calculator that does not count this kind of project gives the one sentence its
+ * own desk shows (`NO_CALCULATOR_YET`).
+ */
+export function notCalledLine(because: NotCalled, agentName: string): string {
+  switch (because) {
+    case "not at this place":
+      return `${agentName} does not work on this site yet.`;
+    case "waiting for the agent before":
+      return `${agentName} joins when the step before is done.`;
+    case "waiting for basic facts":
+      return `${agentName} joins once the project record has its basic facts.`;
+    case "every pathway has a reading":
+      return `${agentName} has finished.`;
+    case "no pathway in play yet":
+    case "pathway not in play yet":
+      return `${agentName} joins once Phoebe reads a funding pathway as likely or more to learn.`;
+    case "pathway unlikely":
+      return `${agentName} is not called, because the pathway reads unlikely. You can still read about ${agentName} in the Agent Commons.`;
+    case "no pathway forward":
+      return "No funding pathway goes forward for now.";
+    case "not covered yet":
+    case "not set up yet":
+    case "another kind of project":
+      return NO_CALCULATOR_YET;
+  }
+}
+
+/** THE DOCUMENT PAGE'S WORDS (`DocumentPage`, the console target of 12 Dec, change 8). */
+export const DOCUMENT_WORDS = {
+  version: (n: number) => `Version ${n}`,
+  draft: (filled: number, fields: number) => `Draft · ${filled} of ${fields} fields filled`,
+  page: (page: number, pages: number) => `Page ${page} of ${pages}`,
+} as const;
+
+/** THE LANDING AFTER SIGN-UP (`landing.ts`, picture 8): the team lead's welcome, and what each agent's waiting dispatch says. */
+export const LANDING_WORDS = {
+  welcome: (person?: string) => `${person === undefined || person.trim() === "" ? "Welcome." : `Welcome, ${person.trim()}.`} Your project is saved, with everything from your screening.`,
+  waiting: {
+    phoebe: "Finish the eligibility check, so the team knows which funding pathways could count.",
+    bridget: "Drop a pin on the map so I can find your basin.",
+    calvin: "Set how you expect the project to perform.",
+    violet: "Tell me how the water will be counted each year.",
+  },
+} as const;
+
+/** THE SAVE AND SIGN-UP CARD (`SignUpCard`, picture 7). */
+export const SIGN_UP_WORDS = {
+  saved: "Your project is saved.",
+  open: (name: string | undefined) => `Create your account to open ${projectNameInSentence(name)}.`,
+  name: "Your name",
+  namePlaceholder: "First and last name",
+  email: "Your email",
+  emailPlaceholder: "name@organization.org",
+  create: "Create my account",
+  /** A person who already has an account (A 7.15). */
+  haveAccount: {
+    open: (name: string | undefined) => `You already have an account. Sign in to carry ${projectNameInSentence(name)} into it.`,
+    button: "Sign in and carry it in",
+  },
+  /** A person who already has an account and an organization, or was invited to one by email (A 7.15; A's risk 8). */
+  inOrganization: {
+    open: (name: string | undefined, organization: string) => `You are a member of ${organization}. Carry ${projectNameInSentence(name)} into it.`,
+    button: "Carry it in",
+  },
+} as const;
+
+/** THE FREE TOP BAR'S WORDS (the coach's call of 13 Dec). The links are the site's to point; these are their words. */
+export const FREE_BAR_WORDS = {
+  links: { consulting: "Consulting", openSource: "Open Source", agentCommons: "Agent Commons", registerInterest: "Register your interest" },
+  /** The button, before anything is on the record. */
+  signUp: "Sign up",
+  /** The button, once something is on the record. */
+  saveAndSignUp: "Save and sign up",
+  /** Shown once something is on the record. */
+  export: "Export",
+} as const;
+
+/** THE TEAM LEAD'S ABOUT PAGE AND RAIL PANEL (A 7.14, B C6): the words of the "About [agent]" page, which core frames for every agent. */
+export const ABOUT_WORDS = {
+  title: (agentName: string) => `About ${agentName}`,
+  tabs: { about: "About", knowledgePack: "Knowledge pack", credentials: "Credentials" },
+  helpsWith: "Helps with",
+  phase: "Phase",
+  allPhases: "Every phase",
+  knowledgePack: "Knowledge pack",
+  credentials: "Credentials",
+  noCredentials: (agentName: string) => `${agentName} holds no credentials of its own. Its work rests on the sources it cites.`,
 } as const;

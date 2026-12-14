@@ -33,10 +33,10 @@ describe("the fact table", () => {
     expect(factsAgentReads("calvin")).toContain("country");
     expect(factsAgentReads("violet")).toContain("accessLevel");
   });
-  test("the team lead asks the type first, and nothing else until he has it", () => {
+  test("a new project needs the three facts the type is worked out from, on the form beside the team lead; the type is never asked", () => {
     const record = newProjectRecord();
     const asks = asksFor(record, agentMap({ place: "free-site", record }));
-    expect(asks.now.map((a) => [a.fact, a.asker])).toEqual([["type", "wellington"]]);
+    expect(asks.now.map((a) => [a.fact, a.asker])).toEqual([["waterSource", "wellington"], ["treatment", "wellington"], ["homeUse", "wellington"]]);
   });
   test("the source and the treatment follow only for a drinking-water type, and are the team lead's", () => {
     const water = made({ type: "C-19" });

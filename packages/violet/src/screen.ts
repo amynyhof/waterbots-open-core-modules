@@ -8,3 +8,5 @@ export { SourceLine, VWBA_SOURCE, unitWords, violetReportPart, type VioletReport
 // Her own words and number style, which her screen and her report part read; no site holds its own copy.
 export { D3_OPTION_WORDS, D3_VIEW_WORDS, d3Shown } from "./screen/words.js";
 export { violetAgentNoteLines } from "./exportNotes.js";
+// Her seal pack, written from her inputs (her screen's `onChange`), for the free site's seal (B C8).
+export { violetPack } from "./sealPack.js";

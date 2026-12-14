@@ -30,6 +30,10 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
+## Changes in 0.13.4
+
+One console, round 1 (the maintainer, 12 Dec 2026; **not released**; core 0.9.0 with it): nothing she does changed. The dependency on core moves to the 0.9 series (pin `~0.9.0`). A new test (V14) proves that a project filled in on core's record form gives her the same inputs and the same figure after the crossing, on core's made-up projects (`@waterbots/core/sameNumbers`). She writes her own seal pack (`violetPack`, from `@waterbots/violet/screen`).
+
 ## Changes in 0.13.3
 
 (The walk of 7 Dec 2026; **not released**; core 0.8.3 with it.) A safety of the source the visitor states in ordinary conversation is kept (core's guard reads the words), her reply and chips are in American spelling, and her prompt and knowledge say "liters". No sum changed. Added: when the source is treated at one point and its safety is not said, her screen waits and asks it (no figure, no "held for now"); the screens' own text is in American spelling ("liters", "meters").

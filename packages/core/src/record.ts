@@ -769,7 +769,8 @@ function givenText(given: GivenFacts, key: FactKey): string | undefined {
 }
 
 /** Goes up by one: the record's revision after a write that changed a fact. */
-function nextRevision(record: Pick<ProjectRecord, "revision">): number {
+/** The next revision number. For core's own writers (`clearByPerson`); a site never sets a revision itself. */
+export function nextRevision(record: Pick<ProjectRecord, "revision">): number {
   return (record.revision ?? 0) + 1;
 }
 
@@ -978,7 +979,8 @@ export function addGivenFacts(record: ProjectRecord, agent: AgentId, given: Give
 /** The note a type carries when core worked it out. The person's own word for the type always takes its place. */
 export const WORKED_TYPE_NOTE = "worked out from the water source and the treatment you gave";
 
-function typeWasWorkedOut(facts: ProjectFacts): boolean {
+/** True when the type on the record is one core worked out, not one the person gave. */
+export function typeWasWorkedOut(facts: ProjectFacts): boolean {
   return facts.type?.source.note === WORKED_TYPE_NOTE;
 }
 
@@ -1026,7 +1028,7 @@ function fits(record: ProjectRecord): { calvin: string; violet: string } {
 }
 
 /** Takes off a figure that no longer fits the facts. The inputs stay, so nothing a person typed is lost. */
-function takeOff(before: ProjectRecord, after: ProjectRecord): AgentId[] {
+export function takeOff(before: ProjectRecord, after: ProjectRecord): AgentId[] {
   // A project that already exists keeps every figure it has.
   if (!underTodaysRules(after.facts)) return [];
   const was = fits(before);

@@ -8,7 +8,7 @@
   --ink-2: #2a3146;
   --ink-3: #5b6478;
   --ink-4: #98a0b2;
-  --paper: #f6f5fa;
+  --paper: var(--wb-page, #f3f6fc); /* the center's faded blue, one token (the console target of 12 Dec, change 3) */
   --card: #ffffff;
   --frame: #fbfbfe;
   --line: rgba(11, 20, 40, 0.1);

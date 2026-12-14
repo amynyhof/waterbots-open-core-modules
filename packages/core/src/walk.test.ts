@@ -35,10 +35,10 @@ describe("the journey test: a made-up project through every agent, on recorded a
     expect(walk.stuckOn).toBeNull();
     expect(walk.called).toEqual(expect.arrayContaining(["wellington", "phoebe", "bridget"]));
   });
-  test("the team lead asks the type first, and only what he needs to hand the project over", () => {
-    expect(walk.asked[0]).toEqual({ agent: "wellington", fact: "type" });
+  test("beside the form, the team lead points only to what Phoebe needs: the three facts the type is worked out from", () => {
+    expect(walk.asked[0]).toEqual({ agent: "wellington", fact: "waterSource" });
     const lead = walk.asked.filter((a) => a.agent === "wellington").map((a) => a.fact);
-    expect(lead).toEqual(["type", "waterSource", "treatment"]);
+    expect(lead).toEqual(["waterSource", "treatment", "homeUse"]);
   });
   test("no one is asked twice, and the name is never asked", () => {
     expect(walk.askedTwice).toEqual([]);
@@ -65,10 +65,9 @@ describe("the journey test: a made-up project through every agent, on recorded a
     `);
     expect(walk.asked.length).toMatchInlineSnapshot(`8`);
   });
-  test("a project that is not drinking water is asked no source and no treatment", () => {
-    const w = runWalk({ ...SCRIPT, answers: { ...SCRIPT.answers, type: { type: "C-12" } } });
-    expect(w.asked.map((a) => a.fact)).not.toContain("waterSource");
-    expect(w.asked.map((a) => a.fact)).not.toContain("treatment");
+  test("nobody is asked the type: it is worked out from the answers (the console target of 12 Dec)", () => {
+    expect(walk.asked.map((a) => a.fact)).not.toContain("type");
+    expect(walk.record.facts.type?.value).toBeDefined();
   });
 });
 

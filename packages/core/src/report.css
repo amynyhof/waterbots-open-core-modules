@@ -177,3 +177,10 @@ body.wb-report-tab .wb-report :not(svg, svg *, img, canvas, video, picture, ifra
     @bottom-right { content: ""; }
   }
 }
+
+/* A REPORT ON THE DOCUMENT PAGE (core's `DocumentPage`, the console target of 12 Dec, change 8): the page draws the header (the
+   organization, the date) and the title, so the report's own band and title step aside, and its headings are dark blue. */
+.wb-document .wb-report { padding: 0; }
+.wb-document .wb-report .wb-report-head { border-bottom: 0; padding-bottom: 0; }
+.wb-document .wb-report .wb-report-kicker, .wb-document .wb-report .wb-report-head h1 { display: none; }
+.wb-document .wb-report h2, .wb-document .wb-report h3 { color: var(--wb-document-ink, #1f2e6b); }

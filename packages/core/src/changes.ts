@@ -24,6 +24,9 @@ import {
   FACT_KEYS,
   changeFacts,
   factText,
+  nextRevision,
+  takeOff,
+  typeWasWorkedOut,
   underTodaysRules,
   type AgentId,
   type ChangedFacts,
@@ -307,6 +310,32 @@ export function writeByPerson(
     else done.record.revision = record.revision;
   }
   return { ...done, overwritten: now, workedOut };
+}
+
+/**
+ * THE PERSON CLEARS A FACT on the Project Record page (the coach's call of 13 Dec: an emptied box blanks that fact, as the person's own write).
+ * The fact comes off. When it is one the kind or home use is read from, a type core worked out comes off with it, every reading comes off and
+ * the eligibility agent is called again, and a figure that no longer fits comes off, as when the fact changes. A type the person gave, and
+ * a fact core works out, are not cleared here. Returns a new record with the revision moved once; the one handed in is not changed. Call
+ * `trackChanges` around it to write the change list.
+ */
+export function clearByPerson(record: ProjectRecord, keys: readonly FactKey[]): { record: ProjectRecord; cleared: FactKey[] } {
+  const cleared = keys.filter((k) => k !== "type" && factText(record, k) !== undefined);
+  if (cleared.length === 0) return { record, cleared };
+  const out = structuredClone(record);
+  for (const k of cleared) clear(out, k);
+  const pop = out.facts.population;
+  if (pop !== undefined && Object.keys(pop.value).length === 0) delete out.facts.population;
+  if (cleared.some((k) => (KIND_FACTS as readonly FactKey[]).includes(k) || k === "homeUse")) {
+    if (typeWasWorkedOut(out.facts)) delete out.facts.type;
+    if (Object.keys(out.pathways).length + Object.keys(out.eligibility ?? {}).length > 0) {
+      out.pathways = {};
+      out.agents.phoebe = { ...out.agents.phoebe, done: false, factsChanged: true };
+    }
+    takeOff(record, out);
+  }
+  out.revision = nextRevision(record);
+  return { record: out, cleared };
 }
 
 // ── Storage ──────────────────────────────────────────────────────────────────────────────────────────────────────

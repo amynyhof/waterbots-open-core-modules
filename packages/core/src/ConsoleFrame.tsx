@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { KEEPER_COLOUR, agentColour, agentTint } from "./agentColours.js";
 import { safeHref } from "./links.js";
-import { FRAME_WORDS } from "./consoleWords.js";
+import { FRAME_WORDS, FREE_BAR_WORDS } from "./consoleWords.js";
 import { ScreenMore } from "./heroChat/screenMore.js";
 import ScreenChat from "./heroChat/ScreenChat.js";
 import { HostBubble } from "./heroChat/Transcript.js";
@@ -57,7 +57,10 @@ interface TopBarCommon {
  * THE TOP BAR'S INPUTS, by kind. Each kind takes only its own parts, so a part that would be quietly ignored does not
  * type-check (and a plain-JavaScript site that passes one gets an error):
  * - `public` (white; the front page and the Agent Commons): `nav` and `open`.
- * - `free` (bright blue, with the label "Free screening"): none.
+ * - `free` (white, with "Free screening" in blue; the console target of 12 Dec, change 1): `nav` (the site's links: Consulting, Open Source,
+ *   Agent Commons and Register your interest, in `FREE_BAR_WORDS.links`), `signIn`, `save` and `exportIt`. Core draws "Sign in" and the
+ *   blue button, which reads "Sign up" until something is on the record (`onRecord`) and "Save and sign up" after; Export shows only once
+ *   something is on the record. The site passes only what each does. Navy means signed in.
  * - `signed-in` (navy): `logo`, and `tabs` inside a project (leave `tabs` out at Home and in Manage, where the bar holds none).
  * `onBrand` and `right` go with every kind. A link's `href` is checked by `safeHref`; an unsafe one draws no link.
  */
@@ -71,7 +74,22 @@ export type TopBarProps =
       logo?: undefined;
       tabs?: undefined;
     })
-  | (TopBarCommon & { kind: "free"; nav?: undefined; open?: undefined; logo?: undefined; tabs?: undefined })
+  | (TopBarCommon & {
+      kind: "free";
+      /** The site's own links (Consulting, Open Source, Agent Commons), as plain words on the white bar. */
+      nav?: readonly BarLink[];
+      /** "Sign in": what it does. Core draws the words. Left out: no "Sign in". */
+      signIn?: { href?: string; onClick?: () => void };
+      /** The blue button: what it does. Core draws it: "Sign up", or "Save and sign up" once `onRecord`. Left out: no button. */
+      save?: { onClick: () => void; disabled?: boolean };
+      /** True once something is on the record: the button reads "Save and sign up", and Export shows. */
+      onRecord?: boolean;
+      /** Export: what it does. Shown only while `onRecord`. */
+      exportIt?: { onClick: () => void; disabled?: boolean };
+      open?: undefined;
+      logo?: undefined;
+      tabs?: undefined;
+    })
   | (TopBarCommon & {
       kind: "signed-in";
       /** The logo tile before the word mark. The site supplies the picture. */
@@ -82,9 +100,17 @@ export type TopBarProps =
       open?: undefined;
     });
 
+/** The free bar's two controls, as `TopBar` reads them off any kind (only the free kind has them). */
+type FreeControls = {
+  signIn?: { href?: string; onClick?: () => void } | undefined;
+  save?: { onClick: () => void; disabled?: boolean } | undefined;
+  onRecord?: boolean | undefined;
+  exportIt?: { onClick: () => void; disabled?: boolean } | undefined;
+};
+
 const BAR_LOOK: Record<TopBarKind, { background: string; text: string; quiet: string; border: string }> = {
   public: { background: LOOK.colours.white, text: LOOK.colours.ink, quiet: LOOK.colours.ink, border: LOOK.colours.line },
-  free: { background: LOOK.colours.blue, text: "#FFFFFF", quiet: "#FFFFFF", border: "transparent" },
+  free: { background: LOOK.colours.white, text: LOOK.colours.ink, quiet: LOOK.colours.ink, border: LOOK.colours.line },
   "signed-in": { background: LOOK.colours.navy, text: "#FFFFFF", quiet: "rgba(255, 255, 255, 0.72)", border: "transparent" },
 };
 
@@ -101,16 +127,18 @@ function LinkOrButton({ link, style }: { link: BarLink; style: CSSProperties }) 
 }
 
 /** THE TOP BAR, 66 pixels tall on every screen, in three kinds. It holds no project name (rule 2): the rail does. */
-export function TopBar({ kind, logo, onBrand, nav, open, tabs, right }: TopBarProps) {
-  const stray = [["nav", nav, "public"], ["open", open, "public"], ["logo", logo, "signed-in"], ["tabs", tabs, "signed-in"]] as const;
-  for (const [name, value, owner] of stray) if (value !== undefined && kind !== owner) throw new Error(`TopBar: "${name}" belongs to the ${owner} bar, and this is the ${kind} bar.`);
+export function TopBar(props: TopBarProps) {
+  const { kind, logo, onBrand, nav, open, tabs, right } = props;
+  const { signIn, save, onRecord, exportIt } = props as FreeControls;
+  const stray = [["nav", nav, ["public", "free"]], ["open", open, ["public"]], ["logo", logo, ["signed-in"]], ["tabs", tabs, ["signed-in"]], ["signIn", signIn, ["free"]], ["save", save, ["free"]], ["onRecord", onRecord, ["free"]], ["exportIt", exportIt, ["free"]]] as const;
+  for (const [name, value, owners] of stray) if (value !== undefined && !(owners as readonly string[]).includes(kind)) throw new Error(`TopBar: "${name}" belongs to the ${owners.join(" or ")} bar, and this is the ${kind} bar.`);
   const l = BAR_LOOK[kind];
   const mark = (
     <button type="button" data-brand="" onClick={onBrand} style={{ ...reset, display: "flex", alignItems: "center", gap: 10, fontWeight: 600, fontSize: 20, color: l.text, minHeight: TAP_MIN }}>
       {kind === "signed-in" ? logo : null}
       <span>
         {FRAME_WORDS.brand.name}
-        <span data-brand-suffix="" style={{ color: kind === "signed-in" ? LOOK.colours.underline : kind === "public" ? LOOK.colours.blue : l.text }}>{FRAME_WORDS.brand.suffix}</span>
+        <span data-brand-suffix="" style={{ color: kind === "signed-in" ? LOOK.colours.underline : LOOK.colours.blue }}>{FRAME_WORDS.brand.suffix}</span>
       </span>
     </button>
   );
@@ -123,7 +151,14 @@ export function TopBar({ kind, logo, onBrand, nav, open, tabs, right }: TopBarPr
       }}
     >
       {mark}
-      {kind === "free" ? <span data-free-label="" style={{ ...labelStyle, color: l.text }}>{FRAME_WORDS.freeScreening}</span> : null}
+      {kind === "free" ? <span data-free-label="" style={{ ...labelStyle, color: blue }}>{FRAME_WORDS.freeScreening}</span> : null}
+      {kind === "free" && nav !== undefined ? (
+        <nav aria-label={FRAME_WORDS.navLabel} style={{ display: "flex", alignItems: "center", gap: 28, marginLeft: 16 }}>
+          {nav.map((n) => (
+            <LinkOrButton key={n.id} link={n} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 15, color: l.text }} />
+          ))}
+        </nav>
+      ) : null}
       {kind === "public" && nav !== undefined ? (
         <nav aria-label={FRAME_WORDS.navLabel} style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {nav.map((n) => (
@@ -162,7 +197,26 @@ export function TopBar({ kind, logo, onBrand, nav, open, tabs, right }: TopBarPr
           })}
         </nav>
       ) : null}
-      <div data-bar-right="" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16, color: l.text }}>{right}</div>
+      <div data-bar-right="" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16, color: l.text }}>
+        {right}
+        {exportIt === undefined || onRecord !== true ? null : (
+          <button type="button" data-free-export="" onClick={exportIt.onClick} disabled={exportIt.disabled === true} style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", borderRadius: 10, border: `1px solid ${blue}`, color: blue, fontWeight: 600, fontSize: 15, opacity: exportIt.disabled === true ? 0.5 : 1 }}>
+            {FREE_BAR_WORDS.export}
+          </button>
+        )}
+        {signIn === undefined ? null : <LinkOrButton link={{ id: "sign-in", label: FRAME_WORDS.signIn, ...signIn }} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 15, color: l.text }} />}
+        {save === undefined ? null : (
+          <button
+            type="button"
+            data-save-and-sign-up=""
+            onClick={save.onClick}
+            disabled={save.disabled === true}
+            style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", borderRadius: 10, background: blue, color: "#FFFFFF", fontWeight: 600, fontSize: 15, opacity: save.disabled === true ? 0.5 : 1 }}
+          >
+            {onRecord === true ? FREE_BAR_WORDS.saveAndSignUp : FREE_BAR_WORDS.signUp}
+          </button>
+        )}
+      </div>
     </header>
   );
 }
@@ -269,13 +323,21 @@ export function AgentHead({ agent, look, picture, onAbout }: AgentHeadProps) {
 
 // ── The center (rule 3) ─────────────────────────────────────────────────────────────────────────────────────────────
 
+/** ONE SECTION INSIDE A CARD (A 7.7): a small title, an optional action, and its content, with a line between sections. */
+export interface CardSectionItem {
+  id: string;
+  title?: string;
+  action?: ReactNode;
+  children?: ReactNode;
+}
+
 export interface CenterFrameProps {
   /** The page's title (26 px, weight 600). */
   title: string;
   /** The one quiet line under it. */
   line?: string;
-  /** The one white card's title. */
-  cardTitle: string;
+  /** The one white card's title. Null: no title row (a tool that carries its own title), unless there is an action. */
+  cardTitle: string | null;
   /**
    * The card's one outlined action, at the right of its title row (Export, Save, See all). A tool that draws its own Save
    * and Export keeps them, and then this stays empty: never two Saves (rule 10).
@@ -283,22 +345,123 @@ export interface CenterFrameProps {
   action?: ReactNode;
   /** The card's content. */
   children?: ReactNode;
+  /** The card's body has no padding of its own, for a tool drawn edge to edge (the map). */
+  flush?: boolean;
+  /** The card fills the height left on the screen, and its content fills the card (the map, B C10). */
+  fill?: boolean;
+  /** Sections inside the one card, after `children` (A 7.7: Manage's organization page). Each has a small title and its own action. */
+  sections?: readonly CardSectionItem[];
+  /** A notice above the card (`Notice`): saved, failed to carry, archived (A 7.8). */
+  notice?: ReactNode;
+}
+
+/** One section inside a card. `CenterFrame` draws them from `sections`; a site may also put one in a card of its own. */
+export function CardSection({ title, action, children, first = false }: Omit<CardSectionItem, "id"> & { first?: boolean }) {
+  return (
+    <section data-card-section="" aria-label={title} style={{ padding: "20px 24px", borderTop: first ? 0 : `1px solid ${line}` }}>
+      {title === undefined && action === undefined ? null : (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
+          {title === undefined ? <span /> : <h3 style={{ ...labelStyle, margin: 0, color: quiet }}>{title}</h3>}
+          {action}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/** THE NOTICE (A 7.8): one line above the card for a flash or a standing state. "ok" for saved, "fail" for failed to carry, "quiet" for archived. */
+export function Notice({ tone = "quiet", children, onClose }: { tone?: "ok" | "fail" | "quiet"; children: ReactNode; onClose?: () => void }) {
+  const edge = tone === "ok" ? "var(--state-approved, #1F9D6B)" : tone === "fail" ? "var(--state-warn, #D9534F)" : line;
+  return (
+    <div data-notice={tone} role={tone === "fail" ? "alert" : "status"} style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 16px", padding: "10px 16px", fontSize: 15, color: ink, background: LOOK.colours.white, border: `1px solid ${edge}`, borderLeftWidth: 4, borderRadius: 8 }}>
+      <span style={{ flex: 1 }}>{children}</span>
+      {onClose === undefined ? null : (
+        <button type="button" data-notice-close="" onClick={onClose} aria-label="Close" style={{ ...reset, minHeight: TAP_MIN, minWidth: TAP_MIN, textAlign: "center", color: quiet }}>
+          ×
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** THE CENTER'S FRAME: the page title, one quiet line, then one white card with a title row and one action (rule 3). */
-export function CenterFrame({ title, line: quietLine, cardTitle, action, children }: CenterFrameProps) {
+export function CenterFrame({ title, line: quietLine, cardTitle, action, children, flush = false, fill = false, sections = [], notice }: CenterFrameProps) {
+  const column: CSSProperties = fill ? { display: "flex", flexDirection: "column", minHeight: `calc(100vh - ${LOOK.barHeight}px - 48px)` } : {};
   return (
-    <main data-center-frame="" style={{ width: "100%", fontFamily: LOOK.fonts.sans }}>
+    <main data-center-frame="" {...(fill ? { "data-fill": "" } : {})} style={{ width: "100%", fontFamily: LOOK.fonts.sans, ...column }}>
       <h1 data-page-title="" style={{ margin: 0, fontSize: LOOK.titlePx, fontWeight: LOOK.titleWeight, color: ink }}>{title}</h1>
       {quietLine === undefined ? null : <p data-page-line="" style={{ margin: "4px 0 16px", fontSize: 15, color: quiet }}>{quietLine}</p>}
-      <section aria-label={cardTitle} data-card="" style={{ background: LOOK.colours.white, borderRadius: LOOK.cardRadius, boxShadow: LOOK.shadow, border: `1px solid ${line}` }}>
-        <div data-card-title-row="" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 24px", borderBottom: `1px solid ${line}` }}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: ink }}>{cardTitle}</h2>
-          {action}
-        </div>
-        <div data-card-body="" style={{ padding: 24 }}>{children}</div>
+      {notice === undefined ? null : <div data-frame-notice="">{notice}</div>}
+      <section aria-label={cardTitle ?? title} data-card="" style={{ background: LOOK.colours.white, borderRadius: LOOK.cardRadius, boxShadow: LOOK.shadow, border: `1px solid ${line}`, overflow: fill ? "hidden" : undefined, ...(fill ? { flex: 1, display: "flex", flexDirection: "column" } : {}) }}>
+        {cardTitle === null && action === undefined ? null : (
+          <div data-card-title-row="" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 24px", borderBottom: `1px solid ${line}` }}>
+            {cardTitle === null ? <span /> : <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: ink }}>{cardTitle}</h2>}
+            {action}
+          </div>
+        )}
+        {children === undefined && sections.length > 0 ? null : <div data-card-body="" style={{ padding: flush ? 0 : 24, ...(fill ? { flex: 1, display: "flex", flexDirection: "column", minHeight: 0 } : {}) }}>{children}</div>}
+        {sections.map((x, i) => (
+          <CardSection key={x.id} first={i === 0 && children === undefined} {...(x.title === undefined ? {} : { title: x.title })} {...(x.action === undefined ? {} : { action: x.action })}>
+            {x.children}
+          </CardSection>
+        ))}
       </section>
     </main>
+  );
+}
+
+// ── One frame for every tool page (the console target of 12 Dec, change 4) ───────────────────────────────────────────
+
+/**
+ * THE TOOL PAGES, by the id the tool's package declares (`brings`), and the record (`RECORD_ITEM`): each page's title, its one quiet line
+ * and its card's title. Core owns them, so no site writes a page title or a card of its own. The agents' names come from the crew list.
+ */
+const crewName = (id: string): string => CREW.find((s) => s.id === id)?.name ?? id;
+export const TOOL_PAGE_WORDS = {
+  record: { title: "Project record", line: "The facts every agent reads.", card: "About the project" },
+  "eligibility-check": { title: "Eligibility check", line: `${crewName("phoebe")} checks your project against each criterion as you talk.`, card: "Which funding pathways could count" },
+  "basin-map": { title: "Map and basin", line: `Drop a pin where the project is, and ${crewName("bridget")} find the basin.`, card: "Where the project is" },
+  "carbon-calculator": { title: "Carbon credits calculator", line: `${crewName("calvin")}'s first estimate, starting from the project record.`, card: "Your estimate" },
+  "water-benefits-calculator": { title: "Volumetric water benefits calculator", line: `${crewName("violet")}'s first estimate, starting from the project record.`, card: "Your estimate" },
+} as const satisfies Record<string, { title: string; line: string; card: string }>;
+export type ToolPageId = keyof typeof TOOL_PAGE_WORDS;
+export const TOOL_PAGES = Object.keys(TOOL_PAGE_WORDS) as ToolPageId[];
+
+/** True when an id names one of the tool pages core frames. */
+export function isToolPage(id: string): id is ToolPageId {
+  return (TOOL_PAGES as readonly string[]).includes(id);
+}
+
+export interface ToolPageProps {
+  /** The tool's id, as its package declares it, or `"record"`. Its words are core's. */
+  tool: ToolPageId;
+  /** The card's one outlined action, as in `CenterFrame`. */
+  action?: ReactNode;
+  /** The tool itself, from its package. */
+  children?: ReactNode;
+  /**
+   * The card's title in place of core's, for a page whose card is the thing itself: the saved record's card is the project's name (picture 6).
+   * Null leaves the card's title off, for a tool that carries its own (the coach's call of 13 Dec).
+   */
+  cardTitle?: string | null;
+  /** A notice above the card (`Notice`). */
+  notice?: ReactNode;
+}
+
+/**
+ * ONE TOOL PAGE: the map, a calculator, the eligibility check or the record, in the one frame (a title, one line, one white card). The site
+ * passes the tool's id and the tool; core writes the title, the line and the card's title. An id core does not frame is an error.
+ */
+export function ToolPage({ tool, action, children, cardTitle, notice }: ToolPageProps) {
+  if (!isToolPage(tool)) throw new Error(`ToolPage: "${String(tool)}" is not a tool page core frames.`);
+  const w = TOOL_PAGE_WORDS[tool];
+  return (
+    <div data-tool-page={tool} style={{ width: "100%" }}>
+      <CenterFrame title={w.title} line={w.line} cardTitle={cardTitle === undefined ? w.card : cardTitle} flush={tool === "basin-map"} fill={tool === "basin-map"} {...(action === undefined ? {} : { action })} {...(notice === undefined ? {} : { notice })}>
+        {children}
+      </CenterFrame>
+    </div>
   );
 }
 
@@ -312,7 +475,10 @@ export interface ConsoleShellProps {
   top: ReactNode;
   /** The left rail (`JourneyRail`). Left out: no left column (the public pages). */
   left?: ReactNode;
-  /** The right rail (`AgentPanel`). Left out: no right column (the team lead's screens, where he is the hero). */
+  /**
+   * The right rail (`AgentPanel`), for any agent, the team lead included: he sits there beside the record form at both doors, and on the free
+   * site he stays there once a project starts (`agentMap(...).teamLead`). Left out: no right column (open chat, where he is the hero).
+   */
   right?: ReactNode;
   /** The center's page: a `CenterFrame` or a `HeroChat`. It is given the one measure; it never sets a width. */
   children: ReactNode;

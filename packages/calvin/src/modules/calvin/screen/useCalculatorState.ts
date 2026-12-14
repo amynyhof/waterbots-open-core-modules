@@ -82,6 +82,11 @@ export interface CalculatorOptions {
   onSave?: (analysis: SavedAnalysis) => Promise<SaveOutcome>;
   /** Told whenever the working inputs start or stop differing from the last save (seam S2). */
   onDirtyChange?: (dirty: boolean) => void;
+  /**
+   * HIS INPUTS, HANDED OUT (B C8): called with the working inputs after every change, so a site can write his seal pack (`calvinPack`) and
+   * carry them across as Violet's are. Not called at mount.
+   */
+  onInputsChange?: (inputs: CalcState) => void;
   /** Replaces the default export (core's `printReport`) when the user exports the report. The time stamp is set first. */
   onExport?: () => void;
   /**
@@ -365,6 +370,16 @@ export function useCalculatorState(project: CalvinProject, options: CalculatorOp
   // THE HOST IS TOLD WHEN THE WORK STARTS OR STOPS BEING UNSAVED (seam S2), so it can guard its own
   // navigation. Read through a ref, so a host that passes a new function every render does not
   // re-fire this for nothing.
+  const inputsListener = useRef(options.onInputsChange);
+  inputsListener.current = options.onInputsChange;
+  const firstInputs = useRef(true);
+  useEffect(() => {
+    if (firstInputs.current) {
+      firstInputs.current = false;
+      return;
+    }
+    inputsListener.current?.(state);
+  }, [state]);
   const dirtyListener = useRef(onDirtyChange);
   dirtyListener.current = onDirtyChange;
   useEffect(() => {

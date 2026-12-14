@@ -67,19 +67,6 @@ export function countryIsoFor(words: string, countries: readonly CountryName[]):
   return found.size === 1 ? [...found][0]! : null;
 }
 
-/** A turn no visitor typed, such as "(The visitor opened Calvin's chat.)". */
-const NOT_TYPED = /^\s*\(The visitor\b[^)]*\)\s*$/;
-
-/**
- * The country an agent may fill from what it heard: the one country the agent named, when the person's OWN messages name that same one
- * country, exactly. Never from a city or a region, never from two countries, and never from the agent's own words. Null otherwise.
- */
-export function countryFromWords(said: string, messages: readonly string[], countries: readonly CountryName[]): string | null {
-  const iso = countryIsoFor(said, countries);
-  if (iso === null) return null;
-  return messages.filter((m) => !NOT_TYPED.test(m)).some((m) => countryIsoFor(m, countries) === iso) ? iso : null;
-}
-
 /** What the note of a country says once the person has chosen between their words and the pin. */
 export const COUNTRY_SETTLED_NOTE = "confirmed against the pin";
 
