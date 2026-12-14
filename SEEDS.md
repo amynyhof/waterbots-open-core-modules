@@ -236,13 +236,13 @@ Six packages from `main` after #121, packed twice with the same result, every fi
 
 ### Release of core 0.10.0 and five agents (one console, round 3; not yet released)
 
-Six packages from the round-3 branch at `db25562`, packed twice with the same result, every file of every package scanned for names. To be packed again from `main` after the pull request merges; the fingerprints must match before any tag.
+Six packages from the round-3 branch at `80a4fc5` (after the attack on #123 and the free site's walk), packed twice with the same result, every file of every package scanned for names. To be packed again from `main` after the pull request merges; the fingerprints must match before any tag.
 
 | Release | Tag | SHA-256 of the packed file |
 |---|---|---|
-| Core 0.10.0 | `core-v0.10.0` | `81b1601b4b7107fb8e538ef07a26cface6e39ed836f52a4725e476152ff3f972` |
-| Wellington 0.7.0 | `wellington-v0.7.0` | `7eb274a04017f4c98502211756a0522650706a4ea4f24d5f8e77ace372fd085c` |
-| Calvin 0.14.5 | `calvin-v0.14.5` | `2b937be8f745612f1e00916ba80a490ffed78c4d8a3e07cfde97d69f43ae090f` |
-| Violet 0.13.5 | `violet-v0.13.5` | `f9e3004311370bd6175cea7747f1c4168d43fc3472a2d2c070f38bd6c52856b6` |
+| Core 0.10.0 | `core-v0.10.0` | `27896fb7950b371b49ddbf98642b8524568a1694ee6c0278391695f7dcfe87bb` |
+| Wellington 0.7.0 | `wellington-v0.7.0` | `c5f4a4406228d242b969b065126575622f6dce8730ac188a9f3c2179efb9ebaf` |
+| Calvin 0.14.5 | `calvin-v0.14.5` | `beffb906103b8fb0c62fc59eccedd25a73d6368380a07def9b71f6cb0587ac89` |
+| Violet 0.13.5 | `violet-v0.13.5` | `fb8ee6c78241eee2e0b38f368f0f99ed68e29be356dc300b374ae3528109be1d` |
 | Phoebe 0.10.8 | `phoebe-v0.10.8` | `9a140de1a679440da009e0a834f8c0a13e8a3387c22d7995d8469b023c648ebe` |
-| Bridget 0.5.4 | `bridget-v0.5.4` | `aebc5909f7d2e8a28e6d39a8d04f8394e4b50d2248993edb4943cd8f1ed1b3e3` |
+| Bridget 0.5.4 | `bridget-v0.5.4` | `2ca4b0f7f666495f77738b8f1716c1f13301c34cd223d6284dffd37b29585658` |
