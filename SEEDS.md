@@ -245,4 +245,6 @@ Six packages from the round-3 branch at `80a4fc5` (after the attack on #123 and 
 | Calvin 0.14.5 | `calvin-v0.14.5` | `beffb906103b8fb0c62fc59eccedd25a73d6368380a07def9b71f6cb0587ac89` |
 | Violet 0.13.5 | `violet-v0.13.5` | `fb8ee6c78241eee2e0b38f368f0f99ed68e29be356dc300b374ae3528109be1d` |
 | Phoebe 0.10.8 | `phoebe-v0.10.8` | `9a140de1a679440da009e0a834f8c0a13e8a3387c22d7995d8469b023c648ebe` |
-| Bridget 0.5.4 | `bridget-v0.5.4` | `2ca4b0f7f666495f77738b8f1716c1f13301c34cd223d6284dffd37b29585658` |
+| Bridget 0.5.4 | `bridget-v0.5.4` | `ee684ac04a88faffaa454e012384320336493ee5d6d896bd4963070963aed4eb` |
+
+Bridget's row is the pack from `main` at `00353c0` (14 Dec, the maintainer's yes). The branch pack had `2ca4b0f7…585658`: the same words, but its copy of `prompt.md` had LF line endings where a clean checkout has CRLF (F8.5). The other five matched the branch.
