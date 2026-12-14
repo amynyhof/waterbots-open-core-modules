@@ -543,7 +543,7 @@ F4.8 (the lists each package brings, a later sprint); F4.10 (text under 14 px, t
 - [ ] **F7.1 (after v1)** Bridget's "who works where" is the paid site's. Each of its data sources gets a rights check
       before it enters this repo, which is public.
 
-**Family 8, Security and hygiene.** Next free number: F8.5.
+**Family 8, Security and hygiene.** Next free number: F8.6.
 
 - [!] **F8.1** *After v1 (coach, for the maintainer, 26 Nov).* One command to update the block list everywhere it is kept: the local list each session reads, and each
       repo's `NAMES_TO_BLOCK` secret. All three repos share it. It is a new tool, so it needs the maintainer's yes.
@@ -559,6 +559,10 @@ F4.8 (the lists each package brings, a later sprint); F4.10 (text under 14 px, t
 - [ ] **F8.4** *(for the engineer; the close walk of 5 Dec.)* The preview sites ask for a Vercel sign-in, and the free preview's Save goes to the live paid site, so the two
       previews cannot be walked as a pair. Make a free preview and a paid preview walkable together: a screening saved on one is claimed on the other, with no sign-in
       wall for the coach.
+- [ ] **F8.5** *(for the engineer; the release of 14 Dec.)* A pack's fingerprint depends on the line endings of the machine that made it: git gives
+      this checkout CRLF, so the packed text files carry CRLF, and a person packing on another kind of machine would get different fingerprints for the
+      same code. Bridget 0.5.4's branch pack and her pack from `main` differed only so. Pin the line endings of packed text files, so a pack is the
+      same everywhere. Filed, not built.
 
 **Family 9, Experts and partners.** Next free number: F9.4.
 
