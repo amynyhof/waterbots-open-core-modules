@@ -9,4 +9,4 @@ export { SourceLine, VWBA_SOURCE, unitWords, violetReportPart, type VioletReport
 export { D3_OPTION_WORDS, D3_VIEW_WORDS, d3Shown } from "./screen/words.js";
 export { violetAgentNoteLines } from "./exportNotes.js";
 // Her seal pack, written from her inputs (her screen's `onChange`), for the free site's seal (B C8).
-export { violetPack } from "./sealPack.js";
+export { violetPack, violetPackInputs, type VioletCarried } from "./sealPack.js";

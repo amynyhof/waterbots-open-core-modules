@@ -6,7 +6,8 @@ import { EMPTY_WORDS } from "./consoleWords.js";
 import { LOOK, labelStyle, token } from "./look.js";
 import type { ProjectRecord } from "./record.js";
 import type { ChangeEntry, ChangeLog } from "./changes.js";
-import { MONTHS, RECORD_FORM_WORDS, droppedLine, filledLine, recordRows, recordTitle, typeRow, whoGave, writeRecordRow, type RecordRow, type RecordRowKey, type RowChange, type RowWrite } from "./recordRows.js";
+import { MONTHS, RECORD_FORM_WORDS, droppedLine, filledLine, recordRows, recordTitle, setupBlank, typeRow, whoGave, writeRecordRow, type RecordRow, type RecordRowKey, type RowChange, type RowWrite } from "./recordRows.js";
+import type { FactKey } from "./record.js";
 import SaveNoticeBox from "./SaveNotice.js";
 import type { SaveNotice } from "./saveOutcome.js";
 import { TAP_MIN } from "./tap.js";
@@ -66,6 +67,16 @@ export interface RecordFormProps {
   notice?: SaveNotice | null;
   /** The mark beside each row saying who gave it. Default true. */
   marks?: boolean;
+  /**
+   * The facts core asks for now (`asksFor(record, map).now`, as facts). A row of the eight that core asks for shows while it is blank, and the
+   * set-up waits for it. Pass the same to `setupFinished`.
+   */
+  asks?: readonly FactKey[];
+  /**
+   * THE FORM'S DONE BUTTON (round 3, item 2). The site shows the saved page when it is pressed, never on its own when a box is filled. Left out:
+   * no Done (a read-only face).
+   */
+  onDone?: () => void;
 }
 
 const box: CSSProperties = {
@@ -115,17 +126,34 @@ function Field({ row, asking, draft, type, commit }: FieldProps) {
     case "choice":
       return choice(input.choices, row.value, input.placeholder, (v) => commit({ value: v }));
     case "month and year": {
-      const [year = "", month = ""] = row.value.split("-");
+      // THE MONTH IS KEPT IN BOTH ORDERS (round 3, item 1). Both picks are held on the screen (the draft) until the record shows them, so a pick
+      // made while the last save is still on its way builds on the other pick and not on the record as it was. A month picked before the year
+      // waits on the screen for the year, and is never thrown away.
+      const [year = "", month = ""] = (draft ?? dateDraft(row.value)).split("|");
       const now = new Date().getFullYear();
       const years = Array.from({ length: 61 }, (_, i) => String(now + 10 - i)).map((y) => ({ value: y, label: y }));
       const months = MONTHS.map((m, i) => ({ value: String(i + 1).padStart(2, "0"), label: m }));
+      const pick = (part: "month" | "year", value: string) => {
+        const next = pickDate(draft ?? dateDraft(row.value), part, value, row.value);
+        type(next.held);
+        if (next.write !== null) commit({ value: next.write });
+      };
       return (
         <div style={{ display: "flex", gap: 8 }}>
-          {choice(months, month, "Month", (m) => commit({ value: year === "" ? "" : m === "" ? year : `${year}-${m}` }), {}, "Month")}
-          {choice(years, year, "Year", (y) => commit({ value: y === "" ? "" : month === "" ? y : `${y}-${month}` }), {}, "Year")}
+          {choice(months, month, "Month", (m) => pick("month", m), {}, "Month")}
+          {choice(years, year, "Year", (y) => pick("year", y), {}, "Year")}
         </div>
       );
     }
+    case "number":
+      return (
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <input id={id} inputMode="decimal" style={style} value={text} onChange={(e) => type(e.currentTarget.value)} onBlur={(e) => commit({ value: e.currentTarget.value })} />
+          <span style={{ fontSize: 14, color: quiet, whiteSpace: "nowrap" }}>{input.unit}</span>
+        </div>
+      );
+    case "shown only":
+      return <span id={id} style={{ fontSize: 15, color: row.shown === null ? quiet : ink }}>{row.shown ?? input.where}</span>;
     case "count":
       return (
         <div style={{ display: "flex", gap: 8 }}>
@@ -134,6 +162,27 @@ function Field({ row, asking, draft, type, commit }: FieldProps) {
         </div>
       );
   }
+}
+
+/** The start date as the form holds it while a pick is on its way: "year|month", either part empty. */
+export function dateDraft(value: string): string {
+  const [year = "", month = ""] = value.split("-");
+  return `${year}|${month}`;
+}
+
+/**
+ * ONE PICK IN THE MONTH AND YEAR BOXES (round 3, item 1): what the screen holds after it ("year|month"), and the value to write, or null for
+ * none. Both parts are taken from what the screen holds, never from the record alone, so a pick made while the last save is on its way keeps
+ * the other pick. A month with no year is held on the screen and writes nothing; a year writes the year, with the month when one is held.
+ * Emptying the year empties the fact, if the record held one.
+ */
+export function pickDate(held: string, part: "month" | "year", value: string, recordValue: string): { held: string; write: string | null } {
+  const [heldYear = "", heldMonth = ""] = held.split("|");
+  const year = part === "year" ? value : heldYear;
+  const month = part === "month" ? value : heldMonth;
+  const next = `${year}|${month}`;
+  if (year !== "") return { held: next, write: month === "" ? year : `${year}-${month}` };
+  return { held: next, write: recordValue !== "" ? "" : null };
 }
 
 /** The mark beside a row's label: who gave its value, with the help line on hover and for a screen reader. */
@@ -158,8 +207,8 @@ export function RecordLine({ label, children, last = false }: { label: ReactNode
   );
 }
 
-export function RecordForm({ record, asking = null, onChange, onDirty, log, saved, readOnly = false, extraRows = [], extra, notice = null, marks = true }: RecordFormProps) {
-  const rows = recordRows(record);
+export function RecordForm({ record, asking = null, onChange, onDirty, log, saved, readOnly = false, extraRows = [], extra, notice = null, marks = true, asks = [], onDone }: RecordFormProps) {
+  const rows = recordRows(record, { asks });
   const type = typeRow(record);
   const [drafts, setDrafts] = useState<Partial<Record<RecordRowKey, string>>>({});
   const [dropped, setDropped] = useState<RowWrite["dropped"]>(null);
@@ -170,6 +219,11 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
     told.current = dirty;
     onDirty?.(dirty);
   }, [dirty, onDirty]);
+  // The start date's picks are let go once the record shows them.
+  const startDate = rows.find((r) => r.key === "startDate")?.value ?? "";
+  useEffect(() => {
+    if (drafts.startDate !== undefined && dateDraft(startDate) === drafts.startDate) forget("startDate");
+  }, [startDate, drafts.startDate]);
   const forget = (key: RecordRowKey) =>
     setDrafts((d) => {
       const { [key]: _gone, ...rest } = d;
@@ -185,7 +239,8 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
     const done = writeRecordRow(record, { key, ...c }, { ...(log === undefined ? {} : { log }), ...(saved === undefined ? {} : { saved }) });
     setDropped(done.dropped);
     // A value that could not be kept stays in its box, so the person sees what they typed beside the line that says so.
-    if (done.dropped === null) forget(key);
+    // The start date's picks stay held until the record shows them (round 3, item 1).
+    if (done.dropped === null && key !== "startDate") forget(key);
     if (done.entries.length > 0 || done.dropped !== null) onChange({ key, ...c, ...done });
   };
   const label = (r: { key: RecordRowKey; label: string }) => (
@@ -195,6 +250,8 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
     </span>
   );
   const all = rows.length + extraRows.length;
+  const picked = rows.some((r) => r.key === "type");
+  const blank = setupBlank(record, { asks }).length;
   // A value the form could not keep outranks the site's own notice: a save that dropped a value never reads "Saved".
   const shown: SaveNotice | null = dropped !== null ? { tone: "fail", text: droppedLine(dropped) } : notice !== null && notice.tone === "ok" && dirty ? null : notice;
   return (
@@ -219,15 +276,28 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
           </div>
         ))}
         {extra === undefined ? null : <div data-record-extra-panel="" style={{ marginTop: 16 }}>{extra}</div>}
-        <p style={{ ...labelStyle, margin: "20px 0 4px", color: quiet }}>{RECORD_FORM_WORDS.workedOut}</p>
-        <RecordLine label={<span style={{ display: "flex", alignItems: "baseline" }}><span style={{ fontSize: 15, color: ink }}>{type.label}</span>{marks ? <Mark record={record} rowKey="type" /> : null}</span>} last>
-          <div data-record-type="" style={{ ...box, display: "flex", alignItems: "center", borderStyle: "dashed", background: "transparent", color: type.workedOut ? ink : quiet }}>
-            {type.shown}
-          </div>
-        </RecordLine>
+        {/* A project made under the older rules picks its type in its own row, so nothing is worked out below. */}
+        {picked ? null : (
+          <>
+            <p style={{ ...labelStyle, margin: "20px 0 4px", color: quiet }}>{RECORD_FORM_WORDS.workedOut}</p>
+            <RecordLine label={<span style={{ display: "flex", alignItems: "baseline" }}><span style={{ fontSize: 15, color: ink }}>{type.label}</span>{marks ? <Mark record={record} rowKey="type" /> : null}</span>} last>
+              <div data-record-type="" style={{ ...box, display: "flex", alignItems: "center", borderStyle: "dashed", background: "transparent", color: type.workedOut ? ink : quiet }}>
+                {type.shown}
+              </div>
+            </RecordLine>
+          </>
+        )}
         <div data-record-notice="">
           <SaveNoticeBox notice={shown} />
         </div>
+        {readOnly || onDone === undefined ? null : (
+          <div data-record-done-row="" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 16, marginTop: 20 }}>
+            {blank === 0 ? null : <span data-record-still-blank="" style={{ fontSize: 14, color: quiet }}>{RECORD_FORM_WORDS.stillBlank(blank)}</span>}
+            <button type="button" data-record-done="" onClick={onDone} style={{ minHeight: TAP_MIN, padding: "0 24px", font: "inherit", fontSize: 15, fontWeight: 600, color: LOOK.colours.white, background: blue, border: `1px solid ${blue}`, borderRadius: 8, cursor: "pointer" }}>
+              {RECORD_FORM_WORDS.done}
+            </button>
+          </div>
+        )}
       </form>
     </ToolPage>
   );
@@ -256,7 +326,8 @@ export function RecordPage({ record, onEdit, savedOn, readOnly = false, extraRow
   const lines: { key: string; label: ReactNode; shown: ReactNode; blank: boolean; mark?: RecordRowKey | "type" }[] = [
     ...rows.map((r) => ({ key: r.key, label: r.pageLabel, shown: r.shown ?? EMPTY_WORDS.notGiven, blank: r.shown === null, mark: r.key })),
     ...extraRows.map((x) => ({ key: x.key, label: x.label, shown: x.content, blank: false })),
-    { key: "type", label: type.label, shown: type.shown, blank: !type.workedOut, mark: "type" as const },
+    // A project made under the older rules shows its picked type among the rows.
+    ...(rows.some((r) => r.key === "type") ? [] : [{ key: "type", label: type.label, shown: type.shown, blank: !type.workedOut, mark: "type" as const }]),
   ];
   const edit = readOnly || onEdit === undefined ? undefined : (
     <button type="button" data-record-edit="" onClick={onEdit} style={{ minHeight: TAP_MIN, padding: "0 16px", font: "inherit", fontSize: 15, color: blue, background: LOOK.colours.white, border: `1px solid ${blue}`, borderRadius: 8, cursor: "pointer" }}>

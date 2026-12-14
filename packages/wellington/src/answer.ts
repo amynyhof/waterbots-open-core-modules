@@ -9,7 +9,7 @@
  * in it is read out of a sentence. It names the one field he is asking about (`asking`, a row of the form), and the site outlines it.
  */
 import { ANSWERS_SCHEMA, readChips } from "@waterbots/core/chips";
-import { RECORD_ROW_KEYS, type RecordRowKey } from "@waterbots/core/recordRows";
+import { RECORD_ROW_KEYS, fieldChips, type FieldChip, type RecordRowKey } from "@waterbots/core/recordRows";
 import type { TeamLeadPlace } from "@waterbots/core/places";
 import { americanSpelling } from "@waterbots/core/spelling";
 
@@ -17,12 +17,24 @@ import { americanSpelling } from "@waterbots/core/spelling";
 export const ROUTES = ["none", "eligibility", "quantification", "water", "map", "paid"] as const;
 export type Route = (typeof ROUTES)[number];
 
+/**
+ * THE ROWS HE MAY POINT TO: every row of the form but three. He never names a type or a class (core works the type out, and Phoebe asks the
+ * class), and the basin has no box (it is pinned on the map).
+ */
+export const HIS_ROWS: readonly RecordRowKey[] = RECORD_ROW_KEYS.filter((k) => k !== "type" && k !== "technologyClass" && k !== "basin");
+
 export interface WellingtonAnswer {
   reply: string;
   /** The one field of the record form this reply asks the person to fill in. The site outlines it (`RecordForm`'s `asking`). */
   asking?: RecordRowKey;
-  /** Chips that answer the question the reply ends with (core's `readChips`). */
+  /** Chips that answer the question the reply ends with (core's `readChips`). Empty whenever he asks about a field (`asking`). */
   answers: string[];
+  /**
+   * THE FIELD'S OWN CHIPS (round 3, item 3; the form ruling's point 7): when he asks about a field with a fixed list, its options in core's
+   * words, each carrying the field and the value. A picked chip is the person's write through the form (core's `chipWrite`), never chat.
+   * Left out when he asks about no field, or about one with no fixed list (a name, a number): then no chip that looks like an answer shows.
+   */
+  fieldChips?: FieldChip[];
   route: Route;
   abstained: boolean;
   abstentionTopic?: string;
@@ -75,14 +87,17 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
   const abstained = v.abstained === true;
   const topic = typeof v.abstentionTopic === "string" ? v.abstentionTopic.trim() : "";
   // The field he points to: one of the form's rows, and none in the lobby, where there is no form.
-  const asking = lobby ? undefined : RECORD_ROW_KEYS.find((k) => k === v.asking);
+  const asking = lobby ? undefined : HIS_ROWS.find((k) => k === v.asking);
   const reply = americanSpelling(withoutSelfIntro(v.reply.trim()));
   // In the lobby the site draws "Start screening" and "Sign up": no answer chip says the same.
   const given: unknown = lobby && Array.isArray(v.answers) ? v.answers.filter((c) => typeof c !== "string" || !repeatsLobbyButton(c)) : v.answers;
+  // A question about a field is answered on the field: its own options as chips, or none. His own chips never stand in for them.
+  const own = asking === undefined ? [] : fieldChips(asking);
   return {
     reply,
     ...(asking !== undefined ? { asking } : {}),
-    answers: readChips(given, reply).map(americanSpelling),
+    answers: asking === undefined ? readChips(given, reply).map(americanSpelling) : [],
+    ...(own.length > 0 ? { fieldChips: own } : {}),
     route,
     abstained,
     ...(abstained && topic ? { abstentionTopic: topic } : {}),
@@ -144,8 +159,8 @@ export const WELLINGTON_RESPONSE_SCHEMA = {
     },
     asking: {
       type: "string",
-      enum: [...RECORD_ROW_KEYS],
-      description: "The one field of the project record form you are asking the person to fill in, when you ask for one; leave it out otherwise. You never write a fact: the person fills in the field.",
+      enum: [...HIS_ROWS],
+      description: "The one field of the project record form you are asking the person to fill in, when you ask for one; leave it out otherwise. You never write a fact: the person fills in the field. When you set it, the field's own choices are shown as chips, so your answers are not shown.",
     },
     abstained: { type: "boolean", description: "True only when the question falls outside every lane." },
     abstentionTopic: { type: "string", description: "A few words naming what was asked about, when abstaining." },

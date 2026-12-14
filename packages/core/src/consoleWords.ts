@@ -313,6 +313,41 @@ export const MAP_READOUT_WORDS = {
   country: { label: "Country", empty: "Worked out from the pin" },
 } as const;
 
+/** THE MAP WHILE IT LOADS, AND WHEN IT COULD NOT (round 3, item 11). */
+export const MAP_LOAD_WORDS = {
+  loading: "Loading the map…",
+  failed: "The map could not load. Check your connection, then try again.",
+  tryAgain: "Try again",
+} as const;
+
+/** THE LINE UNDER EACH OF TWO PAGES' TITLES (round 3, item 11). The titles are the free bar's link words. */
+export const PAGE_WORDS = {
+  registerInterest: {
+    title: "Register your interest",
+    line: "Tell us about your organization and your projects, and we will be in touch when WaterBots opens to more teams.",
+  },
+  supporters: {
+    title: "Supporters",
+    line: "The organizations that support WaterBots, and the work they make possible.",
+  },
+} as const;
+
+/** ABOVE A CALCULATOR OPENED WITH ITS INPUTS FROM THE SCREENING (round 3, item 8: `calvinPackInputs`, `violetPackInputs`). */
+export const CARRIED_INPUTS_WORDS = {
+  line: "Some inputs here were carried from your free screening. Change any of them here.",
+} as const;
+
+/** The link back from a page to the tool the person was using (round 3, item 11). */
+export const BACK_TO_TOOL = "Back to the tool" as const;
+
+/**
+ * THE LINE BESIDE THE HAND-OFF BUTTON WHEN THE RECORD FIRST HAS WHAT THE NEXT AGENT NEEDS (round 3, item 4). Core's words, shown outside a
+ * turn: no model is called for it.
+ */
+export const HANDOFF_READY_WORDS = {
+  line: (agentName: string) => `The record now has what ${agentName} needs to start.`,
+} as const;
+
 /** A CALCULATOR THAT IS CLOSED (B C9): it was shown, and now the map does not call it. */
 export const CLOSED_CALCULATOR_WORDS = {
   why: "Why",

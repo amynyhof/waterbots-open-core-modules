@@ -28,6 +28,11 @@ export interface D3StateOptions {
   onChange?: (input: D3Input, result: D3Result) => void;
   /** This seat cannot be changed. Left out, the seat's own setting. */
   readOnly?: boolean;
+  /**
+   * INPUTS CARRIED FROM THE SCREENING (round 3, item 8): `violetPackInputs(pack).input`. The screen opens with them filled in. A fact the
+   * record holds (people served, the access level, the water before the project) is the record's, and wins.
+   */
+  carried?: Partial<D3Input>;
 }
 
 export interface D3State {
@@ -70,14 +75,14 @@ export interface D3State {
   record?: ProjectRecord;
 }
 
-export function useD3State({ project: given, record, view = "ex-ante", lockView, place, onChange, readOnly: locked }: D3StateOptions = {}): D3State {
+export function useD3State({ project: given, record, view = "ex-ante", lockView, place, onChange, readOnly: locked, carried }: D3StateOptions = {}): D3State {
   const seat = useReadOnlySeat();
   const readOnly = locked ?? seat;
   const project = record !== undefined ? violetProjectFromRecord(record) : given;
   // The source and the treatment are asked for where there is no record too, and no figure shows until they are given.
   const facts = record?.facts ?? (place !== undefined && !hasProjectRecord(place) ? { rules: PROJECT_RULES } : undefined);
   const stop = facts === undefined ? null : d3Stop(facts);
-  const [input, setInput] = useState<D3Input>(() => (record !== undefined ? d3InputFromRecord(record, lockView ?? view) : seedD3Input(project, lockView ?? view)));
+  const [input, setInput] = useState<D3Input>(() => withCarried(record !== undefined ? d3InputFromRecord(record, lockView ?? view) : seedD3Input(project, lockView ?? view), carried));
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState(false);
   // Two answers in one turn build on each other, so the latest input is kept here too.
@@ -174,4 +179,17 @@ export function useD3State({ project: given, record, view = "ex-ante", lockView,
     kept: stop !== null ? [] : violetKept(result),
     pageContext: () => violetPageContext({ projectName: project?.name ?? "", input, result, refusals, ...(place !== undefined ? { place } : {}), ...(facts !== undefined ? { facts } : {}) }),
   };
+}
+
+/** The opening input with the carried inputs laid over it: the view stays the site's, and what the record holds stays the record's. */
+function withCarried(base: D3Input, carried: Partial<D3Input> | undefined): D3Input {
+  if (carried === undefined) return base;
+  const out: D3Input = { ...base };
+  for (const [k, v] of Object.entries(carried) as [keyof D3Input, unknown][]) {
+    if (v === undefined || k === "view" || k === "population" || (k !== "option" && base[k] !== undefined)) continue;
+    // A metered count is for a project that has run: an ex-ante screen keeps its own way of counting.
+    if (k === "option" && v === "metered" && base.view === "ex-ante") continue;
+    (out as unknown as Record<string, unknown>)[k] = v;
+  }
+  return out;
 }

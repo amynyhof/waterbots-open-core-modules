@@ -8,9 +8,13 @@
  * - `crewShown` and `journeySteps`: the crew and the six phases, later agents included, an agent once shown staying shown (A 7.10, 7.11).
  * - `calculatorsShown`: each calculator shown, closed with core's words, or "no calculator yet" (B C7).
  * - `turnButtons`: the buttons under a turn: the next agent, or Save and Export at the end (B C7).
+ * - Round 3 (the walk of 14 Dec): `recordFace` (the form until Done), `readyLine` (the hand-off with core's line, outside a turn), `turnChips`
+ *   (no chips for a question the record has answered since), and `projectStarted` (when the free site's hero chat steps aside for the form).
  */
 import { noFigureWords, stepOf, type AgentCall, type AgentMap, type NotCalled } from "./agentMap.js";
-import { CONSOLE_STEPS, CLOSED_CALCULATOR_WORDS, JOURNEY_WORDS, handoffLabel, notCalledLine, type ConsoleStep } from "./consoleWords.js";
+import { CONSOLE_STEPS, CLOSED_CALCULATOR_WORDS, HANDOFF_READY_WORDS, JOURNEY_WORDS, handoffLabel, notCalledLine, type ConsoleStep } from "./consoleWords.js";
+import { isNewProject } from "./opening.js";
+import { factsOfRow, setupFinished, type FieldChip, type RecordRowKey } from "./recordRows.js";
 import { CREW, type CrewDoor, type CrewLevel } from "./crew.js";
 import type { ToolPageId } from "./ConsoleFrame.js";
 import { factText, type AgentId, type FactKey, type ProjectRecord } from "./record.js";
@@ -43,10 +47,30 @@ export interface Landing {
  * from the free site opens on its Dispatches (picture 8). Otherwise it opens where the map seats the team lead (\`map.teamLead\`). Build the map
  * with \`saved: true\` for a saved project.
  */
-export function landingFor(_record: ProjectRecord, map: AgentMap, options: { justSaved?: boolean; isNew?: boolean } = {}): Landing {
+export function landingFor(record: ProjectRecord, map: AgentMap, options: { justSaved?: boolean; isNew?: boolean; done?: boolean; asks?: readonly FactKey[] } = {}): Landing {
   if (options.isNew === true) return { center: "record form", seat: "right rail" };
   if (options.justSaved === true && map.place === "paid-site") return { center: "dispatches", seat: "center" };
+  // The saved record waits for Done, or for a set-up finished on an earlier visit (round 3, item 2): never the moment a box is filled.
+  if (map.teamLead.center === "saved record" && recordFace(record, options) === "form") return { center: "record form", seat: "right rail" };
   return { center: map.teamLead.center, seat: map.teamLead.seat };
+}
+
+/**
+ * THE RECORD'S FACE (round 3, item 2): "form" until the person presses Done (`done`), "page" (`RecordPage`) after it, or at once for a record whose
+ * set-up was finished on an earlier visit (`setupFinished`). Both sites read this one call, and neither swaps the form for the page when a box is
+ * filled. Pass `done: true` once Done is pressed, for as long as the record stays open; pass the same `asks` the form has.
+ */
+export function recordFace(record: ProjectRecord, options: { done?: boolean; asks?: readonly FactKey[] } = {}): "form" | "page" {
+  if (options.done === true) return "page";
+  return setupFinished(record, { ...(options.asks === undefined ? {} : { asks: options.asks }) }) ? "page" : "form";
+}
+
+/**
+ * HAS THE PROJECT STARTED (round 3, item 10): the one signal both sites use for when the hero chat steps aside for the record form. True once the
+ * person has pressed Start screening (`startPressed`, the site's button), or the record holds any fact. Never from a sentence in the chat.
+ */
+export function projectStarted(record: ProjectRecord, options: { startPressed?: boolean } = {}): boolean {
+  return options.startPressed === true || !isNewProject(record);
 }
 
 /** THE TEAM LEAD'S MODE: "project set-up" while the record form is in the center, "open chat" otherwise (B C3). */
@@ -67,12 +91,25 @@ export interface HandOff {
 /** What the agent's turn said, as far as the hand-off reads it: the fact the turn asks about, if any (B C2: a core fact name). */
 export interface TurnAsk {
   asks?: FactKey | null;
+  /** The row of the form the turn asks about (the team lead's `asking`). Read as the facts the row holds (`factsOfRow`). */
+  asking?: RecordRowKey | null;
+}
+
+/** The facts a turn asks about: its fact, or the facts of its row. */
+function askedFacts(answer: TurnAsk | null | undefined): FactKey[] {
+  if (answer === null || answer === undefined) return [];
+  return [...(answer.asks === undefined || answer.asks === null ? [] : [answer.asks]), ...(answer.asking === undefined || answer.asking === null ? [] : factsOfRow(answer.asking))];
 }
 
 /** True when the turn asks about a fact that is blank on the record: the hand-off waits for the answer. */
 export function asksBlankFact(record: ProjectRecord, answer: TurnAsk | null | undefined): boolean {
-  const fact = answer?.asks;
-  return fact !== undefined && fact !== null && factText(record, fact) === undefined;
+  return askedFacts(answer).some((fact) => factText(record, fact) === undefined);
+}
+
+/** True when the turn asked about a fact, and the record holds every fact it asked about now: the question has been answered since. */
+export function askAnswered(record: ProjectRecord, answer: TurnAsk | null | undefined): boolean {
+  const facts = askedFacts(answer);
+  return facts.length > 0 && facts.every((fact) => factText(record, fact) !== undefined);
 }
 
 /**
@@ -185,4 +222,33 @@ export function turnButtons(record: ProjectRecord, map: AgentMap, answer?: TurnA
   if (handOff !== null) return { kind: "next", handOff };
   if (asksBlankFact(record, answer)) return null;
   return map.next.step === "report or sign-up" ? { kind: "save and export" } : null;
+}
+
+/**
+ * THE CHIPS UNDER A TURN, CHECKED AGAINST THE RECORD AS IT IS WHEN THEY ARE DRAWN (round 3, item 5), beside `turnButtons`, which reads the
+ * same record. A turn that started while a save was on its way read the record as it was: when the fact its question asks about is no longer
+ * blank, it shows no chips, so no "Yes" or "No" sits beside the hand-off for a question already answered. A chip for a field (`FieldChip`) also
+ * goes once its own field is filled. Call it with the record the site draws with, every time it draws.
+ */
+export function turnChips<T extends string | FieldChip>(record: ProjectRecord, answer: TurnAsk | null | undefined, chips: readonly T[]): T[] {
+  if (askAnswered(record, answer)) return [];
+  return chips.filter((c) => typeof c === "string" || !factsOfRow(c.field).every((f) => factText(record, f) !== undefined));
+}
+
+/** The hand-off as it shows outside a turn: the button, and core's one short line beside it. */
+export interface ReadyLine {
+  line: string;
+  handOff: HandOff;
+}
+
+/**
+ * THE LINE AND THE BUTTON WHEN THE RECORD FIRST HAS WHAT THE NEXT AGENT NEEDS (round 3, item 4), with no model call. The site may show them
+ * outside a turn: under the form, or at the foot of the team lead's chat. Pass the hand-off the site showed before (`before`): the line comes
+ * once, when a hand-off appears or names another agent, and null after that (the button itself stays, from `handOffFor`).
+ */
+export function readyLine(record: ProjectRecord, map: AgentMap, options: { saved?: boolean; before?: HandOff | null } = {}): ReadyLine | null {
+  const handOff = handOffFor(record, map, null, { ...(options.saved === undefined ? {} : { saved: options.saved }) });
+  if (handOff === null) return null;
+  if (options.before !== undefined && options.before !== null && options.before.agent === handOff.agent) return null;
+  return { line: HANDOFF_READY_WORDS.line(crewName(handOff.agent)), handOff };
 }

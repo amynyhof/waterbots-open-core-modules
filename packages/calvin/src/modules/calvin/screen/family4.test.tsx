@@ -41,7 +41,7 @@ describe("his report is on core's one frame (rules 45 to 52)", () => {
     const order = [...report.matchAll(/data-report-section="([a-z]+)"/g)].map((m) => m[1]);
     expect(order).toEqual(["masthead", "record", "carbon", "how", "sources", "appendix"]);
     expect(report.match(/<h1>/g)).toHaveLength(1);
-    expect(report).toContain('<div class="wb-report-kicker">waterbots.ai</div>');
+    expect(report).toContain('<span data-report-organization="">waterbots.ai</span>');
     expect(report.match(/This is a directional estimate, not a validated result\./g)).toHaveLength(1);
     for (const gone of ["Project details", "How these figures were produced", "On the use of these figures", "Generated ", "made-up"]) expect(report).not.toContain(gone);
   });

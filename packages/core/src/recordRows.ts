@@ -11,17 +11,20 @@
 import { EMPTY_WORDS, projectName } from "./consoleWords.js";
 import { COUNTRY_NAMES, countryName } from "./countryNames.js";
 import { FACT_NAMES } from "./factNames.js";
-import { TREATMENTS, TREATMENT_LABEL, WATER_SOURCES, YES_NO_FACTS, type Treatment, type WaterSource } from "./projectKinds.js";
-import { STAGE_WORDS, typeWords } from "./projectWords.js";
+import { KIND_FACTS, TREATMENTS, TREATMENT_LABEL, WATER_SOURCES, YES_NO_FACTS, type Treatment, type WaterSource } from "./projectKinds.js";
+import { CLASS_WORDS, PROJECT_TYPE_WORDS, STAGE_WORDS, typeWords } from "./projectWords.js";
 import { clearByPerson, trackChanges, writeByPerson, type ChangeEntry, type ChangeLog } from "./changes.js";
 import { CREW } from "./crew.js";
 import {
+  DRINKING_WATER_TYPE,
   HOME_USES,
   PROJECT_STAGES,
   START_DATE,
   TEXT_LIMITS,
   WORKED_TYPE_NOTE,
+  emptyRecord,
   factText,
+  projectExists,
   carbonAnswer,
   waterAnswer,
   type FactKey,
@@ -34,7 +37,12 @@ import {
 
 /** A row of the record. Each is one fact, except "population", which is the count and its unit. */
 export type YesNoFact = (typeof YES_NO_FACTS)[number];
-export type RecordRowKey = "name" | "does" | "stage" | "startDate" | "country" | "population" | "waterSource" | "treatment" | "homeUse" | YesNoFact;
+/**
+ * THE EIGHT ROWS THE PAID SITE'S OLD EDITOR HAD (round 3, item 7). Each is shown only when core asks for it or the record holds it, as the
+ * yes-or-no rows are. None changes what its fact means.
+ */
+export type MoreRowKey = "householdSize" | "pumpPower" | "accessLevel" | "withoutProjectM3PerYear" | "technologyClass" | "type" | "placeWords" | "basin";
+export type RecordRowKey = "name" | "does" | "stage" | "startDate" | "country" | "population" | "waterSource" | "treatment" | "homeUse" | YesNoFact | MoreRowKey;
 
 /** One choice in a list: the value the record holds, and the words the person reads. */
 export interface Choice {
@@ -47,7 +55,11 @@ export type RowInput =
   | { kind: "long text"; limit: number }
   | { kind: "choice"; choices: readonly Choice[]; placeholder: string }
   | { kind: "month and year" }
-  | { kind: "count"; units: readonly Choice[] };
+  | { kind: "count"; units: readonly Choice[] }
+  /** A number box, with its unit beside it ("m³ a year"). */
+  | { kind: "number"; unit: string }
+  /** No box: the value comes from another tool (the basin, from the map). */
+  | { kind: "shown only"; where: string };
 
 export interface RecordRow {
   key: RecordRowKey;
@@ -61,6 +73,11 @@ export interface RecordRow {
   /** The value as the form's box holds it ("" when blank). The count row's is the count, with `unit` beside it. */
   value: string;
   unit?: string;
+  /**
+   * True for a row the set-up does not wait for: one of the eight rows shown because the record holds it or because it goes with another
+   * answer (the household size beside a count in households), and not because core asks for it now. `filledLine` and `setupFinished` leave it out.
+   */
+  optional?: boolean;
 }
 
 const PICK_ONE = "Pick one";
@@ -97,7 +114,38 @@ export const RECORD_ROW_WORDS: Record<RecordRowKey, { label: string; pageLabel?:
   noRepairThreeMonths: { label: cap(FACT_NAMES.noRepairThreeMonths) },
   publicPiped: { label: cap(FACT_NAMES.publicPiped) },
   pipedShownUnsafe: { label: cap(FACT_NAMES.pipedShownUnsafe) },
+  householdSize: { label: "People in each household" },
+  pumpPower: { label: "What powers the pump" },
+  accessLevel: { label: "Access to the water" },
+  withoutProjectM3PerYear: { label: "Water before the project", pageLabel: "Water before the project" },
+  technologyClass: { label: "Drinking-water class" },
+  type: { label: "Type" },
+  placeWords: { label: "Where it is, in your words", pageLabel: "Where it is" },
+  basin: { label: "Basin" },
 };
+
+/** The words of the eight rows' choices and units. Core's, so both sites say them the same way. */
+export const PUMP_POWER_WORDS: Record<NonNullable<GivenFacts["pumpPower"]>, string> = {
+  hand: "By hand",
+  gravity: "Gravity",
+  solar: "Solar",
+  diesel: "Diesel",
+  grid: "Grid electricity",
+};
+export const ACCESS_LEVEL_WORDS: Record<NonNullable<GivenFacts["accessLevel"]>, string> = {
+  full: "Full: at home or nearby, all year",
+  limited: "Limited: for example at a school",
+};
+export const MORE_ROW_WORDS = {
+  /** Beside the water before the project. */
+  m3AYear: "m³ a year",
+  /** Beside the household size. */
+  perHousehold: "people",
+  /** Where the basin comes from: it has no box here. */
+  basinFromMap: "Pinned on the map",
+  /** The basin, as the page shows it. */
+  basin: (b: { id: number; level: number; stressLabel: string }) => `Basin ${b.id} (level ${b.level}): ${b.stressLabel}`,
+} as const;
 
 /** Every row key, in one list, for a field an agent may point to. */
 export const RECORD_ROW_KEYS = Object.keys(RECORD_ROW_WORDS) as RecordRowKey[];
@@ -108,6 +156,10 @@ export const RECORD_FORM_WORDS = {
   type: "Type",
   filled: (filled: number, rows: number) => `${filled} of ${rows} filled`,
   edit: "Edit",
+  /** The form's own button (round 3, item 2): the site shows the saved page when it is pressed. */
+  done: "Done",
+  /** Beside Done while a row the set-up needs is blank. The person may still press Done. */
+  stillBlank: (blank: number) => (blank === 1 ? "1 box is still blank." : `${blank} boxes are still blank.`),
   saved: (date: string) => `Saved ${date}`,
   /** A value the form could not keep (A's risk 1). The record keeps what it held. */
   notKept: (row: string, value: string) => `${row}: "${value}" could not be kept, so the record still holds what it had. Pick it from the list or type it again.`,
@@ -166,6 +218,28 @@ function row(record: ProjectRecord, key: RecordRowKey): RecordRow {
       return choice(TREATMENTS.map((t) => ({ value: t, label: TREATMENT_LABEL[t] })), f.treatment?.value);
     case "homeUse":
       return choice(HOME_USES.map((h) => ({ value: h, label: HOME_USE_WORDS[h] })), f.homeUse?.value);
+    case "householdSize": {
+      const n = f.population?.value.householdSize;
+      return { ...base, input: { kind: "number", unit: MORE_ROW_WORDS.perHousehold }, value: n === undefined ? "" : String(n), shown: n === undefined ? null : `${n.toLocaleString("en-US")} ${MORE_ROW_WORDS.perHousehold}` };
+    }
+    case "pumpPower":
+      return choice(Object.entries(PUMP_POWER_WORDS).map(([value, label]) => ({ value, label })), f.pumpPower?.value);
+    case "accessLevel":
+      return choice(Object.entries(ACCESS_LEVEL_WORDS).map(([value, label]) => ({ value, label })), f.accessLevel?.value);
+    case "withoutProjectM3PerYear": {
+      const n = f.withoutProjectM3PerYear?.value;
+      return { ...base, input: { kind: "number", unit: MORE_ROW_WORDS.m3AYear }, value: n === undefined ? "" : String(n), shown: n === undefined ? null : `${n.toLocaleString("en-US")} ${MORE_ROW_WORDS.m3AYear}` };
+    }
+    case "technologyClass":
+      return choice(CLASS_WORDS.map((c) => ({ value: c.id, label: c.name })), f.technologyClass?.value);
+    case "type":
+      return choice(PROJECT_TYPE_WORDS.map((t) => ({ value: t.id, label: t.name })), f.type?.value);
+    case "placeWords":
+      return { ...base, input: { kind: "text", limit: TEXT_LIMITS.placeWords }, value: record.place.words?.value ?? "", shown: record.place.words?.value ?? null };
+    case "basin": {
+      const b = record.place.basin?.value;
+      return { ...base, input: { kind: "shown only", where: MORE_ROW_WORDS.basinFromMap }, value: "", shown: b === undefined ? null : MORE_ROW_WORDS.basin(b) };
+    }
     default: {
       const held = f[key]?.value;
       return choice(YES_NO, held === undefined ? undefined : held ? "yes" : "no");
@@ -173,9 +247,81 @@ function row(record: ProjectRecord, key: RecordRowKey): RecordRow {
   }
 }
 
-/** The record's rows, in the form's order. */
-export function recordRows(record: ProjectRecord): RecordRow[] {
-  return [...MAIN_ROWS, ...yesNoRows(record)].map((k) => row(record, k));
+/** What core asks for now, as the site has it: the facts of `asksFor(record, map).now` (or `factsToAsk`). */
+export interface RowOptions {
+  asks?: readonly FactKey[];
+}
+
+/**
+ * THE EIGHT ROWS THIS RECORD SHOWS, in the form's order, each with whether the set-up waits for it. A row shows when core asks for its fact now
+ * (`asks`) or the record holds it. Three show beside the answer they go with: the household size beside a count in households, the class beside
+ * a drinking-water type, and the type itself on a project made under the older rules, whose type is picked and not worked out. Only a row core
+ * asks for counts for the set-up. The basin has no box here (it is pinned on the map), so it never counts.
+ */
+function moreRows(record: ProjectRecord, asks: readonly FactKey[]): { key: MoreRowKey; optional: boolean }[] {
+  const f = record.facts;
+  const asked = (k: FactKey) => asks.includes(k);
+  const out: { key: MoreRowKey; optional: boolean }[] = [];
+  const add = (key: MoreRowKey, fact: FactKey, beside = false) => {
+    if (asked(fact) || beside || factText(record, fact) !== undefined) out.push({ key, optional: !asked(fact) || key === "basin" });
+  };
+  add("householdSize", "population.householdSize", f.population?.value.mode === "households");
+  add("placeWords", "placeWords");
+  add("basin", "basin");
+  add("pumpPower", "pumpPower");
+  add("accessLevel", "accessLevel");
+  add("withoutProjectM3PerYear", "withoutProjectM3PerYear");
+  // The type is picked only on a project made under the older rules; under today's rules it is worked out, below the rows.
+  if (projectExists(record)) add("type", "type", true);
+  add("technologyClass", "technologyClass", f.type?.value === DRINKING_WATER_TYPE);
+  return out;
+}
+
+/** Where each of the eight rows sits among core's rows: after the row named. */
+const MORE_AFTER: Record<MoreRowKey, RecordRowKey> = {
+  householdSize: "population",
+  placeWords: "country",
+  basin: "country",
+  pumpPower: "homeUse",
+  accessLevel: "homeUse",
+  withoutProjectM3PerYear: "homeUse",
+  type: "homeUse",
+  technologyClass: "homeUse",
+};
+
+/**
+ * The record's rows, in the form's order: the nine, the yes-or-no facts a method asks of this project, and those of the eight that show
+ * (`moreRows`). Pass `asks` (the facts core asks for now) so a row core asks for shows while it is blank.
+ */
+export function recordRows(record: ProjectRecord, options: RowOptions = {}): RecordRow[] {
+  const more = moreRows(record, options.asks ?? []);
+  const keys: { key: RecordRowKey; optional: boolean }[] = [];
+  const after = (k: RecordRowKey) => more.filter((m) => MORE_AFTER[m.key] === k);
+  for (const k of MAIN_ROWS) {
+    keys.push({ key: k, optional: false });
+    if (k !== "homeUse") keys.push(...after(k));
+  }
+  for (const k of yesNoRows(record)) keys.push({ key: k, optional: false });
+  keys.push(...after("homeUse"));
+  return keys.map(({ key, optional }) => ({ ...row(record, key), ...(optional ? { optional: true } : {}) }));
+}
+
+/**
+ * THE ONE CALL THAT SAYS WHETHER THE SET-UP IS FINISHED (round 3, item 2), so no site decides it. True when every row the set-up waits for
+ * is filled: the nine, every yes-or-no fact a method asks of this project now (the two that appear when the ninth box is filled among them),
+ * and each of the eight that core asks for (`asks`). A project made under the older rules does not wait for the kind facts, which it cannot
+ * take. The site shows the saved page when the person presses Done, or when this is true for a record opened on a later visit.
+ */
+export function setupFinished(record: ProjectRecord, options: RowOptions = {}): boolean {
+  return setupBlank(record, options).length === 0;
+}
+
+/** The rows the set-up still waits for, in the form's order. */
+export function setupBlank(record: ProjectRecord, options: RowOptions = {}): RecordRowKey[] {
+  const old = projectExists(record);
+  return recordRows(record, options)
+    .filter((r) => r.optional !== true && r.shown === null && !(old && (KIND_FACTS as readonly string[]).includes(r.key)))
+    .map((r) => r.key);
 }
 
 /** The worked-out type, as the form and the page show it: the type's name, or the words that say it fills in later. */
@@ -195,9 +341,10 @@ export function outsideTodaysTypes(record: ProjectRecord): boolean {
   return typeRow(record).shown === EMPTY_WORDS.typeNotWorkedOut;
 }
 
-/** "6 of 9 filled". */
+/** "6 of 9 filled": the rows the set-up waits for, not the ones shown only because they hold a value. */
 export function filledLine(rows: readonly RecordRow[]): string {
-  return RECORD_FORM_WORDS.filled(rows.filter((r) => r.shown !== null).length, rows.length);
+  const counted = rows.filter((r) => r.optional !== true);
+  return RECORD_FORM_WORDS.filled(counted.filter((r) => r.shown !== null).length, counted.length);
 }
 
 /** The record's title: the project's name, or core's one name for a project with none. */
@@ -205,11 +352,24 @@ export function recordTitle(record: ProjectRecord): string {
   return projectName(record.facts.name);
 }
 
-/** The row a fact sits in, for the field the team lead is asking about. Null for a fact the form does not hold (the basin, a calculator's input). */
+/** The facts each row holds: one each, but the count of people, which is the count and its unit. */
+const ROW_FACTS: Record<RecordRowKey, readonly FactKey[]> = {
+  ...(Object.fromEntries([...MAIN_ROWS, ...YES_NO_FACTS, "pumpPower", "accessLevel", "withoutProjectM3PerYear", "technologyClass", "type", "placeWords", "basin"].map((k) => [k, [k]])) as Record<RecordRowKey, FactKey[]>),
+  population: ["population.served", "population.mode"],
+  householdSize: ["population.householdSize"],
+};
+
+/**
+ * The row a fact sits in, for the field the team lead is asking about. Null for a fact the form does not hold (the old projects' technology
+ * label, the liters a day, the carbon method's V1.0 credit).
+ */
 export function rowOf(fact: FactKey): RecordRowKey | null {
-  if (fact === "population.served" || fact === "population.mode") return "population";
-  if (fact === "placeWords" || fact === "technology" || fact === "type" || fact === "technologyClass" || fact === "basin") return null;
-  return (MAIN_ROWS as readonly string[]).includes(fact) || (YES_NO_FACTS as readonly string[]).includes(fact) ? (fact as RecordRowKey) : null;
+  return RECORD_ROW_KEYS.find((k) => ROW_FACTS[k].includes(fact)) ?? null;
+}
+
+/** THE FACTS A ROW HOLDS (round 3, item 9: the reverse of `rowOf`), so no site keeps its own mapping. The count row holds two. */
+export function factsOfRow(key: RecordRowKey): FactKey[] {
+  return [...ROW_FACTS[key]];
 }
 
 // ── The person writes a row ───────────────────────────────────────────────────────────────────────────────────────
@@ -247,6 +407,27 @@ export function givenOf(change: RowChange): GivenFacts | null {
       return (TREATMENTS as readonly string[]).includes(v) ? { treatment: v as Treatment } : null;
     case "homeUse":
       return (HOME_USES as readonly string[]).includes(v) ? { homeUse: v as HomeUse } : null;
+    case "householdSize": {
+      const n = Number(v);
+      return v !== "" && Number.isFinite(n) && n > 0 ? { population: { householdSize: n } } : null;
+    }
+    case "pumpPower":
+      return v in PUMP_POWER_WORDS ? { pumpPower: v as NonNullable<GivenFacts["pumpPower"]> } : null;
+    case "accessLevel":
+      return v in ACCESS_LEVEL_WORDS ? { accessLevel: v as NonNullable<GivenFacts["accessLevel"]> } : null;
+    case "withoutProjectM3PerYear": {
+      const n = Number(v);
+      return v !== "" && Number.isFinite(n) && n >= 0 ? { withoutProjectM3PerYear: n } : null;
+    }
+    case "technologyClass":
+      return CLASS_WORDS.some((c) => c.id === v) ? { technologyClass: v as NonNullable<GivenFacts["technologyClass"]> } : null;
+    case "type":
+      return PROJECT_TYPE_WORDS.some((t) => t.id === v) ? { type: v as NonNullable<GivenFacts["type"]> } : null;
+    case "placeWords":
+      return v === "" ? null : { placeWords: v };
+    // The basin is pinned on the map: the form takes none.
+    case "basin":
+      return null;
     default:
       return v === "yes" || v === "no" ? { [change.key]: v === "yes" } : null;
   }
@@ -254,7 +435,7 @@ export function givenOf(change: RowChange): GivenFacts | null {
 
 /** The facts one row holds, for clearing it. */
 function rowFacts(key: RecordRowKey): FactKey[] {
-  return key === "population" ? ["population.served"] : [key];
+  return key === "population" ? ["population.served"] : factsOfRow(key);
 }
 
 /** What one write on the form came to. */
@@ -305,6 +486,45 @@ export function droppedLine(dropped: { key: RecordRowKey; value: string }): stri
   return RECORD_FORM_WORDS.notKept(RECORD_ROW_WORDS[dropped.key].label, dropped.value.trim());
 }
 
+// ── A chip that sets a fact (round 3, item 3; the form ruling's point 7) ─────────────────────────────────────────────
+
+/** A chip that answers a field with a fixed list: the field, the value it writes, and the choice's own words. */
+export interface FieldChip {
+  field: RecordRowKey;
+  value: string;
+  label: string;
+}
+
+/** The longest list a row may offer as chips. A longer list (the countries) is picked on the form, and no chip stands for it. */
+export const MOST_FIELD_CHIPS = 6;
+
+/**
+ * THE CHIPS FOR A FIELD: when the team lead asks about a field with a fixed list, its chips are that field's own options, in core's words, each
+ * carrying the field and the value. A field with no fixed list (a name, a number, a date) or a list too long to tap through (the countries) has
+ * none: an empty list, and no chip that looks like an answer is shown in its place.
+ */
+export function fieldChips(field: RecordRowKey): FieldChip[] {
+  const input = row(emptyRecord(), field).input;
+  if (input.kind !== "choice" || input.choices.length > MOST_FIELD_CHIPS) return [];
+  return input.choices.map((c) => ({ field, value: c.value, label: c.label }));
+}
+
+/** True for a field whose chips are its own options (`fieldChips` is not empty). */
+export function hasFieldChips(field: RecordRowKey): boolean {
+  return fieldChips(field).length > 0;
+}
+
+/**
+ * THE WRITE A PICKED CHIP MAKES: the same write the form makes when the person picks that value in the field (`writeRecordRow`), as the person's
+ * own, from the Project Record page. The site saves `change.record`, as for any write on the form. A chip is never sent as chat.
+ */
+export function chipWrite(record: ProjectRecord, chip: Pick<FieldChip, "field" | "value">, options: { log?: ChangeLog; saved?: boolean; at?: string } = {}): RowWrite & RowChange {
+  const change: RowChange = { key: chip.field, value: chip.value };
+  return { ...change, ...writeRecordRow(record, change, options) };
+}
+
+
+
 // ── Who gave each fact (A 7.1: the row marks and the "who gave it" help, as core's words) ─────────────────────────────
 
 /** The mark beside a row: who gave its value. */
@@ -329,6 +549,9 @@ function markOf(source: Source): RowMark {
 /** The source of the fact a row holds, or null when the row is blank. */
 function sourceOf(record: ProjectRecord, key: RecordRowKey | "type"): Source | null {
   if (key === "country") return record.place.country?.source ?? null;
+  if (key === "placeWords") return record.place.words?.source ?? null;
+  if (key === "basin") return record.place.basin?.source ?? null;
+  if (key === "householdSize") return record.facts.population?.partSources?.householdSize ?? record.facts.population?.source ?? null;
   if (key === "name") return record.facts.name === undefined ? null : { by: "person", note: "given on the Project Record page" };
   if (key === "population") return record.facts.population?.partSources?.served ?? record.facts.population?.source ?? null;
   const f = (record.facts as Record<string, { source?: Source } | undefined>)[key];
@@ -337,7 +560,7 @@ function sourceOf(record: ProjectRecord, key: RecordRowKey | "type"): Source | n
 
 /** WHO GAVE A ROW'S VALUE: its mark and help line, in core's words. Null when the row is blank. */
 export function whoGave(record: ProjectRecord, key: RecordRowKey | "type"): { mark: RowMark; words: string; help: string } | null {
-  if (key !== "type" && key !== "country" && key !== "name" && key !== "population" && factText(record, key) === undefined) return null;
+  if (key !== "country" && key !== "name" && key !== "population" && factsOfRow(key).every((k) => factText(record, k) === undefined)) return null;
   const source = sourceOf(record, key);
   if (source === null) return null;
   const mark = markOf(source);
