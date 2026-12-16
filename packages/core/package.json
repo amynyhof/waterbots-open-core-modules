@@ -39,6 +39,9 @@
     "build:rules": "node -e \"require('node:fs').copyFileSync('src/agent-rules.md', 'dist/agent-rules.md')\"",
     "build:roster": "node -e \"require('node:fs').copyFileSync('src/roster.yaml', 'dist/roster.yaml')\""
   },
+  "dependencies": {
+    "@waterbots/data": "0.1.x"
+  },
   "peerDependencies": {
     "react": "19.3.1"
   },

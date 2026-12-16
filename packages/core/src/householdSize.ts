@@ -1,7 +1,7 @@
 /**
  * PEOPLE IN EACH HOUSEHOLD: A METHOD VALUE WITH A COUNTRY DEFAULT (the maintainer's ruling of 15 Dec, finding 10; the households count of
  * finding 24). It is never asked, and never counted as a blank. The default is the UN 2022 national average for the project's country, from
- * the one table core and both calculators read (`householdSize.data.ts`). A project's own figure, typed on the record, always wins. A country
+ * the one table core and both calculators read (`@waterbots/data`, through `householdSize.data.ts`). A project's own figure, typed on the record, always wins. A country
  * the table does not have has no default: nothing is guessed in its place, and a figure that needs one waits for the project's own.
  *
  * WHICH SITE SHOWS WHAT is core's, from the place (`householdSizeRow`): the free site never shows the row and uses the default; the paid site

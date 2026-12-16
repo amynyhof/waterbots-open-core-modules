@@ -5,7 +5,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import householdSize from "./countries.json";
+import householdSize from "@waterbots/data/household-size.json";
 
 const indexYaml = readFileSync(
   fileURLToPath(new URL("../../../sources/public-index.yaml", import.meta.url)),

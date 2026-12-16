@@ -42,7 +42,7 @@ export interface SiteFnrbRow {
   fnrb: number;
 }
 
-/** A household-size row, the same shape as a row of the package's `household-size/countries.json`. */
+/** A household-size row, the same shape as a row of `@waterbots/data/household-size.json`. */
 export interface SiteHouseholdSizeRow {
   name: string;
   peoplePerHousehold: number;

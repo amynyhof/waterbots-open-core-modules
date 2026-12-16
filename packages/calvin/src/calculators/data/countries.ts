@@ -1,4 +1,4 @@
-import household from "./household-size/countries.json" with { type: "json" };
+import household from "@waterbots/data/household-size.json" with { type: "json" };
 import { checkSiteTables, type SiteTables } from "../gs4gg-carbon/siteTables.js";
 
 /** A selectable country (ISO 3166-1 alpha-3 + display name). */

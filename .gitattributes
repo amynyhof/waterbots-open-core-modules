@@ -19,3 +19,5 @@ packages/calvin/src/sources/** -text
 packages/calvin/src/expected-outputs.json -text
 packages/core/src/roster.yaml -text
 packages/phoebe/src/packs/** -text
+
+packages/data/household-size.json -text

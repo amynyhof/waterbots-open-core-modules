@@ -1,0 +1,20 @@
+{
+  "name": "@waterbots/data",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WaterBots open core module: data (tables that core and the calculators read from one place, and no code). Not published.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "directory": "packages/data"
+  },
+  "exports": {
+    "./household-size.json": "./household-size.json"
+  },
+  "files": [
+    "household-size.json",
+    "LICENSE",
+    "NOTICE"
+  ]
+}

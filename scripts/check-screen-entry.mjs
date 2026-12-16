@@ -3,7 +3,7 @@
 //
 //   node scripts/check-screen-entry.mjs [--built]
 //
-// It builds `core` and `calvin`, unless `--built` says they are already built. It packs both with `npm pack` and
+// It builds `core` and `calvin`, unless `--built` says they are already built. It packs both, with the data-only package they read, with `npm pack` and
 // unpacks them into a fresh folder outside the repo, as a site's `node_modules` would hold them. It adds React from this repo's own install, and nothing else. A plain Node
 // process there loads the screen entry and renders, on a made-up project:
 //   - the ex-ante view on a site locked to ex-ante: the sliders show, even for a saved ex-post analysis;
@@ -174,10 +174,12 @@ function runInstalled() {
     mkdirSync(packs);
     mkdirSync(join(site, "node_modules", "@waterbots"), { recursive: true });
     mkdirSync(join(site, "node_modules", "@types"), { recursive: true });
-    execSync(`npm pack -w @waterbots/core -w @waterbots/calvin --pack-destination "${packs}"`, { cwd: root, stdio: "ignore" });
+    // The data-only package goes too: core and Calvin read the household-size table from it (16 Dec).
+    execSync(`npm pack -w @waterbots/core -w @waterbots/calvin -w @waterbots/data --pack-destination "${packs}"`, { cwd: root, stdio: "ignore" });
     const files = readdirSync(packs).filter((f) => f.endsWith(".tgz"));
     unpack(packs, files.find((f) => f.startsWith("waterbots-core-")), site, "core");
     unpack(packs, files.find((f) => f.startsWith("waterbots-calvin-")), site, "calvin");
+    unpack(packs, files.find((f) => f.startsWith("waterbots-data-")), site, "data");
     for (const dep of ["react", "react-dom", "scheduler", join("@types", "react")]) {
       const from = join(root, "node_modules", dep);
       if (existsSync(from)) cpSync(from, join(site, "node_modules", dep), { recursive: true });
