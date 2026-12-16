@@ -8,8 +8,6 @@ export const TEAM_LEAD_WORDS = {
   /** The free bar's link: the same word as the paid bar's first tab. */
   dispatches: "Dispatches",
   pickUp: "Pick up where I left off",
-  /** His opening at the top of the next agent's panel: the second of his two short hand-off messages (finding 20). */
-  opening: (step: string | null, agent: string) => (step === null ? `Over to ${agent}.` : `${step}, with ${agent}.`),
   /** The box he asked about is filled, and the next blank he needs. */
   gotIt: (label: string) => `Thanks, ${lower(label)} is in.`,
   next: (label: string) => `Next, ${lower(label)}.`,

@@ -21,7 +21,7 @@
 import { COUNTRY_NAMES } from "./countryNames.js";
 import type { ChangeLog } from "./changes.js";
 import { isBlank, type ProjectRecord } from "./record.js";
-import { RECORD_ROW_WORDS, factsOfRow, givenOf, recordRows, writeRecordRow, type RecordRowKey } from "./recordRows.js";
+import { rowSaid, factsOfRow, givenOf, recordRows, writeRecordRow, type RecordRowKey } from "./recordRows.js";
 
 /** One box and the value he hands core. A count may carry its unit. */
 export interface Fill {
@@ -200,7 +200,7 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
     out = w.record;
     log = w.log;
     const now = recordRows(out, { asks: factsOfRow(fill.box) }).find((r) => r.key === fill.box);
-    filled.push({ box: fill.box, value, label: RECORD_ROW_WORDS[fill.box].label, shown: now?.shown ?? value });
+    filled.push({ box: fill.box, value, label: rowSaid(fill.box), shown: now?.shown ?? value });
   }
   return { record: out, log, filled, refused };
 }

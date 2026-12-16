@@ -10,11 +10,10 @@
  * - **His short lines while the form is filled** (`formReaction`), with no model call: the box he asked about, new boxes, and the record ready.
  *   He stays quiet for a box he did not ask about.
  */
-import { partFinished, stepOf, type AgentMap } from "./agentMap.js";
-import { CONSOLE_STEPS, stepNumber } from "./consoleWords.js";
+import { partFinished, type AgentMap } from "./agentMap.js";
 import { DESK_PLACES, crewName, handOffFor, readyLine, type HandOff } from "./consoleCalls.js";
 import { landingDispatches, type LandingDispatch } from "./landing.js";
-import { factsOfRow, recordRows, RECORD_ROW_WORDS, type RecordRowKey } from "./recordRows.js";
+import { factsOfRow, recordRows, rowSaid, type RecordRowKey } from "./recordRows.js";
 import { asksFor } from "./facts.js";
 import type { AgentId, ProjectRecord } from "./record.js";
 
@@ -23,19 +22,6 @@ import { TEAM_LEAD_WORDS } from "./teamLeadWords.js";
 
 const lower = (s: string): string => (s.length > 1 && s[1] === s[1]!.toLowerCase() ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-
-/**
- * HIS OPENING AT THE TOP OF THE NEXT AGENT'S PANEL (the walk of 15 Dec, finding 20), with no model call: the second of his two short hand-off
- * messages. The first is his close at the end of the step, in the chat he joined. This one names the step and the agent, and nothing of the
- * agent's job: the agent says who it is, once, in its own first message right under it. Null when no hand-off is due.
- */
-export function handOffOpening(record: ProjectRecord, map: AgentMap): { agent: AgentId; text: string } | null {
-  const handOff = handOffFor(record, map);
-  if (handOff === null) return null;
-  const step = stepOf(map, handOff.agent);
-  const name = step === null ? undefined : CONSOLE_STEPS.find((s) => s.toLowerCase() === step.id);
-  return { agent: handOff.agent, text: TEAM_LEAD_WORDS.opening(name === undefined ? null : `Step ${stepNumber(name)}: ${name}`, crewName(handOff.agent)) };
-}
 
 /** What his full chat shows when the free site's Dispatches link is opened: the next step's button and the cards of what is waiting. */
 export interface DispatchesView {
@@ -70,7 +56,7 @@ const PLACE_WORDS: Record<LandingPlace, string> = {
 export function landingNote(place: LandingPlace, visits: number, record: ProjectRecord, map: AgentMap): string {
   const where = PLACE_WORDS[place];
   if (visits > 1) return `The person is back on ${where}. Say one short line only: where they are and the next step. Do not introduce the page again, and do not repeat what you said here before.`;
-  const blanks = place === "record" ? recordRows(record, { map }).filter((r) => !r.optional && r.shown === null).map((r) => lower(r.label)) : [];
+  const blanks = place === "record" ? recordRows(record, { map }).filter((r) => !r.optional && r.shown === null).map((r) => lower(rowSaid(r.key))) : [];
   const ask = blanks.length > 0 ? ` The boxes still blank that you need: ${list(blanks)}. Point to the first one only.` : "";
   return `The person has just landed on ${where}. In one or two short sentences, say what it is for and the one thing to do here.${ask} Never restate a result another agent just gave.`;
 }
@@ -109,12 +95,12 @@ export function formReaction(before: ProjectRecord, after: ProjectRecord, asked:
     // Who needs them: the agent the fact table says asks for the first one's fact, else the eligibility agent, whose check they decide.
     const facts = factsOfRow(fresh[0]!.key);
     const asker = asksFor(after, map).now.find((a) => facts.includes(a.fact))?.asker;
-    return TEAM_LEAD_WORDS.newBoxes(fresh.map((r) => r.label), crewName(asker === undefined || asker === "wellington" ? "phoebe" : asker));
+    return TEAM_LEAD_WORDS.newBoxes(fresh.map((r) => rowSaid(r.key)), crewName(asker === undefined || asker === "wellington" ? "phoebe" : asker));
   }
   if (asked === null) return null;
   const then = rowsBefore.find((r) => r.key === asked);
   const now = rowsAfter.find((r) => r.key === asked);
   if (now === undefined || now.shown === null || then?.shown === now.shown) return null;
   const nextBlank = rowsAfter.find((r) => !r.optional && r.shown === null && r.key !== asked);
-  return nextBlank === undefined ? TEAM_LEAD_WORDS.gotIt(RECORD_ROW_WORDS[asked].label) : `${TEAM_LEAD_WORDS.gotIt(RECORD_ROW_WORDS[asked].label)} ${TEAM_LEAD_WORDS.next(nextBlank.label)}`;
+  return nextBlank === undefined ? TEAM_LEAD_WORDS.gotIt(rowSaid(asked)) : `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.next(rowSaid(nextBlank.key))}`;
 }

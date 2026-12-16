@@ -465,7 +465,26 @@ describe("the walk of 15 Dec: his facts never give a step total, and his hand-of
       expect(n).not.toMatch(/Step \d of \d/);
       expect(n).not.toMatch(/in a line, what came of it/);
     }
-    expect(notes[1]).toMatch(/Do not describe what that agent does/);
+    expect(notes[1]).toMatch(/Never restate what came of it/);
+  });
+
+  test("at a hand-off he introduces the next agent in one sentence only when the person has not met it (the maintainer, 16 Dec; rule 17)", async () => {
+    const { stepEndNote, mapBlock } = await import("./map.js");
+    const note = (introduce: string[]) => ({ place: "free-site", next: "call", agent: "bridget", agents: ["bridget"], readings: [], done: ["eligibility"], facts: [], closed: [], steps: ["eligibility", "partners", "quantify"], introduce }) as never;
+    expect(stepEndNote("eligibility", note(["bridget"]))).toMatch(/has not met Bridget: introduce them in one sentence/);
+    expect(stepEndNote("eligibility", note(["bridget"]))).toMatch(/does not say who it is again/);
+    expect(stepEndNote("eligibility", note([]))).toMatch(/has met Bridget: name them only, and introduce nobody/);
+    expect(mapBlock(note(["bridget"]))).toMatch(/When you hand over: The person has not met Bridget/);
+    for (const n of [stepEndNote("eligibility", note([])), stepEndNote("eligibility", note(["bridget"]))]) expect(n).not.toMatch(/Do not describe/);
+  });
+
+  test("who he introduces comes from core's map: an agent already met is not introduced", async () => {
+    const { mapNote } = await import("./map.js");
+    const { agentMap } = await import("@waterbots/core/agentMap");
+    const { newProjectRecord } = await import("@waterbots/core/record");
+    const r = newProjectRecord();
+    expect(mapNote(r, agentMap({ place: "free-site", record: r }))?.introduce).toContain("wellington");
+    expect(mapNote(r, agentMap({ place: "free-site", record: r, met: ["wellington"] }))?.introduce).not.toContain("wellington");
   });
 });
 

@@ -861,6 +861,14 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
 export type PartState = "not started" | "partly filled" | "finished";
 
 /**
+ * THE JOB A PART IS FOR (the maintainer's ruling of 16 Dec: "They just need to know what job they're on"). An agent finishes a job, not its whole
+ * role. The screening is the one job built; the jobs to come (on the paid site: watching the record for new information, raising a dispatch) are
+ * filed in the plan (F1.79) and are added here, so no caller changes.
+ */
+export const AGENT_JOBS = ["screening"] as const;
+export type AgentJob = (typeof AGENT_JOBS)[number];
+
+/**
  * WHERE AN AGENT'S PART STANDS, WORKED OUT FROM THE RECORD ITSELF (the walk of 15 Dec, findings 34 and 35): her readings and ruling, each tool's
  * values and the place, so it cannot disagree with the page. A `done` mark a site sets still counts, but nothing needs it: the crossing does not
  * carry it, and the record says the same without it. The landing, the hand-off, the journey's steps, the worksheet's "finished" line and each
@@ -871,8 +879,11 @@ export type PartState = "not started" | "partly filled" | "finished";
  * - Calvin and Violet: finished when their figure can show: their result is on the record, or their own pack from the screening is complete,
  *   and no fact they rest on has changed since.
  * - Wellington: finished when the set-up facts are in.
+ *
+ * It answers for one job, named by `job`: the screening, the only job built. A `done` mark on the record is the screening job's.
  */
-export function partState(record: ProjectRecord, agent: AgentId): PartState {
+export function partState(record: ProjectRecord, agent: AgentId, job: AgentJob = "screening"): PartState {
+  void job; // One job is built: every answer below is the screening's.
   const part = record.agents[agent];
   const changed = part?.factsChanged === true;
   const pack = (record.packs ?? []).find((p) => p.key === agent);
@@ -897,7 +908,7 @@ export function partState(record: ProjectRecord, agent: AgentId): PartState {
   }
 }
 
-/** True when the agent's part is finished (`partState`). */
-export function partFinished(record: ProjectRecord, agent: AgentId): boolean {
-  return partState(record, agent) === "finished";
+/** True when the agent's part in the job is finished (`partState`); the screening unless named. */
+export function partFinished(record: ProjectRecord, agent: AgentId, job: AgentJob = "screening"): boolean {
+  return partState(record, agent, job) === "finished";
 }

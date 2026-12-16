@@ -100,8 +100,11 @@ const YES_NO: readonly Choice[] = [
 export const UNIT_WORDS = { people: "People", households: "Households" } as const;
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
 
-/** The row words: the form's label, and the saved page's where it differs. */
-export const RECORD_ROW_WORDS: Record<RecordRowKey, { label: string; pageLabel?: string; placeholder?: string }> = {
+/**
+ * The row words: the form's label, the saved page's where it differs, and `said`, the row's name inside a sentence where the label is a
+ * question (core's own lines say it: "Thanks, whether the water is for household use is in").
+ */
+export const RECORD_ROW_WORDS: Record<RecordRowKey, { label: string; pageLabel?: string; placeholder?: string; said?: string }> = {
   name: { label: "Name" },
   does: { label: "Description" },
   stage: { label: "Stage" },
@@ -110,7 +113,8 @@ export const RECORD_ROW_WORDS: Record<RecordRowKey, { label: string; pageLabel?:
   population: { label: "People served" },
   waterSource: { label: "The water source", placeholder: "Pick one: new, restored, or already in use" },
   treatment: { label: "Where the water is treated" },
-  homeUse: { label: "Whether people use the water", pageLabel: "People use the water" },
+  // The maintainer's wording of 16 Dec.
+  homeUse: { label: "Is the water for household use (drinking, cooking and other needs at home)?", pageLabel: "People use the water", said: "Whether the water is for household use" },
   sourceSafe: { label: cap(FACT_NAMES.sourceSafe) },
   outThreeMonths: { label: cap(FACT_NAMES.outThreeMonths) },
   repairPlanned: { label: cap(FACT_NAMES.repairPlanned) },
@@ -506,9 +510,15 @@ export function writeRecordRow(
   return { ...out, dropped: out.entries.length === 0 && !same ? { key: change.key, value: change.value } : null, cleared: false };
 }
 
+/** A row's name inside one of core's sentences: its label, or `said` where the label is a question. */
+export function rowSaid(key: RecordRowKey): string {
+  const w = RECORD_ROW_WORDS[key];
+  return w.said ?? w.label;
+}
+
 /** The line a form shows for a value it could not keep. Never "Saved". */
 export function droppedLine(dropped: { key: RecordRowKey; value: string }): string {
-  return RECORD_FORM_WORDS.notKept(RECORD_ROW_WORDS[dropped.key].label, dropped.value.trim());
+  return RECORD_FORM_WORDS.notKept(rowSaid(dropped.key), dropped.value.trim());
 }
 
 // ── A chip that sets a fact (round 3, item 3; the form ruling's point 7) ─────────────────────────────────────────────

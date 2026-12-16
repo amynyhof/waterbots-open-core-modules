@@ -21,7 +21,7 @@
  * worksheet has three states; they are read as they are, and nothing is guessed. The removal of both is filed for the v1 launch
  * (`OLDER_SEAL_SHAPES`). A carried seal is never read as a different shape than it names.
  */
-import { PATHWAYS, addScreeningTicket, partFinished, screeningTicket, type RulingArrival, type ScreeningTicket } from "./agentMap.js";
+import { AGENT_JOBS, PATHWAYS, addScreeningTicket, partFinished, screeningTicket, type AgentJob, type RulingArrival, type ScreeningTicket } from "./agentMap.js";
 import { KIND_FACTS } from "./projectKinds.js";
 import { addPinCountry } from "./country.js";
 import {
@@ -99,11 +99,18 @@ export interface Seal {
   /** The free site's release that ran the screening (A 7.19), so the paid site can say when the screening ran a different release. Left out when the site gives none. */
   release?: string;
   /**
-   * THE AGENTS WHOSE PART WAS FINISHED (the walk of 15 Dec, findings 34 and 35). Until now no agent's `done` crossed, so the paid site offered
-   * to begin parts the person had finished. Read back as each agent's `done`, so `partState` says "finished" on the paid site too. A part a
-   * changed fact reopened (`factsChanged`) is not listed. Left out when none was finished.
+   * THE FINISHED SCREENING JOBS (the walk of 15 Dec, findings 34 and 35; per job, the maintainer's ruling of 16 Dec). Until now no agent's
+   * `done` crossed, so the paid site offered to begin parts the person had finished. Each entry names the agent and the job; the screening is
+   * the only job a seal carries. Read back as each agent's `done`, so `partState` says "finished" for the screening on the paid site too. A part
+   * a changed fact reopened (`factsChanged`) is not listed. Left out when none was finished.
    */
-  finished?: AgentId[];
+  finished?: FinishedJob[];
+}
+
+/** One finished job in a seal: whose, and which. */
+export interface FinishedJob {
+  agent: AgentId;
+  job: AgentJob;
 }
 
 /** The agents a seal may name as finished: every agent of the screening but the team lead, whose part is the facts themselves. */
@@ -206,9 +213,16 @@ export function writeSeal(input: SealInput): Seal {
   };
 }
 
-/** The agents whose part the record holds as finished, for the seal. */
-function finishedOf(record: ProjectRecord): AgentId[] {
-  return SEAL_AGENTS.filter((a) => partFinished(record, a));
+/** The screening jobs the record holds as finished, for the seal. */
+function finishedOf(record: ProjectRecord): FinishedJob[] {
+  return SEAL_AGENTS.filter((a) => partFinished(record, a, "screening")).map((agent) => ({ agent, job: "screening" as const }));
+}
+
+/** True when a seal's entry names an agent and a job a seal may carry. */
+function isFinishedJob(v: unknown): v is FinishedJob {
+  if (typeof v !== "object" || v === null) return false;
+  const e = v as Record<string, unknown>;
+  return SEAL_AGENTS.includes(e.agent as AgentId) && (AGENT_JOBS as readonly unknown[]).includes(e.job);
 }
 
 // ── Read ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -273,7 +287,7 @@ const SEAL_SPEC: Spec = {
   wantsHuman: true,
   humanNote: true,
   release: true,
-  finished: { [EACH]: true },
+  finished: { [EACH]: { agent: true, job: true } },
 };
 const OLDER_SPEC: Spec = {
   shape: true,
@@ -318,7 +332,7 @@ function overLimit(s: Record<string, unknown>, older: boolean): string | null {
   if (str(s.humanNote, SEAL_LIMITS.humanNote)) return "humanNote";
   if (str(s.release, SEAL_LIMITS.release)) return "release";
   if (s.release !== undefined && typeof s.release !== "string") return "release";
-  if (s.finished !== undefined && (!Array.isArray(s.finished) || s.finished.length > SEAL_AGENTS.length || !s.finished.every((a) => SEAL_AGENTS.includes(a as AgentId)))) return "finished";
+  if (s.finished !== undefined && (!Array.isArray(s.finished) || s.finished.length > SEAL_AGENTS.length * AGENT_JOBS.length || !s.finished.every(isFinishedJob))) return "finished";
   const packs = s.packs;
   if (Array.isArray(packs)) {
     if (packs.length > SEAL_LIMITS.packs) return "packs";
@@ -522,8 +536,8 @@ export function readSeal(value: unknown): SealRead {
   // An older seal's rows come from its worksheet; a current seal carries the ones its record held, so a second crossing keeps them.
   const rows = olderRows(older ? s.worksheet : s.olderRows);
   if (rows.length > 0) record.olderRows = structuredClone(rows);
-  // Each part the free site finished is finished here too.
-  if (!older && Array.isArray(s.finished)) for (const a of s.finished as AgentId[]) record.agents[a] = { ...record.agents[a], done: true };
+  // Each screening job the free site finished is finished here too. The record's `done` mark is the screening job's.
+  if (!older && Array.isArray(s.finished)) for (const e of s.finished as FinishedJob[]) if (e.job === "screening") record.agents[e.agent] = { ...record.agents[e.agent], done: true };
   const wants = s.wantsHuman === true;
   return {
     ok: true,

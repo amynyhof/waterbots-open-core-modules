@@ -10,7 +10,9 @@
 // series: a record row may now be one of eight more (`RecordRowKey`), and `rowOf` names the rows for the basin, the type and the household size.
 // Core 0.11.0 (the fix batch after the walk of 15 Dec, 16 Dec 2026) moved all five to the 0.11 series: each agent's turn takes the
 // part's state (`partState`), and the seal carries the finished parts.
-// Wellington keeps the plain series. Run by `npm test`. It reads the real files.
+// Wellington keeps the plain series. The series is read from core's own version, so nobody edits this file when core's minor number
+// moves (the coach, 16 Dec 2026): the four with a lowest core take "~a.b.0" of core's series, unless NEEDS names a later core in that series.
+// Run by `npm test`. It reads the real files.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -20,8 +22,13 @@ const pkg = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`../packages
 const core = pkg("core").version;
 const [major, minor] = core.split(".");
 
-/** The lowest core each agent needs, within the series. Absent: any core in the series. */
-const LOWEST = { calvin: "0.11.0", violet: "0.11.0", phoebe: "0.11.0", bridget: "0.11.0" };
+/** The agents whose pin names the lowest core they need ("~a.b.c"). The rest take any core in the series ("a.b.x"). */
+const TILDE = ["calvin", "violet", "phoebe", "bridget"];
+/** A later core an agent needs within a series, as "a.b.c". Counts only while it is in core's own series; empty when none. */
+const NEEDS = {};
+const inSeries = (v) => v !== undefined && v.startsWith(`${major}.${minor}.`);
+/** The lowest core each agent needs, worked out from core's own version. */
+const LOWEST = Object.fromEntries(TILDE.map((name) => [name, inSeries(NEEDS[name]) ? NEEDS[name] : `${major}.${minor}.0`]));
 
 /** True when a core of this version is in the range: "a.b.x", or "~a.b.c" (c or later, in the series a.b). */
 const accepts = (range, version) => {

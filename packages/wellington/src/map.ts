@@ -81,6 +81,8 @@ export interface MapNote {
   noWaterCalculator: boolean;
   /** The steps this project has, in order. Empty: all three. */
   steps: StepKey[];
+  /** The called agents the person has not met yet, from core's map (`introduce`): he introduces each one, once, at his hand-off (rule 17). */
+  introduce: Agent[];
 }
 
 /** The map off a request, or null when none came or it does not hold. */
@@ -116,6 +118,7 @@ export function readMap(value: unknown): MapNote | null {
     uncovered: v.uncovered === true,
     noWaterCalculator: v.noWaterCalculator === true,
     steps: list(v.steps, STEP_KEYS),
+    introduce: agents(v.introduce),
   };
 }
 
@@ -204,6 +207,7 @@ export function mapNote(record: ProjectRecord, map: AgentMap, options: { reads?:
     uncovered: called("calvin") && recordTechnology(record) === undefined && label !== undefined && technologyCoverage(label) === "not covered yet",
     noWaterCalculator: noCalculatorFor(map, "violet"),
     steps: map.steps.map((s) => s.id),
+    introduce: map.agents.filter((c) => c.called && c.introduce).map((c) => c.agent),
   };
 }
 
@@ -275,6 +279,8 @@ export function mapBlock(map: MapNote, place: Place = "free-site"): string {
   } else if (map.next === "call" && map.agent) {
     const helpers = map.agents.length ? map.agents : [map.agent];
     lines.push(`The one next step: ${stepWords(STEP_OF[map.agent] ?? 1, map.steps)}, with ${helpers.map((a) => NAME[a]).join(" and ")}. Set the route to "${ROUTE_OF[map.agent] ?? "none"}". The screening is not done while this step is ahead, so never say it is.`);
+    const intro = introduceLine(helpers, map);
+    if (intro) lines.push(`When you hand over: ${intro}`);
     if (map.facts.length) lines.push(`Still missing, and worth asking for: ${map.facts.map((f) => FACT_WORDS[f]).join(" and ")}.`);
     const question = smallQuestion(map.facts[0]);
     if (question) lines.push(question);
@@ -289,6 +295,19 @@ export function mapBlock(map: MapNote, place: Place = "free-site"): string {
   if (map.uncovered) lines.push("Calvin is not the next step here: his calculator does not count this kind of project yet.");
   if (map.transitioning) lines.push("This project already earns credits under the older carbon rules, so Calvin also shows the older calculator and what changes.");
   return lines.join("\n");
+}
+
+/**
+ * WHO HE INTRODUCES AT A HAND-OFF (rule 17): one sentence for each agent the person has not met, from "What each colleague helps with"; nothing
+ * for an agent they have met. Facts, never a line to say. Ends with a space when it says anything.
+ */
+function introduceLine(helpers: readonly Agent[], map: MapNote | null): string {
+  const fresh = helpers.filter((a) => (map?.introduce ?? []).includes(a));
+  const met = helpers.filter((a) => !fresh.includes(a));
+  const parts: string[] = [];
+  if (fresh.length) parts.push(`The person has not met ${fresh.map((a) => NAME[a]).join(" or ")}: introduce ${fresh.length > 1 ? "each" : "them"} in one sentence, what they help with on this project, as the block "What each colleague helps with" says. ${fresh.length > 1 ? "They do" : "That agent does"} not say who ${fresh.length > 1 ? "they are" : "it is"} again.`);
+  if (met.length) parts.push(`The person has met ${met.map((a) => NAME[a]).join(" and ")}: name them only, and introduce nobody.`);
+  return parts.length ? `${parts.join(" ")} ` : "";
 }
 
 /**
@@ -318,14 +337,15 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
   if (map && !done) {
     return `${where} ${stepWords(step, map.steps)}, is not done yet: they asked something ${who} does not cover. Answer it, then leave them with ${who}. Set the route to "none".`;
   }
-  // HIS HAND-OFF IS TWO SHORT MESSAGES (the walk of 15 Dec, findings 18, 20 and 28): this close, at the end of the step, and an opening at the
-  // top of the next agent's panel. He never restates the agent's result, and never describes the next agent's job: that agent says who it is.
+  // THE HAND-OFF IS TWO BRIEF MESSAGES (the maintainer's ruling of 16 Dec; rule 17): his, a short close, the next step's name and, only for an
+  // agent the person has not met, one sentence introducing it; then the agent's own opening, which does not say who it is again. He never
+  // restates the result the agent just gave.
   const says = `Say in one short sentence that ${ended}${ended.startsWith(who) ? " is finished" : ", is finished"}. Never restate what came of it: the person has just seen it.`;
   if (!map || (map.next === "call" && map.agent)) {
     const helpers = map?.agents.length ? map.agents : map?.agent ? [map.agent] : [];
     const next = helpers.length
-      ? `${STEP_OF[helpers[0]!] === step ? "Then say the same step goes on" : `Then name ${stepWords(STEP_OF[helpers[0]!] ?? step + 1, map?.steps)}`}, with ${helpers.map((a) => NAME[a]).join(" and ")}, in one short sentence. Do not describe what ${helpers.length > 1 ? "they do" : "that agent does"}: ${helpers.length > 1 ? "each says" : "it says"} who it is, once. Set the route to "${ROUTE_OF[helpers[0]!] ?? "none"}".`
-      : "Then name the next step and who helps there, in one short sentence, and set the route. Do not describe that agent's job.";
+      ? `${STEP_OF[helpers[0]!] === step ? "Then say the same step goes on" : `Then name ${stepWords(STEP_OF[helpers[0]!] ?? step + 1, map?.steps)}`}, with ${helpers.map((a) => NAME[a]).join(" and ")}, in one short sentence. ${introduceLine(helpers, map)}Set the route to "${ROUTE_OF[helpers[0]!] ?? "none"}".`
+      : "Then name the next step and who helps there, in one short sentence, and set the route.";
     return `${where} ${says} ${next} The site draws the button.`;
   }
   if (map.next === "point to the WaterBots team") {

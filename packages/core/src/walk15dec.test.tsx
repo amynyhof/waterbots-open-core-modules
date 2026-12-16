@@ -1,16 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { agentMap, partState, ruleOn, type AgentMap } from "./agentMap";
-import { chatContext, partOpening, EXACT_NAMES_FACT, FIRST_MESSAGE_FACTS } from "./chat";
+import { chatContext, partOpening, EXACT_NAMES_FACT, FIRST_MESSAGE_FACTS, INTRODUCED_FACT, SAY_WHO_FACT } from "./chat";
 import { TopBar } from "./ConsoleFrame";
 import { handOffFor, readyLine } from "./consoleCalls";
 import { householdDefaultLine, householdSizeDefault, householdSizeRow } from "./householdSize";
 import { landingDispatches } from "./landing";
 import { screeningLibraryDocument, LIBRARY_REPORT_WORDS } from "./libraryReport";
-import { newProjectRecord, type ProjectRecord } from "./record";
+import { newProjectRecord, type AgentId, type ProjectRecord } from "./record";
 import { recordRows, writeRecordRow, type RowChange } from "./recordRows";
 import { readSeal, writeSeal } from "./seal";
-import { dispatchesView, formReaction, handOffOpening, landingNote, pickUp, TEAM_LEAD_WORDS } from "./teamLead";
+import { dispatchesView, formReaction, landingNote, pickUp, TEAM_LEAD_WORDS } from "./teamLead";
 
 const fill = (changes: readonly RowChange[], start: ProjectRecord = newProjectRecord()): ProjectRecord => changes.reduce((r, c) => writeRecordRow(r, c).record, start);
 const FILLED: RowChange[] = [
@@ -60,7 +60,7 @@ describe("1b: one answer to whether an agent's part is finished (findings 34 and
 
   test("before this round the seal carried no finished part, so the paid site offered Phoebe, Calvin and Violet again", () => {
     const seal = JSON.parse(JSON.stringify(writeSeal({ record: screened(), sealedAt: "2026-12-15T10:00:00.000Z" })));
-    expect(seal.finished).toEqual(["phoebe", "bridget", "calvin", "violet"]);
+    expect(seal.finished).toEqual((["phoebe", "bridget", "calvin", "violet"] as const).map((agent) => ({ agent, job: "screening" })));
     delete seal.finished;
     const read = readSeal(seal);
     if (!read.ok) throw new Error(read.why);
@@ -70,7 +70,11 @@ describe("1b: one answer to whether an agent's part is finished (findings 34 and
 
   test("a seal naming an agent it does not know is refused whole", () => {
     const seal = JSON.parse(JSON.stringify(writeSeal({ record: screened(), sealedAt: "2026-12-15T10:00:00.000Z" })));
-    seal.finished = ["wellington"];
+    seal.finished = [{ agent: "wellington", job: "screening" }];
+    expect(readSeal(seal)).toMatchObject({ ok: false, detail: "finished" });
+    seal.finished = [{ agent: "phoebe", job: "watching" }];
+    expect(readSeal(seal)).toMatchObject({ ok: false, detail: "finished" });
+    seal.finished = ["phoebe"];
     expect(readSeal(seal)).toMatchObject({ ok: false, detail: "finished" });
   });
 
@@ -167,9 +171,20 @@ describe("1c: the way back to the team lead (findings 6, 7 and 7b)", () => {
     expect(formReaction(before, after, "homeUse", map)).toMatch(/now has what Phoebe needs/);
   });
 
-  test("his opening at the top of the next agent's panel names the step and the agent, and nothing of the agent's job", () => {
+  test("the next agent says who it is only when nobody has introduced it (the maintainer, 16 Dec; rule 17)", () => {
+    const turn = (introduce: boolean) => chatContext({ place: "free-site", asks: [], kept: [], figureShows: false, screen: "S", opened: true, introduce });
+    expect(turn(true)).toContain(SAY_WHO_FACT);
+    expect(turn(true)).not.toContain(INTRODUCED_FACT);
+    expect(turn(false)).toContain(INTRODUCED_FACT);
+    expect(turn(false)).not.toContain(SAY_WHO_FACT);
+    expect(turn(false)).not.toMatch(/named you and nothing more/);
+  });
+
+  test("who has been met comes from core's map: an agent his hand-off introduced is not introduced again", () => {
     const r = fill(FILLED);
-    expect(handOffOpening(r, agentMap({ place: "free-site", record: r }))).toEqual({ agent: "phoebe", text: "Step 1: Eligibility, with Phoebe." });
+    const call = (met: readonly AgentId[]) => agentMap({ place: "free-site", record: r, met }).agents.find((a) => a.agent === "phoebe");
+    expect(call([])).toMatchObject({ called: true, introduce: true });
+    expect(call(["phoebe"])).toMatchObject({ called: true, introduce: false });
   });
 });
 

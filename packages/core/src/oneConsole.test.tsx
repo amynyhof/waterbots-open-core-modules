@@ -34,7 +34,7 @@ const FILLED: RowChange[] = [
 describe("the record form's rows (picture 5)", () => {
   test("a new project shows nine rows, none filled, and the type waits for the facts", () => {
     const rows = recordRows(newProjectRecord());
-    expect(rows.map((r) => r.label)).toEqual(["Name", "Description", "Stage", "When it starts running", "Country", "People served", "The water source", "Where the water is treated", "Whether people use the water"]);
+    expect(rows.map((r) => r.label)).toEqual(["Name", "Description", "Stage", "When it starts running", "Country", "People served", "The water source", "Where the water is treated", "Is the water for household use (drinking, cooking and other needs at home)?"]);
     expect(filledLine(rows)).toBe("0 of 9 filled");
     expect(typeRow(newProjectRecord())).toEqual({ label: "Project type", shown: EMPTY_WORDS.typeWaits, workedOut: false });
   });

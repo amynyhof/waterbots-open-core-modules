@@ -8,7 +8,7 @@ import { WELLINGTON_RESPONSE_SCHEMA, readWellingtonAnswer } from "./answer";
 import { asksHomeUse, asksSourceSafe, mapBlock, mapNote, stepEndNote, stepEndRoute, type MapNote } from "./map";
 import { checkWellingtonTurn } from "./turn";
 
-const note = (over: Partial<MapNote>): MapNote => ({ next: "call", agent: "phoebe", facts: [], called: ["phoebe"], closed: [], readings: [], transitioning: false, done: [], agents: ["phoebe"], uncovered: false, noWaterCalculator: false, steps: [], ...over });
+const note = (over: Partial<MapNote>): MapNote => ({ next: "call", agent: "phoebe", facts: [], called: ["phoebe"], closed: [], readings: [], transitioning: false, done: [], agents: ["phoebe"], uncovered: false, noWaterCalculator: false, steps: [], introduce: [], ...over });
 
 describe("he writes no fact", () => {
   test("his answer carries no project fact, whatever the model returns", () => {

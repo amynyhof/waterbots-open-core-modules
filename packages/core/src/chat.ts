@@ -156,11 +156,11 @@ export function chatContext(c: ChatContextInput): string {
         ? "The visitor has just opened your chat, and has not met you. Speak first."
         : c.talkedBefore === true
           ? "The visitor has just opened your chat again: you have talked before in this visit. Speak first, from what you see on their record."
-          : "The visitor has just opened your chat. Wellington has named you and nothing more, and this is your first turn with them: you have not talked before. Speak first, from what you see on their record.",
+          : "The visitor has just opened your chat. They have met you, or Wellington has just told them who you are, and this is your first turn with them: you have not talked before. Speak first, from what you see on their record.",
     );
   }
   if (c.opened) {
-    const how = [...(c.place === "free-site" || c.place === "paid-site" ? FIRST_MESSAGE_FACTS : []), ...partOpening(c.part), ...(c.opening ?? [])];
+    const how = [...(c.place === "free-site" || c.place === "paid-site" ? firstMessageFacts(c.introduce === true) : []), ...partOpening(c.part), ...(c.opening ?? [])];
     if (how.length > 0) lines.push("", "## How you open", ...how.map((o) => `- ${o}`));
   }
   if (hasProjectRecord(c.place)) {
@@ -202,18 +202,31 @@ export function chatContext(c: ChatContextInput): string {
 export const EXACT_NAMES_FACT = 'Say "carbon credits" and "volumetric water benefits" by those names, never "the carbon side" or "the water side".';
 
 /**
- * HOW AN AGENT'S FIRST MESSAGE IS MADE, ON A SITE (the walk of 15 Dec, findings 15, 23, 28 and 29). Facts, never lines to say. The team lead only
- * names the agent and shows the button, so the agent says what it helps with, once. Short replies, one question at a time and a term explained
- * the first time are rules 1 and 2, which reach every agent from one file: they are not said again here.
+ * WHO THE AGENT IS, SAID ONCE (agent rule 17; the maintainer's ruling of 16 Dec). At a hand-off the team lead introduces the next agent in one
+ * sentence, only when the person has not met it, so nothing is said twice. Core's map already knows who has been met (`introduce` on each
+ * call): a site adds an agent to `met` once his hand-off has introduced it, and passes the call's `introduce` here.
+ */
+export const SAY_WHO_FACT = "The person has not met you: say who you are and what you help with on this project, in one sentence. Your name is in the header; never say it again in this chat.";
+/** The agent was introduced by the team lead, or the person has met it before. */
+export const INTRODUCED_FACT = "The person has already met you, or Wellington has just told them who you are: do not say who you are again. Start with where your part stands, then your first question.";
+
+/**
+ * HOW AN AGENT'S FIRST MESSAGE IS MADE, ON A SITE (the walk of 15 Dec, findings 15, 23, 28 and 29). Facts, never lines to say. Who the agent is
+ * comes first, from `firstMessageFacts`. Short replies, one question at a time and a term explained the first time are rules 1 and 2, which reach
+ * every agent from one file: they are not said again here.
  */
 export const FIRST_MESSAGE_FACTS: readonly string[] = [
-  "Say in one plain sentence what you help with on this project. Your name is in the header. Say it once, and never again in this chat.",
   "Do not repeat back what the person already gave: it is on their record, and they can see it.",
   "If your figure shows, say it is based on the details given so far.",
   "Ask for the one thing that would make it better, and say why in a few words.",
   'Name the thing you mean ("the next question", "the liters each person uses"), never "the next one".',
   EXACT_NAMES_FACT,
 ];
+
+/** An agent's first message on a site: who it is, said only when the person has not met it, then the facts above. */
+export function firstMessageFacts(introduce: boolean): string[] {
+  return [introduce ? SAY_WHO_FACT : INTRODUCED_FACT, ...FIRST_MESSAGE_FACTS];
+}
 
 
 /**
