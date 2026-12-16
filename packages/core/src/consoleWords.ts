@@ -323,6 +323,13 @@ export const MAP_LOAD_WORDS = {
   loading: "Loading the map…",
   failed: "The map could not load. Check your connection, then try again.",
   tryAgain: "Try again",
+  /**
+   * THE MAP'S THREE STATUS LINES (the walk of 14 Dec, waiting item 6), in core's words for both sites, in place of "Loading detailed basins…",
+   * "Detailed basins unavailable" and "Water stress data unavailable".
+   */
+  detailLoading: "Loading the smaller basins…",
+  detailFailed: "The smaller basins could not load. The larger basins still work.",
+  stressFailed: "The water stress reading could not load. Your pin still finds the basin.",
 } as const;
 
 /** THE LINE UNDER EACH OF TWO PAGES' TITLES (round 3, item 11). The titles are the free bar's link words. */
@@ -346,7 +353,7 @@ export const CARRIED_INPUTS_WORDS = {
 export const BACK_TO_TOOL = "Back to the tool" as const;
 
 /**
- * THE WAY BACK FROM AN ABOUT PAGE, NAMING THE PAGE IT GOES BACK TO (the free site's walk of 14 Dec): "Back to Map and basin". Pass the page's
+ * THE WAY BACK FROM AN ABOUT PAGE, NAMING THE PAGE IT GOES BACK TO (the free site's walk of 14 Dec): "Back to Map". Pass the page's
  * own title (`backToPage` in `ConsoleFrame` does it from a tool page's id). With no title, `BACK_TO_TOOL`.
  */
 export function backTo(pageTitle: string | null | undefined): string {

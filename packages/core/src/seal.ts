@@ -21,7 +21,7 @@
  * worksheet has three states; they are read as they are, and nothing is guessed. The removal of both is filed for the v1 launch
  * (`OLDER_SEAL_SHAPES`). A carried seal is never read as a different shape than it names.
  */
-import { PATHWAYS, addScreeningTicket, screeningTicket, type RulingArrival, type ScreeningTicket } from "./agentMap.js";
+import { PATHWAYS, addScreeningTicket, partFinished, screeningTicket, type RulingArrival, type ScreeningTicket } from "./agentMap.js";
 import { KIND_FACTS } from "./projectKinds.js";
 import { addPinCountry } from "./country.js";
 import {
@@ -36,6 +36,7 @@ import {
   type GivenFacts,
   type OlderRow,
   olderRow,
+  type AgentId,
   type ProjectRecord,
   type RecordPack,
   type RowState,
@@ -97,7 +98,16 @@ export interface Seal {
   humanNote?: string;
   /** The free site's release that ran the screening (A 7.19), so the paid site can say when the screening ran a different release. Left out when the site gives none. */
   release?: string;
+  /**
+   * THE AGENTS WHOSE PART WAS FINISHED (the walk of 15 Dec, findings 34 and 35). Until now no agent's `done` crossed, so the paid site offered
+   * to begin parts the person had finished. Read back as each agent's `done`, so `partState` says "finished" on the paid site too. A part a
+   * changed fact reopened (`factsChanged`) is not listed. Left out when none was finished.
+   */
+  finished?: AgentId[];
 }
+
+/** The agents a seal may name as finished: every agent of the screening but the team lead, whose part is the facts themselves. */
+const SEAL_AGENTS: readonly AgentId[] = ["phoebe", "bridget", "calvin", "violet"];
 
 /** What a site hands `writeSeal`. */
 export interface SealInput {
@@ -192,7 +202,13 @@ export function writeSeal(input: SealInput): Seal {
     ...(olderRowsOf(record).length > 0 ? { olderRows: olderRowsOf(record) } : {}),
     ...(input.wantsHuman === true ? { wantsHuman: true as const, humanNote: clip((input.humanNote ?? "").trim(), SEAL_LIMITS.humanNote) } : {}),
     ...(input.release === undefined || input.release.trim() === "" ? {} : { release: clip(input.release.trim(), SEAL_LIMITS.release) }),
+    ...(finishedOf(record).length > 0 ? { finished: finishedOf(record) } : {}),
   };
+}
+
+/** The agents whose part the record holds as finished, for the seal. */
+function finishedOf(record: ProjectRecord): AgentId[] {
+  return SEAL_AGENTS.filter((a) => partFinished(record, a));
 }
 
 // ── Read ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -257,6 +273,7 @@ const SEAL_SPEC: Spec = {
   wantsHuman: true,
   humanNote: true,
   release: true,
+  finished: { [EACH]: true },
 };
 const OLDER_SPEC: Spec = {
   shape: true,
@@ -301,6 +318,7 @@ function overLimit(s: Record<string, unknown>, older: boolean): string | null {
   if (str(s.humanNote, SEAL_LIMITS.humanNote)) return "humanNote";
   if (str(s.release, SEAL_LIMITS.release)) return "release";
   if (s.release !== undefined && typeof s.release !== "string") return "release";
+  if (s.finished !== undefined && (!Array.isArray(s.finished) || s.finished.length > SEAL_AGENTS.length || !s.finished.every((a) => SEAL_AGENTS.includes(a as AgentId)))) return "finished";
   const packs = s.packs;
   if (Array.isArray(packs)) {
     if (packs.length > SEAL_LIMITS.packs) return "packs";
@@ -504,6 +522,8 @@ export function readSeal(value: unknown): SealRead {
   // An older seal's rows come from its worksheet; a current seal carries the ones its record held, so a second crossing keeps them.
   const rows = olderRows(older ? s.worksheet : s.olderRows);
   if (rows.length > 0) record.olderRows = structuredClone(rows);
+  // Each part the free site finished is finished here too.
+  if (!older && Array.isArray(s.finished)) for (const a of s.finished as AgentId[]) record.agents[a] = { ...record.agents[a], done: true };
   const wants = s.wantsHuman === true;
   return {
     ok: true,

@@ -32,7 +32,9 @@ const LOOK = [
   "find(?:ing)? (?:out|that|this|the)",
   "bring(?:ing)? up",
   "dig(?:ging)? (?:into|out|up)",
-  "read(?:ing)? (?:up|through|over)",
+  // "Let me read the run…" (the walk of 15 Dec, waiting item 7): reading the run, the results, the figures or the numbers is a look-up too.
+  "read(?:ing)? (?:up|through|over|the (?:run|results?|output|figures?|numbers?|calculation|engine|record|sheet|guidebook|method))",
+  "run(?:ning)? (?:the|that|this|it) (?:numbers?|calculation|engine|figures?)",
   "see (?:what|whether|if)",
   "grab(?:bing)?",
   "get(?:ting)? (?:the|that|those|this) (?:detail|details|card|cards|answer|information|facts?|figures?|numbers?)",

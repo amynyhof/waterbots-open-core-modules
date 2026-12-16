@@ -36,7 +36,7 @@ describe("the record form's rows (picture 5)", () => {
     const rows = recordRows(newProjectRecord());
     expect(rows.map((r) => r.label)).toEqual(["Name", "Description", "Stage", "When it starts running", "Country", "People served", "The water source", "Where the water is treated", "Whether people use the water"]);
     expect(filledLine(rows)).toBe("0 of 9 filled");
-    expect(typeRow(newProjectRecord())).toEqual({ label: "Type", shown: EMPTY_WORDS.typeWaits, workedOut: false });
+    expect(typeRow(newProjectRecord())).toEqual({ label: "Project type", shown: EMPTY_WORDS.typeWaits, workedOut: false });
   });
   test("every choice is core's: the stage, the source, the treatment, home use, the units and the country list", () => {
     const rows = recordRows(newProjectRecord());
@@ -101,7 +101,8 @@ describe("the record's two faces, drawn by core", () => {
     expect(html).toContain("6 of 9 filled");
     expect(html).toMatch(/data-record-field="waterSource" data-asking=""/);
     expect((html.match(/data-asking=""/g) ?? []).length).toBe(1);
-    expect(html).toContain("Worked out from your answers");
+    expect(html).not.toContain("Worked out from your answers");
+    expect(html).toContain("Project type");
     expect(html).toContain(EMPTY_WORDS.typeWaits);
   });
   test("the saved page reads as a plain page: the name, the description, one line per fact, blanks as not given, and one Edit", () => {
@@ -185,9 +186,12 @@ describe("the crossing", () => {
     const saved = (r: ProjectRecord) => landingDispatches(r, agentMap({ place: "paid-site", record: r, saved: true }));
     const r = fill(FILLED);
     const reading = { reading: "likely", reason: "made up", wouldChange: "made up", source: { by: "phoebe", note: "made up" } } as const;
-    r.pathways = { carbon: reading, vwba: reading };
+    r.pathways = { carbon: reading, vwba: reading, "wash-ba": reading, wqba: reading };
     r.ruling = ruleOn(r);
-    expect(saved(r).map((d) => d.agent)).toEqual(["phoebe", "bridget", "calvin", "violet"]);
+    // Her saved ruling, once it has read every pathway, is the end of her check: her part is finished without a `done` mark (the walk of 15 Dec,
+    // finding 34).
+    expect(saved(r).map((d) => d.agent)).toEqual(["bridget", "calvin", "violet"]);
+    expect(saved({ ...r, ruling: undefined } as never).map((d) => d.agent)).toEqual(["phoebe"]);
     r.agents = { phoebe: { done: true } } as never;
     expect(saved(r)).toEqual([
       { agent: "bridget", project: "A made-up village supply", message: "Drop a pin on the map so I can find your basin." },
@@ -217,7 +221,7 @@ describe("the document page (change 8)", () => {
     const sections = [{ title: "Project details", fields: [{ key: "name", label: "Project name", value: "A made-up well" }, { key: "start", label: "Start date" }] }, { title: "Description", fields: [{ key: "does", label: "Description", box: true }] }];
     const html = renderToStaticMarkup(<DocumentForm sections={sections} asking="start" />);
     expect(html).toContain("A. Project details");
-    expect(html).toMatch(/data-form-field="does"[^>]*><span[^>]*>Description<\/span>/);
+    expect(html).toMatch(/data-form-field="does"[^>]*><label[^>]*>Description<\/label>/);
     expect(html).toMatch(/data-form-field="start" data-asking=""/);
     expect(documentStatus(filledCount(sections))).toBe("Draft · 1 of 3 fields filled");
   });

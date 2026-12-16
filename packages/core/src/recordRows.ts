@@ -16,6 +16,7 @@ import { CLASS_WORDS, PROJECT_TYPE_WORDS, STAGE_WORDS, typeWords } from "./proje
 import { clearByPerson, trackChanges, writeByPerson, type ChangeEntry, type ChangeLog } from "./changes.js";
 import { CREW } from "./crew.js";
 import type { AgentMap } from "./agentMap.js";
+import { householdSizeDefault } from "./householdSize.js";
 import { asksFor } from "./facts.js";
 import {
   DRINKING_WATER_TYPE,
@@ -58,8 +59,8 @@ export type RowInput =
   | { kind: "choice"; choices: readonly Choice[]; placeholder: string }
   | { kind: "month and year" }
   | { kind: "count"; units: readonly Choice[] }
-  /** A number box, with its unit beside it ("m³ a year"). */
-  | { kind: "number"; unit: string }
+  /** A number box, with its unit beside it ("m³ a year"). `fallback` is a method default shown in the empty box, labelled, never written. */
+  | { kind: "number"; unit: string; fallback?: { value: string; words: string } }
   /** No box: the value comes from another tool (the basin, from the map). */
   | { kind: "shown only"; where: string };
 
@@ -143,6 +144,9 @@ export const MORE_ROW_WORDS = {
   m3AYear: "m³ a year",
   /** Beside the household size. */
   perHousehold: "people",
+  /** Beside a household size the person has not typed: the country default, and its source. */
+  defaultTag: "default",
+  defaultWords: (source: string): string => `Default: ${source}. Type your own to replace it.`,
   /** Where the basin comes from: it has no box here. */
   basinFromMap: "Pinned on the map",
   /** The basin, as the page shows it. */
@@ -155,7 +159,8 @@ export const RECORD_ROW_KEYS = Object.keys(RECORD_ROW_WORDS) as RecordRowKey[];
 /** The words above the type, and the type's own label. */
 export const RECORD_FORM_WORDS = {
   workedOut: "Worked out from your answers",
-  type: "Type",
+  /** "Project type", with no tag beside it (the walk of 15 Dec, finding 12). */
+  type: "Project type",
   filled: (filled: number, rows: number) => `${filled} of ${rows} filled`,
   edit: "Edit",
   /** The form's own button (round 3, item 2): the site shows the saved page when it is pressed. */
@@ -221,8 +226,13 @@ function row(record: ProjectRecord, key: RecordRowKey): RecordRow {
     case "homeUse":
       return choice(HOME_USES.map((h) => ({ value: h, label: HOME_USE_WORDS[h] })), f.homeUse?.value);
     case "householdSize": {
+      // A METHOD VALUE WITH A COUNTRY DEFAULT (the maintainer, 15 Dec): the box shows the default, labelled, until the person types their own.
+      // The default is never written to the record.
       const n = f.population?.value.householdSize;
-      return { ...base, input: { kind: "number", unit: MORE_ROW_WORDS.perHousehold }, value: n === undefined ? "" : String(n), shown: n === undefined ? null : `${n.toLocaleString("en-US")} ${MORE_ROW_WORDS.perHousehold}` };
+      const d = householdSizeDefault(record.place.country?.value);
+      const fallback = n === undefined && d !== null ? { value: String(d.value), words: MORE_ROW_WORDS.defaultWords(d.source) } : undefined;
+      const shown = n !== undefined ? `${n.toLocaleString("en-US")} ${MORE_ROW_WORDS.perHousehold}` : d === null ? null : `${d.value.toLocaleString("en-US")} ${MORE_ROW_WORDS.perHousehold} (${MORE_ROW_WORDS.defaultTag})`;
+      return { ...base, input: { kind: "number", unit: MORE_ROW_WORDS.perHousehold, ...(fallback === undefined ? {} : { fallback }) }, value: n === undefined ? "" : String(n), shown };
     }
     case "pumpPower":
       return choice(Object.entries(PUMP_POWER_WORDS).map(([value, label]) => ({ value, label })), f.pumpPower?.value);
@@ -271,14 +281,16 @@ export function askedNow(record: ProjectRecord, options: RowOptions = {}): reado
  * a drinking-water type, and the type itself on a project made under the older rules, whose type is picked and not worked out. Only a row core
  * asks for counts for the set-up. The basin has no box here (it is pinned on the map), so it never counts.
  */
-function moreRows(record: ProjectRecord, asks: readonly FactKey[]): { key: MoreRowKey; optional: boolean }[] {
+function moreRows(record: ProjectRecord, asks: readonly FactKey[], place?: string): { key: MoreRowKey; optional: boolean }[] {
   const f = record.facts;
   const asked = (k: FactKey) => asks.includes(k);
   const out: { key: MoreRowKey; optional: boolean }[] = [];
   const add = (key: MoreRowKey, fact: FactKey, beside = false) => {
     if (asked(fact) || beside || factText(record, fact) !== undefined) out.push({ key, optional: !asked(fact) || key === "basin" });
   };
-  add("householdSize", "population.householdSize", f.population?.value.mode === "households");
+  // PEOPLE IN EACH HOUSEHOLD IS NEVER ASKED (the maintainer, 15 Dec, finding 10): the free site never shows the row and uses the country
+  // default; the paid site shows it beside a count in households, with the default in it. It is always optional, so it never counts as a blank.
+  if (place !== "free-site" && f.population?.value.mode === "households") out.push({ key: "householdSize", optional: true });
   add("placeWords", "placeWords");
   add("basin", "basin");
   add("pumpPower", "pumpPower");
@@ -307,7 +319,7 @@ const MORE_AFTER: Record<MoreRowKey, RecordRowKey> = {
  * (`moreRows`). Pass `asks` (the facts core asks for now) so a row core asks for shows while it is blank.
  */
 export function recordRows(record: ProjectRecord, options: RowOptions = {}): RecordRow[] {
-  const more = moreRows(record, askedNow(record, options));
+  const more = moreRows(record, askedNow(record, options), options.map?.place);
   const keys: { key: RecordRowKey; optional: boolean }[] = [];
   const after = (k: RecordRowKey) => more.filter((m) => MORE_AFTER[m.key] === k);
   for (const k of MAIN_ROWS) {

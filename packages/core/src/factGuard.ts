@@ -52,7 +52,7 @@ export interface ChatFacts {
   heard?: readonly Heard[] | undefined;
 }
 
-export type FactFault = "asked in this reply" | "not the question just asked" | "not an answer" | "not sure" | "not in the visitor's words" | "their words do not say it";
+export type FactFault = "no value" | "asked in this reply" | "not the question just asked" | "not an answer" | "not sure" | "not in the visitor's words" | "their words do not say it";
 
 export interface FactCheck {
   /** Kept: the visitor gave them. */
@@ -117,7 +117,9 @@ export function checkAnswerFacts(facts: readonly AnswerFact[], chat: ChatFacts):
     const says = (texts: readonly string[], from: readonly string[], asked = false): boolean =>
       !hasWordsCheck(f.key) ||
       texts.some((x) => wordsSay(f.key, f.value, x, { asked }) && from.some((m) => holds(m, x) && !saysOtherwise(f.key, f.value, x, m, asked)));
-    if (f.held !== undefined && f.held !== null && f.held === f.value) out.held.push(f.key);
+    // AN EMPTY VALUE IS NEVER WRITTEN (the walk of 15 Dec, waiting item 8: Calvin tried to write an empty "People served").
+    if (typeof f.value === "string" && f.value.trim() === "") refuse("no value");
+    else if (f.held !== undefined && f.held !== null && f.held === f.value) out.held.push(f.key);
     else if (chat.asking !== undefined && chat.asking === f.key) refuse("asked in this reply");
     else if (chat.asked !== undefined && chat.asked === f.key) {
       if (last === undefined || onlyQuestions(last)) refuse("not an answer");
@@ -135,6 +137,7 @@ export function checkAnswerFacts(facts: readonly AnswerFact[], chat: ChatFacts):
 }
 
 const WHY: Record<FactFault, string> = {
+  "no value": "it has no value: leave it out until they give one",
   "asked in this reply": "you are asking for it in this same reply",
   "not the question just asked": "it is taken only as the answer to a question about it",
   "not an answer": "their last message did not answer it",

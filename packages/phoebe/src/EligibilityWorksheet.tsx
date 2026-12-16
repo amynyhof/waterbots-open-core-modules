@@ -14,6 +14,7 @@
 import { useState, type CSSProperties } from "react";
 import { safeHref } from "@waterbots/core/links";
 import { toolKey } from "@waterbots/core/toolFocus";
+import type { PartState } from "@waterbots/core/agentMap";
 import { rowToolKey } from "./toolKeys.js";
 import { CONSIDERATIONS, CONSIDERATION_GROUPS, cardFor, routeFor, type Citation, type Consideration, type RowCard } from "./cards.js";
 import { PATHWAY_STATE_LABEL, READINESS_LABEL, TOOL_SECTIONS, askedRows, isPathwayRow, type ToolRow, type ToolSection } from "./generated/worksheet.generated.js";
@@ -40,14 +41,19 @@ export interface EligibilityWorksheetProps {
    * on) passes it.
    */
   checkEnded?: boolean;
+  /**
+   * Where her part stands, from core's one call: `partState(record, "phoebe")` (the walk of 15 Dec, finding 34). When given, it decides the note at
+   * the top, so the page, the landing, the team lead's button and her first message never disagree.
+   */
+  part?: PartState;
 }
 
 const card: CSSProperties = { background: "var(--card)", border: "1px solid var(--line)", borderRadius: "var(--radius-md)" };
 const tag: CSSProperties = { display: "inline-block", border: "1px solid var(--line)", borderRadius: "var(--radius-sm)", padding: "1px 6px", fontSize: 11, color: "var(--fg-2)" };
 const bullets: CSSProperties = { margin: "0 0 14px", paddingLeft: 18, lineHeight: 1.65, listStyle: "disc" };
 
-export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrait, resetsOnReload = false, checkEnded }: EligibilityWorksheetProps) {
-  const ended = checkEnded ?? (phoebeDone(sheet, gsClass) || nothingLeftToAsk(sheet, gsClass));
+export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrait, resetsOnReload = false, checkEnded, part }: EligibilityWorksheetProps) {
+  const ended = part !== undefined ? part === "finished" : (checkEnded ?? (phoebeDone(sheet, gsClass) || nothingLeftToAsk(sheet, gsClass)));
   return (
     <div style={{ height: "100%", overflowY: "auto" }}>
       <div style={{ maxWidth: 880, margin: "0 auto", padding: "28px 16px 64px" }}>

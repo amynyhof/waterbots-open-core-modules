@@ -265,7 +265,7 @@ describe("railView (rules 4, 9 and 10)", () => {
     const v = railView(project(), "monitor", { door: "free-site", brings: declared });
     expect(v.current).toBe("quantify");
     expect(v.rail.map((p) => p.afterSignUp)).toEqual([false, false, false, true, true, true]);
-    expect(v.rail.map((p) => p.note)).toEqual([null, null, null, "after sign-up", "after sign-up", "after sign-up"]);
+    expect(v.rail.map((p) => p.note)).toEqual([null, null, null, "after sign-up", null, null]);
     expect(railView(project(), "quantify").recordWords).toBe("Project record");
   });
   it("on the paid site a later phase names the agent who is coming, from the crew list; no site types a name", () => {

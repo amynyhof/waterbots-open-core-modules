@@ -27,6 +27,7 @@ import {
   SLIDER_FLOOR_SOURCE,
 } from "./defaults.js";
 import { D3_CITES, formatCitation } from "./sources.js";
+import { householdSizeDefault } from "@waterbots/core/householdSize";
 import {
   AWAITING,
   D3_STATUS,
@@ -298,6 +299,11 @@ export function computeD3(input: D3Input): D3Result {
       );
     } else if (pop.mode === "people") {
       people = pop.served;
+    } else if (pop.householdSize === undefined && householdSizeDefault(input.country) !== null) {
+      // PEOPLE IN EACH HOUSEHOLD, THE COUNTRY DEFAULT (the maintainer, 15 Dec): never asked; the project's own figure replaces it.
+      const d = householdSizeDefault(input.country)!;
+      people = pop.served * d.value;
+      peopleSource = `the project record: households × people per household (default: ${d.source})`;
     } else if (pop.householdSize === undefined) {
       values.push(
         awaited({

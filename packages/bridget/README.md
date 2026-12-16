@@ -46,6 +46,7 @@ data, and saving.
 
 ## Notes
 
+- Version 0.5.5 (the fix batch after the walk of 15 Dec; the maintainer, 16 Dec 2026; **not released**; core 0.11.0 with it): the page is "Map" on both sites, in her text and her prompt. Her opening says one short line on what is coming in Partners, from the status sheet's own list only, and offers "What's coming in Partners". A pinned basin is never asked for again. What the person typed reaches her quoted, as data. The dependency on core moves to the 0.11 series (pin `~0.11.0`).
 - Version 0.5.4 (one console, round 3; the maintainer, 14 Dec 2026; **not released**; core 0.10.0 with it): her text names the map's page as core does, "Map and basin", and no longer a Map tab, which is gone (the free site's walk of 14 Dec). Nothing else she does changed. The dependency on core moves to the 0.10 series (pin `~0.10.0`).
 - Version 0.5.3 (one console, round 1; the maintainer, 12 Dec 2026; **not released**; core 0.9.0 with it): nothing she does changed. The dependency on core moves to the 0.9 series (pin `~0.9.0`).
 - Version 0.5.2 (the paid preview's walk on core 0.8.2; the maintainer, 7 Dec 2026; **not released**; core 0.8.3 with it): her reply and chips are in American spelling. Nothing else she does changed.

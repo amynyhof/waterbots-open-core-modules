@@ -7,6 +7,7 @@
 // filled in on its own (J6). Nothing here does a sum: the figure written to the record is the engine's answer.
 
 import type { ModuleProject } from "@waterbots/core/project";
+import { householdSizeFor } from "@waterbots/core/householdSize";
 import {
   blankFacts,
   changeFacts,
@@ -34,7 +35,8 @@ const NEEDS: Record<D3Option, readonly FactKey[]> = {
  */
 export function violetNeeds(record: ProjectRecord, option: D3Option = "beneficiaries"): FactKey[] {
   const needed: FactKey[] = [...NEEDS[option]];
-  if (option === "beneficiaries" && record.facts.population?.value.mode === "households") needed.push("population.householdSize");
+  // People per household is a method value with a country default (the maintainer, 15 Dec): needed only where the table has none.
+  if (option === "beneficiaries" && record.facts.population?.value.mode === "households" && householdSizeFor(record) === null) needed.push("population.householdSize");
   return blankFacts(record, needed);
 }
 
@@ -66,6 +68,7 @@ export function d3InputFromRecord(record: ProjectRecord, view: D3View): D3Input 
     if (pop.householdSize !== undefined && !refused.has("population.householdSize")) population.householdSize = pop.householdSize;
     if (Object.keys(population).length > 0) input.population = population;
   }
+  if (record.place.country !== undefined) input.country = record.place.country.value;
   if (record.facts.accessLevel !== undefined) input.accessLevel = record.facts.accessLevel.value;
   const without = record.facts.withoutProjectM3PerYear?.value;
   if (without !== undefined && !refused.has("withoutProjectM3PerYear")) input.withoutProjectM3PerYear = without;

@@ -25,6 +25,7 @@ describe("Violet reads the record first", () => {
       view: "ex-ante",
       option: "beneficiaries",
       population: { mode: "households", served: 250, householdSize: 4.6 },
+      country: "LSO",
     });
     expect(violetNeeds(gathered())).toEqual(["accessLevel", "withoutProjectM3PerYear"]);
   });
@@ -36,9 +37,11 @@ describe("Violet reads the record first", () => {
     expect(violetNeeds(r)).toEqual(["population.mode", "accessLevel", "withoutProjectM3PerYear"]);
   });
 
-  it("asks for people per household only when the count is of households", () => {
+  it("asks for people per household only when the count is of households, and only where the country has no default (15 Dec)", () => {
     const r = gathered();
     delete r.facts.population!.value.householdSize;
+    expect(violetNeeds(r)).not.toContain("population.householdSize");
+    r.place.country = { value: "BHR", source: intake };
     expect(violetNeeds(r)).toContain("population.householdSize");
     expect(violetNeeds(emptyRecord())).not.toContain("population.householdSize");
   });

@@ -767,7 +767,10 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   });
 
   const missing = handOverFacts(record);
-  const everyRead = reads.length > 0 && reads.every((p) => record.pathways[p] !== undefined);
+  // HER READINGS, OR HER RULING ON THEM (the walk of 15 Dec, finding 34): a ruling that crossed from the free site holds every reading it was
+  // made on, so a saved project whose readings did not cross still has every pathway read.
+  const held = record.ruling === undefined ? null : rulingInForce(record, input.changes);
+  const everyRead = reads.length > 0 && reads.every((p) => record.pathways[p] !== undefined || (held?.pathways[p] !== undefined && held.pathways[p].because !== "no reading"));
   const anyInPlay = pathways.some((p) => p.inPlay);
   // NO PATHWAY FORWARD: her check is done and every pathway reads unlikely. Under the rule of 10 Dec that is the only way nothing is in play
   // once every pathway has a reading. A ruling saved before then can hold a "more to learn" pathway out of play: that is not "no pathway
@@ -783,7 +786,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   const here = (a: AgentId): boolean => input.crew === undefined || input.crew.includes(a);
   const walking = !(place === "paid-site" && input.saved === true);
   const phoebeDone = everyRead && record.agents.phoebe?.done !== false && !pending;
-  const finished = (a: "phoebe" | "bridget"): boolean => !walking || !here(a) || (a === "phoebe" ? phoebeDone : record.agents.bridget?.done === true);
+  const finished = (a: "phoebe" | "bridget"): boolean => !walking || !here(a) || (a === "phoebe" ? phoebeDone : partFinished(record, "bridget"));
 
   const call = (agent: AgentId): AgentCall => {
     const yes = (): AgentCall => ({ agent, called: true, introduce: introduce(agent) });
@@ -792,6 +795,9 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
     if (!here(agent)) return no("not at this place");
     if (agent === "phoebe") {
       if (missing.length > 0) return no("waiting for basic facts");
+      // ONE ANSWER (the walk of 15 Dec, finding 34): her part finished (her saved ruling in force, or her done mark) is not called again, even
+      // where her ruling left a pathway the saved project reads without a reading.
+      if (!pending && partFinished(record, "phoebe")) return no("every pathway has a reading");
       return everyRead && !pending && (!walking || phoebeDone) ? no("every pathway has a reading") : yes();
     }
     if (noPathwayForward && finished("phoebe")) return no("no pathway forward");
@@ -832,7 +838,7 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   // pathway is in play, so nobody is asked for nothing.
   // The same for whether the water at the source is safe, when that is what decides whether Violet can count the project (7 Dec 2026): a fact that decides a method is asked when it is blank.
   const deciding = here("violet") && pathways.some((p) => p.pathway === "vwba" && p.inPlay) ? waterAsk(record.facts) : null;
-  const nextAgent = (["bridget", "calvin", "violet"] as const).find((a) => isCalled(a) && record.agents[a]?.done !== true);
+  const nextAgent = (["bridget", "calvin", "violet"] as const).find((a) => isCalled(a) && !partFinished(record, a));
   const next: NextStep =
     missing.length > 0
       ? { step: "gather facts", facts: missing }
@@ -847,4 +853,51 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
               : { step: "report or sign-up" };
 
   return { mapVersion: AGENT_MAP_VERSION, place, agents, steps, pathways, rulingFactsChanged: rulingFactsChanged(record), rulingAgain: again, tellVisitor, next, teamLead: seatOf(place, missing.length > 0), handOn: handOnFrom(next), ask: askOf(next) };
+}
+
+// ── Is this agent's part finished? One answer, from the record (the walk of 15 Dec, findings 34 and 35) ───────────────────────
+
+/** Where an agent's part stands, read from the record itself. */
+export type PartState = "not started" | "partly filled" | "finished";
+
+/**
+ * WHERE AN AGENT'S PART STANDS, WORKED OUT FROM THE RECORD ITSELF (the walk of 15 Dec, findings 34 and 35): her readings and ruling, each tool's
+ * values and the place, so it cannot disagree with the page. A `done` mark a site sets still counts, but nothing needs it: the crossing does not
+ * carry it, and the record says the same without it. The landing, the hand-off, the journey's steps, the worksheet's "finished" line and each
+ * agent's first message all read this one call.
+ *
+ * - Phoebe: finished when her ruling is in force (her check ends in the ruling), and no fact it rests on has changed since.
+ * - Bridget: finished when the project has its basin, or she marked her part done.
+ * - Calvin and Violet: finished when their figure can show: their result is on the record, or their own pack from the screening is complete,
+ *   and no fact they rest on has changed since.
+ * - Wellington: finished when the set-up facts are in.
+ */
+export function partState(record: ProjectRecord, agent: AgentId): PartState {
+  const part = record.agents[agent];
+  const changed = part?.factsChanged === true;
+  const pack = (record.packs ?? []).find((p) => p.key === agent);
+  const touched = part !== undefined && (part.done !== undefined || part.inputs !== undefined || part.estimate !== undefined || (part.questionsAsked ?? 0) > 0);
+  switch (agent) {
+    case "wellington":
+      return handOverFacts(record).length === 0 ? "finished" : Object.keys(record.facts).length > 0 ? "partly filled" : "not started";
+    case "phoebe": {
+      // Her done mark, or a saved ruling in force that read every pathway (one with a pathway it never read is not the end of her check).
+      const ruled = record.ruling === undefined ? null : rulingInForce(record);
+      const readAll = ruled !== null && Object.values(ruled.pathways).every((x) => x.because !== "no reading");
+      if (!changed && part?.done !== false && (part?.done === true || readAll)) return "finished";
+      const rows = Object.values(record.eligibility ?? {}).some((s) => Object.keys(s.rows).length > 0);
+      return touched || rows || Object.keys(record.pathways).length > 0 || record.ruling !== undefined ? "partly filled" : "not started";
+    }
+    case "bridget":
+      return record.place.basin !== undefined || part?.done === true ? "finished" : touched ? "partly filled" : "not started";
+    case "calvin":
+    case "violet":
+      if (!changed && (part?.done === true || part?.estimate !== undefined || pack?.status === "complete")) return "finished";
+      return touched || pack !== undefined ? "partly filled" : "not started";
+  }
+}
+
+/** True when the agent's part is finished (`partState`). */
+export function partFinished(record: ProjectRecord, agent: AgentId): boolean {
+  return partState(record, agent) === "finished";
 }

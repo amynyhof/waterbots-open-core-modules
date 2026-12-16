@@ -6,7 +6,8 @@ import { safeHref } from "./links.js";
 import { FRAME_WORDS, FREE_BAR_WORDS, backTo } from "./consoleWords.js";
 import { ScreenMore } from "./heroChat/screenMore.js";
 import ScreenChat from "./heroChat/ScreenChat.js";
-import { HostBubble } from "./heroChat/Transcript.js";
+import { HandOffButton, HostBubble } from "./heroChat/Transcript.js";
+import type { HandOff } from "./consoleCalls.js";
 import type { AgentHost } from "./heroChat/evidence.js";
 import { HostSlotsContext, type HostSlots } from "./heroChat/hostSlots.js";
 import type { Conversation } from "./heroChat/useConversation.js";
@@ -15,6 +16,7 @@ import { PROJECT_TABS, type ProjectTab } from "./journey.js";
 import { LOOK, labelStyle, rightRailWidth, token } from "./look.js";
 import type { AgentId } from "./record.js";
 import { TAP_MIN } from "./tap.js";
+import { TEAM_LEAD_WORDS } from "./teamLeadWords.js";
 
 /**
  * THE CONSOLE'S SHARED FRAME, drawn once for both sites (the new look of 3 Dec, rules 1, 3, 5 and 8): the top bar in its
@@ -86,6 +88,11 @@ export type TopBarProps =
       onRecord?: boolean;
       /** Export: what it does. Shown only while `onRecord`. */
       exportIt?: { onClick: () => void; disabled?: boolean };
+      /**
+       * "Dispatches", in the same spot as the paid bar's Dispatches tab (the walk of 15 Dec, finding 6): what it does, and whether it is open. It
+       * opens the team lead's full chat with the next step and the cards (`dispatchesView`). Core draws the word. Left out: no link.
+       */
+      dispatches?: { onClick: () => void; open?: boolean };
       open?: undefined;
       logo?: undefined;
       tabs?: undefined;
@@ -102,6 +109,7 @@ export type TopBarProps =
 
 /** The free bar's two controls, as `TopBar` reads them off any kind (only the free kind has them). */
 type FreeControls = {
+  dispatches?: { onClick: () => void; open?: boolean } | undefined;
   signIn?: { href?: string; onClick?: () => void } | undefined;
   save?: { onClick: () => void; disabled?: boolean } | undefined;
   onRecord?: boolean | undefined;
@@ -129,8 +137,8 @@ function LinkOrButton({ link, style }: { link: BarLink; style: CSSProperties }) 
 /** THE TOP BAR, 66 pixels tall on every screen, in three kinds. It holds no project name (rule 2): the rail does. */
 export function TopBar(props: TopBarProps) {
   const { kind, logo, onBrand, nav, open, tabs, right } = props;
-  const { signIn, save, onRecord, exportIt } = props as FreeControls;
-  const stray = [["nav", nav, ["public", "free"]], ["open", open, ["public"]], ["logo", logo, ["signed-in"]], ["tabs", tabs, ["signed-in"]], ["signIn", signIn, ["free"]], ["save", save, ["free"]], ["onRecord", onRecord, ["free"]], ["exportIt", exportIt, ["free"]]] as const;
+  const { signIn, save, onRecord, exportIt, dispatches } = props as FreeControls;
+  const stray = [["nav", nav, ["public", "free"]], ["open", open, ["public"]], ["logo", logo, ["signed-in"]], ["tabs", tabs, ["signed-in"]], ["signIn", signIn, ["free"]], ["save", save, ["free"]], ["onRecord", onRecord, ["free"]], ["exportIt", exportIt, ["free"]], ["dispatches", dispatches, ["free"]]] as const;
   for (const [name, value, owners] of stray) if (value !== undefined && !(owners as readonly string[]).includes(kind)) throw new Error(`TopBar: "${name}" belongs to the ${owners.join(" or ")} bar, and this is the ${kind} bar.`);
   const l = BAR_LOOK[kind];
   const mark = (
@@ -152,6 +160,17 @@ export function TopBar(props: TopBarProps) {
     >
       {mark}
       {kind === "free" ? <span data-free-label="" style={{ ...labelStyle, color: blue }}>{FRAME_WORDS.freeScreening}</span> : null}
+      {kind === "free" && dispatches !== undefined ? (
+        <button
+          type="button"
+          data-free-dispatches=""
+          aria-current={dispatches.open === true ? "page" : undefined}
+          onClick={dispatches.onClick}
+          style={{ ...reset, display: "inline-flex", alignItems: "center", alignSelf: "stretch", minHeight: TAP_MIN, padding: "0 16px", fontSize: 15, color: l.text, fontWeight: dispatches.open === true ? 600 : 400, borderBottom: `3px solid ${dispatches.open === true ? blue : "transparent"}` }}
+        >
+          {TEAM_LEAD_WORDS.dispatches}
+        </button>
+      ) : null}
       {kind === "free" && nav !== undefined ? (
         <nav aria-label={FRAME_WORDS.navLabel} style={{ display: "flex", alignItems: "center", gap: 28, marginLeft: 16 }}>
           {nav.map((n) => (
@@ -418,7 +437,7 @@ export function CenterFrame({ title, line: quietLine, cardTitle, action, childre
  * and its card's title. Core owns them, so no site writes a page title or a card of its own. The agents' names come from the crew list.
  */
 const crewName = (id: string): string => CREW.find((s) => s.id === id)?.name ?? id;
-/** The way back from an About page to a tool page, naming it: "Back to Map and basin" (`backTo`, with the page's own title). */
+/** The way back from an About page to a tool page, naming it: "Back to Map" (`backTo`, with the page's own title). */
 export function backToPage(tool: keyof typeof TOOL_PAGE_WORDS): string {
   return backTo(TOOL_PAGE_WORDS[tool].title);
 }
@@ -426,7 +445,8 @@ export function backToPage(tool: keyof typeof TOOL_PAGE_WORDS): string {
 export const TOOL_PAGE_WORDS = {
   record: { title: "Project record", line: "The facts every agent reads.", card: "About the project" },
   "eligibility-check": { title: "Eligibility check", line: `${crewName("phoebe")} checks your project against each criterion as you talk.`, card: "Which funding pathways could count" },
-  "basin-map": { title: "Map and basin", line: `Drop a pin where the project is, and ${crewName("bridget")} find the basin.`, card: "Where the project is" },
+  // "Map" on both sites, as the paid bar's tab names it (the walk of 15 Dec, waiting item 1).
+  "basin-map": { title: "Map", line: `Drop a pin where the project is, and ${crewName("bridget")} find the basin.`, card: "Where the project is" },
   "carbon-calculator": { title: "Carbon credits calculator", line: `${crewName("calvin")}'s first estimate, starting from the project record.`, card: "Your estimate" },
   "water-benefits-calculator": { title: "Volumetric water benefits calculator", line: `${crewName("violet")}'s first estimate, starting from the project record.`, card: "Your estimate" },
 } as const satisfies Record<string, { title: string; line: string; card: string }>;
@@ -527,6 +547,21 @@ export type { FeedbackPick, HostSlots } from "./heroChat/hostSlots.js";
 /** The one class every drawn chat sits inside: the stylesheet `@waterbots/core/heroChat.css` is written against it. */
 const CHAT_CLASS = "wb-hero-chat";
 
+/**
+ * THE HAND-OFF BUTTON OUTSIDE A CHAT TURN (the walk of 15 Dec, waiting item 3): the same button a turn carries, in the next agent's colour, with
+ * the agent's face before core's words. Draw it under the record form, at the foot of the team lead's chat, or anywhere a turn is not, from
+ * `handOffFor` or `readyLine`. The site gives the agent's portrait (it holds the pictures) and what the tap does (open `handOff.place`).
+ */
+export function HandOffPart({ handOff, portrait, onOpen }: { handOff: HandOff; portrait: string; onOpen: () => void }) {
+  const colour = agentColour(handOff.agent)?.hex ?? LOOK.colours.blue;
+  const name = CREW.find((c) => c.id === handOff.agent)?.name ?? handOff.agent;
+  return (
+    <div className={CHAT_CLASS} data-handoff-part={handOff.agent} style={{ "--wb-handoff-part": colour } as CSSProperties}>
+      <HandOffButton button={{ label: handOff.label, handoff: { token: "--wb-handoff-part", portrait, name }, go: onOpen }} />
+    </div>
+  );
+}
+
 // ── The agent panel (the right rail) ────────────────────────────────────────────────────────────────────────────────
 
 /** The panel's inputs. **Together:** the agent's `host` and its `chat` (the conversation), and `composerId`, unique on the page. */
@@ -554,7 +589,8 @@ export function AgentPanel({ host, chat, composerId, waitingFor, onAbout, onFeed
   return (
     <ScreenMore.Provider value={onAbout ?? null}>
       <HostSlotsContext.Provider value={{ ...(onFeedback === undefined ? {} : { onFeedback }), ...(onCitationOpen === undefined ? {} : { onCitationOpen }) }}>
-      <section data-agent-panel="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, background: LOOK.colours.white, fontFamily: LOOK.fonts.sans }}>
+      {/* The panel never grows past its box, so its head is never pushed under the bar (the walk of 14 Dec, waiting item 12). */}
+      <section data-agent-panel="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", height: "100%", maxHeight: "100%", minHeight: 0, overflow: "hidden", background: LOOK.colours.white, fontFamily: LOOK.fonts.sans }}>
         <ScreenChat host={host} chat={chat} composerId={composerId} {...(waitingFor === undefined ? {} : { waitingFor })} />
       </section>
       </HostSlotsContext.Provider>
@@ -666,6 +702,11 @@ export interface HeroChatProps {
   onFeedback?: HostSlots["onFeedback"];
   /** Called when a person opens a citation's pop-up, so the host can fetch the passage or the plain English. Left out: nothing is called. */
   onCitationOpen?: HostSlots["onCitationOpen"];
+  /**
+   * "Pick up where I left off" under his newest message (the walk of 15 Dec, finding 7): what it does. Core draws the chip with its words, and
+   * works out where it goes (`pickUp(record, map)`); the site opens that page. Left out: no chip.
+   */
+  pickUp?: { onClick: () => void } | null;
 }
 
 /**
@@ -675,7 +716,13 @@ export interface HeroChatProps {
  * dispatches comes right under his first message, in the same format, and the dispatches are filed under that note. It draws
  * inside the center's one measure; it sets no width of its own.
  */
-export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout, underBox, onFeedback, onCitationOpen }: HeroChatProps) {
+export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout, underBox, onFeedback, onCitationOpen, pickUp }: HeroChatProps) {
+  const chip =
+    pickUp === undefined || pickUp === null ? undefined : (
+      <button type="button" data-pick-up="" onClick={pickUp.onClick} style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 14px", margin: "0 0 14px 44px", borderRadius: 999, border: `1px solid ${line}`, background: LOOK.colours.white, color: LOOK.colours.ink, fontSize: 14 }}>
+        {TEAM_LEAD_WORDS.pickUp}
+      </button>
+    );
   const shown = dispatches === undefined ? [] : dedupeDispatches(dispatches);
   const filed = shown.length === 0 ? undefined : (
     <>
@@ -688,8 +735,10 @@ export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispa
   return (
     <ScreenMore.Provider value={onAbout ?? null}>
       <HostSlotsContext.Provider value={{ ...(onFeedback === undefined ? {} : { onFeedback }), ...(onCitationOpen === undefined ? {} : { onCitationOpen }) }}>
-      <section data-hero="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 0, fontFamily: LOOK.fonts.sans }}>
-        <ScreenChat host={host} chat={chat} composerId={composerId} teamLead {...(waitingFor === undefined ? {} : { waitingFor })} {...(filed === undefined ? {} : { afterFirst: filed })} {...(underBox === undefined ? {} : { underBox })} />
+      {/* The chat scrolls in its own space (the walk of 15 Dec, finding 2): the section never grows past its box, and only the messages scroll.
+          The site gives the box its height (the center's own). */}
+      <section data-hero="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", maxHeight: "100%", minHeight: 0, overflow: "hidden", fontFamily: LOOK.fonts.sans }}>
+        <ScreenChat host={host} chat={chat} composerId={composerId} teamLead {...(waitingFor === undefined ? {} : { waitingFor })} {...(filed === undefined ? {} : { afterFirst: filed })} {...(chip === undefined ? {} : { afterLast: chip })} {...(underBox === undefined ? {} : { underBox })} />
       </section>
       </HostSlotsContext.Provider>
     </ScreenMore.Provider>

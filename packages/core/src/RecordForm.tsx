@@ -1,5 +1,6 @@
 "use client";
 
+import { ASKED_OUTLINE, AskedMarker, askedHere } from "./askedMarker.js";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ToolPage } from "./ConsoleFrame.js";
 import { EMPTY_WORDS } from "./consoleWords.js";
@@ -94,7 +95,7 @@ const box: CSSProperties = {
   border: `1px solid ${line}`,
   borderRadius: 8,
 };
-const outlined: CSSProperties = { border: `1.5px solid ${blue}`, boxShadow: "0 0 0 3px rgba(43, 91, 255, 0.12)" };
+const outlined: CSSProperties = ASKED_OUTLINE;
 
 interface FieldProps {
   row: RecordRow;
@@ -156,8 +157,9 @@ function Field({ row, asking, draft, type, commit, pickDatePart }: FieldProps) {
     case "number":
       return (
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <input id={id} inputMode="decimal" style={style} value={text} onChange={(e) => type(e.currentTarget.value)} onBlur={(e) => commit({ value: e.currentTarget.value })} />
+          <input id={id} inputMode="decimal" style={style} value={text} placeholder={input.fallback?.value} onChange={(e) => type(e.currentTarget.value)} onBlur={(e) => commit({ value: e.currentTarget.value })} />
           <span style={{ fontSize: 14, color: quiet, whiteSpace: "nowrap" }}>{input.unit}</span>
+          {input.fallback !== undefined && text === "" ? <span style={{ fontSize: 13, color: quiet }}>{input.fallback.words}</span> : null}
         </div>
       );
     case "shown only":
@@ -281,9 +283,12 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
     if (done.dropped === null && key !== "startDate") forget(key);
     if (done.entries.length > 0 || done.dropped !== null) onChange({ key, ...c, ...done });
   };
-  const label = (r: { key: RecordRowKey; label: string }) => (
+  // The box asked about is marked and outlined only while it is blank (the walk of 15 Dec, finding 14 and waiting item 10).
+  const askedRow = (r: { key: RecordRowKey; shown?: string | null }) => !readOnly && askedHere(asking, r.key, r.shown === null || r.shown === undefined);
+  const label = (r: { key: RecordRowKey; label: string; shown?: string | null }) => (
     <span style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap" }}>
       <label htmlFor={`wb-record-${r.key}`} style={{ fontSize: 15, color: ink }}>{r.label}</label>
+      {askedRow(r) ? <AskedMarker /> : null}
       {marks ? <Mark record={record} rowKey={r.key} /> : null}
     </span>
   );
@@ -296,12 +301,12 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
     <ToolPage tool="record" action={<span data-record-filled="" style={{ fontSize: 14, color: quiet }}>{filledLine(rows)}</span>}>
       <form data-record-form="" {...(readOnly ? { "data-read-only": "" } : {})} onSubmit={(e) => e.preventDefault()} style={{ fontFamily: LOOK.fonts.sans }}>
         {rows.map((r, i) => (
-          <div key={r.key} data-record-field={r.key} {...(asking === r.key ? { "data-asking": "" } : {})}>
+          <div key={r.key} data-record-field={r.key} {...(askedRow(r) ? { "data-asking": "" } : {})}>
             <RecordLine label={label(r)} last={i === all - 1}>
               {readOnly ? (
                 <span style={{ fontSize: 15, color: r.shown === null ? quiet : ink }}>{r.shown ?? EMPTY_WORDS.notGiven}</span>
               ) : (
-                <Field row={r} asking={asking === r.key} draft={drafts[r.key]} type={(v) => setDrafts((d) => ({ ...d, [r.key]: v }))} commit={commit(r.key)} pickDatePart={pickDatePart} />
+                <Field row={r} asking={askedRow(r)} draft={drafts[r.key]} type={(v) => setDrafts((d) => ({ ...d, [r.key]: v }))} commit={commit(r.key)} pickDatePart={pickDatePart} />
               )}
             </RecordLine>
           </div>
@@ -317,8 +322,8 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
         {/* A project made under the older rules picks its type in its own row, so nothing is worked out below. */}
         {picked ? null : (
           <>
-            <p style={{ ...labelStyle, margin: "20px 0 4px", color: quiet }}>{RECORD_FORM_WORDS.workedOut}</p>
-            <RecordLine label={<span style={{ display: "flex", alignItems: "baseline" }}><span style={{ fontSize: 15, color: ink }}>{type.label}</span>{marks ? <Mark record={record} rowKey="type" /> : null}</span>} last>
+            {/* "Project type", with no tag and no heading over it (the walk of 15 Dec, finding 12). */}
+            <RecordLine label={<span style={{ fontSize: 15, color: ink }}>{type.label}</span>} last>
               <div data-record-type="" style={{ ...box, display: "flex", alignItems: "center", borderStyle: "dashed", background: "transparent", color: type.workedOut ? ink : quiet }}>
                 {type.shown}
               </div>

@@ -1,3 +1,7 @@
+# PACKED FILES ARE THE SAME ON EVERY MACHINE (F8.5, the walk of 15 Dec): every text file in a package checks out with LF, so a pack made on any
+# machine has the same fingerprints. The seeded files below keep their bytes (-text), which overrides this for them.
+packages/** text eol=lf
+
 # Seeded files are kept byte for byte: no line-ending changes on any machine, so their fingerprints always match.
 # See SEEDS.md and scripts/check-seed.mjs.
 seeds/** -text

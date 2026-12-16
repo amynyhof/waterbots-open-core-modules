@@ -168,7 +168,7 @@ describe("her turn", () => {
     const r = addGivenFacts(newProjectRecord(), "wellington", { name: "Made-up well", does: "A new borehole for a village", waterSource: "new", treatment: "none", type: "C-19", stage: "paper", population: { mode: "households", served: 2400 }, placeWords: "Kitui, Kenya" }).record;
     const block = bridgetRecordBlock(r)!;
     expect(block.startsWith(`# ${RECORD_HEADING}`)).toBe(true);
-    for (const line of ["- What it does: A new borehole for a village", "- What type: Access to potable water supply — Giving households or a community access to water that is safe to drink.", "- The source: new", "- Treatment: none", "- Stage: planning — still a plan — nothing has been spent on building it yet", "- People served: 2,400 households, as the visitor said it", "- Where it is: Kitui, Kenya", "- What it is called: Made-up well"]) {
+    for (const line of ['- What it does: "A new borehole for a village"', "- What type: Access to potable water supply — Giving households or a community access to water that is safe to drink.", "- The source: new", "- Treatment: none", "- Stage: planning — still a plan — nothing has been spent on building it yet", "- People served: 2,400 households, as the visitor said it", '- Where it is: "Kitui, Kenya"', '- What it is called: "Made-up well"', "- Text in double quotation marks is what the person typed."]) {
       expect(block).toContain(line);
     }
     expect([servedWords({ mode: "people", served: 1 }), servedWords({ served: 5 })]).toEqual(["1 person", null]);
@@ -253,7 +253,7 @@ describe("her instructions", () => {
 });
 
 describe("the map page's name (the free site's walk of 14 Dec)", () => {
-  test("her text names the page as core does, \"Map and basin\", and never a Map tab", async () => {
+  test("her text names the page as core does, \"Map\" on both sites (the walk of 15 Dec), and never a Map tab", async () => {
     const { TOOL_PAGE_WORDS } = await import("@waterbots/core/ConsoleFrame");
     expect(prompt).toContain(`"${TOOL_PAGE_WORDS["basin-map"].title}"`);
     expect(prompt).not.toMatch(/Map tab/);

@@ -14,6 +14,7 @@
 import { ANSWERS_SCHEMA } from "./chips.js";
 import { doorFactLines, hasProjectRecord, type DoorFacts, type Place } from "./places.js";
 import { REPLY_LIMIT, type ReplyLength } from "./reply.js";
+import type { PartState } from "./agentMap.js";
 
 /** One thing an agent asks for. Always a project fact, or a monitored figure once the project runs. */
 export interface Ask {
@@ -125,6 +126,11 @@ export interface ChatContextInput {
   kept: readonly Kept[];
   /** True when the figure shows. */
   figureShows: boolean;
+  /**
+   * Where this agent's part stands, from the record (`partState`, core's one answer; the walk of 15 Dec, findings 34 and 35). On the opening turn
+   * a finished or partly filled part opens from facts: what the tool holds and what is next, never an offer to begin again.
+   */
+  part?: PartState;
   /** Messages for numbers the visitor gave that were refused since the last turn. */
   refused?: readonly string[];
   /** What the agent can see of its screen. */
@@ -150,10 +156,13 @@ export function chatContext(c: ChatContextInput): string {
         ? "The visitor has just opened your chat, and has not met you. Speak first."
         : c.talkedBefore === true
           ? "The visitor has just opened your chat again: you have talked before in this visit. Speak first, from what you see on their record."
-          : "The visitor has just opened your chat. Wellington has told them who you are, and this is your first turn with them: you have not talked before. Speak first, from what you see on their record.",
+          : "The visitor has just opened your chat. Wellington has named you and nothing more, and this is your first turn with them: you have not talked before. Speak first, from what you see on their record.",
     );
   }
-  if (c.opened && c.opening !== undefined && c.opening.length > 0) lines.push("", "## How you open", ...c.opening.map((o) => `- ${o}`));
+  if (c.opened) {
+    const how = [...(c.place === "free-site" || c.place === "paid-site" ? FIRST_MESSAGE_FACTS : []), ...partOpening(c.part), ...(c.opening ?? [])];
+    if (how.length > 0) lines.push("", "## How you open", ...how.map((o) => `- ${o}`));
+  }
   if (hasProjectRecord(c.place)) {
     lines.push("", "## Already on the project record", ...(c.known && c.known.length > 0 ? c.known.map((k) => `- ${k}`) : ["- Nothing yet."]));
   }
@@ -185,6 +194,47 @@ export function chatContext(c: ChatContextInput): string {
 }
 
 // ── The answer ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * THE TWO THINGS A PROJECT CAN EARN, BY THEIR NAMES (the walk of 15 Dec, finding 3). Every agent's turn on a site carries it, the team lead's
+ * included.
+ */
+export const EXACT_NAMES_FACT = 'Say "carbon credits" and "volumetric water benefits" by those names, never "the carbon side" or "the water side".';
+
+/**
+ * HOW AN AGENT'S FIRST MESSAGE IS MADE, ON A SITE (the walk of 15 Dec, findings 15, 23, 28 and 29). Facts, never lines to say. The team lead only
+ * names the agent and shows the button, so the agent says what it helps with, once. Short replies, one question at a time and a term explained
+ * the first time are rules 1 and 2, which reach every agent from one file: they are not said again here.
+ */
+export const FIRST_MESSAGE_FACTS: readonly string[] = [
+  "Say in one plain sentence what you help with on this project. Your name is in the header. Say it once, and never again in this chat.",
+  "Do not repeat back what the person already gave: it is on their record, and they can see it.",
+  "If your figure shows, say it is based on the details given so far.",
+  "Ask for the one thing that would make it better, and say why in a few words.",
+  'Name the thing you mean ("the next question", "the liters each person uses"), never "the next one".',
+  EXACT_NAMES_FACT,
+];
+
+
+/**
+ * THE OPENING OF A PART ALREADY FINISHED OR STARTED (the walk of 15 Dec, findings 34 and 35): facts, never lines to say. Empty for a part not
+ * started, which opens as it always has.
+ */
+export function partOpening(part: PartState | undefined): string[] {
+  if (part === "finished") {
+    return [
+      "Your part on this project is already finished, and your tool holds its values: they are on the record and on your screen.",
+      "Say in two or three sentences where things stand and what is next. Never offer to begin again, and never ask for a value your tool already holds.",
+    ];
+  }
+  if (part === "partly filled") {
+    return [
+      "Your part on this project is already started, and your tool holds some values: they are on the record and on your screen.",
+      "Say in a sentence what is already there, then ask for the next value that is missing. Never offer to begin again, and never ask for a value your tool already holds.",
+    ];
+  }
+  return [];
+}
 
 /** The fields every calculator agent's answer holds beside its own facts and values. */
 export const ANSWER_FIELDS = {

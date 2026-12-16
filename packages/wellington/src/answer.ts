@@ -12,6 +12,29 @@ import { ANSWERS_SCHEMA, readChips } from "@waterbots/core/chips";
 import { TEAM_LEAD_ROWS, fieldChips, type FieldChip, type RecordRowKey } from "@waterbots/core/recordRows";
 import type { TeamLeadPlace } from "@waterbots/core/places";
 import { americanSpelling } from "@waterbots/core/spelling";
+import { KEEP_CHATTING } from "@waterbots/core/consoleWords";
+import { PREFILL_ROWS, type Fill } from "@waterbots/core/prefill";
+
+/** His fills, as far as their shape goes: a box core prefills, a value as text, and a unit only on the count. Core checks the rest. */
+function readFills(value: unknown): Fill[] {
+  if (!Array.isArray(value)) return [];
+  const out: Fill[] = [];
+  for (const f of value.slice(0, 12)) {
+    if (typeof f !== "object" || f === null) continue;
+    const { box, value: v, unit } = f as Record<string, unknown>;
+    if (typeof box !== "string" || !(PREFILL_ROWS as readonly string[]).includes(box)) continue;
+    if (typeof v !== "string" && typeof v !== "number") continue;
+    out.push({ box: box as Fill["box"], value: String(v), ...(box === "population" && (unit === "people" || unit === "households") ? { unit } : {}) });
+  }
+  return out;
+}
+
+/** His lobby chips end with "Keep chatting", once. Elsewhere they are as he gave them. */
+function withKeepChatting<T>(chips: T[], lobby: boolean): T[] {
+  if (!lobby) return chips;
+  const rest = chips.filter((c) => !(typeof c === "string" && c.trim().toLowerCase() === KEEP_CHATTING.toLowerCase()));
+  return [...rest, KEEP_CHATTING as T];
+}
 
 /** Where he sends the visitor this turn. "quantification" is Calvin, "water" is Violet, "map" is Bridget. */
 export const ROUTES = ["none", "eligibility", "quantification", "water", "map", "paid"] as const;
@@ -38,6 +61,13 @@ export interface WellingtonAnswer {
   route: Route;
   abstained: boolean;
   abstentionTopic?: string;
+  /**
+   * PREFILL (the maintainer's decision of 15 Dec, findings 8 and 9): the boxes and values he heard in the person's own words this turn. The site
+   * hands them to core's `prefillForm` with the person's words, and core writes or refuses each one; core's `prefillLine` says what went in.
+   * Left out when he heard none. In the lobby there is no form yet: the site keeps the person's lobby words and his fills, and hands them
+   * to `prefillForm` when the form opens, so the description and the country they gave reach it the same way.
+   */
+  fill?: Fill[];
   /**
    * Home only: the id of the one project of the person's, from the list the site gave, that he points them to. Never an id that was
    * not in the list. Left out when he points at none.
@@ -93,11 +123,14 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
   const given: unknown = lobby && Array.isArray(v.answers) ? v.answers.filter((c) => typeof c !== "string" || !repeatsLobbyButton(c)) : v.answers;
   // A question about a field is answered on the field: its own options as chips, or none. His own chips never stand in for them.
   const own = asking === undefined ? [] : fieldChips(asking);
+  const fills = readFills(v.fill);
   return {
     reply,
     ...(asking !== undefined ? { asking } : {}),
-    answers: asking === undefined ? readChips(given, reply).map(americanSpelling) : [],
+    // In the lobby "Keep chatting" is always last (the walk of 15 Dec, finding 4), beside the site's "Start screening" and "Sign up".
+    answers: asking === undefined ? withKeepChatting(readChips(given, reply).map(americanSpelling), lobby) : [],
     ...(own.length > 0 ? { fieldChips: own } : {}),
+    ...(fills.length > 0 ? { fill: fills } : {}),
     route,
     abstained,
     ...(abstained && topic ? { abstentionTopic: topic } : {}),
@@ -160,7 +193,21 @@ export const WELLINGTON_RESPONSE_SCHEMA = {
     asking: {
       type: "string",
       enum: [...HIS_ROWS],
-      description: "The one field of the project record form you are asking the person to fill in, when you ask for one; leave it out otherwise. You never write a fact: the person fills in the field. When you set it, the field's own choices are shown as chips, so your answers are not shown.",
+      description: "The one field of the project record form you are asking the person to fill in, when you ask for one; leave it out otherwise. When you set it, the field's own choices are shown as chips, so your answers are not shown.",
+    },
+    fill: {
+      type: "array",
+      description: "The boxes of the record form the person has just told you in their own words, each with its value: a country as its three-letter code, a count as digits with its unit, a choice as its listed value. Only what they said, never a guess. Core checks each one and fills in only those it takes. Leave it out when they told you none.",
+      items: {
+        type: "object",
+        properties: {
+          box: { type: "string", enum: [...PREFILL_ROWS] },
+          value: { type: "string" },
+          unit: { type: "string", enum: ["people", "households"] },
+        },
+        required: ["box", "value"],
+        additionalProperties: false,
+      },
     },
     abstained: { type: "boolean", description: "True only when the question falls outside every lane." },
     abstentionTopic: { type: "string", description: "A few words naming what was asked about, when abstaining." },

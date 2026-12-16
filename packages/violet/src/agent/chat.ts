@@ -2,6 +2,7 @@
 // fills her calculator; and what she can see of her screen. The rule and the parts she shares with Calvin are core's
 // (`@waterbots/core/chat`). Nothing here does a sum or calls a model: every figure is the engine's.
 
+import type { PartState } from "@waterbots/core/agentMap";
 import { readChips } from "@waterbots/core/chips";
 import { americanSpelling } from "@waterbots/core/spelling";
 import { ANSWER_FIELDS, CHAT_REPLY, chatContext, openAsks, openedTurn, readLeft, type Ask, type ChatSettings, type Kept } from "@waterbots/core/chat";
@@ -14,6 +15,7 @@ import { hasProjectRecord, type DoorFacts, type Place } from "@waterbots/core/pl
 import type { D3Run } from "./tools.js";
 import { HOME_USES, addGivenFacts, needsHomeUse, setAgentResults, underTodaysRules, waterAnswer, type AddedFacts, type GivenFacts, type ProjectFacts, type ProjectRecord } from "@waterbots/core/record";
 import { computeD3 } from "../d3/compute.js";
+import { householdDefaultLine, householdSizeDefault } from "@waterbots/core/householdSize";
 import { D3_STATUS, type AccessLevel, type D3Input, type D3Option, type D3Result, type D3Value } from "../d3/types.js";
 import { D3_RANGES, d3Refusals, refuseD3, type D3NumberKey, type D3Refusal } from "../ranges.js";
 import { addVioletResults, violetGivenFacts } from "../record.js";
@@ -99,7 +101,8 @@ export function violetAsks(input: D3Input, chosen = false, facts?: ProjectFacts)
   if (input.option === "beneficiaries") {
     ask(pop?.served === undefined, ASKS.served);
     ask(pop?.served !== undefined && pop.mode === undefined, ASKS.mode);
-    ask(pop?.mode === "households" && pop.householdSize === undefined, ASKS.householdSize);
+    // Only where the country has no default: people per household is never asked otherwise (the maintainer, 15 Dec).
+    ask(pop?.mode === "households" && pop.householdSize === undefined && householdSizeDefault(input.country) === null, ASKS.householdSize);
     ask(input.accessLevel === undefined, ASKS.accessLevel);
   }
   if (input.option === "capacity") ask(input.flowM3PerHour === undefined, ASKS.flow);
@@ -462,6 +465,7 @@ export function violetKnown(input: D3Input, facts?: ProjectFacts): string[] {
   const pop = input.population;
   if (pop?.served !== undefined) out.push(`${pop.mode === "households" ? "Households" : pop.mode === "people" ? "People" : "People or households, not said which,"} served: ${pop.served.toLocaleString("en")}`);
   if (pop?.householdSize !== undefined) out.push(`People per household: ${pop.householdSize}`);
+  else if (pop?.mode === "households" && householdSizeDefault(input.country) !== null) out.push(householdDefaultLine(householdSizeDefault(input.country)!));
   if (input.accessLevel !== undefined) out.push(`Access: ${input.accessLevel}`);
   if (input.withoutProjectM3PerYear !== undefined) out.push(`Water this supply gave before the project: ${input.withoutProjectM3PerYear.toLocaleString("en")} m³ a year`);
   return out;
@@ -481,6 +485,11 @@ export interface VioletTurn extends VioletScreen {
   door?: DoorFacts;
   /** The visitor has talked with her before in this visit. */
   talkedBefore?: boolean;
+  /**
+   * Where her part stands, from core's one call: `partState(record, "violet")`. Her first message opens from it, and on a part already started or
+   * finished the way the water is counted is not asked again (the walk of 15 Dec, finding 35).
+   */
+  part?: PartState;
 }
 
 /** What a site gives for one turn, besides her screen's run. */
@@ -506,8 +515,9 @@ function turnBlock(t: VioletTurn): string {
     ...(t.introduce !== undefined ? { introduce: t.introduce } : {}),
     ...(t.door !== undefined ? { door: t.door } : {}),
     ...(t.talkedBefore !== undefined ? { talkedBefore: t.talkedBefore } : {}),
+    ...(t.part !== undefined ? { part: t.part } : {}),
     known: violetKnown(t.input, t.facts),
-    asks: openAsks(violetAsks(t.input, t.chosen, t.facts), t.leftForNow),
+    asks: openAsks(violetAsks(t.input, t.chosen ?? (t.part === "finished" || t.part === "partly filled"), t.facts), t.leftForNow),
     kept: stopped ? [] : violetKept(t.result),
     figureShows: !stopped && t.result.vwbM3PerYear !== null,
     refused: t.refused ?? [],

@@ -5,6 +5,8 @@
  *
  * Nothing here does a sum or calls a model: every figure is the engine's.
  */
+import type { PartState } from "@waterbots/core/agentMap";
+import { householdDefaultLine, householdSizeDefault } from "@waterbots/core/householdSize";
 import { readChips } from "@waterbots/core/chips";
 import { americanSpelling } from "@waterbots/core/spelling";
 import { ANSWER_FIELDS, CHAT_REPLY, chatContext, openAsks, openedTurn, readLeft, type Ask, type ChatSettings, type Kept } from "@waterbots/core/chat";
@@ -423,6 +425,7 @@ export function calvinKnown(state: CalcState, facts?: ProjectFacts): string[] {
   if (state.countryIso !== null) out.push(`Country: ${state.countryIso}`);
   if (state.populationCount !== null) out.push(`${state.populationMode === "households" ? "Households" : state.populationMode === "people" ? "People" : "People or households, not said which,"} served: ${state.populationCount.toLocaleString("en")}`);
   if (state.householdSizeOverride != null) out.push(`People per household: ${state.householdSizeOverride}`);
+  else if (state.populationMode === "households" && householdSizeDefault(state.countryIso ?? undefined) !== null) out.push(householdDefaultLine(householdSizeDefault(state.countryIso ?? undefined)!));
   if (state.pumpPower !== null) out.push(`The pump runs on: ${state.pumpPower}`);
   return out;
 }
@@ -453,6 +456,8 @@ export interface CalvinTurn {
   door?: DoorFacts;
   /** The visitor has talked with him before in this visit. */
   talkedBefore?: boolean;
+  /** Where his part stands, from core's one call: `partState(record, "calvin")`. His first message opens from it. */
+  part?: PartState;
 }
 
 /** The block a site adds after his instructions, for one turn. */
@@ -464,6 +469,7 @@ export function calvinChatContext(t: CalvinTurn): string {
     introduce: t.introduce ?? false,
     ...(t.door !== undefined ? { door: t.door } : {}),
     ...(t.talkedBefore !== undefined ? { talkedBefore: t.talkedBefore } : {}),
+    ...(t.part !== undefined ? { part: t.part } : {}),
     known: calvinKnown(t.state, t.facts),
     asks: openAsks(calvinAsks(t.state, { tables: t.tables, transition: t.transition, notCoveredYet: t.notCoveredYet, answer: t.answer, ...(t.answerV1 !== undefined ? { answerV1: t.answerV1 } : {}) }), t.leftForNow),
     kept: calvinKept(t.state, { sliders: t.sliders, result: t.result }),

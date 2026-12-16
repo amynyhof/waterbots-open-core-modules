@@ -17,7 +17,7 @@ export const BRIDGET_ANSWER_SCHEMA = {
   properties: {
     reply: { type: "string", description: "Bridget's message. Prose only — no headings, no citation text, no markers." },
     answers: ANSWERS_SCHEMA,
-    showMap: { type: "boolean", description: "True when this reply asks the visitor to open the Map and basin page." },
+    showMap: { type: "boolean", description: "True when this reply asks the visitor to open the Map page." },
     place: {
       type: "string",
       description: 'The city, district, village or other place the visitor typed this turn, exactly as they wrote it. "" on every other turn, and never GPS numbers.',
@@ -34,11 +34,14 @@ export const BRIDGET_ANSWER_SCHEMA = {
   additionalProperties: false,
 };
 
+/** The chip under her first message (the walk of 15 Dec, finding 19). */
+export const PARTNERS_COMING_CHIP = "What's coming in Partners";
+
 export interface BridgetAnswer {
   reply: string;
   /** Chips that answer the question her reply ends with (core's `readChips`). */
   answers: string[];
-  /** Her reply asks the visitor to open the Map and basin page. */
+  /** Her reply asks the visitor to open the Map page. */
   showMap: boolean;
   /** The more exact place the visitor typed, or "". */
   place: string;
@@ -86,14 +89,17 @@ export function settleHandBack(handBack: HandBack, turn: { pinned: boolean }): H
 
 /**
  * Her answer, settled in code. The place is kept only in the visitor's own words from this turn. Her first message with
- * no pin always asks for the Map and basin page, whatever the field says. A pin always hands back to Wellington.
+ * no pin always asks for the Map page, whatever the field says. A pin always hands back to Wellington.
  */
 export function settleBridgetAnswer(
   answer: BridgetAnswer,
   turn: { typed: boolean; lastWords: string; opened: boolean; pinned: boolean; pin: PinnedBasin | null },
 ): BridgetAnswer {
+  // Her first message carries the chip that asks what is coming in Partners (the walk of 15 Dec, finding 19), once.
+  const chips = turn.opened && !answer.answers.includes(PARTNERS_COMING_CHIP) ? [...answer.answers, PARTNERS_COMING_CHIP] : answer.answers;
   return {
     ...answer,
+    answers: chips,
     place: turn.typed ? readHeardPlace(answer.place, turn.lastWords) : "",
     showMap: !turn.pinned && (answer.showMap || (turn.opened && turn.pin === null)),
     handBack: settleHandBack(answer.handBack, turn),

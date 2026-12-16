@@ -8,6 +8,8 @@
 // Core 0.9.0 (one console, round 1, 12 Dec 2026) moved all five to the 0.9 series: it removes names (the rail's `laterNote`,
 // `countryFromWords`) and the record form now writes the facts. Core 0.10.0 (one console, round 3, 14 Dec 2026) moved all five to the 0.10
 // series: a record row may now be one of eight more (`RecordRowKey`), and `rowOf` names the rows for the basin, the type and the household size.
+// Core 0.11.0 (the fix batch after the walk of 15 Dec, 16 Dec 2026) moved all five to the 0.11 series: each agent's turn takes the
+// part's state (`partState`), and the seal carries the finished parts.
 // Wellington keeps the plain series. Run by `npm test`. It reads the real files.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -19,7 +21,7 @@ const core = pkg("core").version;
 const [major, minor] = core.split(".");
 
 /** The lowest core each agent needs, within the series. Absent: any core in the series. */
-const LOWEST = { calvin: "0.10.0", violet: "0.10.0", phoebe: "0.10.0", bridget: "0.10.0" };
+const LOWEST = { calvin: "0.11.0", violet: "0.11.0", phoebe: "0.11.0", bridget: "0.11.0" };
 
 /** True when a core of this version is in the range: "a.b.x", or "~a.b.c" (c or later, in the series a.b). */
 const accepts = (range, version) => {

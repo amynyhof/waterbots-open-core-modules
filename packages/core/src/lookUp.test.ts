@@ -57,3 +57,10 @@ describe("chips answer the question just asked", () => {
     expect(ANSWERS_SCHEMA.items.type).toBe("string");
   });
 });
+
+test("the walk of 15 Dec, waiting item 7: \"Let me read the run…\" is a look-up promise, and is never sent alone", () => {
+  expect(leavesWaiting("Let me read the run…")).toBe(true);
+  expect(leavesWaiting("Thanks. Let me read the results.")).toBe(true);
+  expect(leavesWaiting("I'll run the numbers.")).toBe(true);
+  expect(leavesWaiting("Let me read the run. It shows 340 tonnes a year, based on the details so far.")).toBe(false);
+});

@@ -14,6 +14,9 @@
  *
  * Her output is checked, not trusted. It calls no model.
  */
+import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
+import { partOpening } from "@waterbots/core/chat";
+import type { PartState } from "@waterbots/core/agentMap";
 import { readChips } from "@waterbots/core/chips";
 import { doorBlock, type DoorFacts } from "@waterbots/core/places";
 import { knownKindFacts } from "@waterbots/core/projectKinds";
@@ -69,7 +72,7 @@ export const RECORD_HEADING = "What the visitor has already told Wellington";
 export function recordLines(record: Pick<ProjectRecord, "facts" | "place">): string[] {
   const { facts, place } = record;
   const lines: string[] = [];
-  if (facts.does) lines.push(`- What it does: ${facts.does.value}`);
+  if (facts.does) lines.push(`- What it does: ${personText(facts.does.value)}`);
   if (facts.type) {
     const words = typeWords(facts.type.value);
     lines.push(`- What type: ${words ? `${words.name} — ${words.plain}` : facts.type.value}`);
@@ -88,9 +91,11 @@ export function recordLines(record: Pick<ProjectRecord, "facts" | "place">): str
     const unit = served.served === 1 ? (served.mode === "people" ? "person" : "household") : served.mode;
     lines.push(`- People served: ${served.served.toLocaleString("en-US")} ${unit}, as the visitor said it`);
   }
-  const where = place.words?.value ?? place.country?.value;
+  const where = place.words?.value === undefined ? place.country?.value : personText(place.words.value);
   if (where) lines.push(`- Where it is: ${where}`);
-  if (facts.name) lines.push(`- What it is called: ${facts.name}`);
+  if (facts.name) lines.push(`- What it is called: ${personText(facts.name)}`);
+  // The person's own words are data (the walk of 15 Dec, waiting item 15).
+  if (facts.does !== undefined || place.words !== undefined || facts.name !== undefined) lines.push(`- ${PERSON_TEXT_NOTE}`);
   return lines;
 }
 
@@ -108,7 +113,7 @@ export function recordBlock(record: Pick<ProjectRecord, "facts" | "place">): str
 }
 
 /** The visit notes after the record, or null when neither applies. */
-export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean; eligibilityDone?: boolean; factsChanged?: boolean; reread?: boolean }): string | null {
+export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean; eligibilityDone?: boolean; factsChanged?: boolean; reread?: boolean; part?: PartState }): string | null {
   const extra: string[] = [];
   if (notes.reread && !notes.opened) extra.push(REREAD_NOTE);
   if (notes.factsChanged && !notes.opened) {
@@ -116,7 +121,19 @@ export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean
       "A fact your readings rest on has changed since you worked them out, such as the source or the treatment. Each pathway's read is off the record. Work out every row and each pathway's read again from the facts as they stand.",
     );
   }
-  if (notes.opened) {
+  // A CHECK ALREADY ENDED OR STARTED (the walk of 15 Dec, findings 34 and 35): she opens from facts, where things stand and what is next, and
+  // never offers to begin again. Core's one answer, `partState(record, "phoebe")`.
+  if (notes.opened && (notes.part === "finished" || notes.part === "partly filled")) {
+    extra.push(
+      [
+        notes.part === "finished"
+          ? "The visitor has just opened Eligibility, and your check of this project has already ended: your readings are on the worksheet beside you."
+          : "The visitor has just opened Eligibility, and your check of this project is already started: some rows on the worksheet beside you have answers.",
+        ...partOpening(notes.part),
+        'This is your message 1. Never say your name or "welcome": the header names you. No invitation to begin, and no chip that offers to begin.',
+      ].join(" "),
+    );
+  } else if (notes.opened) {
     extra.push(
       notes.introduced
         ? 'The visitor has just opened Eligibility, and Wellington introduced you in this chat. Do not repeat him, and do not say again who you are or what you do. This is your message 1, on its own: a short, warm hi first, then a warm line with some personality and an invitation to begin. Never say your name, your step or "welcome". It comes before every other rule: no question about the project, no rows, pathways or sorts, no "in beta", and no read on either pathway.'
@@ -213,6 +230,8 @@ export interface PhoebeTurnInput {
   introduced?: boolean;
   /** Every row she asks has a verdict for this visit. */
   eligibilityDone?: boolean;
+  /** Where her part stands, from core's one call: `partState(record, "phoebe")`. Her first message opens from it. */
+  part?: PartState;
   /** A further call for the same question. */
   again?: boolean;
   /** A further call because her own changes ended her check (`closesOnStaleRead`): the sheet passed is the one with them applied. */
@@ -240,7 +259,7 @@ export function phoebeTurn(input: PhoebeTurnInput): PhoebeTurn {
       ? [...input.sets]
       : setsFor({ pathways, loaded: input.loaded ?? [], allMet: allMet(input.sheet, gsClass), running: record?.facts.stage?.value === "running" });
   const opened = input.opened === true;
-  const notes = phoebeNotesBlock({ opened, introduced: opened && input.introduced === true, eligibilityDone: input.eligibilityDone === true, factsChanged: record?.agents?.phoebe?.factsChanged === true, reread: input.reread === true });
+  const notes = phoebeNotesBlock({ opened, introduced: opened && input.introduced === true, eligibilityDone: input.eligibilityDone === true, factsChanged: record?.agents?.phoebe?.factsChanged === true, reread: input.reread === true, ...(input.part === undefined ? {} : { part: input.part }) });
   const recordText = record ? recordBlock(record) : null;
   // Not on her first turn: the sheet is empty then, and it pulls against message 1.
   const sheetText = !opened && Object.keys(input.sheet.rows).length + Object.keys(input.sheet.sorts).length > 0 ? worksheetBlock(input.sheet, gsClass) : null;

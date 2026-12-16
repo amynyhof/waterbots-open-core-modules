@@ -49,6 +49,7 @@ export default function ScreenChat({
   waitingFor,
   teamLead = false,
   afterFirst,
+  afterLast,
   underBox,
 }: {
   host: AgentHost;
@@ -61,6 +62,8 @@ export default function ScreenChat({
   teamLead?: boolean;
   /** Drawn right under the host’s first message: the team lead’s note about the dispatches, and the dispatches. */
   afterFirst?: ReactNode;
+  /** Drawn right under the newest message, once nothing is pending: the team lead's "Pick up where I left off" (the walk of 15 Dec, finding 7). */
+  afterLast?: ReactNode;
   /** A row the host supplies under the typing box and its beta line (the lobby’s own buttons). The console passes nothing. */
   underBox?: ReactNode;
 }) {
@@ -92,7 +95,10 @@ export default function ScreenChat({
     <>
       <div ref={scroller} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         <div style={{ maxWidth: SCREEN_COLUMN, margin: '0 auto', padding: '24px 16px' }}>
-          <HostHeader host={host} />
+          {/* The head stays in view while a long chat scrolls under it (the walk of 14 Dec, waiting item 12). */}
+          <div data-host-head="" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--paper, #FFFFFF)', paddingTop: 4 }}>
+            <HostHeader host={host} />
+          </div>
           <Transcript
             host={host}
             turns={chat.turns}
@@ -106,18 +112,19 @@ export default function ScreenChat({
             live={chat.live}
             {...(afterFirst === undefined ? {} : { afterFirst })}
           />
+          {afterLast !== undefined && !chat.pending && waitingFor === undefined && chat.turns.length > 0 ? <div data-after-last="">{afterLast}</div> : null}
         </div>
       </div>
 
-      {/* The one composer, at the bottom of the centre. Strip 16/12 around
+      {/* The one composer, at the bottom of the centre, on the white page with no grey strip (the walk of 15 Dec, finding 1). 16/12 around
           the 816 column; the textarea and the button on one baseline. The
           label is for screen readers. One quiet line beneath it (rule 27). */}
       <div
-        className="chrome"
+        data-composer-strip=""
         style={{
           flex: 'none',
-          borderTop: '1px solid var(--line)',
-          borderBottom: 0,
+          background: 'transparent',
+          border: 0,
           padding: '12px 0',
         }}
       >

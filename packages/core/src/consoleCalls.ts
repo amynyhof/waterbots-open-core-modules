@@ -62,9 +62,12 @@ export function landingFor(record: ProjectRecord, map: AgentMap, options: { just
  * filled. Pass `done: true` once Done is pressed, for as long as the record stays open, and the site's map: core reads what it asks for now
  * from it (`asksFor`), the same list the form reads.
  */
-export function recordFace(record: ProjectRecord, options: RowOptions & { done?: boolean } = {}): "form" | "page" {
+export function recordFace(record: ProjectRecord, options: RowOptions & { done?: boolean; openedAs?: "form" | "page" } = {}): "form" | "page" {
   if (options.done === true) return "page";
-  const { done: _done, ...rows } = options;
+  // THE FACE IT OPENED ON THIS VISIT (the walk of 15 Dec, waiting item 2): a form the person is filling stays a form until Done, even when its
+  // last box fills; a page stays a page. The site passes the face it opened on, and leaves it out on a new visit.
+  if (options.openedAs !== undefined) return options.openedAs;
+  const { done: _done, openedAs: _opened, ...rows } = options;
   return setupFinished(record, rows) ? "page" : "form";
 }
 

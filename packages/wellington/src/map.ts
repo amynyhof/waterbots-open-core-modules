@@ -43,12 +43,13 @@ const STEP_KEYS = ["eligibility", "partners", "quantify"] as const;
 type StepKey = (typeof STEP_KEYS)[number];
 const STEP_OF: Partial<Record<Agent, number>> = { phoebe: 1, bridget: 2, calvin: 3, violet: 3 };
 
-/** The step's own words, numbered as this project has them: one with no calculator ahead has two. */
-const stepWords = (n: number, steps?: readonly StepKey[]): string => {
-  const own = steps?.length ? steps : STEP_KEYS;
-  const at = own.indexOf(STEP_KEYS[n - 1]!);
-  return `Step ${at < 0 ? n : at + 1} of ${at < 0 ? STEP_NAMES.length : own.length}, ${STEP_NAMES[n - 1]}`;
-};
+/**
+ * The step's own words, numbered as the step bar and core's hand-off button number them (Eligibility 1, Partners 2, Quantify 3), so his words and
+ * the button under them agree. Never "of 3" (the walk of 15 Dec, finding 22): his own file has said "no total" since 6 Dec, but these facts, which
+ * he reads every turn, still wrote "Step 2 of 3", and he copied them. They also renumbered a project with no Partners step, so he said "Step 2"
+ * over a button that said "Step 3". `steps` is kept for the callers; the number no longer depends on it.
+ */
+const stepWords = (n: number, _steps?: readonly StepKey[]): string => `Step ${n}, ${STEP_NAMES[n - 1]}`;
 
 /** The desks he may join, the agent and step behind each, and the desk's route. */
 export const JOINED = ["eligibility", "map", "quantification", "water"] as const;
@@ -306,23 +307,25 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
     const w = decidingWords(map);
     const helpers = helpersOf(map);
     const after = helpers.length
-      ? `name ${stepWords(STEP_OF[helpers[0]!] ?? 2, map.steps)}, and what it helps them decide, introduce ${helpers.map((a) => NAME[a]).join(" and ")}, and set the route to "${ROUTE_OF[helpers[0]!] ?? "none"}"`
+      ? `name ${stepWords(STEP_OF[helpers[0]!] ?? 2, map.steps)} and who helps there (${helpers.map((a) => NAME[a]).join(" and ")}), and set the route to "${ROUTE_OF[helpers[0]!] ?? "none"}"`
       : place === "free-site"
         ? 'offer the screening report and "Save and sign up", with the route "none"'
         : 'say that every step is done, with the route "none"';
     return replying
       ? `${where} You asked ${w.ask}, and this is their reply. If they have filled in the field, thank them by using it, then ${after}. If it does not, answer them and ask once more, with the route "none".`
-      : `${where} Say that ${ended}, is done and, in a line, what came of it. Then ask one thing before the next step: ${w.ask} (${w.why}). Point to its field on the record form (asking "${w.field}"). Set the route to "none" and name no next step yet.`;
+      : `${where} Say in one short sentence that ${ended}, is finished; never restate what came of it. Then ask one thing before the next step: ${w.ask} (${w.why}). Point to its field on the record form (asking "${w.field}"). Set the route to "none" and name no next step yet.`;
   }
   if (map && !done) {
     return `${where} ${stepWords(step, map.steps)}, is not done yet: they asked something ${who} does not cover. Answer it, then leave them with ${who}. Set the route to "none".`;
   }
-  const says = `Say that ${ended}${ended.startsWith(who) ? " is done" : ", is done"} and, in a line, what came of it.`;
+  // HIS HAND-OFF IS TWO SHORT MESSAGES (the walk of 15 Dec, findings 18, 20 and 28): this close, at the end of the step, and an opening at the
+  // top of the next agent's panel. He never restates the agent's result, and never describes the next agent's job: that agent says who it is.
+  const says = `Say in one short sentence that ${ended}${ended.startsWith(who) ? " is finished" : ", is finished"}. Never restate what came of it: the person has just seen it.`;
   if (!map || (map.next === "call" && map.agent)) {
     const helpers = map?.agents.length ? map.agents : map?.agent ? [map.agent] : [];
     const next = helpers.length
-      ? `${STEP_OF[helpers[0]!] === step ? "Then say the same step goes on, and what it helps them decide." : `Then name ${stepWords(STEP_OF[helpers[0]!] ?? step + 1, map?.steps)}, and what it helps them decide.`} Then introduce ${helpers.map((a) => NAME[a]).join(" and ")} and what each does for them, the way you introduced Phoebe. Set the route to "${ROUTE_OF[helpers[0]!] ?? "none"}".`
-      : "Then name the next step and what it helps them decide, introduce who helps there and set the route.";
+      ? `${STEP_OF[helpers[0]!] === step ? "Then say the same step goes on" : `Then name ${stepWords(STEP_OF[helpers[0]!] ?? step + 1, map?.steps)}`}, with ${helpers.map((a) => NAME[a]).join(" and ")}, in one short sentence. Do not describe what ${helpers.length > 1 ? "they do" : "that agent does"}: ${helpers.length > 1 ? "each says" : "it says"} who it is, once. Set the route to "${ROUTE_OF[helpers[0]!] ?? "none"}".`
+      : "Then name the next step and who helps there, in one short sentence, and set the route. Do not describe that agent's job.";
     return `${where} ${says} ${next} The site draws the button.`;
   }
   if (map.next === "point to the WaterBots team") {
