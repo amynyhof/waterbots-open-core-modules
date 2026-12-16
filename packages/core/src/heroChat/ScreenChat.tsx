@@ -85,9 +85,15 @@ export default function ScreenChat({
     box.style.height = `${Math.min(box.scrollHeight + (style.boxSizing === 'border-box' ? parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth) : 0), most)}px`;
     box.style.overflowY = box.scrollHeight > most ? 'auto' : 'hidden';
   }, [chat.draft]);
+  /* THE CHAT OPENS ON ITS NEWEST MESSAGE (the walk of 15 Dec, finding 6). A chat that opens with history jumps to its end at once:
+     a smooth scroll there could stop short while the page is still laying out, and leave the person at the top. Later
+     messages scroll in smoothly. */
+  const opened = useRef(false);
   useEffect(() => {
     if (chat.turns.length > 0 || chat.pending || chat.error) {
-      scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' });
+      const el = scroller.current;
+      if (el !== null) el.scrollTo({ top: el.scrollHeight, behavior: opened.current ? 'smooth' : 'auto' });
+      opened.current = true;
     }
   }, [chat.turns, chat.pending, chat.error, chat.live]);
 
