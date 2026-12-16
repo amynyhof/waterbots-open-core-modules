@@ -6,9 +6,9 @@
  * A site does this on each turn:
  *   1. `phoebeTurn(...)` gives the blocks after her instructions, in order: the cards, the door, the record, the
  *      worksheet, the visit notes. On a further call for the same question, `again: true` adds core's `FINISH_NOTE`.
- *   2. It reads each answer with `readPhoebeAnswer`. `needs` names a card set: the same question goes again with
- *      `nextSets`. An answer whose reply ends by promising a look-up (core's `leavesWaiting`) goes again too, unless she
- *      hands back. At most `MAX_PASSES` calls; it is one answer to the visitor.
+ *   2. It reads each answer with `readPhoebeAnswer`, then asks `phoebeNext` what comes next. A card set she names comes on
+ *      the next pass, with `nextSets`. A reply that leaves the person waiting goes again under core's one limit (`afterReply`:
+ *      one follow-up for one message), then what there is is shown. At most `MAX_PASSES` calls; it is one answer to the visitor.
  *   3. On the opened turn, `openedAnswer` drops every row, test and sort: the worksheet waits for message 2.
  * The site keeps the model call and its key, the limits, streaming, buttons, chips on screen and saving.
  *
@@ -26,7 +26,7 @@ import { readHandBack, type HandBack } from "@waterbots/core/reply";
 import { withoutSelfIntro } from "@waterbots/core/selfIntro";
 import { americanSpelling } from "@waterbots/core/spelling";
 import { readPhoebeGuardFields, readPhoebeLearned, type PhoebeKnown, type PhoebeLearned } from "./learned.js";
-import { FINISH_NOTE } from "@waterbots/core/lookUp";
+import { FINISH_NOTE, FOLLOW_UP_LIMIT, afterReply } from "@waterbots/core/lookUp";
 import {
   HER_PACKS,
   PATHWAY_STATE_IDS,
@@ -43,7 +43,7 @@ import {
   type RowContext,
 } from "./generated/worksheet.generated.js";
 import { worksheetToolKeys } from "./toolKeys.js";
-import { CARD_SETS, cardsBlock, setsFor, type CardSet, type PhoebeDoor } from "./instructions.js";
+import { CARD_SETS, MAX_PASSES, cardsBlock, setsFor, type CardSet, type PhoebeDoor } from "./instructions.js";
 import { classFor } from "./reading.js";
 import { applyStateOf, applyUpdates, contextFor, nothingLeftToAsk, pathwayName, type RowStateId, type PathwayStateId, type Sheet } from "./worksheet.js";
 
@@ -514,6 +514,21 @@ function withoutStockOpener(reply: string): string {
  * it sets nothing, and it is how a site ties the next message to her question. When she opens by asking what powers the pump, a tapped
  * "Solar" arrives with `asked: "pumpPower"` and is kept (`chosenIn`); without it, the tap could not be tied to her question.
  */
+/** What a site does after one of her answers: send it, fetch the card set she named, ask once more, or say there is nothing to show. */
+export type PhoebeNext = { next: "send"; reply: string } | { next: "cards"; set: CardSet } | { next: "again" } | { next: "nothing to show" };
+
+/**
+ * AFTER ONE OF HER ANSWERS (the attack on 125, 16 Dec, finding 3). `pass` is this call's number for the person's message; `followUps` is how
+ * many follow-up calls it has had for a reply that left the person waiting. A card set she names comes on the next pass, up to `MAX_PASSES`:
+ * fetching her cards is not a follow-up for a waiting reply. A waiting reply goes again only under core's one limit (`FOLLOW_UP_LIMIT`, one), and
+ * never past `MAX_PASSES`; after that, what there is is shown without the promise, or nothing when nothing is left. A hand-back is sent.
+ */
+export function phoebeNext(answer: Pick<PhoebeAnswer, "reply" | "needCards" | "handBack">, call: { pass: number; followUps: number }): PhoebeNext {
+  if (answer.needCards !== "none" && call.pass < MAX_PASSES) return { next: "cards", set: answer.needCards };
+  if (answer.handBack !== "none") return { next: "send", reply: answer.reply };
+  return afterReply(answer.reply, call.pass < MAX_PASSES ? call.followUps : FOLLOW_UP_LIMIT);
+}
+
 export function openedAnswer(answer: PhoebeAnswer): PhoebeAnswer {
   // ONLY WHAT THE OPENING TURN MAY KEEP (Grok's attack on 119): her words, her chips and the question she asks. Every other field is set to
   // its empty value here, so a field added to her answer later is dropped on this turn unless it is named.

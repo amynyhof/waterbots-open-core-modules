@@ -224,6 +224,10 @@ describe("one turn", () => {
     const waits = { reply: "Good question. Let me look into that for you before I answer.", route: "none", abstained: false };
     expect(checkWellingtonTurn(waits, { place: "free-site", map: note })).toEqual({ ok: false, again: "look-up" });
     expect(checkWellingtonTurn(waits, { place: "free-site", map: note, pass: 2 })).toEqual({ ok: false, fault: "no answer" });
+    // Core's one limit: on the second call, an answer with a promise left at the end is shown without it (the attack on 125, finding 3).
+    const partly = { reply: "Your borehole is under the household-use rule, so the water side is open. Let me check the carbon side for you.", route: "none", abstained: false };
+    expect(checkWellingtonTurn(partly, { place: "free-site", map: note })).toEqual({ ok: false, again: "look-up" });
+    expect(checkWellingtonTurn(partly, { place: "free-site", map: note, pass: 2 })).toMatchObject({ ok: true, answer: { reply: "Your borehole is under the household-use rule, so the water side is open." } });
     const soon = { reply: "Your screening is complete, and thank you for all the details today.", route: "none", abstained: false };
     expect(checkWellingtonTurn(soon, { place: "free-site", map: note })).toEqual({ ok: false, again: "done too soon" });
     expect(checkWellingtonTurn(soon, { place: "free-site", map: note, pass: 2 }).ok).toBe(true);

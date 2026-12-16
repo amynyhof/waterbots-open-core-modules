@@ -7,7 +7,7 @@ import { evidenceFor } from "./evidence";
 import { CARD_SETS } from "./instructions";
 import { addPhoebeResults, classFor, creditedUnderV1, pathwayReading } from "./reading";
 import { needCardsSoFar, replySoFar } from "./stream";
-import { OPENED_TURN, RECORD_HEADING, WORKSHEET_HEADING, openedAnswer, phoebeDoorBlock, phoebeTurn, readPhoebeAnswer, recordBlock } from "./turn";
+import { OPENED_TURN, RECORD_HEADING, WORKSHEET_HEADING, openedAnswer, phoebeDoorBlock, phoebeNext, phoebeTurn, readPhoebeAnswer, recordBlock } from "./turn";
 import { PHOEBE_REPLY_LIMIT, cardWordsIn, isLongPhoebeReply } from "./words";
 import { EMPTY_SHEET, applyUpdates, nothingLeftToAsk, onePathDone, phoebeDone, sheetFromRecord, withSheet, worksheetTally, type Sheet } from "./worksheet";
 
@@ -197,5 +197,17 @@ describe("her reply, measured and read while it is written", () => {
     expect(needCardsSoFar('{"needCards":"carbon:eli')).toBeNull();
     expect(needCardsSoFar('{"needCards":"carbon:eligibility","reply":"')).toBe("carbon:eligibility");
     expect(replySoFar(JSON.stringify({ rows: [{ because: 'He wrote "reply": "no"' }], reply: "Real." }))).toBe("Real.");
+  });
+});
+
+describe("after one of her answers (the attack on 125, finding 3)", () => {
+  const waits = "Two rows are still open on the water side. Let me pull up the detail on how funding affects the carbon side before I answer that properly.";
+  test("cards come on the next pass; a waiting reply goes again once, then what there is is shown", () => {
+    expect(phoebeNext({ reply: waits, needCards: "carbon:routes", handBack: "none" }, { pass: 1, followUps: 0 })).toEqual({ next: "cards", set: "carbon:routes" });
+    expect(phoebeNext({ reply: waits, needCards: "none", handBack: "none" }, { pass: 2, followUps: 0 })).toEqual({ next: "again" });
+    expect(phoebeNext({ reply: waits, needCards: "none", handBack: "none" }, { pass: 2, followUps: 1 })).toEqual({ next: "send", reply: "Two rows are still open on the water side." });
+    expect(phoebeNext({ reply: waits, needCards: "none", handBack: "none" }, { pass: 3, followUps: 0 })).toEqual({ next: "send", reply: "Two rows are still open on the water side." });
+    expect(phoebeNext({ reply: waits, needCards: "carbon:routes", handBack: "none" }, { pass: 3, followUps: 1 }).next).toBe("send");
+    expect(phoebeNext({ reply: waits, needCards: "none", handBack: "wellington" }, { pass: 1, followUps: 0 })).toEqual({ next: "send", reply: waits });
   });
 });

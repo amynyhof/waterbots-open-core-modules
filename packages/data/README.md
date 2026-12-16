@@ -13,6 +13,11 @@ Calvin seed, byte for byte (`calculators/data/household-size/countries.json`, re
   the carbon calculator's engine reads it directly; its build folds the table into the engine file, so the engine still
   imports nothing from core and loads with no core installed. A project's own figure always wins.
 
+## Its version
+
+Core and Calvin each pin this package to its exact version (`0.1.0`), never a range, so a site never has two copies of
+the table giving two defaults. A new version moves both pins in the same pull request.
+
 ## Changes
 
 - 0.1.0 (16 Dec 2026; **not released**; core 0.11.0 and Calvin 0.14.6 with it): the household-size table.

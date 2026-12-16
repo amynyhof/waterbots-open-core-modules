@@ -870,14 +870,14 @@ export type AgentJob = (typeof AGENT_JOBS)[number];
 
 /**
  * WHERE AN AGENT'S PART STANDS, WORKED OUT FROM THE RECORD ITSELF (the walk of 15 Dec, findings 34 and 35): her readings and ruling, each tool's
- * values and the place, so it cannot disagree with the page. A `done` mark a site sets still counts, but nothing needs it: the crossing does not
- * carry it, and the record says the same without it. The landing, the hand-off, the journey's steps, the worksheet's "finished" line and each
- * agent's first message all read this one call.
+ * values and the place, so it cannot disagree with the page. A `done` mark counts only where the record supports it (`finishSupported`; the
+ * attack on 125, 16 Dec): a mark alone never makes a part finished. The landing, the hand-off, the journey's steps, the worksheet's
+ * "finished" line and each agent's first message all read this one call.
  *
- * - Phoebe: finished when her ruling is in force (her check ends in the ruling), and no fact it rests on has changed since.
- * - Bridget: finished when the project has its basin, or she marked her part done.
+ * - Phoebe: finished when her ruling is in force and reads every pathway, and no fact it rests on has changed since. Her mark alone is not enough.
+ * - Bridget: finished when the project has its basin, or she marked her part done and the place is set.
  * - Calvin and Violet: finished when their figure can show: their result is on the record, or their own pack from the screening is complete,
- *   and no fact they rest on has changed since.
+ *   or they marked their part done and her ruling in force calls them; and no fact they rest on has changed since.
  * - Wellington: finished when the set-up facts are in.
  *
  * It answers for one job, named by `job`: the screening, the only job built. A `done` mark on the record is the screening job's.
@@ -892,20 +892,56 @@ export function partState(record: ProjectRecord, agent: AgentId, job: AgentJob =
     case "wellington":
       return handOverFacts(record).length === 0 ? "finished" : Object.keys(record.facts).length > 0 ? "partly filled" : "not started";
     case "phoebe": {
-      // Her done mark, or a saved ruling in force that read every pathway (one with a pathway it never read is not the end of her check).
-      const ruled = record.ruling === undefined ? null : rulingInForce(record);
-      const readAll = ruled !== null && Object.values(ruled.pathways).every((x) => x.because !== "no reading");
-      if (!changed && part?.done !== false && (part?.done === true || readAll)) return "finished";
+      // A saved ruling in force that read every pathway (one with a pathway it never read is not the end of her check). Her mark alone is not.
+      if (!changed && part?.done !== false && finishSupported(record, "phoebe")) return "finished";
       const rows = Object.values(record.eligibility ?? {}).some((s) => Object.keys(s.rows).length > 0);
       return touched || rows || Object.keys(record.pathways).length > 0 || record.ruling !== undefined ? "partly filled" : "not started";
     }
     case "bridget":
-      return record.place.basin !== undefined || part?.done === true ? "finished" : touched ? "partly filled" : "not started";
+      return record.place.basin !== undefined || (part?.done === true && finishSupported(record, "bridget")) ? "finished" : touched ? "partly filled" : "not started";
     case "calvin":
     case "violet":
-      if (!changed && (part?.done === true || part?.estimate !== undefined || pack?.status === "complete")) return "finished";
+      if (!changed && ((part?.done === true && finishSupported(record, agent)) || part?.estimate !== undefined || pack?.status === "complete")) return "finished";
       return touched || pack !== undefined ? "partly filled" : "not started";
   }
+}
+
+/**
+ * WHAT THE RECORD MUST HOLD FOR AN AGENT'S SCREENING JOB TO COUNT AS FINISHED ON A `done` MARK (the attack on 125, 16 Dec, finding 1). The same
+ * rule for a mark set on this site and for one a seal carried in, so a hand-made mark with nothing behind it never makes a part finished.
+ *
+ * - Phoebe: a ruling in force that reads every pathway.
+ * - Bridget: the place is set (its basin, its country or the person's words for it).
+ * - Calvin and Violet: her ruling in force calls them: a pathway they count reads likely or "more to learn", in play, with a method or one
+ *   waiting for basic facts. A seal also needs their own pack to have crossed (`readSeal`).
+ * - Wellington: the set-up facts are in.
+ */
+export function finishSupported(record: ProjectRecord, agent: AgentId): boolean {
+  switch (agent) {
+    case "wellington":
+      return handOverFacts(record).length === 0;
+    case "phoebe": {
+      const ruled = record.ruling === undefined ? null : rulingInForce(record);
+      return ruled !== null && Object.values(ruled.pathways).every((x) => x.because !== "no reading");
+    }
+    case "bridget":
+      return record.place.basin !== undefined || record.place.country !== undefined || record.place.words !== undefined;
+    case "calvin":
+    case "violet":
+      return rulingCalls(record, agent);
+  }
+}
+
+/** True when her ruling in force calls this calculator: a pathway it counts for is in play and reads likely or "more to learn". */
+function rulingCalls(record: ProjectRecord, agent: AgentId): boolean {
+  const ruled = record.ruling === undefined ? null : rulingInForce(record);
+  if (ruled === null) return false;
+  return PATHWAYS.some((p) => {
+    const r = ruled.pathways[p];
+    if (calculatorAgent(p) !== agent || !r.inPlay || (r.noMethod !== undefined && r.noMethod !== "waiting for basic facts")) return false;
+    const reading = rulingReading(r, record.pathways[p]?.reading);
+    return reading === "likely" || reading === "more to learn";
+  });
 }
 
 /** True when the agent's part in the job is finished (`partState`); the screening unless named. */

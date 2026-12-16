@@ -255,7 +255,8 @@ describe("railView (rules 4, 9 and 10)", () => {
     expect(state(project())).toBe("not started");
     expect(state(project({ eligibility: { "made-up-pack": { rows: { a: { state: "met" } } } } }))).toBe("in progress");
     expect(state(project({ pathways: readings({ carbon: "likely" }) }))).toBe("submitted");
-    expect(state(project({ agents: { phoebe: { done: true } } }))).toBe("submitted");
+    // A done mark alone, with no ruling behind it, is not finished (the attack on 125, finding 1).
+    expect(state(project({ agents: { phoebe: { done: true } } }))).toBe("in progress");
   });
   it("marks the open item, and no other", () => {
     const v = railView(carbon(), "quantify", { brings: declared, openItem: "made-up-carbon-tool" });

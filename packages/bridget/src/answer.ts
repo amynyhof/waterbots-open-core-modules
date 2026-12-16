@@ -7,7 +7,7 @@
  */
 import { ANSWERS_SCHEMA, answersFrom, readChips } from "@waterbots/core/chips";
 import { americanSpelling } from "@waterbots/core/spelling";
-import { leavesWaiting } from "@waterbots/core/lookUp";
+import { afterReply, leavesWaiting } from "@waterbots/core/lookUp";
 import { HAND_BACKS, isDegenerateReply, readHandBack, type HandBack } from "@waterbots/core/reply";
 import { MAX_PLACE_CHARS, readHeardPlace, type PinnedBasin } from "./pin.js";
 
@@ -73,13 +73,15 @@ export type ReplyVerdict = "send" | "again" | "fault";
 
 /**
  * Whether a reply can be sent. One with almost nothing in it is a fault. One that ends by promising a look-up goes again
- * once (core's `leavesWaiting`), unless a pin or a hand-back brings Wellington next, so the visitor is never left waiting.
- * She has two calls at most.
+ * once (core's one limit, `afterReply`), unless a pin or a hand-back brings Wellington next, so the visitor is never left
+ * waiting. She has two calls at most: on the second, what there is is sent without the promise (`settleBridgetAnswer` with
+ * `call`), or it is a fault when nothing is left.
  */
 export function replyVerdict(answer: BridgetAnswer | null, turn: { pinned: boolean; call: number }): ReplyVerdict {
   if (answer === null || isDegenerateReply(answer.reply)) return "fault";
   if (turn.pinned || answer.handBack === "wellington" || !leavesWaiting(answer.reply)) return "send";
-  return turn.call > 1 ? "fault" : "again";
+  const after = afterReply(answer.reply, turn.call - 1);
+  return after.next === "again" ? "again" : after.next === "send" && !isDegenerateReply(after.reply) ? "send" : "fault";
 }
 
 /** The hand-back as the site acts on it: a pin always ends her part, and Wellington joins her chat with the next step. */
@@ -93,12 +95,16 @@ export function settleHandBack(handBack: HandBack, turn: { pinned: boolean }): H
  */
 export function settleBridgetAnswer(
   answer: BridgetAnswer,
-  turn: { typed: boolean; lastWords: string; opened: boolean; pinned: boolean; pin: PinnedBasin | null },
+  turn: { typed: boolean; lastWords: string; opened: boolean; pinned: boolean; pin: PinnedBasin | null; call?: number },
 ): BridgetAnswer {
+  // On her follow-up call, a promise still at the end is taken off: what there is is shown (core's `afterReply`).
+  const after = (turn.call ?? 1) > 1 && !turn.pinned && answer.handBack !== "wellington" ? afterReply(answer.reply, (turn.call ?? 1) - 1) : null;
+  const reply = after !== null && after.next === "send" ? after.reply : answer.reply;
   // Her first message carries the chip that asks what is coming in Partners (the walk of 15 Dec, finding 19), once.
   const chips = turn.opened && !answer.answers.includes(PARTNERS_COMING_CHIP) ? [...answer.answers, PARTNERS_COMING_CHIP] : answer.answers;
   return {
     ...answer,
+    reply,
     answers: chips,
     place: turn.typed ? readHeardPlace(answer.place, turn.lastWords) : "",
     showMap: !turn.pinned && (answer.showMap || (turn.opened && turn.pin === null)),

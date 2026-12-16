@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { prefillForm, prefillLine, saidIt, type Fill } from "./prefill.js";
+import { describe, expect, test, vi } from "vitest";
+import { prefillForm as prefillWith, prefillLine, saidIt, theirWords, type Fill } from "./prefill.js";
 import { newProjectRecord } from "./record.js";
 import { PREFILL_RUN_CASES, SECOND_OFFER, scorePrefillRun, type PrefillCase } from "./prefillRun.js";
 import { recordRows } from "./recordRows.js";
@@ -13,11 +13,14 @@ import { recordRows } from "./recordRows.js";
  * A site measures that through its own team-lead call, on the same sentences, with `prefillRun.ts` (the coach, 16 Dec).
  */
 type Case = PrefillCase;
+/** The person's message as the site hands it: through `theirWords`, from their own turn. */
+const prefillForm = (record: Parameters<typeof prefillWith>[0], fills: readonly Fill[], said: string, options?: Parameters<typeof prefillWith>[3]) =>
+  prefillWith(record, fills, theirWords([{ role: "user", text: said }]), options);
 const CASES: readonly Case[] = PREFILL_RUN_CASES;
 
 describe("prefill from the chat: the 12 Dec bar", () => {
-  test("there are 200 sentences", () => {
-    expect(CASES).toHaveLength(200);
+  test("there are 220 sentences: the 200 of the 12 Dec bar and the 20 hard ones of the attack on 125", () => {
+    expect(CASES).toHaveLength(220);
   });
 
   test("at least 98 in 100 are right, and not one fact nobody said goes in", () => {
@@ -37,6 +40,26 @@ describe("prefill from the chat: the 12 Dec bar", () => {
     expect(right / CASES.length, missed.join("\n")).toBeGreaterThanOrEqual(0.98);
   });
 
+  test("every one of the 20 hard sentences comes out right: each right fill in, each wrong one refused (the attack on 125, finding 2)", () => {
+    const wrongOnes: string[] = [];
+    for (const c of CASES.slice(200)) {
+      const r = prefillForm(newProjectRecord(), [...c.right, ...c.wrong], c.said);
+      const inBoxes = r.filled.map((f) => `${f.box}=${f.value}`);
+      const expected = c.right.map((f) => `${f.box}=${f.value}`);
+      if (JSON.stringify([...inBoxes].sort()) !== JSON.stringify([...expected].sort())) wrongOnes.push(`${c.said} -> ${inBoxes.join(", ")}`);
+      for (const f of c.wrong) if (prefillForm(newProjectRecord(), [f], c.said).filled.length > 0) wrongOnes.push(`${c.said} -> alone ${f.box}=${f.value}`);
+    }
+    expect(wrongOnes).toEqual([]);
+  });
+
+  test("core reads the person's turns only, and the newest of them past the limit", () => {
+    const words = theirWords([{ role: "user", text: "We serve 250 people." }, { role: "agent", text: "So the Spring Hill project serves 900 people?" }, { role: "assistant", text: "Kenya" }]);
+    expect(words).toBe("We serve 250 people.");
+    expect(prefillWith(newProjectRecord(), [{ box: "population", value: "900", unit: "people" }, { box: "country", value: "KEN" }], words).filled).toEqual([]);
+    expect(theirWords([{ role: "user", text: "x".repeat(5000) }, { role: "person", text: "We serve 250 people." }]).endsWith("We serve 250 people.")).toBe(true);
+    expect(theirWords([{ role: "user", text: "x".repeat(5000) }]).length).toBe(4000);
+  });
+
   test("a wrong fill alone, with no right one before it, is refused as not said", () => {
     let alone = 0;
     for (const c of CASES) {
@@ -50,13 +73,26 @@ describe("prefill from the chat: the 12 Dec bar", () => {
 });
 
 describe("the prefill run a site scores through its own team-lead call", () => {
-  test("a run that offers every right fill and nothing else is 200 in 200 right", () => {
+  test("loaded where there is a page, it stops at once, loudly (the attack on 125, finding 7)", async () => {
+    const g = globalThis as { document?: unknown };
+    g.document = {};
+    vi.resetModules();
+    try {
+      await expect(import("./prefillRun.js")).rejects.toThrow("never a page");
+    } finally {
+      delete g.document;
+      vi.resetModules();
+    }
+  });
+
+  test("a run that offers every right fill and nothing else is 220 in 220 right", () => {
     const s = scorePrefillRun(CASES.map((c) => ({ said: c.said, fills: c.right })));
-    expect(s).toMatchObject({ sentences: 200, right: 200, nothing: 0, partly: 0, wrongOffers: [], meetsBar: true });
+    expect(s).toMatchObject({ sentences: 220, right: 220, nothing: 0, partly: 0, wrongOffers: [], meetsBar: true });
   });
 
   test("a run that offers nothing counts every sentence as nothing, and misses the bar", () => {
-    expect(scorePrefillRun([])).toMatchObject({ sentences: 200, right: 0, nothing: 200, meetsBar: false });
+    // The two sentences with nothing to fill are right when nothing is offered.
+    expect(scorePrefillRun([])).toMatchObject({ sentences: 220, right: 2, nothing: 218, meetsBar: false });
   });
 
   test("each wrong offer is listed with core's answer to it, and none nobody said is written", () => {

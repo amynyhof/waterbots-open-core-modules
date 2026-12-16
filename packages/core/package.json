@@ -40,7 +40,7 @@
     "build:roster": "node -e \"require('node:fs').copyFileSync('src/roster.yaml', 'dist/roster.yaml')\""
   },
   "dependencies": {
-    "@waterbots/data": "0.1.x"
+    "@waterbots/data": "0.1.0"
   },
   "peerDependencies": {
     "react": "19.3.1"

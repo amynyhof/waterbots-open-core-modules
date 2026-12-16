@@ -40,8 +40,15 @@ function screened(): ProjectRecord {
   } as never;
   return r;
 }
+/** The calculators' packs a free site hands its seal: each calculator's own, still open, so only its done mark can make it finished. */
+const PACKS = [
+  { key: "calvin", name: "Made-up carbon pack", status: "incomplete", workedExample: false, answers: {} },
+  { key: "violet", name: "Made-up water pack", status: "incomplete", workedExample: false, answers: {} },
+] as const;
+const sealOf = (r: ProjectRecord): Record<string, unknown> =>
+  JSON.parse(JSON.stringify(writeSeal({ record: r, packs: structuredClone(PACKS) as never, sealedAt: "2026-12-15T10:00:00.000Z", release: "made-up release" })));
 const crossed = (r: ProjectRecord): ProjectRecord => {
-  const read = readSeal(JSON.parse(JSON.stringify(writeSeal({ record: r, sealedAt: "2026-12-15T10:00:00.000Z", release: "made-up release" }))));
+  const read = readSeal(sealOf(r));
   if (!read.ok) throw new Error(read.why);
   return read.record;
 };
@@ -66,6 +73,45 @@ describe("1b: one answer to whether an agent's part is finished (findings 34 and
     if (!read.ok) throw new Error(read.why);
     // Her saved ruling and the pin still carry their parts; the calculators' figures do not, and the seal now says so.
     expect(landingDispatches(read.record, paid(read.record)).map((d) => d.agent)).toEqual(["calvin", "violet"]);
+  });
+
+  test("a seal that claims every job finished with no ruling behind it: each claim is dropped, and the seal still reads", () => {
+    const seal = sealOf(fill(FILLED));
+    seal.finished = (["phoebe", "bridget", "calvin", "violet"] as const).map((agent) => ({ agent, job: "screening" }));
+    const read = readSeal(seal);
+    if (!read.ok) throw new Error(read.why);
+    // No ruling: her part, and the calculators no ruling calls, are not finished. The place is set (its country), so the partners' claim stands.
+    expect(read.droppedFinished.map((d) => d.agent)).toEqual(["phoebe", "calvin", "violet"]);
+    for (const a of ["phoebe", "calvin", "violet"] as const) expect(partState(read.record, a), a).not.toBe("finished");
+    expect(partState(read.record, "bridget")).toBe("finished");
+  });
+
+  test("a ruling that reads a pathway unlikely: a claim that its calculator finished is dropped", () => {
+    const r = screened();
+    r.pathways = { ...r.pathways, vwba: { ...reading, reading: "unlikely" }, "wash-ba": { ...reading, reading: "unlikely" }, wqba: { ...reading, reading: "unlikely" } };
+    r.ruling = ruleOn(r);
+    const seal = sealOf(r);
+    seal.finished = (["phoebe", "bridget", "calvin", "violet"] as const).map((agent) => ({ agent, job: "screening" }));
+    const read = readSeal(seal);
+    if (!read.ok) throw new Error(read.why);
+    expect(read.droppedFinished).toEqual([{ agent: "violet", job: "screening" }]);
+    expect(partState(read.record, "violet")).not.toBe("finished");
+    expect(partState(read.record, "calvin")).toBe("finished");
+  });
+
+  test("a claim for a calculator whose pack did not cross is dropped; an honest seal drops nothing", () => {
+    const honest = readSeal(sealOf(screened()));
+    if (!honest.ok) throw new Error(honest.why);
+    expect(honest.droppedFinished).toEqual([]);
+    const noPacks = readSeal(JSON.parse(JSON.stringify(writeSeal({ record: screened(), sealedAt: "2026-12-15T10:00:00.000Z" }))));
+    if (!noPacks.ok) throw new Error(noPacks.why);
+    expect(noPacks.droppedFinished.map((d) => d.agent)).toEqual(["calvin", "violet"]);
+  });
+
+  test("on this site too, a done mark alone is not finished", () => {
+    const r = fill(FILLED);
+    r.agents = { phoebe: { done: true }, calvin: { done: true }, violet: { done: true } } as never;
+    for (const a of ["phoebe", "calvin", "violet"] as const) expect(partState(r, a), a).not.toBe("finished");
   });
 
   test("a seal naming an agent it does not know is refused whole", () => {
@@ -196,6 +242,28 @@ describe("1d: the screening report is the first document in the Library (finding
     expect(doc?.versions).toEqual([{ name: LIBRARY_REPORT_WORDS.releaseRow, version: "made-up release" }]);
     expect(screeningLibraryDocument({ ok: false, why: "not a seal" })).toBeNull();
   });
+
+  test("the seal pins the exact version of each package the screening ran with, and the report carries them (the attack on 125, finding 6)", () => {
+    const versions = { "@waterbots/core": "0.11.0", "@waterbots/data": "0.1.0", "@waterbots/phoebe": "0.10.9", "@waterbots/calvin": "0.14.6" };
+    const seal = sealOf(screened());
+    const withVersions = JSON.parse(JSON.stringify(writeSeal({ record: screened(), packs: structuredClone(PACKS) as never, sealedAt: "2026-12-15T10:00:00.000Z", release: "made-up release", versions: { ...versions, "@waterbots/violet": "0.13.x" } })));
+    // A range is not an exact version: the writer leaves it out.
+    expect(withVersions.versions).toEqual(versions);
+    const read = readSeal(withVersions);
+    if (!read.ok) throw new Error(read.why);
+    expect(read.versions).toEqual(versions);
+    expect(screeningLibraryDocument(read, "UTC")?.versions).toEqual([
+      { name: LIBRARY_REPORT_WORDS.releaseRow, version: "made-up release" },
+      { name: "Core", version: "0.11.0" },
+      { name: "Household-size table", version: "0.1.0" },
+      { name: "Phoebe, eligibility", version: "0.10.9" },
+      { name: "Calvin, carbon calculator", version: "0.14.6" },
+    ]);
+    // An older seal, with no versions, still reads; a seal with a version that is not exact, or a package it does not know, is refused whole.
+    expect(readSeal(seal)).toMatchObject({ ok: true, versions: {} });
+    expect(readSeal({ ...withVersions, versions: { "@waterbots/core": "^0.11.0" } })).toMatchObject({ ok: false, detail: "versions" });
+    expect(readSeal({ ...withVersions, versions: { "left-pad": "1.0.0" } })).toMatchObject({ ok: false, why: "unknown key" });
+  });
 });
 
 describe("waiting items 8 and 10", () => {
@@ -241,5 +309,17 @@ describe("finding 31: every chip the team lead offers is written to the form", (
       }
     }
     expect(notWritten).toEqual([]);
+  });
+});
+
+describe("typed text in prompts is capped (the attack on 125, 16 Dec, finding 4)", () => {
+  test("each piece is quoted, on one line, and cut at the longest the record takes", async () => {
+    const { PERSON_TEXT_LIMIT, personText } = await import("./personText");
+    expect(PERSON_TEXT_LIMIT).toBe(280);
+    expect(personText("A made-up\n\"village\" supply")).toBe("\"A made-up 'village' supply\"");
+    const long = personText("z".repeat(1000));
+    expect([...long].length).toBe(PERSON_TEXT_LIMIT + 2);
+    expect(long.endsWith("…\"")).toBe(true);
+    expect(personText("z".repeat(280))).toBe(`"${"z".repeat(280)}"`);
   });
 });

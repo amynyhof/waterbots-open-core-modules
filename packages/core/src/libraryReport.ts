@@ -5,7 +5,8 @@
  * WHAT CORE GIVES, AND WHAT THE PAID SITE DOES WITH IT. Core already has every part of the report itself: `ScreeningReport` (the page), each
  * package's report part (with its own version, in the one versions table), and `ReportReader` (the reader with Close and Export). This file adds
  * only the Library entry (`screeningLibraryDocument`): its title, its date (the day the screening was sealed, never the day it was opened), the
- * release the screening ran on as a row of the versions table, and that it never changes. The paid site, once, at the crossing:
+ * release the screening ran on and the exact version of each package it ran with (the attack on 125, finding 6) as rows of the versions
+ * table, and that it never changes. The paid site, once, at the crossing:
  *
  * 1. reads the seal (`readSeal`), and makes the entry from what it read;
  * 2. renders `ScreeningReport` from the crossed record, with `prepared` and `versions` from the entry and each package's part, and keeps that
@@ -13,7 +14,7 @@
  * 3. files it first in the Library, and opens it in `ReportReader`. It is never made again from a later record: a tool's own Export files a
  *    new dated report beside it (family 10, not built here).
  */
-import type { SealRead } from "./seal.js";
+import { SEAL_PACKAGES, type SealPackage, type SealRead } from "./seal.js";
 import { isoDay, preparedDay } from "./screeningReport.js";
 
 export const LIBRARY_REPORT_WORDS = {
@@ -24,6 +25,16 @@ export const LIBRARY_REPORT_WORDS = {
   kept: "Kept as it was made. It never changes.",
   /** The versions table's row for the release the screening ran on. */
   releaseRow: "Free screening release",
+  /** The versions table's row for each package the screening ran with. */
+  packageRows: {
+    "@waterbots/core": "Core",
+    "@waterbots/data": "Household-size table",
+    "@waterbots/wellington": "Wellington, team lead",
+    "@waterbots/phoebe": "Phoebe, eligibility",
+    "@waterbots/bridget": "Bridget, partners",
+    "@waterbots/calvin": "Calvin, carbon calculator",
+    "@waterbots/violet": "Violet, water benefits calculator",
+  } satisfies Record<SealPackage, string>,
 } as const;
 
 /** The Library entry for a screening that crossed. */
@@ -40,7 +51,7 @@ export interface ScreeningLibraryDocument {
   order: 0;
   /** It never changes. */
   locked: true;
-  /** Rows for the report's versions table (`ScreeningReport`'s `versions`): the release the screening ran on, when the seal names one. */
+  /** Rows for the report's versions table (`ScreeningReport`'s `versions`): the release the screening ran on and each package's version, as the seal names them. */
   versions: { name: string; version: string }[];
   /** The report's `prepared`: the moment the screening was sealed. */
   prepared: string;
@@ -60,7 +71,10 @@ export function screeningLibraryDocument(read: SealRead, timeZone?: string): Scr
     kept: LIBRARY_REPORT_WORDS.kept,
     order: 0,
     locked: true,
-    versions: read.release === "" ? [] : [{ name: LIBRARY_REPORT_WORDS.releaseRow, version: read.release }],
+    versions: [
+      ...(read.release === "" ? [] : [{ name: LIBRARY_REPORT_WORDS.releaseRow, version: read.release }]),
+      ...SEAL_PACKAGES.flatMap((p) => (read.versions[p] === undefined ? [] : [{ name: LIBRARY_REPORT_WORDS.packageRows[p], version: read.versions[p]! }])),
+    ],
     prepared: read.sealedAt,
   };
 }

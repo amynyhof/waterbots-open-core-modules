@@ -48,7 +48,7 @@
     "build:agent-files": "node -e \"for (const f of ['prompt.md', 'knowledge.md', 'config.yaml']) require('node:fs').copyFileSync('src/agents/calvin/' + f, 'dist/' + f)\""
   },
   "dependencies": {
-    "@waterbots/data": "0.1.x",
+    "@waterbots/data": "0.1.0",
     "@waterbots/core": "~0.11.0"
   },
   "peerDependencies": {

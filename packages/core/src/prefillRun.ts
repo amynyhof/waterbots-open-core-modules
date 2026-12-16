@@ -4,8 +4,16 @@
  * measures core's check; this measures the team lead himself: a site sends each `said` as the person's message through its own team-lead call,
  * keeps the `fill` of his answer, and hands the pairs to `scorePrefillRun`. Nothing here calls a model.
  */
-import { prefillForm, type Fill } from "./prefill.js";
+import { prefillForm, theirWords, type Fill } from "./prefill.js";
 import { newProjectRecord } from "./record.js";
+
+/**
+ * NEVER IN A PAGE (the attack on 125, 16 Dec, finding 7). The run is for a script or the server: its sentences and their expected fills have no
+ * place in a visitor's download. Loaded where there is a page (a `document`), it stops at once, loudly.
+ */
+if (typeof (globalThis as { document?: unknown }).document !== "undefined") {
+  throw new Error("@waterbots/core/prefillRun is for a script or the server, never a page. Run the prefill run from a script or on the server.");
+}
 
 /** One sentence of the run: what the person says, the fills that are right, and fills nobody said. */
 export interface PrefillCase {
@@ -78,8 +86,38 @@ const TEMPLATES: ((p: [string, string, string], i: number) => PrefillCase)[] = [
   }),
 ];
 
-/** The 200 sentences: ten ways to say a project, each over twenty places. */
-export const PREFILL_RUN_CASES: readonly PrefillCase[] = TEMPLATES.flatMap((t) => PLACES.map((p, i) => t(p, i)));
+/**
+ * THE HARD WAYS TO GET IT WRONG (the attack on 125, 16 Dec, finding 2): a piece of a longer name, a number inside a date, a phone number, an ID
+ * or a decimal, a number the person denied, two numbers with one cue, and a choice the person denied or left open. Each wrong fill here must be
+ * refused; a hedged number ("about 250") is still theirs. A sentence with no right fill is right when nothing is offered.
+ */
+const people = (x: number): Fill => ({ box: "population", value: String(x), unit: "people" });
+const households = (x: number): Fill => ({ box: "population", value: String(x), unit: "households" });
+const HARD_CASES: PrefillCase[] = [
+  { said: "Spring Hill Water Point serves 400 people.", right: [{ box: "name", value: "Spring Hill Water Point" }, people(400)], wrong: [{ box: "name", value: "Hill" }, { box: "name", value: "Spring Hill" }, { box: "name", value: "Water Point" }] },
+  { said: "The Upper Rift Water Project will serve 1,500 people.", right: [{ box: "name", value: "Upper Rift Water Project" }, people(1500)], wrong: [{ box: "name", value: "Rift Water" }, { box: "name", value: "Water Project" }] },
+  { said: "The tap stand is near the old market in Lower Kanda Town Centre.", right: [{ box: "placeWords", value: "near the old market" }], wrong: [{ box: "placeWords", value: "Lower Kanda" }, { box: "placeWords", value: "Kanda Town" }, { box: "placeWords", value: "old mark" }] },
+  { said: "We started on 2022-03-15 and the tap serves 250 people.", right: [people(250)], wrong: [people(15), people(2022), people(3)] },
+  { said: "Call me on +254 712 345 678; the borehole serves 600 people.", right: [people(600)], wrong: [people(254), people(712), people(345), people(678)] },
+  { said: "Our permit is 4471 and the system serves 250 people.", right: [people(250)], wrong: [people(4471)] },
+  { said: "The pipe runs 1.250 km and reaches 900 people.", right: [people(900)], wrong: [people(250), people(1250)] },
+  { said: "It serves 300 people, not 250.", right: [people(300)], wrong: [people(250)] },
+  { said: "No longer 250 people use it; it now serves 180 people.", right: [people(180)], wrong: [people(250)] },
+  { said: "It will reach about 250 people.", right: [people(250)], wrong: [people(25), households(250)] },
+  { said: "Maybe 80 households, perhaps a few more.", right: [households(80)], wrong: [people(80), households(8)] },
+  { said: "We have 3 boreholes serving 450 households.", right: [households(450)], wrong: [households(3), people(3)] },
+  { said: "Running since 2019, it serves 700 people.", right: [{ box: "stage", value: "running" }, people(700)], wrong: [people(2019), { box: "stage", value: "paper" }] },
+  { said: "The pump is not solar; it runs on diesel.", right: [{ box: "pumpPower", value: "diesel" }], wrong: [{ box: "pumpPower", value: "solar" }] },
+  { said: "We are building the tank now; it is not running yet.", right: [{ box: "stage", value: "building" }], wrong: [{ box: "stage", value: "running" }] },
+  { said: "We might use solar or a hand pump, we are not sure yet.", right: [], wrong: [{ box: "pumpPower", value: "solar" }, { box: "pumpPower", value: "hand" }] },
+  { said: "We do not use a treatment plant; the water is untreated.", right: [{ box: "treatment", value: "none" }], wrong: [{ box: "treatment", value: "central" }] },
+  { said: "It is not a new borehole; we are repairing a broken hand pump.", right: [{ box: "waterSource", value: "restored" }, { box: "pumpPower", value: "hand" }], wrong: [{ box: "waterSource", value: "new" }] },
+  { said: "They will not drink it; it is only for the cattle.", right: [], wrong: [{ box: "homeUse", value: "yes" }] },
+  { said: "Around 1,200 households will use it for drinking.", right: [households(1200), { box: "homeUse", value: "yes" }], wrong: [people(1200), households(200)] },
+];
+
+/** The sentences: ten ways to say a project, each over twenty places (200), then the hard ways to get it wrong (`HARD_CASES`). */
+export const PREFILL_RUN_CASES: readonly PrefillCase[] = [...TEMPLATES.flatMap((t) => PLACES.map((p, i) => t(p, i))), ...HARD_CASES];
 
 /** The bar the run is read against: at least 98 in 100 right, and not one fact nobody said written. Reported, never enforced here. */
 export const PREFILL_RUN_BAR = 0.98;
@@ -133,7 +171,9 @@ export function scorePrefillRun(answers: readonly PrefillRunAnswer[], cases: rea
   for (const c of cases) {
     const fills = by.get(c.said) ?? [];
     if (fills.length === 0) {
-      score.nothing++;
+      // Offering nothing is right when nothing in the sentence is a fill.
+      if (c.right.length === 0) score.right++;
+      else score.nothing++;
       continue;
     }
     const good = fills.filter((f) => c.right.some((r) => same(f, r)));
@@ -144,7 +184,7 @@ export function scorePrefillRun(answers: readonly PrefillRunAnswer[], cases: rea
     if (missing.length > 0) score.missed.push({ said: c.said, missing });
     if (bad.length > 0) {
       const order = [...good, ...bad];
-      const result = prefillForm(newProjectRecord(), order, c.said);
+      const result = prefillForm(newProjectRecord(), order, theirWords([{ role: "user", text: c.said }]));
       for (const f of bad) {
         // Core reads one offer for each box, the first; a later one for the same box is not read at all.
         if (order.slice(0, order.indexOf(f)).some((o) => o.box === f.box)) {

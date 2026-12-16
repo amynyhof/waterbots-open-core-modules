@@ -17,7 +17,9 @@ const SEEDED = ["calvin", "core"];
 // `data` holds one table from the Calvin seed and no code (the maintainer's ruling of 16 Dec: one household-size table every instance reads).
 const BUILT = ["bridget", "data", "phoebe", "violet", "wellington"];
 const root = fileURLToPath(new URL("..", import.meta.url));
-const licence = readFileSync(join(root, "LICENSE"), "utf8");
+// Compared as words, line endings aside: git keeps both with LF, and a Windows checkout may write the root's with CRLF (16 Dec).
+const lf = (text) => text.replace(/\r\n/g, "\n");
+const licence = lf(readFileSync(join(root, "LICENSE"), "utf8"));
 const errors = [];
 const seeds = existsSync(join(root, "SEEDS.md")) ? readFileSync(join(root, "SEEDS.md"), "utf8") : "";
 const COPYRIGHT = "Copyright 2026 WaterBots AI, LLC";
@@ -40,7 +42,7 @@ for (const name of found) {
   for (const f of ["LICENSE", "NOTICE", "README.md"]) {
     if (!existsSync(join(dir, f))) errors.push(`${name}: missing ${f}`);
   }
-  if (existsSync(join(dir, "LICENSE")) && readFileSync(join(dir, "LICENSE"), "utf8") !== licence) {
+  if (existsSync(join(dir, "LICENSE")) && lf(readFileSync(join(dir, "LICENSE"), "utf8")) !== licence) {
     errors.push(`${name}: LICENSE differs from the root LICENSE`);
   }
   if (existsSync(join(dir, "NOTICE")) && !readFileSync(join(dir, "NOTICE"), "utf8").includes(COPYRIGHT)) {

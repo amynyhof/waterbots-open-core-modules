@@ -6,6 +6,7 @@ import type { PartState } from "@waterbots/core/agentMap";
 import { readChips } from "@waterbots/core/chips";
 import { americanSpelling } from "@waterbots/core/spelling";
 import { ANSWER_FIELDS, CHAT_REPLY, chatContext, openAsks, openedTurn, readLeft, type Ask, type ChatSettings, type Kept } from "@waterbots/core/chat";
+import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
 import { checkAnswerFacts, factFields, factsReturnedToAgent, joinGuards, readAsking, readHeard, type AnswerFact, type Heard } from "@waterbots/core/factGuard";
 import { askedOutOfRange, checkAnswerNumbers, returnToAgent, takenOut, type AnswerNumber } from "@waterbots/core/numberGuard";
 import { KIND_ASKS, KIND_FACTS, KIND_FACT_SCHEMA, NO_CALCULATOR_YET, YES_NO_FACTS, askFor, kindFactsOf, knownKindFacts, FACT_LABEL } from "@waterbots/core/projectKinds";
@@ -427,7 +428,12 @@ export interface VioletScreen {
  * What Violet can see of her own screen: the same figures the visitor is looking at, from the engine's result, never
  * worked out here. The site reads it when it sends a turn.
  */
-export function violetPageContext({ projectName, input, result, place, refusals = [], facts }: VioletScreen): string {
+export function violetPageContext(screen: VioletScreen): string {
+  // The project's name is the person's own text: quoted and cut with core's `personText`, and marked as data once (the attack on 125, finding 4).
+  return `${screenLines(screen, personText(screen.projectName))} ${PERSON_TEXT_NOTE}`;
+}
+
+function screenLines({ input, result, place, refusals = [], facts }: VioletScreen, named: string): string {
   // A PROJECT D-3 DOES NOT COUNT IS SAID, NOT ASKED FOR AGAIN.
   const stop = facts === undefined ? null : d3Stop(facts);
   if (stop !== null) {
@@ -437,11 +443,11 @@ export function violetPageContext({ projectName, input, result, place, refusals 
         : stop.because === "another kind of project"
           ? `It is another kind of project. Rainwater, reuse, irrigation supply, leak repair and stream work are not set up yet: the guidebook has methods for them, and WaterBots has not built those types of project. Volumetric water benefits stay in play for it. The visitor reads: "${NO_CALCULATOR_YET}"`
           : `Still to be said: ${FACT_LABEL[stop.because === "fact not given" ? stop.fact : "homeUse"]}.`;
-    return `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project "${projectName}". ${why} There are NO figures on this screen${d3Waits(stop) ? "." : ", and the tool does not count it."}`;
+    return `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project ${named}. ${why} There are NO figures on this screen${d3Waits(stop) ? "." : ", and the tool does not count it."}`;
   }
   const ways: Record<D3Option, string> = { metered: "meter readings", capacity: "what the system can supply", beneficiaries: "the people served" };
   const lines = [
-    `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project "${projectName}", ${input.view === "ex-ante" ? "before the project runs" : "after the project runs"}, counted from ${ways[input.option]}. Its status is "${D3_STATUS}".`,
+    `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project ${named}, ${input.view === "ex-ante" ? "before the project runs" : "after the project runs"}, counted from ${ways[input.option]}. Its status is "${D3_STATUS}".`,
   ];
   if (refusals.length > 0) lines.push(`Numbers on the record that cannot be used: ${refusals.join(" ")}`);
   const held = result.values.filter((v) => v.used !== null);

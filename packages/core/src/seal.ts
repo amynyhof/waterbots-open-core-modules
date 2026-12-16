@@ -21,7 +21,7 @@
  * worksheet has three states; they are read as they are, and nothing is guessed. The removal of both is filed for the v1 launch
  * (`OLDER_SEAL_SHAPES`). A carried seal is never read as a different shape than it names.
  */
-import { AGENT_JOBS, PATHWAYS, addScreeningTicket, partFinished, screeningTicket, type AgentJob, type RulingArrival, type ScreeningTicket } from "./agentMap.js";
+import { AGENT_JOBS, PATHWAYS, addScreeningTicket, finishSupported, partFinished, screeningTicket, type AgentJob, type RulingArrival, type ScreeningTicket } from "./agentMap.js";
 import { KIND_FACTS } from "./projectKinds.js";
 import { addPinCountry } from "./country.js";
 import {
@@ -61,6 +61,8 @@ export const SEAL_LIMITS = {
   humanNote: 280,
   /** The free site's release, as it names it ("free-site 2026.12.13"). */
   release: 80,
+  /** One package's version ("0.11.0"). */
+  version: 40,
   label: 120,
   sheets: 10,
   rows: 100,
@@ -105,6 +107,32 @@ export interface Seal {
    * a changed fact reopened (`factsChanged`) is not listed. Left out when none was finished.
    */
   finished?: FinishedJob[];
+  /**
+   * THE VERSIONS THE SCREENING RAN WITH (the attack on 125, 16 Dec, finding 6; every published report pins its exact inputs and versions):
+   * core's, the data package's and each agent package's, as the free site ran them. Optional, so an older seal still reads. Left out when the
+   * site gives none.
+   */
+  versions?: SealVersions;
+}
+
+/** The packages whose versions a seal may carry, in the order a report lists them. */
+export const SEAL_PACKAGES = ["@waterbots/core", "@waterbots/data", "@waterbots/wellington", "@waterbots/phoebe", "@waterbots/bridget", "@waterbots/calvin", "@waterbots/violet"] as const;
+export type SealPackage = (typeof SEAL_PACKAGES)[number];
+/** Each package's exact version ("0.11.0"), by its name. */
+export type SealVersions = Partial<Record<SealPackage, string>>;
+
+/** An exact version: three numbers, with an optional pre-release or build after them. Never a range. */
+const EXACT_VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
+const isVersion = (v: unknown): v is string => typeof v === "string" && v.length <= SEAL_LIMITS.version && EXACT_VERSION.test(v);
+
+/** The versions a site handed in that a seal can carry: known packages with an exact version. Anything else is left out. */
+function versionsOf(given: SealVersions | undefined): SealVersions {
+  const out: SealVersions = {};
+  for (const name of SEAL_PACKAGES) {
+    const v = given?.[name]?.trim();
+    if (isVersion(v)) out[name] = v;
+  }
+  return out;
 }
 
 /** One finished job in a seal: whose, and which. */
@@ -126,6 +154,8 @@ export interface SealInput {
   humanNote?: string;
   /** The free site's release, as it names it (its version, or its build). */
   release?: string;
+  /** The exact version of each package the screening ran with: core, the data package and each agent's (`SEAL_PACKAGES`). */
+  versions?: SealVersions;
 }
 
 // ── Write ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -210,6 +240,7 @@ export function writeSeal(input: SealInput): Seal {
     ...(input.wantsHuman === true ? { wantsHuman: true as const, humanNote: clip((input.humanNote ?? "").trim(), SEAL_LIMITS.humanNote) } : {}),
     ...(input.release === undefined || input.release.trim() === "" ? {} : { release: clip(input.release.trim(), SEAL_LIMITS.release) }),
     ...(finishedOf(record).length > 0 ? { finished: finishedOf(record) } : {}),
+    ...(Object.keys(versionsOf(input.versions)).length > 0 ? { versions: versionsOf(input.versions) } : {}),
   };
 }
 
@@ -238,6 +269,8 @@ export type SealRead =
       sealedAt: string;
       /** The free site's release that ran the screening, or "" when the seal names none (an older seal, or a site that gave none). */
       release: string;
+      /** The exact version of each package the screening ran with, as the seal carried them; empty for an older seal or a site that gave none. */
+      versions: SealVersions;
       /** The shape the seal was written in. */
       shape: typeof SEAL_SHAPE | (typeof OLDER_SEAL_SHAPES)[number];
       /** True for an older shape. */
@@ -246,6 +279,11 @@ export type SealRead =
       ruling: RulingArrival;
       /** The older worksheet rows, as they came: an older seal's worksheet, or the ones a current seal carries on from one. Never mapped to core's seven states. */
       olderRows: OlderRow[];
+      /**
+       * The finished jobs the seal claimed that what crossed does not support, dropped and not marked done (the attack on 125, finding 1).
+       * Empty for an honest seal. A site may log them; the person is offered those parts again, as for any part not finished.
+       */
+      droppedFinished: FinishedJob[];
     }
   | { ok: false; why: "not a seal" | "unknown shape" | "no facts" | "too big" | "unknown key" | "over a limit" | "bad value"; detail?: string };
 
@@ -288,6 +326,7 @@ const SEAL_SPEC: Spec = {
   humanNote: true,
   release: true,
   finished: { [EACH]: { agent: true, job: true } },
+  versions: Object.fromEntries(SEAL_PACKAGES.map((p) => [p, true])),
 };
 const OLDER_SPEC: Spec = {
   shape: true,
@@ -332,6 +371,7 @@ function overLimit(s: Record<string, unknown>, older: boolean): string | null {
   if (str(s.humanNote, SEAL_LIMITS.humanNote)) return "humanNote";
   if (str(s.release, SEAL_LIMITS.release)) return "release";
   if (s.release !== undefined && typeof s.release !== "string") return "release";
+  if (s.versions !== undefined && (obj(s.versions) === null || !Object.values(s.versions as object).every(isVersion))) return "versions";
   if (s.finished !== undefined && (!Array.isArray(s.finished) || s.finished.length > SEAL_AGENTS.length * AGENT_JOBS.length || !s.finished.every(isFinishedJob))) return "finished";
   const packs = s.packs;
   if (Array.isArray(packs)) {
@@ -536,8 +576,19 @@ export function readSeal(value: unknown): SealRead {
   // An older seal's rows come from its worksheet; a current seal carries the ones its record held, so a second crossing keeps them.
   const rows = olderRows(older ? s.worksheet : s.olderRows);
   if (rows.length > 0) record.olderRows = structuredClone(rows);
-  // Each screening job the free site finished is finished here too. The record's `done` mark is the screening job's.
-  if (!older && Array.isArray(s.finished)) for (const e of s.finished as FinishedJob[]) if (e.job === "screening") record.agents[e.agent] = { ...record.agents[e.agent], done: true };
+  // A FINISHED JOB IS ACCEPTED ONLY WHEN WHAT CROSSED SUPPORTS IT (the attack on 125, 16 Dec, finding 1). The seal is made in a visitor's
+  // browser, so its list is a claim, never trusted on its shape alone: each entry is checked against the record just read (`finishSupported`),
+  // and a calculator also needs its own pack to have crossed. An entry nothing supports is dropped and named in `droppedFinished`; the seal
+  // still reads. The record's `done` mark is the screening job's.
+  const droppedFinished: FinishedJob[] = [];
+  if (!older && Array.isArray(s.finished)) {
+    for (const e of s.finished as FinishedJob[]) {
+      if (e.job !== "screening") continue;
+      const packCrossed = e.agent !== "calvin" && e.agent !== "violet" ? true : packs.some((p) => p.key === e.agent);
+      if (packCrossed && finishSupported(record, e.agent)) record.agents[e.agent] = { ...record.agents[e.agent], done: true };
+      else droppedFinished.push({ agent: e.agent, job: e.job });
+    }
+  }
   const wants = s.wantsHuman === true;
   return {
     ok: true,
@@ -547,10 +598,12 @@ export function readSeal(value: unknown): SealRead {
     humanNote: wants && typeof s.humanNote === "string" ? clip(s.humanNote.trim(), SEAL_LIMITS.humanNote) : "",
     sealedAt: typeof s.sealedAt === "string" ? s.sealedAt : "",
     release: typeof s.release === "string" ? s.release : "",
+    versions: older ? {} : versionsOf(obj(s.versions) as SealVersions | undefined),
     shape: older ? OLDER_SEAL_SHAPES[0] : SEAL_SHAPE,
     older,
     ruling: arrived.ruling,
     olderRows: rows,
+    droppedFinished,
   };
 }
 

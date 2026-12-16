@@ -9,7 +9,7 @@
  *
  * The site keeps the call to the model and its key, the daily limits, the buttons and chips on screen, saving and logging.
  */
-import { FINISH_NOTE, leavesWaiting } from "@waterbots/core/lookUp";
+import { FINISH_NOTE, afterReply } from "@waterbots/core/lookUp";
 import { knownKindFacts } from "@waterbots/core/projectKinds";
 import { stageWords, typeWords } from "@waterbots/core/projectWords";
 import { doorBlock, type DoorFacts, type Place, type TeamLeadPlace } from "@waterbots/core/places";
@@ -354,8 +354,8 @@ export type TurnOutcome =
 /**
  * Checks his answer as it came from the model. On a hand-off the route is that page's; at the end of a step it is the
  * map's next one, so a hand-off never hangs on his remembering it. A desk the map has closed is never routed to. A hand-off
- * carries a pointer and the open question, never a summary (`handoff.ts` in core). He has two calls at most: on the second, a reply that still promises a look-up is a
- * fault, and one that calls the screening done too soon is shown.
+ * carries a pointer and the open question, never a summary (`handoff.ts` in core). He has two calls at most (core's `FOLLOW_UP_LIMIT`): on the second, a reply that still promises a
+ * look-up is shown without the promise, or is a fault when nothing is left, and one that calls the screening done too soon is shown.
  */
 export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome {
   const map = t.place === "lobby-chat" || t.place === "home" ? null : (t.map ?? null);
@@ -379,9 +379,11 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   // On a hand-off his reply is the hand-off itself, and may be one short sentence.
   if (isDegenerateReply(answer.reply) && !handTo) return { ok: false, fault: "too short" };
   const tooSoon = map !== null && map.next !== "report or sign-up" && saysAllDone(answer.reply);
-  // A route draws the next step under his message, so the visitor is never left waiting there.
-  const waits = answer.route === "none" && leavesWaiting(answer.reply);
-  if (!waits && (!tooSoon || pass > 1)) return { ok: true, answer };
-  if (pass > 1) return { ok: false, fault: "no answer" };
-  return { ok: false, again: waits ? "look-up" : "done too soon" };
+  // A route draws the next step under his message, so the visitor is never left waiting there. Otherwise core's one limit (`afterReply`): one
+  // follow-up for a reply that leaves the person waiting, then what there is, without the promise.
+  const after = answer.route === "none" ? afterReply(answer.reply, pass - 1) : ({ next: "send", reply: answer.reply } as const);
+  if (after.next === "again") return { ok: false, again: "look-up" };
+  if (after.next === "nothing to show" || (after.reply !== answer.reply && isDegenerateReply(after.reply))) return { ok: false, fault: "no answer" };
+  if (!tooSoon || pass > 1) return { ok: true, answer: { ...answer, reply: after.reply } };
+  return { ok: false, again: "done too soon" };
 }

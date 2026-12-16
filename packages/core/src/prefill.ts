@@ -5,9 +5,12 @@
  *
  * 1. **The box takes it**: the value is on that box's own list or in its range (`givenOf`, the same check as a person's own write).
  * 2. **The box is blank**: nothing the person typed is ever written over.
- * 3. **Somebody said it**: the value is in the person's own words (`said`: this turn's message, or what they told him in the lobby). A value
- *    nobody said is refused, whatever the model wrote. This is the guard behind "never a fact nobody said"; it reads words, and makes no model
- *    call.
+ * 3. **Somebody said it**: the value is in the person's own words (`TheirWords`, made only by `theirWords` from the person's own turns: never the
+ *    project's name or description, an agent's reply or text the site adds). A value nobody said is refused, whatever the model wrote. This is
+ *    the guard behind "never a fact nobody said"; it reads words, and makes no model call. It reads them carefully (the attack on 125, 16 Dec,
+ *    finding 2): a name or place must be whole words the person said, never a piece of a longer name; a count must stand as its own number,
+ *    never a piece of a date, a phone number, a longer digit run or a decimal, never one the person denied ("not 250"), and, when the words
+ *    hold two numbers, only the one its own cue sits with; a choice is never read from a cue the person denied or doubted.
  *
  * What goes in is written as the person's own write through the form (`writeRecordRow`), so no mark on the box says where it came from. He says
  * in the chat what he filled in: `prefillLine` gives core's short line for the site to put under his reply, from what was really written, so the
@@ -50,7 +53,35 @@ export const PREFILL_WORDS = {
 
 // ── Reading the person's words ──────────────────────────────────────────────────────────────────────────────────
 
-const norm = (s: string): string => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[’‘]/g, "'");
+const norm = (s: string): string => plainCase(s).toLowerCase();
+/** The words with accents and curly quotes taken out, the case kept, one character for one. */
+const plainCase = (s: string): string => [...s].map((c) => (c.normalize("NFKD").replace(/[̀-ͯ]/g, "") || c).slice(0, 1)).join("").replace(/[’‘]/g, "'");
+
+// ── Whose words: the person's own turns only ───────────────────────────────────────────────────────────────────
+
+declare const THEIRS: unique symbol;
+/**
+ * THE PERSON'S OWN WORDS, AND NOTHING ELSE (the attack on 125, 16 Dec, finding 2). Only `theirWords` makes one, from the chat's turns: it keeps
+ * the person's turns and drops every other, so a site cannot hand core an agent's reply, the project's name or description, or its own text
+ * as what the person said. A plain string is not one.
+ */
+export type TheirWords = string & { readonly [THEIRS]: true };
+
+/** A chat turn as a site holds it: who spoke, and what they wrote. The person is "user" (core's chat) or "person". */
+export interface SpokenTurn {
+  role: string;
+  text: string;
+}
+
+/** The longest stretch of the person's words core reads for a prefill: their latest turns, up to this many characters. */
+export const THEIR_WORDS_LIMIT = 4000;
+
+/** The person's own words from the chat's turns: their turns only, newest kept when there is more than `THEIR_WORDS_LIMIT`. */
+export function theirWords(turns: readonly SpokenTurn[]): TheirWords {
+  const theirs = turns.filter((t) => t.role === "user" || t.role === "person").map((t) => String(t.text ?? ""));
+  const all = theirs.join("\n");
+  return (all.length > THEIR_WORDS_LIMIT ? all.slice(all.length - THEIR_WORDS_LIMIT) : all) as TheirWords;
+}
 
 /** Every number written in the words, digits or simple number words ("2,500", "2 500", "1.5k", "three thousand"). */
 export function numbersIn(words: string): number[] {
@@ -66,6 +97,106 @@ export function numbersIn(words: string): number[] {
     out.push(UNITS[m[1]!]! * (m[2] === "hundred" ? 100 : m[2] === "thousand" ? 1000 : 1_000_000));
   }
   return out;
+}
+
+/** A number as it stands in the words: its value, where it is, and whether it can be a count the person gave. */
+export interface CountInWords {
+  n: number;
+  start: number;
+  end: number;
+  /** Its own number: not a piece of a date, a phone number, a longer digit run or a decimal, and not a year. */
+  alone: boolean;
+  /** The person said it is not this number ("not 250", "no longer 250"). A hedge ("about 250") is not a denial. */
+  denied: boolean;
+}
+
+const MONTH_WORDS = "january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec";
+const HEDGE = "about|around|roughly|nearly|almost|approximately|some|maybe|perhaps|probably|over|under|more than|less than|fewer than|at least|up to|just|exactly|even";
+const DENIAL = new RegExp(`\\b(not|no longer|never|isn't|aren't|wasn't|weren't|rather than|instead of)\\s+(?:(?:${HEDGE})\\s+)?$`);
+const YEAR_LEAD = /\b(since|in|from|until|till|by|of|year|during|before|after|early|late|mid)\s*-?\s*$/;
+const MONTH_BEFORE = new RegExp(`\\b(${MONTH_WORDS})\\.?,?\\s*$`);
+const MONTH_AFTER = new RegExp(`^(st|nd|rd|th)?\\s+(of\\s+)?(${MONTH_WORDS})\\b`);
+const WORD_UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, a: 1 };
+
+/** Every number in the words, with where it stands and whether it can be a count (`CountInWords`). */
+export function countsIn(words: string): CountInWords[] {
+  const s = norm(words);
+  const out: CountInWords[] = [];
+  const denied = (start: number): boolean => DENIAL.test(s.slice(Math.max(0, start - 40), start));
+  for (const m of s.matchAll(/(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+|\d+(?:\.\d+)?)(?!\d)(\s*(k|thousand|million)\b)?/g)) {
+    const start = m.index;
+    const body = m[1]!;
+    const end = start + m[0].length;
+    const times = m[3] === "k" || m[3] === "thousand" ? 1000 : m[3] === "million" ? 1_000_000 : 1;
+    const n = Number(body.replace(/[ ,]/g, "")) * times;
+    if (!Number.isFinite(n)) continue;
+    const before = s.slice(0, start);
+    const after = s.slice(start + body.length);
+    const decimal = body.includes(".") && times === 1;
+    // Joined to a letter or a mark that makes it a code, a date or a range end: "A250", "#250", "2022-03", "12/03", "250%", "1.250".
+    const glued = /[\p{L}+#\-/:]$/u.test(before) || /^([\p{L}%°]|[\-/:][\d\p{L}]|[.,]\d)/u.test(m[3] === undefined ? after : s.slice(end));
+    // Next to another digit across one space: a phone number or a longer run ("0712 345 678").
+    const run = /\d ?$/.test(before) || /^ ?\d/.test(after);
+    const leadingZero = /^0\d/.test(body);
+    const year = /^(19|20)\d{2}$/.test(body) && times === 1 && (YEAR_LEAD.test(before) || MONTH_BEFORE.test(before));
+    const dayOfMonth = MONTH_BEFORE.test(before) || MONTH_AFTER.test(after);
+    out.push({ n, start, end, alone: !decimal && !glued && !run && !leadingZero && !year && !dayOfMonth, denied: denied(start) });
+  }
+  for (const m of s.matchAll(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|a)\s+(hundred|thousand|million)\b/g)) {
+    out.push({ n: WORD_UNITS[m[1]!]! * (m[2] === "hundred" ? 100 : m[2] === "thousand" ? 1000 : 1_000_000), start: m.index, end: m.index + m[0].length, alone: true, denied: denied(m.index) });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
+const PEOPLE_CUE = /\b(people|persons|residents|villagers|users|students|pupils|children|patients|inhabitants|population|individuals|beneficiaries|farmers|workers|members|families? members)\b/;
+const HOUSEHOLD_CUE = /\b(households?|homes|families|houses|homesteads|household connections)\b/;
+const SIZE_CUE = /\b(per (household|home|family|house)|in each (household|home|family|house)|household size|people per|persons per)\b/;
+
+/** True when the cue sits with the number: in the three words after it, or the four before it. */
+function cueWith(s: string, c: CountInWords, cue: RegExp): boolean {
+  const after = s.slice(c.end).split(/\s+/).filter(Boolean).slice(0, 3).join(" ");
+  const before = s.slice(0, c.start).split(/\s+/).filter(Boolean).slice(-4).join(" ");
+  return cue.test(after) || cue.test(before);
+}
+
+/** Words that, just before a cue, take it back: the person denied it or did not decide it. */
+const NOT_THIS = /\b(not|no|never|no longer|isn't|aren't|wasn't|weren't|won't|don't|doesn't|didn't|without|instead of|rather than|maybe|might|could|perhaps|possibly|probably|either)\s+(?:\S+\s+){0,2}$/;
+/** Words that leave a whole sentence undecided. */
+const UNDECIDED = /\b(not sure|unsure|don't know|no idea|undecided|not (yet )?decided|haven't decided)\b/;
+
+/** True when the cue is in the words at least once where the person neither denied it nor left it undecided. Home use reads its own doubt. */
+function cueStands(cue: RegExp, s: string, box: RecordRowKey): boolean {
+  const g = new RegExp(cue.source, cue.flags.includes("g") ? cue.flags : cue.flags + "g");
+  for (const m of s.matchAll(g)) {
+    if (NOT_THIS.test(s.slice(Math.max(0, m.index - 40), m.index))) continue;
+    if (box !== "homeUse") {
+      const from = Math.max(...[".", "!", "?", ";", "\n"].map((x) => s.lastIndexOf(x, m.index)));
+      const stops = [".", "!", "?", ";", "\n"].map((x) => s.indexOf(x, m.index)).filter((i) => i >= 0);
+      if (UNDECIDED.test(s.slice(from + 1, stops.length > 0 ? Math.min(...stops) : s.length))) continue;
+    }
+    return true;
+  }
+  return false;
+}
+
+/** Common words that may stand, capitalised, just before a name without being part of it. */
+const NAME_LEAD = new Set("the our my we this that in at a an and but so it its is was near from to for of called named hello hi yes no their his her".split(" "));
+const escapeRe = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** True when the value is whole words the person said, and not a piece of a longer name: no capitalised word joins it on either side. */
+function wholeWords(value: string, said: string): boolean {
+  const plain = plainCase(said);
+  const v = escapeRe(plainCase(value).trim()).replace(/\s+/g, "\\s+");
+  if (v.length === 0) return false;
+  for (const m of plain.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${v}(?![\\p{L}\\p{N}])`, "giu"))) {
+    const head = plain.slice(0, m.index);
+    const prev = /([\p{L}\p{N}']+)[\s-]*$/u.exec(head)?.[1] ?? "";
+    const next = /^[\s-]*([\p{L}\p{N}']+)/u.exec(plain.slice(m.index + m[0].length))?.[1] ?? "";
+    const joinsBefore = /^\p{Lu}/u.test(prev) && !NAME_LEAD.has(prev.toLowerCase()) && !/[.!?:;,]\s*$/.test(head);
+    const joinsAfter = /^\p{Lu}/u.test(next) && next !== "I";
+    if (!joinsBefore && !joinsAfter) return true;
+  }
+  return false;
 }
 
 /** The content words of a text, four letters or more, as five-letter stems. */
@@ -115,13 +246,13 @@ const COUNTRY_ALIASES: Record<string, string[]> = {
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
 /** True when the value is in the person's words. */
-export function saidIt(fill: Fill, said: string): boolean {
+export function saidIt(fill: Fill, said: TheirWords | string): boolean {
   const s = norm(said);
   const v = fill.value.trim();
   switch (fill.box) {
     case "name":
     case "placeWords":
-      return v.length > 0 && s.includes(norm(v));
+      return v.length > 0 && wholeWords(v, said);
     case "does": {
       // His short description of what they said: most of its content words are theirs.
       const theirs = new Set(stems(said));
@@ -140,10 +271,15 @@ export function saidIt(fill: Fill, said: string): boolean {
     case "population":
     case "householdSize": {
       const n = Number(v);
-      if (!numbersIn(said).includes(n)) return false;
-      if (fill.unit === "households") return /\b(households?|homes|families|houses|homesteads|household connections)\b/.test(s);
-      if (fill.unit === "people") return /\b(people|persons|residents|villagers|users|students|pupils|children|patients|inhabitants|population|individuals|beneficiaries|farmers|workers|members|families? members)\b/.test(s);
-      return true;
+      // Only a number that stands on its own and that the person did not deny can be a count they gave.
+      const counts = countsIn(said).filter((c) => c.alone && !c.denied);
+      const mine = counts.filter((c) => c.n === n);
+      if (mine.length === 0) return false;
+      const cue = fill.box === "householdSize" ? SIZE_CUE : fill.unit === "households" ? HOUSEHOLD_CUE : fill.unit === "people" ? PEOPLE_CUE : new RegExp(`${PEOPLE_CUE.source}|${HOUSEHOLD_CUE.source}`);
+      // Two numbers in the words: only the one its own cue sits with.
+      if (new Set(counts.map((c) => c.n)).size > 1) return mine.some((c) => cueWith(s, c, cue));
+      if (fill.box === "population" && fill.unit === undefined) return true;
+      return cue.test(s);
     }
     case "startDate": {
       const [year, month] = v.split("-");
@@ -152,8 +288,9 @@ export function saidIt(fill: Fill, said: string): boolean {
     }
     default: {
       const cues = CUES[fill.box];
-      if (cues === undefined || !(cues[v]?.test(s) ?? false)) return false;
-      const fits = Object.keys(cues).filter((k) => cues[k]!.test(s));
+      // A cue the person denied ("not solar") or left undecided ("we might use solar") is not a choice they made.
+      const fits = cues === undefined ? [] : Object.keys(cues).filter((k) => cueStands(cues[k]!, s, fill.box));
+      if (!fits.includes(v)) return false;
       // Home use reads its doubt first: "not sure whether they will drink it" is not sure, and "nobody drinks it" is no.
       if (fill.box === "homeUse") return (["not sure", "no", "yes"] as const).find((k) => fits.includes(k)) === v;
       // Words that fit more than one value fill none: the person picks on the form.
@@ -163,10 +300,10 @@ export function saidIt(fill: Fill, said: string): boolean {
 }
 
 /**
- * PREFILL THE FORM FROM WHAT HE HEARD. `said` is the person's own words (never his). The record handed in is not changed. Each fill is checked on
+ * PREFILL THE FORM FROM WHAT HE HEARD. `said` is the person's own words, from `theirWords` (never his, never the site's). The record handed in is not changed. Each fill is checked on
  * its own: one refused fill never stops the others.
  */
-export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said: string, options: { log?: ChangeLog; saved?: boolean; at?: string } = {}): PrefillResult {
+export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said: TheirWords, options: { log?: ChangeLog; saved?: boolean; at?: string } = {}): PrefillResult {
   let out = record;
   let log: ChangeLog = options.log ?? { entries: [] };
   const filled: PrefillResult["filled"] = [];

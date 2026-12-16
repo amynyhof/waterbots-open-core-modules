@@ -197,6 +197,10 @@ describe("her answer, checked", () => {
     expect(replyVerdict({ ...waits, handBack: "wellington" }, { pinned: false, call: 1 })).toBe("send");
     expect(replyVerdict({ ...a, reply: "Ok." }, { pinned: false, call: 1 })).toBe("fault");
     expect(replyVerdict(null, { pinned: false, call: 1 })).toBe("fault");
+    // Core's one limit: on her follow-up, an answer with a promise left at the end is sent without the promise.
+    const partly = { ...a, reply: "The basin is under high water stress in the dry season. Let me check the latest figures for you." };
+    expect(replyVerdict(partly, { pinned: false, call: 1 })).toBe("again");
+    expect(replyVerdict(partly, { pinned: false, call: 2 })).toBe("send");
   });
   test("settled in code: the place in the visitor's words, the map on her first turn, Wellington after a pin", () => {
     const a = readBridgetAnswer(raw)!;
@@ -204,6 +208,9 @@ describe("her answer, checked", () => {
     expect(settleBridgetAnswer(a, turn)).toMatchObject({ place: "Kitui", showMap: false, handBack: "none" });
     expect(settleBridgetAnswer(a, { ...turn, lastWords: "Somewhere east." }).place).toBe("");
     expect(settleBridgetAnswer(a, { ...turn, typed: false }).place).toBe("");
+    const promise = { ...a, reply: "The basin is under high water stress in the dry season. Let me check the latest figures for you." };
+    expect(settleBridgetAnswer(promise, { ...turn, call: 2 }).reply).toBe("The basin is under high water stress in the dry season.");
+    expect(settleBridgetAnswer(promise, turn).reply).toBe(promise.reply);
     expect(settleBridgetAnswer(a, { ...turn, opened: true }).showMap).toBe(true);
     expect(settleBridgetAnswer({ ...a, showMap: true }, { ...turn, pinned: true, pin: PIN })).toMatchObject({ showMap: false, handBack: "wellington" });
   });

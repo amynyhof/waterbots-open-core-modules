@@ -32,7 +32,7 @@ both is an open question (N14 in `BUILD_PLAN.md`).
 
 ## Changes in 0.13.6
 
-The fix batch after the walk of 15 Dec (the maintainer, 16 Dec 2026; **not released**; core 0.11.0 with it). A households count with no size of its own is turned into people with the country's default from the carbon calculator's table, and the people source says it is a default; she asks for the size only where the country has none, and then never guesses it. Her turn takes the part's state (`part`). The dependency on core moves to the 0.11 series (pin `~0.11.0`).
+The fix batch after the walk of 15 Dec (the maintainer, 16 Dec 2026; **not released**; core 0.11.0 with it). A households count with no size of its own is turned into people with the country's default from the carbon calculator's table, and the people source says it is a default; she asks for the size only where the country has none, and then never guesses it. Her turn takes the part's state (`part`). The dependency on core moves to the 0.11 series (pin `~0.11.0`). After the attack on the pull request (16 Dec): the project's name reaches her prompt quoted, on one line and cut at 280 characters, marked as data (core's `personText`). The site makes her calls: it uses core's `answerWithin` for the follow-up to a waiting reply.
 
 ## Changes in 0.13.5
 
