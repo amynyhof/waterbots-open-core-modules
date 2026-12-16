@@ -234,7 +234,7 @@ Six packages from `main` after #121, packed twice with the same result, every fi
 | Phoebe 0.10.7 | `phoebe-v0.10.7` | `ac2ae11d8598195ec0637b399321d7e7326ea6f8849123f5ab00ffb97ce39976` |
 | Bridget 0.5.3 | `bridget-v0.5.3` | `c30c6ff4abb4dba030020ecbe1a00b3699a25c7b6906fb8806698dfc77cae86b` |
 
-### Release of core 0.10.0 and five agents (one console, round 3; not yet released)
+### Release of 2026-12-14 (one console, round 3; #123)
 
 Six packages from the round-3 branch at `80a4fc5` (after the attack on #123 and the free site's walk), packed twice with the same result, every file of every package scanned for names. To be packed again from `main` after the pull request merges; the fingerprints must match before any tag.
 
@@ -248,3 +248,17 @@ Six packages from the round-3 branch at `80a4fc5` (after the attack on #123 and 
 | Bridget 0.5.4 | `bridget-v0.5.4` | `ee684ac04a88faffaa454e012384320336493ee5d6d896bd4963070963aed4eb` |
 
 Bridget's row is the pack from `main` at `00353c0` (14 Dec, the maintainer's yes). The branch pack had `2ca4b0f7…585658`: the same words, but its copy of `prompt.md` had LF line endings where a clean checkout has CRLF (F8.5). The other five matched the branch.
+
+### Release of 2026-12-16 (the fix batch after the walk of 15 Dec; #125)
+
+Seven packages from the release branch, cut from `main` at `126df46` after #125, packed twice with the same result, every file of every package scanned for names. Every package whose number moved in #125 is released, the new data package included. To be packed again from `main` after this pull request merges; the fingerprints must match before any tag.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.11.0 | `core-v0.11.0` | `8a7368f6434675c53137686ba73aa38a4c341d1ee3153634444e8faef2063f78` |
+| Data 0.1.0 | `data-v0.1.0` | `f65e2dff3ac4730bcc36511f3ad6506582c103f191f7ffee8f690e60104deeea` |
+| Wellington 0.8.0 | `wellington-v0.8.0` | `22f47516ff6ef67c949764a93912a26d25d8d8fb4609c8e210197674fbd28f7e` |
+| Calvin 0.14.6 | `calvin-v0.14.6` | `f085b489529d0495d5930b9b94a3f77c7f6b69a53394cfa97d441c4bb7dc4ef0` |
+| Violet 0.13.6 | `violet-v0.13.6` | `fc19f33fbe93178189b357abbc22eee1b854f3ddc4e6cf90f11827c477d745e9` |
+| Phoebe 0.10.9 | `phoebe-v0.10.9` | `e1d82dbaf94b063954ed34b243fc397081c0baa44cf94afa4d1f4d376b45cba8` |
+| Bridget 0.5.5 | `bridget-v0.5.5` | `3987ec21c0e1dc270f9ed6a0108667e43668bad2fa1210c93ba7a4f52b94d7b5` |
