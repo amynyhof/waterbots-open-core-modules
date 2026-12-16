@@ -394,7 +394,7 @@ the maintainer.
 
 **Family 2, Calculators and methods.** Next free number: F2.8.
 
-- [ ] **F2.7 (16 Dec; the maintainer's thought, for the methods review; a question, not a ruling)** Some methods may need more detail on how the water is used (for example drinking, washing or farming) than the one household-use question gives ("Is the water for household use (drinking, cooking and other needs at home)?"). Which methods, and what each would ask. Build nothing.
+- [ ] **F2.7 (16 Dec; the maintainer's thought, for the methods review; a question, not a ruling)** Some methods may need more detail on how the water is used (for example drinking, washing or farming) than the one household-use question gives ("Is the water for household use (drinking, cooking and other needs at home)?"). Which methods, and what each would ask. With it: "at home" in that label may read as piped into homes, while the guidebook also counts water collected at a public or community point (VWBA 2.0, D-3, p.45). The label stays as the maintainer approved it (the coach, 16 Dec). Build nothing.
 
 - [ ] **F2.6 (13 Dec; the coach's call on the one-console round)** Project types beyond safe water supply. Today a project that is not a water supply shows its type as "not worked out yet", and the team lead says today's funding pathways cover safe water supply. Which other types the methods cover, and how each is worked out from the record's facts, is for this family.
 
