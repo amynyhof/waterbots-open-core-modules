@@ -15,7 +15,7 @@ describe("what bridget brings", () => {
     expect(() => gatherBrings({ [other]: BRIDGET_BRINGS })).toThrow(/says it is bridget's/);
   });
   it("is the map, one tool under Partners, for every project", () => {
-    expect(BRIDGET_BRINGS.brings).toEqual([{ id: "basin-map", name: "Map and basin", kind: "tool", phase: "partners" }]);
+    expect(BRIDGET_BRINGS.brings).toEqual([{ id: "basin-map", name: "Map", kind: "tool", phase: "partners" }]);
     const loaded = loadedFor(emptyRecord(), gatherBrings({ bridget: BRIDGET_BRINGS }));
     expect(loaded.workspace.map((b) => b.id)).toEqual(["basin-map"]);
   });

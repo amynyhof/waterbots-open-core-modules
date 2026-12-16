@@ -14,7 +14,7 @@ import type { FallbackStop, FallbackStopKey } from "./fallback.js";
 import { checkSiteTables, fromSiteTable, siteRow, type SiteTables, type SiteTableValue } from "./siteTables.js";
 
 import embodiedJson from "../data/embodied/factors.json" with { type: "json" };
-import householdJson from "../data/household-size/countries.json" with { type: "json" };
+import householdJson from "@waterbots/data/household-size.json" with { type: "json" };
 import fnrbJson from "../data/fnrb/countries.json" with { type: "json" };
 import dafJson from "../data/daf/countries.json" with { type: "json" };
 import m49Json from "../data/regions/un-m49.json" with { type: "json" };

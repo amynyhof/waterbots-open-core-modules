@@ -14,7 +14,7 @@
  * Only real things are declared: the eligibility check, the two calculators, and the carbon checklist and report.
  * An empty spot says "coming soon" once, never made-up items.
  */
-import { METHODS, PATHWAYS, agentMap, isTransitioning, joiningCalculators, rulingInForce, type MethodId } from "./agentMap.js";
+import { METHODS, PATHWAYS, agentMap, isTransitioning, joiningCalculators, partState, rulingInForce, type MethodId } from "./agentMap.js";
 import type { ChangeLog } from "./changes.js";
 import { CONSOLE_STEPS, JOURNEY_WORDS, type ConsoleStep } from "./consoleWords.js";
 import { CREW } from "./crew.js";
@@ -324,14 +324,10 @@ const KIND_ORDER: Record<ItemKind, number> = { output: 0, activity: 1, input: 2,
 
 /** A tool's state from the record: not started, in progress, or submitted (the agent has finished and reported back). */
 function toolState(record: ProjectRecord, agent: AgentId, finishedByReadings: boolean): ItemState {
-  const part = record.agents[agent];
-  if (part?.done === true || finishedByReadings) return "submitted";
-  const started =
-    part !== undefined &&
-    (part.done === false || part.inputs !== undefined || part.estimate !== undefined || (part.questionsAsked ?? 0) > 0);
-  const rows = agent === "phoebe" && Object.values(record.eligibility ?? {}).some((s) => Object.keys(s.rows).length > 0);
-  const read = agent === "phoebe" && Object.keys(record.pathways).length > 0;
-  return started || rows || read ? "in progress" : "not started";
+  // The one answer from the record (`partState`; the walk of 15 Dec, finding 34), so the rail never disagrees with the landing or the page.
+  const state = partState(record, agent);
+  if (state === "finished" || finishedByReadings) return "submitted";
+  return state === "partly filled" ? "in progress" : "not started";
 }
 
 /** The one answer for a project: which agents load, and what each brings to each shelf. */
@@ -436,6 +432,8 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
     return items.some((i) => i.phase === phase && i.state !== "not started") ? "in-progress" : "nothing-yet";
   };
   const currentNumber = shown === null ? null : phaseOf(shown).number;
+  // "After sign-up" is said once, on the first phase that waits for it (the walk of 15 Dec, finding 5).
+  const firstAfter = PHASES.find((p) => !open.includes(p.id))?.id;
   const rail: RailPhase[] = PHASES.map((p) => {
     const state = open.includes(p.id) ? stateOf(p.id) : "nothing-yet";
     const mine = items.filter((i) => i.phase === p.id);
@@ -449,7 +447,7 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
       ...p, state, stateWords: JOURNEY_WORDS.phaseStates[state], current: p.id === shown,
       finished: mine.length > 0 && mine.every((i) => i.state === "submitted"),
       later, afterSignUp, coming,
-      note: afterSignUp ? JOURNEY_WORDS.afterSignUp : coming !== null ? JOURNEY_WORDS.coming(coming) : null,
+      note: afterSignUp ? (p.id === firstAfter ? JOURNEY_WORDS.afterSignUp : null) : coming !== null ? JOURNEY_WORDS.coming(coming) : null,
       outputs, others,
       listed: { items: both, notOpenYet: both.length === 0 },
       eligibilityFirst: p.id === "quantify" && rulingInForce(record, options.changes) === null && both.length === 0,

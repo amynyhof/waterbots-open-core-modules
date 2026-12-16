@@ -99,7 +99,7 @@ describe("the form's write: clearing, values it cannot keep, and who wrote it (t
 describe("a project that is not a water supply (the coach's call 1)", () => {
   test("with every fact given and no type, the type reads 'not worked out yet', with the pathways it covers", () => {
     const r = fill([{ key: "waterSource", value: "new" }, { key: "treatment", value: "central" }, { key: "homeUse", value: "no" }]);
-    expect(typeRow(r)).toEqual({ label: "Type", shown: EMPTY_WORDS.typeNotWorkedOut, workedOut: false });
+    expect(typeRow(r)).toEqual({ label: "Project type", shown: EMPTY_WORDS.typeNotWorkedOut, workedOut: false });
     expect(outsideTodaysTypes(r)).toBe(true);
     expect(outsideTodaysTypes(fill(FILLED))).toBe(false);
     expect(outsideTodaysTypes(newProjectRecord())).toBe(false);

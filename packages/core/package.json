@@ -1,6 +1,6 @@
 {
   "name": "@waterbots/core",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "description": "WaterBots open core module: core (what every module shares: the project shape, standards list, save outcome, agent contract). Arrived with the Calvin seed. Not published.",
   "license": "Apache-2.0",
@@ -38,6 +38,9 @@
     "build:css": "node -e \"for (const f of ['base.css', 'report.css', 'heroChat.css']) require('node:fs').copyFileSync('src/' + f, 'dist/' + f)\"",
     "build:rules": "node -e \"require('node:fs').copyFileSync('src/agent-rules.md', 'dist/agent-rules.md')\"",
     "build:roster": "node -e \"require('node:fs').copyFileSync('src/roster.yaml', 'dist/roster.yaml')\""
+  },
+  "dependencies": {
+    "@waterbots/data": "0.1.0"
   },
   "peerDependencies": {
     "react": "19.3.1"

@@ -3,9 +3,12 @@
  * that says it will look something up finishes in the same turn. Carried from the open site (`api/_lookUp.ts`, commit
  * 0f16957) with its patterns unchanged, so both sites read a reply the same way.
  *
- * Every live agent's instructions carry `FINISH_RULE`. A site reads each finished reply with `leavesWaiting`: one that ends
- * by promising a look-up is never sent. The same question goes again at once with `FINISH_NOTE`. While a reply is still
- * being written, `showable` holds back a promise until an answer follows it.
+ * Every live agent's instructions carry `FINISH_RULE`. A site reads each finished reply with `afterReply`: one that ends
+ * by promising a look-up is never sent. The same question goes again at once with `FINISH_NOTE`, ONCE (`FOLLOW_UP_LIMIT`;
+ * the attack on 125, 16 Dec, finding 3): one message from the person never causes more than one follow-up call. If that
+ * reply still promises one, what there is is shown without the promise, or nothing when nothing is left. Where a site makes
+ * the calls itself, `answerWithin` runs them under the same limit. While a reply is still being written, `showable`
+ * holds back a promise until an answer follows it.
  *
  * It calls no model and has no dependency.
  */
@@ -32,7 +35,9 @@ const LOOK = [
   "find(?:ing)? (?:out|that|this|the)",
   "bring(?:ing)? up",
   "dig(?:ging)? (?:into|out|up)",
-  "read(?:ing)? (?:up|through|over)",
+  // "Let me read the run…" (the walk of 15 Dec, waiting item 7): reading the run, the results, the figures or the numbers is a look-up too.
+  "read(?:ing)? (?:up|through|over|the (?:run|results?|output|figures?|numbers?|calculation|engine|record|sheet|guidebook|method))",
+  "run(?:ning)? (?:the|that|this|it) (?:numbers?|calculation|engine|figures?)",
   "see (?:what|whether|if)",
   "grab(?:bing)?",
   "get(?:ting)? (?:the|that|those|this) (?:detail|details|card|cards|answer|information|facts?|figures?|numbers?)",
@@ -96,4 +101,40 @@ export function showable(reply: string): string {
   // Two in a row, "Let me look into that. One moment.", are held together.
   for (let from = waitingFrom(held); from !== -1; from = waitingFrom(held)) held = held.slice(0, from);
   return held;
+}
+
+// ── The one limit on follow-up calls ─────────────────────────────────────────────────────────────────────────────────
+
+/** At most this many follow-up calls for one message from the person, when a reply leaves them waiting. Every agent and both sites use it. */
+export const FOLLOW_UP_LIMIT = 1;
+
+/** What to do with a finished reply: send it (as it may be shown), ask once more, or say there is nothing to show. */
+export type AfterReply = { next: "send"; reply: string } | { next: "again" } | { next: "nothing to show" };
+
+/**
+ * WHAT A FINISHED REPLY LEADS TO, under the one limit. `followUps` is how many follow-up calls this message from the person has had already.
+ * A reply that answers is sent. One that leaves the person waiting goes again while a follow-up is left; once none is left, what there is is
+ * sent without the promise (`showable`), or nothing when only the promise was there.
+ */
+export function afterReply(reply: string, followUps: number): AfterReply {
+  if (!leavesWaiting(reply)) return { next: "send", reply };
+  if (followUps < FOLLOW_UP_LIMIT) return { next: "again" };
+  const shown = showable(reply).trim();
+  return shown.length > 0 ? { next: "send", reply: shown } : { next: "nothing to show" };
+}
+
+/**
+ * ONE MESSAGE FROM THE PERSON, ANSWERED UNDER THE LIMIT, for a site that makes the model call itself (the carbon agent's replies). `call` makes
+ * one model call; `followUp` is true on the follow-up, which adds `FINISH_NOTE`. `replyOf` reads the reply from the answer. At most
+ * 1 + `FOLLOW_UP_LIMIT` calls; `reply` is what may be shown, or null when there is nothing.
+ */
+export async function answerWithin<T>(call: (followUp: boolean) => Promise<T>, replyOf: (answer: T) => string): Promise<{ answer: T; reply: string | null; calls: number }> {
+  let answer = await call(false);
+  let calls = 1;
+  for (let followUps = 0; ; followUps++) {
+    const after = afterReply(replyOf(answer), followUps);
+    if (after.next !== "again") return { answer, reply: after.next === "send" ? after.reply : null, calls };
+    answer = await call(true);
+    calls++;
+  }
 }

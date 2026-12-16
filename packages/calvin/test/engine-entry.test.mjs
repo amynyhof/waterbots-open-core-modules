@@ -1,5 +1,6 @@
 // The engine-only entry, `@waterbots/calvin/engine`, checked in place:
-//   1. Nothing it imports reaches React, the screens, the agent code or `@waterbots/core`.
+//   1. Nothing it imports reaches React, the screens, the agent code or `@waterbots/core`. Its one import from outside its own files is a
+//      table of the data-only package `@waterbots/data` (the maintainer, 16 Dec), which its build folds into the engine file.
 //   2. It gives the same answers as `expected-outputs.json`: 48 of 48.
 // `scripts/check-engine-entry.mjs` checks the built entry, installed in a folder with no React.
 // Like `src/prove-expected-outputs.test.ts`, this shows nothing broke. It does not show a match to real filings.
@@ -26,6 +27,7 @@ describe("the engine-only entry", () => {
       seen.add(file);
       if (file.endsWith(".json")) continue;
       for (const [, spec] of readFileSync(file, "utf8").matchAll(/(?:import|export)\s[^;]*?from\s+["']([^"']+)["']/g)) {
+        if (/^@waterbots\/data\/[\w.-]+\.json$/.test(spec)) continue;
         expect(spec.startsWith("."), `${file} imports "${spec}"`).toBe(true);
         const next = resolve(dirname(file), spec.replace(/\.js$/, ""));
         todo.push(next.endsWith(".json") ? next : existsSync(`${next}.ts`) ? `${next}.ts` : `${next}.tsx`);

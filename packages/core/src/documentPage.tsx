@@ -1,5 +1,6 @@
 "use client";
 
+import { askedHere } from "./askedMarker.js";
 import type { CSSProperties, ReactNode } from "react";
 import { DOCUMENT_WORDS } from "./consoleWords.js";
 import { LOOK, token } from "./look.js";
@@ -99,8 +100,14 @@ export interface DocumentFormProps {
   /** The form's one line under its title (what it is for). */
   intro?: string;
   sections: readonly DocumentFormSection[];
-  /** The field the agent is asking about: outlined. */
+  /** The field the agent is asking about: outlined, while it is blank. */
   asking?: string;
+  /**
+   * THE PERSON WRITES A FIELD (F4.21, the walk of 14 Dec): what a finished edit does, once the box loses focus or Enter is pressed. Each field
+   * becomes a box the person types in, as on the record form; the site writes the value as the person's and hands the form back. Left out:
+   * the form shows each value and takes no edits.
+   */
+  onChange?: (key: string, value: string) => void;
 }
 
 /** How many of a form's fields hold a value, for the strip's status. */
@@ -109,7 +116,7 @@ export function filledCount(sections: readonly DocumentFormSection[]): { filled:
   return { filled: all.filter((f) => (f.value ?? "").trim() !== "").length, fields: all.length };
 }
 
-export function DocumentForm({ intro, sections, asking }: DocumentFormProps) {
+export function DocumentForm({ intro, sections, asking, onChange }: DocumentFormProps) {
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   return (
     <div data-document-form="">
@@ -118,17 +125,26 @@ export function DocumentForm({ intro, sections, asking }: DocumentFormProps) {
         <section key={s.title} style={{ marginBottom: 14 }}>
           <h3 style={{ margin: "0 0 6px", fontSize: 12, fontWeight: 700, color: docInk }}>{`${letters[i] ?? i + 1}. ${s.title}`}</h3>
           {s.fields.map((f) => {
-            const outlined = asking === f.key;
+            const outlined = askedHere(asking, f.key, (f.value ?? "").trim() === "");
             const mark: CSSProperties = outlined ? { outline: `1.5px solid ${blue}`, background: "#EEF3FF" } : {};
+            const id = `wb-document-${f.key}`;
+            const done = (value: string) => {
+              if (onChange !== undefined && value !== (f.value ?? "")) onChange(f.key, value);
+            };
+            const typed: CSSProperties = { font: "inherit", color: "inherit", background: "transparent", border: 0, outline: "none", width: "100%", boxSizing: "border-box", padding: 0 };
             return f.box ? (
               <div key={f.key} data-form-field={f.key} {...(outlined ? { "data-asking": "" } : {})} style={{ margin: "6px 0 8px" }}>
-                <span style={{ display: "block", marginBottom: 3 }}>{f.label}</span>
-                <div style={{ minHeight: 54, border: `1px solid ${ink}`, padding: 4, ...mark }}>{f.value}</div>
+                <label htmlFor={id} style={{ display: "block", marginBottom: 3 }}>{f.label}</label>
+                <div style={{ minHeight: 54, border: `1px solid ${ink}`, padding: 4, ...mark }}>
+                  {onChange === undefined ? f.value : <textarea id={id} defaultValue={f.value ?? ""} rows={3} onBlur={(e) => done(e.currentTarget.value)} style={{ ...typed, resize: "vertical", minHeight: 46 }} />}
+                </div>
               </div>
             ) : (
               <div key={f.key} data-form-field={f.key} {...(outlined ? { "data-asking": "" } : {})} style={{ display: "flex", alignItems: "flex-end", gap: 8, margin: "6px 0" }}>
-                <span style={{ whiteSpace: "nowrap" }}>{f.label}</span>
-                <span style={{ flex: 1, minHeight: 14, borderBottom: `1px solid ${ink}`, padding: "0 2px", ...mark }}>{f.value}</span>
+                <label htmlFor={id} style={{ whiteSpace: "nowrap" }}>{f.label}</label>
+                <span style={{ flex: 1, minHeight: 14, borderBottom: `1px solid ${ink}`, padding: "0 2px", ...mark }}>
+                  {onChange === undefined ? f.value : <input id={id} type="text" defaultValue={f.value ?? ""} onBlur={(e) => done(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); done(e.currentTarget.value); } }} style={typed} />}
+                </span>
               </div>
             );
           })}

@@ -86,11 +86,15 @@ export type AgentTab = (typeof AGENT_TABS)[number];
 /** A tab's name, as the agent reads it. */
 const TAB_WORDS: Record<AgentTab, string> = { chat: "Chat", tool: "Tool", knowledge: "Knowledge", credentials: "Credentials" };
 
-/** The one fact about the open tab, as an agent reads it, or null when the site has not said. */
-export function openTabLine(tab: AgentTab | undefined): string | null {
+/**
+ * The one fact about the open tab, as an agent reads it, or null when the site has not said. The tool is named as its page is (`toolName`: "the
+ * eligibility check", "the Map"), never "the Tool tab" (the walk of 15 Dec, waiting item 4); with no name given, "your tool".
+ */
+export function openTabLine(tab: AgentTab | undefined, toolName?: string): string | null {
   if (tab === undefined || !AGENT_TABS.includes(tab)) return null;
   if (tab === "chat") return "The person has your Chat tab open.";
-  return `The person has your ${TAB_WORDS[tab]} tab open, with your chat beside it. You may offer, in your own words, to explain that tab or to keep chatting.`;
+  const what = tab === "tool" ? (toolName === undefined || toolName.trim() === "" ? "your tool" : toolName.trim()) : `your ${TAB_WORDS[tab]} page`;
+  return `The person has ${what} open, with your chat beside it. You may offer, in your own words, to explain it or to keep chatting.`;
 }
 
 /** The facts the package knows itself: the two places with no project record and no save. */

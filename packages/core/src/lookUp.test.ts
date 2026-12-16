@@ -1,7 +1,7 @@
 // The look-up fix and the answer chips, with the open site's own made-up cases (scripts/check-phoebe.mjs, commit 0f16957).
 import { describe, expect, test } from "vitest";
 import { ANSWERS_SCHEMA, MAX_CHIPS, MAX_CHIP_CHARS, answersFrom, readChips } from "./chips";
-import { FINISH_NOTE, FINISH_RULE, leavesWaiting, showable, waitingFrom } from "./lookUp";
+import { FINISH_NOTE, FINISH_RULE, FOLLOW_UP_LIMIT, afterReply, answerWithin, leavesWaiting, showable, waitingFrom } from "./lookUp";
 
 const waits = [
   "Let me pull up the detail on how funding affects the carbon side before I answer that properly.",
@@ -55,5 +55,39 @@ describe("chips answer the question just asked", () => {
     expect(answersFrom("Yes")).toEqual([]);
     expect(MAX_CHIPS).toBe(3);
     expect(ANSWERS_SCHEMA.items.type).toBe("string");
+  });
+});
+
+test("the walk of 15 Dec, waiting item 7: \"Let me read the run…\" is a look-up promise, and is never sent alone", () => {
+  expect(leavesWaiting("Let me read the run…")).toBe(true);
+  expect(leavesWaiting("Thanks. Let me read the results.")).toBe(true);
+  expect(leavesWaiting("I'll run the numbers.")).toBe(true);
+  expect(leavesWaiting("Let me read the run. It shows 340 tonnes a year, based on the details so far.")).toBe(false);
+});
+
+describe("the one limit on follow-up calls (the attack on 125, finding 3)", () => {
+  const waits = "The borehole serves the school. Let me check the yield for you.";
+  test("a reply and a follow-up that both leave the person waiting make exactly two model calls, and what there is is shown", async () => {
+    const asked: boolean[] = [];
+    const done = await answerWithin(async (followUp) => {
+      asked.push(followUp);
+      return { reply: waits };
+    }, (a) => a.reply);
+    expect(FOLLOW_UP_LIMIT).toBe(1);
+    expect(done.calls).toBe(2);
+    expect(asked).toEqual([false, true]);
+    expect(done.reply).toBe("The borehole serves the school.");
+  });
+
+  test("an answer on the first call makes one call; only a promise left shows nothing", async () => {
+    expect((await answerWithin(async () => "It serves the school.", (r) => r)).calls).toBe(1);
+    expect(await answerWithin(async () => "Let me check that.", (r) => r)).toMatchObject({ calls: 2, reply: null });
+  });
+
+  test("afterReply: again while a follow-up is left, then what there is", () => {
+    expect(afterReply("It serves the school.", 0)).toEqual({ next: "send", reply: "It serves the school." });
+    expect(afterReply(waits, 0)).toEqual({ next: "again" });
+    expect(afterReply(waits, 1)).toEqual({ next: "send", reply: "The borehole serves the school." });
+    expect(afterReply("Let me check that.", 1)).toEqual({ next: "nothing to show" });
   });
 });

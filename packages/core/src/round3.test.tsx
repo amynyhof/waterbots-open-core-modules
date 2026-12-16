@@ -256,7 +256,7 @@ describe("item 11: the missing words", () => {
     expect([PAGE_WORDS.registerInterest.title, PAGE_WORDS.supporters.title]).toEqual(["Register your interest", "Supporters"]);
     expect(BACK_TO_TOOL).toBe("Back to the tool");
     // The free site's walk of 14 Dec: the way back names the page, the same on both sites.
-    expect(backToPage("basin-map")).toBe("Back to Map and basin");
+    expect(backToPage("basin-map")).toBe("Back to Map");
     expect(backTo("Eligibility check")).toBe("Back to Eligibility check");
     expect(backTo("  ")).toBe(BACK_TO_TOOL);
     expect(EMPTY_WORDS.railNotCalled("Calvin")).toBe("Calvin has not been called to this project yet. Phoebe's check decides who joins.");

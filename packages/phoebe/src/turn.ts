@@ -6,14 +6,17 @@
  * A site does this on each turn:
  *   1. `phoebeTurn(...)` gives the blocks after her instructions, in order: the cards, the door, the record, the
  *      worksheet, the visit notes. On a further call for the same question, `again: true` adds core's `FINISH_NOTE`.
- *   2. It reads each answer with `readPhoebeAnswer`. `needs` names a card set: the same question goes again with
- *      `nextSets`. An answer whose reply ends by promising a look-up (core's `leavesWaiting`) goes again too, unless she
- *      hands back. At most `MAX_PASSES` calls; it is one answer to the visitor.
+ *   2. It reads each answer with `readPhoebeAnswer`, then asks `phoebeNext` what comes next. A card set she names comes on
+ *      the next pass, with `nextSets`. A reply that leaves the person waiting goes again under core's one limit (`afterReply`:
+ *      one follow-up for one message), then what there is is shown. At most `MAX_PASSES` calls; it is one answer to the visitor.
  *   3. On the opened turn, `openedAnswer` drops every row, test and sort: the worksheet waits for message 2.
  * The site keeps the model call and its key, the limits, streaming, buttons, chips on screen and saving.
  *
  * Her output is checked, not trusted. It calls no model.
  */
+import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
+import { partOpening } from "@waterbots/core/chat";
+import type { PartState } from "@waterbots/core/agentMap";
 import { readChips } from "@waterbots/core/chips";
 import { doorBlock, type DoorFacts } from "@waterbots/core/places";
 import { knownKindFacts } from "@waterbots/core/projectKinds";
@@ -23,7 +26,7 @@ import { readHandBack, type HandBack } from "@waterbots/core/reply";
 import { withoutSelfIntro } from "@waterbots/core/selfIntro";
 import { americanSpelling } from "@waterbots/core/spelling";
 import { readPhoebeGuardFields, readPhoebeLearned, type PhoebeKnown, type PhoebeLearned } from "./learned.js";
-import { FINISH_NOTE } from "@waterbots/core/lookUp";
+import { FINISH_NOTE, FOLLOW_UP_LIMIT, afterReply } from "@waterbots/core/lookUp";
 import {
   HER_PACKS,
   PATHWAY_STATE_IDS,
@@ -40,7 +43,7 @@ import {
   type RowContext,
 } from "./generated/worksheet.generated.js";
 import { worksheetToolKeys } from "./toolKeys.js";
-import { CARD_SETS, cardsBlock, setsFor, type CardSet, type PhoebeDoor } from "./instructions.js";
+import { CARD_SETS, MAX_PASSES, cardsBlock, setsFor, type CardSet, type PhoebeDoor } from "./instructions.js";
 import { classFor } from "./reading.js";
 import { applyStateOf, applyUpdates, contextFor, nothingLeftToAsk, pathwayName, type RowStateId, type PathwayStateId, type Sheet } from "./worksheet.js";
 
@@ -69,7 +72,7 @@ export const RECORD_HEADING = "What the visitor has already told Wellington";
 export function recordLines(record: Pick<ProjectRecord, "facts" | "place">): string[] {
   const { facts, place } = record;
   const lines: string[] = [];
-  if (facts.does) lines.push(`- What it does: ${facts.does.value}`);
+  if (facts.does) lines.push(`- What it does: ${personText(facts.does.value)}`);
   if (facts.type) {
     const words = typeWords(facts.type.value);
     lines.push(`- What type: ${words ? `${words.name} — ${words.plain}` : facts.type.value}`);
@@ -88,9 +91,11 @@ export function recordLines(record: Pick<ProjectRecord, "facts" | "place">): str
     const unit = served.served === 1 ? (served.mode === "people" ? "person" : "household") : served.mode;
     lines.push(`- People served: ${served.served.toLocaleString("en-US")} ${unit}, as the visitor said it`);
   }
-  const where = place.words?.value ?? place.country?.value;
+  const where = place.words?.value === undefined ? place.country?.value : personText(place.words.value);
   if (where) lines.push(`- Where it is: ${where}`);
-  if (facts.name) lines.push(`- What it is called: ${facts.name}`);
+  if (facts.name) lines.push(`- What it is called: ${personText(facts.name)}`);
+  // The person's own words are data (the walk of 15 Dec, waiting item 15).
+  if (facts.does !== undefined || place.words !== undefined || facts.name !== undefined) lines.push(`- ${PERSON_TEXT_NOTE}`);
   return lines;
 }
 
@@ -108,7 +113,7 @@ export function recordBlock(record: Pick<ProjectRecord, "facts" | "place">): str
 }
 
 /** The visit notes after the record, or null when neither applies. */
-export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean; eligibilityDone?: boolean; factsChanged?: boolean; reread?: boolean }): string | null {
+export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean; eligibilityDone?: boolean; factsChanged?: boolean; reread?: boolean; part?: PartState }): string | null {
   const extra: string[] = [];
   if (notes.reread && !notes.opened) extra.push(REREAD_NOTE);
   if (notes.factsChanged && !notes.opened) {
@@ -116,7 +121,19 @@ export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean
       "A fact your readings rest on has changed since you worked them out, such as the source or the treatment. Each pathway's read is off the record. Work out every row and each pathway's read again from the facts as they stand.",
     );
   }
-  if (notes.opened) {
+  // A CHECK ALREADY ENDED OR STARTED (the walk of 15 Dec, findings 34 and 35): she opens from facts, where things stand and what is next, and
+  // never offers to begin again. Core's one answer, `partState(record, "phoebe")`.
+  if (notes.opened && (notes.part === "finished" || notes.part === "partly filled")) {
+    extra.push(
+      [
+        notes.part === "finished"
+          ? "The visitor has just opened Eligibility, and your check of this project has already ended: your readings are on the worksheet beside you."
+          : "The visitor has just opened Eligibility, and your check of this project is already started: some rows on the worksheet beside you have answers.",
+        ...partOpening(notes.part),
+        'This is your message 1. Never say your name or "welcome": the header names you. No invitation to begin, and no chip that offers to begin.',
+      ].join(" "),
+    );
+  } else if (notes.opened) {
     extra.push(
       notes.introduced
         ? 'The visitor has just opened Eligibility, and Wellington introduced you in this chat. Do not repeat him, and do not say again who you are or what you do. This is your message 1, on its own: a short, warm hi first, then a warm line with some personality and an invitation to begin. Never say your name, your step or "welcome". It comes before every other rule: no question about the project, no rows, pathways or sorts, no "in beta", and no read on either pathway.'
@@ -213,6 +230,8 @@ export interface PhoebeTurnInput {
   introduced?: boolean;
   /** Every row she asks has a verdict for this visit. */
   eligibilityDone?: boolean;
+  /** Where her part stands, from core's one call: `partState(record, "phoebe")`. Her first message opens from it. */
+  part?: PartState;
   /** A further call for the same question. */
   again?: boolean;
   /** A further call because her own changes ended her check (`closesOnStaleRead`): the sheet passed is the one with them applied. */
@@ -240,7 +259,7 @@ export function phoebeTurn(input: PhoebeTurnInput): PhoebeTurn {
       ? [...input.sets]
       : setsFor({ pathways, loaded: input.loaded ?? [], allMet: allMet(input.sheet, gsClass), running: record?.facts.stage?.value === "running" });
   const opened = input.opened === true;
-  const notes = phoebeNotesBlock({ opened, introduced: opened && input.introduced === true, eligibilityDone: input.eligibilityDone === true, factsChanged: record?.agents?.phoebe?.factsChanged === true, reread: input.reread === true });
+  const notes = phoebeNotesBlock({ opened, introduced: opened && input.introduced === true, eligibilityDone: input.eligibilityDone === true, factsChanged: record?.agents?.phoebe?.factsChanged === true, reread: input.reread === true, ...(input.part === undefined ? {} : { part: input.part }) });
   const recordText = record ? recordBlock(record) : null;
   // Not on her first turn: the sheet is empty then, and it pulls against message 1.
   const sheetText = !opened && Object.keys(input.sheet.rows).length + Object.keys(input.sheet.sorts).length > 0 ? worksheetBlock(input.sheet, gsClass) : null;
@@ -495,6 +514,21 @@ function withoutStockOpener(reply: string): string {
  * it sets nothing, and it is how a site ties the next message to her question. When she opens by asking what powers the pump, a tapped
  * "Solar" arrives with `asked: "pumpPower"` and is kept (`chosenIn`); without it, the tap could not be tied to her question.
  */
+/** What a site does after one of her answers: send it, fetch the card set she named, ask once more, or say there is nothing to show. */
+export type PhoebeNext = { next: "send"; reply: string } | { next: "cards"; set: CardSet } | { next: "again" } | { next: "nothing to show" };
+
+/**
+ * AFTER ONE OF HER ANSWERS (the attack on 125, 16 Dec, finding 3). `pass` is this call's number for the person's message; `followUps` is how
+ * many follow-up calls it has had for a reply that left the person waiting. A card set she names comes on the next pass, up to `MAX_PASSES`:
+ * fetching her cards is not a follow-up for a waiting reply. A waiting reply goes again only under core's one limit (`FOLLOW_UP_LIMIT`, one), and
+ * never past `MAX_PASSES`; after that, what there is is shown without the promise, or nothing when nothing is left. A hand-back is sent.
+ */
+export function phoebeNext(answer: Pick<PhoebeAnswer, "reply" | "needCards" | "handBack">, call: { pass: number; followUps: number }): PhoebeNext {
+  if (answer.needCards !== "none" && call.pass < MAX_PASSES) return { next: "cards", set: answer.needCards };
+  if (answer.handBack !== "none") return { next: "send", reply: answer.reply };
+  return afterReply(answer.reply, call.pass < MAX_PASSES ? call.followUps : FOLLOW_UP_LIMIT);
+}
+
 export function openedAnswer(answer: PhoebeAnswer): PhoebeAnswer {
   // ONLY WHAT THE OPENING TURN MAY KEEP (Grok's attack on 119): her words, her chips and the question she asks. Every other field is set to
   // its empty value here, so a field added to her answer later is dropped on this turn unless it is named.

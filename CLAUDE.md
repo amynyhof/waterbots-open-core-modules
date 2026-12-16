@@ -98,6 +98,9 @@ maintainer may say it ships as soon as it is ready. Core fixes collect in one op
 A package's version moves only when that package changes. Each agent is its own: Calvin and Violet no longer move
 together. Give a new number only to the packages a pull request changes (the maintainer, 26 Nov 2026).
 
+Core and Calvin pin `@waterbots/data` to its exact version, never a range, so both read the same household-size table. A new
+version of the data package moves both pins in the same pull request, and core and Calvin release with it (the coach, 16 Dec).
+
 ## Waiting for the maintainer
 
 These rules are not on the rulings page. They stay here until the maintainer places or drops them.

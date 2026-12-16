@@ -2,9 +2,11 @@
 // fills her calculator; and what she can see of her screen. The rule and the parts she shares with Calvin are core's
 // (`@waterbots/core/chat`). Nothing here does a sum or calls a model: every figure is the engine's.
 
+import type { PartState } from "@waterbots/core/agentMap";
 import { readChips } from "@waterbots/core/chips";
 import { americanSpelling } from "@waterbots/core/spelling";
 import { ANSWER_FIELDS, CHAT_REPLY, chatContext, openAsks, openedTurn, readLeft, type Ask, type ChatSettings, type Kept } from "@waterbots/core/chat";
+import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
 import { checkAnswerFacts, factFields, factsReturnedToAgent, joinGuards, readAsking, readHeard, type AnswerFact, type Heard } from "@waterbots/core/factGuard";
 import { askedOutOfRange, checkAnswerNumbers, returnToAgent, takenOut, type AnswerNumber } from "@waterbots/core/numberGuard";
 import { KIND_ASKS, KIND_FACTS, KIND_FACT_SCHEMA, NO_CALCULATOR_YET, YES_NO_FACTS, askFor, kindFactsOf, knownKindFacts, FACT_LABEL } from "@waterbots/core/projectKinds";
@@ -14,6 +16,7 @@ import { hasProjectRecord, type DoorFacts, type Place } from "@waterbots/core/pl
 import type { D3Run } from "./tools.js";
 import { HOME_USES, addGivenFacts, needsHomeUse, setAgentResults, underTodaysRules, waterAnswer, type AddedFacts, type GivenFacts, type ProjectFacts, type ProjectRecord } from "@waterbots/core/record";
 import { computeD3 } from "../d3/compute.js";
+import { householdDefaultLine, householdSizeDefault } from "@waterbots/core/householdSize";
 import { D3_STATUS, type AccessLevel, type D3Input, type D3Option, type D3Result, type D3Value } from "../d3/types.js";
 import { D3_RANGES, d3Refusals, refuseD3, type D3NumberKey, type D3Refusal } from "../ranges.js";
 import { addVioletResults, violetGivenFacts } from "../record.js";
@@ -99,7 +102,8 @@ export function violetAsks(input: D3Input, chosen = false, facts?: ProjectFacts)
   if (input.option === "beneficiaries") {
     ask(pop?.served === undefined, ASKS.served);
     ask(pop?.served !== undefined && pop.mode === undefined, ASKS.mode);
-    ask(pop?.mode === "households" && pop.householdSize === undefined, ASKS.householdSize);
+    // Only where the country has no default: people per household is never asked otherwise (the maintainer, 15 Dec).
+    ask(pop?.mode === "households" && pop.householdSize === undefined && householdSizeDefault(input.country) === null, ASKS.householdSize);
     ask(input.accessLevel === undefined, ASKS.accessLevel);
   }
   if (input.option === "capacity") ask(input.flowM3PerHour === undefined, ASKS.flow);
@@ -424,7 +428,12 @@ export interface VioletScreen {
  * What Violet can see of her own screen: the same figures the visitor is looking at, from the engine's result, never
  * worked out here. The site reads it when it sends a turn.
  */
-export function violetPageContext({ projectName, input, result, place, refusals = [], facts }: VioletScreen): string {
+export function violetPageContext(screen: VioletScreen): string {
+  // The project's name is the person's own text: quoted and cut with core's `personText`, and marked as data once (the attack on 125, finding 4).
+  return `${screenLines(screen, personText(screen.projectName))} ${PERSON_TEXT_NOTE}`;
+}
+
+function screenLines({ input, result, place, refusals = [], facts }: VioletScreen, named: string): string {
   // A PROJECT D-3 DOES NOT COUNT IS SAID, NOT ASKED FOR AGAIN.
   const stop = facts === undefined ? null : d3Stop(facts);
   if (stop !== null) {
@@ -434,11 +443,11 @@ export function violetPageContext({ projectName, input, result, place, refusals 
         : stop.because === "another kind of project"
           ? `It is another kind of project. Rainwater, reuse, irrigation supply, leak repair and stream work are not set up yet: the guidebook has methods for them, and WaterBots has not built those types of project. Volumetric water benefits stay in play for it. The visitor reads: "${NO_CALCULATOR_YET}"`
           : `Still to be said: ${FACT_LABEL[stop.because === "fact not given" ? stop.fact : "homeUse"]}.`;
-    return `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project "${projectName}". ${why} There are NO figures on this screen${d3Waits(stop) ? "." : ", and the tool does not count it."}`;
+    return `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project ${named}. ${why} There are NO figures on this screen${d3Waits(stop) ? "." : ", and the tool does not count it."}`;
   }
   const ways: Record<D3Option, string> = { metered: "meter readings", capacity: "what the system can supply", beneficiaries: "the people served" };
   const lines = [
-    `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project "${projectName}", ${input.view === "ex-ante" ? "before the project runs" : "after the project runs"}, counted from ${ways[input.option]}. Its status is "${D3_STATUS}".`,
+    `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project ${named}, ${input.view === "ex-ante" ? "before the project runs" : "after the project runs"}, counted from ${ways[input.option]}. Its status is "${D3_STATUS}".`,
   ];
   if (refusals.length > 0) lines.push(`Numbers on the record that cannot be used: ${refusals.join(" ")}`);
   const held = result.values.filter((v) => v.used !== null);
@@ -462,6 +471,7 @@ export function violetKnown(input: D3Input, facts?: ProjectFacts): string[] {
   const pop = input.population;
   if (pop?.served !== undefined) out.push(`${pop.mode === "households" ? "Households" : pop.mode === "people" ? "People" : "People or households, not said which,"} served: ${pop.served.toLocaleString("en")}`);
   if (pop?.householdSize !== undefined) out.push(`People per household: ${pop.householdSize}`);
+  else if (pop?.mode === "households" && householdSizeDefault(input.country) !== null) out.push(householdDefaultLine(householdSizeDefault(input.country)!));
   if (input.accessLevel !== undefined) out.push(`Access: ${input.accessLevel}`);
   if (input.withoutProjectM3PerYear !== undefined) out.push(`Water this supply gave before the project: ${input.withoutProjectM3PerYear.toLocaleString("en")} m³ a year`);
   return out;
@@ -481,6 +491,11 @@ export interface VioletTurn extends VioletScreen {
   door?: DoorFacts;
   /** The visitor has talked with her before in this visit. */
   talkedBefore?: boolean;
+  /**
+   * Where her part stands, from core's one call: `partState(record, "violet")`. Her first message opens from it, and on a part already started or
+   * finished the way the water is counted is not asked again (the walk of 15 Dec, finding 35).
+   */
+  part?: PartState;
 }
 
 /** What a site gives for one turn, besides her screen's run. */
@@ -506,8 +521,9 @@ function turnBlock(t: VioletTurn): string {
     ...(t.introduce !== undefined ? { introduce: t.introduce } : {}),
     ...(t.door !== undefined ? { door: t.door } : {}),
     ...(t.talkedBefore !== undefined ? { talkedBefore: t.talkedBefore } : {}),
+    ...(t.part !== undefined ? { part: t.part } : {}),
     known: violetKnown(t.input, t.facts),
-    asks: openAsks(violetAsks(t.input, t.chosen, t.facts), t.leftForNow),
+    asks: openAsks(violetAsks(t.input, t.chosen ?? (t.part === "finished" || t.part === "partly filled"), t.facts), t.leftForNow),
     kept: stopped ? [] : violetKept(t.result),
     figureShows: !stopped && t.result.vwbM3PerYear !== null,
     refused: t.refused ?? [],

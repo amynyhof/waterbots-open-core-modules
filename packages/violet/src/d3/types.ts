@@ -52,6 +52,11 @@ export interface D3Input {
     served?: number;
     householdSize?: number;
   };
+  /**
+   * The project's country, from the record (ISO 3166-1 alpha-3). It gives the default people per household for a count in households when
+   * the project has no figure of its own (the maintainer, 15 Dec: a method value with a country default, from the one table core holds).
+   */
+  country?: string;
   /** Project fact: full or limited access. It chooses the per-person default. */
   accessLevel?: AccessLevel;
   /** "metered" only: the metered volume for the year, in m³. */

@@ -255,7 +255,8 @@ describe("railView (rules 4, 9 and 10)", () => {
     expect(state(project())).toBe("not started");
     expect(state(project({ eligibility: { "made-up-pack": { rows: { a: { state: "met" } } } } }))).toBe("in progress");
     expect(state(project({ pathways: readings({ carbon: "likely" }) }))).toBe("submitted");
-    expect(state(project({ agents: { phoebe: { done: true } } }))).toBe("submitted");
+    // A done mark alone, with no ruling behind it, is not finished (the attack on 125, finding 1).
+    expect(state(project({ agents: { phoebe: { done: true } } }))).toBe("in progress");
   });
   it("marks the open item, and no other", () => {
     const v = railView(carbon(), "quantify", { brings: declared, openItem: "made-up-carbon-tool" });
@@ -265,7 +266,7 @@ describe("railView (rules 4, 9 and 10)", () => {
     const v = railView(project(), "monitor", { door: "free-site", brings: declared });
     expect(v.current).toBe("quantify");
     expect(v.rail.map((p) => p.afterSignUp)).toEqual([false, false, false, true, true, true]);
-    expect(v.rail.map((p) => p.note)).toEqual([null, null, null, "after sign-up", "after sign-up", "after sign-up"]);
+    expect(v.rail.map((p) => p.note)).toEqual([null, null, null, "after sign-up", null, null]);
     expect(railView(project(), "quantify").recordWords).toBe("Project record");
   });
   it("on the paid site a later phase names the agent who is coming, from the crew list; no site types a name", () => {

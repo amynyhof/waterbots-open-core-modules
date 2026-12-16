@@ -8,12 +8,16 @@
  *
  * It calls no model.
  */
+import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
 import { FINISH_NOTE } from "@waterbots/core/lookUp";
 import { doorBlock, type DoorFacts, type Place } from "@waterbots/core/places";
 import { knownKindFacts } from "@waterbots/core/projectKinds";
 import { stageWords, typeWords } from "@waterbots/core/projectWords";
 import type { Population, ProjectRecord } from "@waterbots/core/record";
 import type { GpsOutcome, PinnedBasin } from "./pin.js";
+import { PARTNERS_COMING_CHIP } from "./answer.js";
+import { firstMessageFacts, partOpening } from "@waterbots/core/chat";
+import type { PartState } from "@waterbots/core/agentMap";
 
 /** The turn the site sends when it opens her chat. Never shown as a bubble; her instructions name it. */
 export const OPENED_TURN = "(The visitor opened Partners.)";
@@ -97,7 +101,7 @@ export function servedWords(p: Population): string | null {
 export function bridgetRecordBlock(record: ProjectRecord): string | null {
   const { facts, place } = record;
   const lines: string[] = [];
-  if (facts.does?.value) lines.push(`- What it does: ${facts.does.value}`);
+  if (facts.does?.value) lines.push(`- What it does: ${personText(facts.does.value)}`);
   const type = facts.type ? typeWords(facts.type.value) : undefined;
   if (type) lines.push(`- What type: ${type.name} — ${type.plain}`);
   for (const line of knownKindFacts(facts)) lines.push(`- ${line}`);
@@ -105,8 +109,11 @@ export function bridgetRecordBlock(record: ProjectRecord): string | null {
   if (stage) lines.push(`- Stage: ${stage.words} — ${stage.plain}`);
   const served = facts.population ? servedWords(facts.population.value) : null;
   if (served) lines.push(`- People served: ${served}, as the visitor said it`);
-  if (place.words?.value) lines.push(`- Where it is: ${place.words.value}`);
-  if (facts.name) lines.push(`- What it is called: ${facts.name}`);
+  if (place.words?.value) lines.push(`- Where it is: ${personText(place.words.value)}`);
+  if (facts.name) lines.push(`- What it is called: ${personText(facts.name)}`);
+  // The person's own words are data (the walk of 15 Dec, waiting item 15).
+  if (facts.does?.value || place.words?.value || facts.name) lines.push(`- ${PERSON_TEXT_NOTE}`);
+  if (place.basin !== undefined) lines.push("- The basin is already pinned on the map, so the project's place is known.");
   if (lines.length === 0) return null;
   return [`# ${RECORD_HEADING}`, "", "These are the visitor’s own words about their project, from the shared record. They are known, so never ask for them.", "", ...lines].join("\n");
 }
@@ -115,7 +122,25 @@ export function bridgetRecordBlock(record: ProjectRecord): string | null {
  * The blocks after her instructions, in order. `again` is true when the same question goes again (the look-up fix).
  * `door` is where she is, with the door's plain facts from the site (2026-11-26).
  */
-export function turnBlocks(visit: string, record: string | null, again = false, door?: { place: Place; facts?: DoorFacts }): string[] {
+export function turnBlocks(visit: string, record: string | null, again = false, door?: { place: Place; facts?: DoorFacts }, opening: { opened?: boolean; part?: PartState; introduced?: boolean } = {}): string[] {
   const facts = door === undefined ? null : doorBlock(door.place, door.facts);
-  return [visit, ...(facts !== null ? [facts] : []), ...(record !== null ? [record] : []), ...(again ? [FINISH_NOTE] : [])];
+  const open = opening.opened === true ? openingBlock(opening.part, opening.introduced === true) : null;
+  return [visit, ...(facts !== null ? [facts] : []), ...(record !== null ? [record] : []), ...(open !== null ? [open] : []), ...(again ? [FINISH_NOTE] : [])];
+}
+
+/**
+ * HER FIRST MESSAGE, FROM FACTS (the walk of 15 Dec, findings 19, 21, 34 and 35): who she is, in one sentence, only when nobody has introduced
+ * her (`introduced`: Wellington's hand-off did, or the person has met her; the maintainer, 16 Dec, and rule 17); one short line
+ * on what is coming in Partners, taken only from the status sheet and called coming; and, on a part already finished (the basin is pinned), where
+ * things stand and what is next, never the pin asked again. `part` is core's `partState(record, "bridget")`.
+ */
+export function openingBlock(part?: PartState, introduced = false): string {
+  return [
+    "# How you open",
+    "",
+    ...firstMessageFacts(!introduced).map((f) => `- ${f}`),
+    `- Add one short line on what is coming in Partners, taken only from the status sheet's "Coming" list, and call it coming. The chip "${PARTNERS_COMING_CHIP}" is added under your message; when it is tapped, answer from the same list.`,
+    ...partOpening(part).map((f) => `- ${f}`),
+    ...(part === "finished" ? ["- The basin is already pinned: never ask for the pin or the project's place again."] : []),
+  ].join("\n");
 }

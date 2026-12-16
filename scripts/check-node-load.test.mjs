@@ -18,6 +18,8 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const PACKAGES = ["core", "calvin", "violet", "phoebe", "bridget", "wellington"];
+// Data only, with no code to load: installed beside the others, because core and Calvin read its table through its exports.
+const DATA_ONLY = ["data"];
 const NPM = process.platform === "win32" ? "npm.cmd" : "npm";
 
 const work = mkdtempSync(join(tmpdir(), "wb-node-load-"));
@@ -29,7 +31,7 @@ mkdirSync(packs);
 /** Packs a package and unpacks the packed file into the fresh site's node_modules; returns its package.json. */
 function install(name) {
   const dir = join(root, "packages", name);
-  assert.ok(existsSync(join(dir, "dist")), `packages/${name} is not built: run the build first`);
+  if (!DATA_ONLY.includes(name)) assert.ok(existsSync(join(dir, "dist")), `packages/${name} is not built: run the build first`);
   const out = execFileSync(NPM, ["pack", "--pack-destination", packs, "--silent"], { cwd: dir, encoding: "utf8", shell: process.platform === "win32" });
   const file = out.trim().split(/\r?\n/).pop();
   const target = join(site, "node_modules", "@waterbots", name);
@@ -40,7 +42,7 @@ function install(name) {
   return JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
 }
 
-const manifests = Object.fromEntries(PACKAGES.map((name) => [name, install(name)]));
+const manifests = Object.fromEntries([...PACKAGES, ...DATA_ONLY].map((name) => [name, install(name)]));
 cpSync(join(root, "node_modules", "react"), join(site, "node_modules", "react"), { recursive: true });
 try {
   symlinkSync(join(root, "node_modules", "react-dom"), join(site, "node_modules", "react-dom"), "junction");

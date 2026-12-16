@@ -8,6 +8,6 @@ export const BRIDGET_BRINGS: AgentBrings = {
   agent: "bridget",
   brings: [
     // Her tool: the map and basin. It shows on every project, so a project can always be placed on the map.
-    { id: "basin-map", name: "Map and basin", kind: "tool", phase: "partners" },
+    { id: "basin-map", name: "Map", kind: "tool", phase: "partners" },
   ],
 };

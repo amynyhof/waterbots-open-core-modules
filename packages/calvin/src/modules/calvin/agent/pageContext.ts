@@ -3,6 +3,7 @@ import type { CalcState, ProjectFact } from "../screen/state";
 import type { MonitoringValue } from "../screen/monitoring";
 import { limitingSide } from "../screen/exAnte";
 import { hasProjectRecord, type Place } from "@waterbots/core/places";
+import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
 import { FACT_LABEL, answerForAgent, type Answer } from "@waterbots/core/projectKinds";
 import type { EntryCheck } from "@waterbots/core/record";
 
@@ -73,8 +74,15 @@ function waterSidesLine(state: CalcState, r: ScenarioResult): string {
     : `Credits follow the smaller of ${use} and ${made}: what people use sets the figure, so the production slider does not change it until it drops below what people use. `;
 }
 
-export function calculatorPageContext({
-  projectName,
+/**
+ * What he can see of the screen, as one block. The project's name is the person's own text: quoted and cut with core's `personText`, and
+ * marked as data once (`PERSON_TEXT_NOTE`; the attack on 125, 16 Dec, finding 4).
+ */
+export function calculatorPageContext(input: PageContextInput): string {
+  return `${screenContext(input, personText(input.projectName))} ${PERSON_TEXT_NOTE}`;
+}
+
+function screenContext({
   state,
   missingFacts,
   activityAsk = null,
@@ -92,16 +100,16 @@ export function calculatorPageContext({
   answer,
   answerV1,
   recordProblems = [],
-}: PageContextInput): string {
+}: PageContextInput, named: string): string {
   const withRecord = place === undefined || hasProjectRecord(place);
   // HELD FOR NOW, NOT SET UP YET OR FALLING SHORT IS SAID, NOT ASKED FOR AGAIN (2026-11-25).
   if (answer !== undefined && answer.says !== "counted" && answer.says !== "ask" && missingFacts?.some((f) => f.key === "technology")) {
-    return `The user is on the GS Safe Water calculator for project "${projectName}". ${answerForAgent(answer)} There are NO figures on this screen, and neither tool counts it.`;
+    return `The user is on the GS Safe Water calculator for project ${named}. ${answerForAgent(answer)} There are NO figures on this screen, and neither tool counts it.`;
   }
   // A PROJECT THAT ALREADY EXISTS, with a technology that is not covered yet: said, not asked for again.
   if (notCoveredYet !== undefined && missingFacts?.some((f) => f.key === "technology")) {
     return (
-      `The user is on the GS Safe Water calculator for project "${projectName}". Its technology is "${notCoveredYet}", which is not covered yet. ` +
+      `The user is on the GS Safe Water calculator for project ${named}. Its technology is "${notCoveredYet}", which is not covered yet. ` +
       "There are NO figures on this screen, and neither tool counts it."
     );
   }
@@ -111,7 +119,7 @@ export function calculatorPageContext({
     // A COUNT THE RECORD HOLDS BUT THE FACT CHECK REFUSES (W1) is named as wrong, not as missing.
     const refused = recordProblems.map((p) => `the project record's ${REFUSED_FACT[p.fact]} can't be used: ${p.problem}`);
     return (
-      `The user is on the GS Safe Water calculator for project "${projectName}", and it is asking for project facts rather than showing a result. ` +
+      `The user is on the GS Safe Water calculator for project ${named}, and it is asking for project facts rather than showing a result. ` +
       `Missing project facts: ${missingFacts.map((f) => (f.key === "technology" && answer?.says === "ask" ? FACT_LABEL[answer.fact] : f.label)).join("; ")}. There are NO figures on this screen. ` +
       (answer?.says === "ask" && missingFacts.some((f) => f.key === "technology") ? `${answerForAgent(answer)} ` : "") +
       (refused.length > 0 ? `Of these, ${refused.join("; ")}. It is put right where the record is kept. ` : "") +
@@ -122,20 +130,20 @@ export function calculatorPageContext({
   }
   if (outOfRange.length > 0) {
     return (
-      `The user is on the GS Safe Water calculator for project "${projectName}", and it holds a number outside its range, so it shows no result. ` +
+      `The user is on the GS Safe Water calculator for project ${named}, and it holds a number outside its range, so it shows no result. ` +
       `${outOfRange.join(" ")} There are NO figures on this screen until it is put right.`
     );
   }
   if (activityAsk) {
     return (
-      `The user is on the GS Safe Water calculator for project "${projectName}", and it is asking for the pump's activity emissions rather than showing a result. ` +
+      `The user is on the GS Safe Water calculator for project ${named}, and it is asking for the pump's activity emissions rather than showing a result. ` +
       `The project record says the pump runs on ${activityAsk.power === "diesel" ? "diesel" : "grid power"}, so running it gives off greenhouse gas. There are NO figures on this screen. ` +
       "The screen asks for the pump's emissions for a year, in tCO2e."
     );
   }
   if (missingMonitoring.length > 0) {
     return (
-      `The user is on the GS Safe Water calculator for project "${projectName}", in an ex-post run, and it is asking for monitoring values rather than showing a result. ` +
+      `The user is on the GS Safe Water calculator for project ${named}, in an ex-post run, and it is asking for monitoring values rather than showing a result. ` +
       `Not entered yet: ${missingMonitoring.map((m) => `${m.label} (from ${m.record}, ${m.sdws})`).join("; ")}. There are NO figures on this screen. ` +
       "Each value comes from the project's monitoring records. The screen offers no starting value or default in its place."
     );
@@ -145,7 +153,7 @@ export function calculatorPageContext({
   // fabrication, one surface along.
   if (fnrbRefusal) {
     return (
-      `The user is on the GS Safe Water calculator for project "${projectName}", and it is showing a refusal rather than a result. ` +
+      `The user is on the GS Safe Water calculator for project ${named}, and it is showing a refusal rather than a result. ` +
       `${fnrbRefusal.message} (${fnrbRefusal.cite}.) ` +
       "There are NO figures on this screen. The tools publish no regional or global value for this country. The project's own filed fNRB, entered with its source, is what unblocks the calculation."
     );
@@ -154,7 +162,7 @@ export function calculatorPageContext({
   // (Before the V2.0-only view, this case fell through to the lines below and read a V1.0 result that did not exist.)
   if (transition && filedFnrbRefusal) {
     return (
-      `The user is on the GS Safe Water calculator for project "${projectName}", a project credited under V1.0, and the transition screen is asking for its filed V1.0 fNRB rather than showing a result. ` +
+      `The user is on the GS Safe Water calculator for project ${named}, a project credited under V1.0, and the transition screen is asking for its filed V1.0 fNRB rather than showing a result. ` +
       `${filedFnrbRefusal.message} (Where to find it: ${filedFnrbRefusal.cite}.) ` +
       "There are NO figures on this screen. Only the project's own filing unblocks the comparison."
     );
@@ -181,7 +189,7 @@ export function calculatorPageContext({
       : `Current view: PAA v2.0 only, Method ${state.method}, basis ${state.mode}. This is a new project, not credited under V1.0, so the screen shows no V1.0 figure and no transition; do not offer either. ` +
         `Live calculator result (from the deterministic engine): PAA ER ${pr.result.ER.toFixed(0)} tCO₂e. `;
   return (
-    `The user is on the GS Safe Water calculator for project "${projectName}". ` +
+    `The user is on the GS Safe Water calculator for project ${named}. ` +
     figures +
     (r.fnrbMultiNational
       ? `fNRB has no national default for this country: A6.4-AMT-009 Table 2's multi-national value for ${r.fnrbMultiNational.region} is in force, and it carries a condition — ${r.fnrbMultiNational.condition} `

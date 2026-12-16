@@ -9,12 +9,24 @@
  *
  * The site keeps the call to the model and its key, the daily limits, the buttons and chips on screen, saving and logging.
  */
-import { FINISH_NOTE, leavesWaiting } from "@waterbots/core/lookUp";
+import { FINISH_NOTE, afterReply } from "@waterbots/core/lookUp";
 import { knownKindFacts } from "@waterbots/core/projectKinds";
 import { stageWords, typeWords } from "@waterbots/core/projectWords";
 import { doorBlock, type DoorFacts, type Place, type TeamLeadPlace } from "@waterbots/core/places";
 import type { ChangeLog } from "@waterbots/core/changes";
 import { NAMED_BY_HEADER, openingFacts } from "@waterbots/core/opening";
+import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
+import { EXACT_NAMES_FACT } from "@waterbots/core/chat";
+
+/**
+ * HOW HE LEADS IN THE LOBBY (the walk of 15 Dec, findings 3 and 4): facts, never lines to say. He recommends the free screening first and says
+ * what it gives; he does not lead with what he cannot do. The site draws "Start screening" and "Sign up"; his answer carries "Keep chatting".
+ */
+export const LOBBY_FACTS: readonly string[] = [
+  "Recommend the free screening first, and say in a few words what it gives: whether the project might earn carbon credits or volumetric water benefits, and a first estimate. It takes a few minutes.",
+  "Do not lead with what you cannot do. Say it only when they ask for something outside it.",
+  EXACT_NAMES_FACT,
+];
 import { isDegenerateReply } from "@waterbots/core/reply";
 import { DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, type ProjectRecord } from "@waterbots/core/record";
 import { outsideTodaysTypes } from "@waterbots/core/recordRows";
@@ -57,7 +69,7 @@ export function stillBlank(record: ProjectRecord): string[] {
 function recordLines(record: ProjectRecord): string[] {
   const { facts, place } = record;
   const lines: string[] = [];
-  if (facts.does) lines.push(`- What it does: ${facts.does.value}`);
+  if (facts.does) lines.push(`- What it does: ${personText(facts.does.value)}`);
   const type = facts.type ? typeWords(facts.type.value) : undefined;
   if (type) lines.push(`- What type: ${type.name} — ${type.plain}`);
   // Every fact the type is worked out from is given, and it is not a safe water supply (the coach's call of 13 Dec): he says so plainly.
@@ -70,9 +82,11 @@ function recordLines(record: ProjectRecord): string[] {
   if (pop?.served !== undefined) {
     lines.push(pop.mode ? `- People served: ${servedWords(pop.served, pop.mode)}, as the visitor said it` : `- People served: ${pop.served.toLocaleString("en-US")}, not said whether people or households`);
   }
-  const where = place.words?.value ?? place.country?.value;
+  const where = place.words?.value === undefined ? place.country?.value : personText(place.words.value);
   if (where) lines.push(`- Where it is: ${where}`);
-  if (facts.name) lines.push(`- What it is called: ${facts.name}`);
+  if (facts.name) lines.push(`- What it is called: ${personText(facts.name)}`);
+  // The person's own words are data (the walk of 15 Dec, waiting item 15).
+  if (facts.does !== undefined || place.words !== undefined || facts.name !== undefined) lines.push(`- ${PERSON_TEXT_NOTE}`);
   return lines;
 }
 
@@ -307,12 +321,13 @@ export function wellingtonBlocks(t: TurnInput): string[] {
   // In the lobby a header names him as well: he never introduces himself under it (the walk of 6 Dec, item 5).
   if (lobby) out.push(`# How you open
 
-- ${NAMED_BY_HEADER}`);
+- ${NAMED_BY_HEADER}
+${LOBBY_FACTS.map((f) => `- ${f}`).join("\n")}`);
   // HOW HE OPENS (the maintainer, 5 Dec): from facts. Once he has spoken in this visit he never names himself again, and never says welcome back.
   if (!lobby && t.record) {
     const spoken = (t.messages?.length ?? 0) > 0;
     const facts = openingFacts({ agent: "wellington", record: t.record, ...(t.changes === undefined ? {} : { changes: t.changes }), ...(t.lastSeen === undefined ? {} : { lastSeen: t.lastSeen }), ...(t.countries === undefined ? {} : { countries: t.countries }) });
-    out.push(["# How you open", "", ...facts.map((f) => `- ${f}`), ...(spoken ? ["- You have already spoken in this visit: do not say who you are or what the team does again."] : [])].join("\n"));
+    out.push(["# How you open", "", ...facts.map((f) => `- ${f}`), `- ${EXACT_NAMES_FACT}`, ...(spoken ? ["- You have already spoken in this visit: do not say who you are or what the team does again."] : [])].join("\n"));
   }
   const found = lobby ? null : phoebeFoundBlock(t.found);
   if (found) out.push(found);
@@ -339,8 +354,8 @@ export type TurnOutcome =
 /**
  * Checks his answer as it came from the model. On a hand-off the route is that page's; at the end of a step it is the
  * map's next one, so a hand-off never hangs on his remembering it. A desk the map has closed is never routed to. A hand-off
- * carries a pointer and the open question, never a summary (`handoff.ts` in core). He has two calls at most: on the second, a reply that still promises a look-up is a
- * fault, and one that calls the screening done too soon is shown.
+ * carries a pointer and the open question, never a summary (`handoff.ts` in core). He has two calls at most (core's `FOLLOW_UP_LIMIT`): on the second, a reply that still promises a
+ * look-up is shown without the promise, or is a fault when nothing is left, and one that calls the screening done too soon is shown.
  */
 export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome {
   const map = t.place === "lobby-chat" || t.place === "home" ? null : (t.map ?? null);
@@ -364,9 +379,11 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   // On a hand-off his reply is the hand-off itself, and may be one short sentence.
   if (isDegenerateReply(answer.reply) && !handTo) return { ok: false, fault: "too short" };
   const tooSoon = map !== null && map.next !== "report or sign-up" && saysAllDone(answer.reply);
-  // A route draws the next step under his message, so the visitor is never left waiting there.
-  const waits = answer.route === "none" && leavesWaiting(answer.reply);
-  if (!waits && (!tooSoon || pass > 1)) return { ok: true, answer };
-  if (pass > 1) return { ok: false, fault: "no answer" };
-  return { ok: false, again: waits ? "look-up" : "done too soon" };
+  // A route draws the next step under his message, so the visitor is never left waiting there. Otherwise core's one limit (`afterReply`): one
+  // follow-up for a reply that leaves the person waiting, then what there is, without the promise.
+  const after = answer.route === "none" ? afterReply(answer.reply, pass - 1) : ({ next: "send", reply: answer.reply } as const);
+  if (after.next === "again") return { ok: false, again: "look-up" };
+  if (after.next === "nothing to show" || (after.reply !== answer.reply && isDegenerateReply(after.reply))) return { ok: false, fault: "no answer" };
+  if (!tooSoon || pass > 1) return { ok: true, answer: { ...answer, reply: after.reply } };
+  return { ok: false, again: "done too soon" };
 }

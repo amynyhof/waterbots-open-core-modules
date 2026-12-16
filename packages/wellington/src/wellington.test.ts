@@ -106,7 +106,7 @@ describe("the map's steps (carried)", () => {
     expect(stepEndRoute("map", at({ next: "report or sign-up", agent: undefined }))).toBe("none");
     expect(stepEndRoute("quantification", at({ agent: "violet", agents: ["violet"] }))).toBe("water");
     expect(stepEndRoute("quantification", at({}))).toBeNull();
-    expect(stepEndNote("map", at({ next: "report or sign-up", agent: undefined, agents: [], steps: ["eligibility", "partners"] }))).toMatch(/Step 2 of 2, Partners/);
+    expect(stepEndNote("map", at({ next: "report or sign-up", agent: undefined, agents: [], steps: ["eligibility", "partners"] }))).toMatch(/Step 2, Partners/);
     expect([saysAllDone("Every step of the screening is done."), saysAllDone("Your screening is complete.")]).toEqual([true, true]);
     expect([saysAllDone("Step 2, Partners, is done. Next is Step 3, Quantify."), saysAllDone("The screening is not done yet.")]).toEqual([false, false]);
   });
@@ -141,7 +141,7 @@ describe("from core's map, on the shared record", () => {
     const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, country: "XKX" }).record;
     const note = mapNote(r, map(r))!;
     expect([note.next, note.agent, note.steps[0]]).toEqual(["call", "phoebe", "eligibility"]);
-    expect(mapBlock(note)).toMatch(/Step 1 of \d, Eligibility, with Phoebe/);
+    expect(mapBlock(note)).toMatch(/Step 1, Eligibility, with Phoebe/);
   });
   test("the lobby chat has no map block and no record", () => {
     expect(mapNote(newProjectRecord(), agentMap({ place: "lobby-chat" }))).toBeNull();
@@ -151,7 +151,7 @@ describe("from core's map, on the shared record", () => {
     expect(lobbyBlocks[0]).toMatch(/header names you/);
     expect(validate({ reply: "Happy to help with that.", route: "eligibility", context: { does: "A made-up borehole." }, abstained: false }, { place: "lobby-chat" })).toEqual({
       reply: "Happy to help with that.",
-      answers: [],
+      answers: ["Keep chatting"],
       route: "none",
       abstained: false,
     });
@@ -224,6 +224,10 @@ describe("one turn", () => {
     const waits = { reply: "Good question. Let me look into that for you before I answer.", route: "none", abstained: false };
     expect(checkWellingtonTurn(waits, { place: "free-site", map: note })).toEqual({ ok: false, again: "look-up" });
     expect(checkWellingtonTurn(waits, { place: "free-site", map: note, pass: 2 })).toEqual({ ok: false, fault: "no answer" });
+    // Core's one limit: on the second call, an answer with a promise left at the end is shown without it (the attack on 125, finding 3).
+    const partly = { reply: "Your borehole is under the household-use rule, so the water side is open. Let me check the carbon side for you.", route: "none", abstained: false };
+    expect(checkWellingtonTurn(partly, { place: "free-site", map: note })).toEqual({ ok: false, again: "look-up" });
+    expect(checkWellingtonTurn(partly, { place: "free-site", map: note, pass: 2 })).toMatchObject({ ok: true, answer: { reply: "Your borehole is under the household-use rule, so the water side is open." } });
     const soon = { reply: "Your screening is complete, and thank you for all the details today.", route: "none", abstained: false };
     expect(checkWellingtonTurn(soon, { place: "free-site", map: note })).toEqual({ ok: false, again: "done too soon" });
     expect(checkWellingtonTurn(soon, { place: "free-site", map: note, pass: 2 }).ok).toBe(true);
@@ -356,7 +360,7 @@ describe("the walk of 6 Dec: the lobby, his header, the change he noticed and th
   test("item 4: no answer chip repeats a lobby button", () => {
     const chips = ["I'd like to start the screening", "Start screening", "Sign up", "Tell me what it costs", "Sign me up", "Create an account"];
     const a = validate({ reply: "That sounds like a real project. Would you like to start the screening or sign up?", route: "none", abstained: false, answers: chips }, { place: "lobby-chat" });
-    expect(a?.answers).toEqual(["Tell me what it costs"]);
+    expect(a?.answers).toEqual(["Tell me what it costs", "Keep chatting"]);
     // Elsewhere his chips are untouched.
     expect(validate({ reply: "Shall we start the screening?", route: "none", abstained: false, answers: ["Start screening"] }, { place: "free-site" })?.answers).toEqual(["Start screening"]);
     expect(LOBBY_CHAT_MD).toMatch(/Start screening/);
@@ -405,7 +409,7 @@ describe("the walk of 6 Dec, 5c: her saved ruling is the one answer, and the nex
     const note = mapNote(r, map)!;
     expect(["bridget", "violet"]).toContain(note.agent);
     expect(note.next).toBe("call");
-    expect(mapBlock(note, "paid-site")).toMatch(/The one next step: Step \d of \d/);
+    expect(mapBlock(note, "paid-site")).toMatch(/The one next step: Step \d, /);
     expect(joiningCalculators(map.pathways)).toEqual(map.steps.find((s) => s.id === "quantify")?.agents ?? []);
   });
 });
@@ -451,5 +455,55 @@ describe("no calculator for this kind of project: he says it in plain words (F1.
     const note = readMap({ next: "report or sign-up", noWaterCalculator: true, done: ["eligibility"] })!;
     expect(mapBlock(note)).toContain("We do not have a calculator for this kind of project yet.");
     expect(stepEndNote("eligibility", note)).toContain("We do not have a calculator for this kind of project yet.");
+  });
+});
+
+describe("the walk of 15 Dec: his facts never give a step total, and his hand-off restates nothing", () => {
+  test('no "of 2" or "of 3" in any fact he reads, and no "in a line, what came of it"', async () => {
+    const { mapBlock, stepEndNote } = await import("./map.js");
+    const notes = [
+      mapBlock({ place: "free-site", next: "call", agent: "bridget", agents: ["bridget"], readings: [], done: ["eligibility"], facts: [], closed: [], steps: ["eligibility", "partners", "quantify"] } as never),
+      stepEndNote("eligibility", { place: "free-site", next: "call", agent: "bridget", agents: ["bridget"], readings: [], done: ["eligibility"], facts: [], closed: [], steps: ["eligibility", "partners", "quantify"] } as never),
+    ];
+    for (const n of notes) {
+      expect(n).not.toMatch(/Step \d of \d/);
+      expect(n).not.toMatch(/in a line, what came of it/);
+    }
+    expect(notes[1]).toMatch(/Never restate what came of it/);
+  });
+
+  test("at a hand-off he introduces the next agent in one sentence only when the person has not met it (the maintainer, 16 Dec; rule 17)", async () => {
+    const { stepEndNote, mapBlock } = await import("./map.js");
+    const note = (introduce: string[]) => ({ place: "free-site", next: "call", agent: "bridget", agents: ["bridget"], readings: [], done: ["eligibility"], facts: [], closed: [], steps: ["eligibility", "partners", "quantify"], introduce }) as never;
+    expect(stepEndNote("eligibility", note(["bridget"]))).toMatch(/has not met Bridget: introduce them in one sentence/);
+    expect(stepEndNote("eligibility", note(["bridget"]))).toMatch(/does not say who it is again/);
+    expect(stepEndNote("eligibility", note([]))).toMatch(/has met Bridget: name them only, and introduce nobody/);
+    expect(mapBlock(note(["bridget"]))).toMatch(/When you hand over: The person has not met Bridget/);
+    for (const n of [stepEndNote("eligibility", note([])), stepEndNote("eligibility", note(["bridget"]))]) expect(n).not.toMatch(/Do not describe/);
+  });
+
+  test("who he introduces comes from core's map: an agent already met is not introduced", async () => {
+    const { mapNote } = await import("./map.js");
+    const { agentMap } = await import("@waterbots/core/agentMap");
+    const { newProjectRecord } = await import("@waterbots/core/record");
+    const r = newProjectRecord();
+    expect(mapNote(r, agentMap({ place: "free-site", record: r }))?.introduce).toContain("wellington");
+    expect(mapNote(r, agentMap({ place: "free-site", record: r, met: ["wellington"] }))?.introduce).not.toContain("wellington");
+  });
+});
+
+describe("the walk of 15 Dec: prefill returns, and the lobby leads with the free screening", () => {
+  test("his fills are read by shape only: a box core prefills, a value, and a unit only on the count", async () => {
+    const { readWellingtonAnswer } = await import("./answer.js");
+    const a = readWellingtonAnswer({ reply: "Thanks, I've noted Kenya.", route: "none", abstained: false, answers: [], fill: [{ box: "country", value: "KEN" }, { box: "population", value: 800, unit: "households" }, { box: "sourceSafe", value: "yes" }, { box: "stage", value: "running", unit: "people" }, "junk"] }, { place: "free-site" });
+    expect(a?.fill).toEqual([{ box: "country", value: "KEN" }, { box: "population", value: "800", unit: "households" }, { box: "stage", value: "running" }]);
+    expect(readWellingtonAnswer({ reply: "Hello.", route: "none", abstained: false, answers: [] }, { place: "free-site" })?.fill).toBeUndefined();
+  });
+  test("in the lobby he recommends the free screening and says the exact names", async () => {
+    const { LOBBY_FACTS } = await import("./turn.js");
+    const all = LOBBY_FACTS.join(" ");
+    expect(all).toMatch(/Recommend the free screening first/);
+    expect(all).toMatch(/Do not lead with what you cannot do/);
+    expect(all).toMatch(/"carbon credits" and "volumetric water benefits"/);
   });
 });

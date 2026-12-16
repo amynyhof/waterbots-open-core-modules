@@ -34,9 +34,11 @@ from the carry of 25 Nov 2026. Her cards travel byte for byte.
    beforeAfter, siteLines })`. The site hands in the shared texts, as it does today, and its own lines in `siteLines`.
 2. On each call, add `phoebeTurn(...).blocks` after them, in order. The first block is the cards: it can be cached on its
    own.
-3. Read each answer with `readPhoebeAnswer`. Where `needCards` names a set, or the reply ends by promising a look-up
-   (core's `leavesWaiting`) and she has not handed back, ask the same question again with `nextSets` and `again: true`.
-   Three calls at most (`MAX_PASSES`); it is one answer to the visitor. On the opened turn, use `openedAnswer`.
+3. Read each answer with `readPhoebeAnswer`, then ask `phoebeNext(answer, { pass, followUps })` what comes next. "cards": ask
+   the same question again with `nextSets`. "again": ask once more with `again: true`, counting it as a follow-up; core's
+   one limit allows one for each message from the person (`FOLLOW_UP_LIMIT`). "send": show its `reply`, which has any promise
+   left at the end taken off. "nothing to show": say so in the site's words. Three calls at most (`MAX_PASSES`); it is one answer
+   to the visitor. On the opened turn, use `openedAnswer`.
 4. Apply her verdicts with `applyUpdates`, write them to the record with `addPhoebeResults`, and read them back with
    `sheetFromRecord`. Show her citations with `evidenceFor`.
 5. While a reply streams, show `showable(replySoFar(raw))`, and nothing of a pass whose `needCardsSoFar` names a set.
@@ -58,6 +60,7 @@ markers. A site that wants one hands it in `siteLines`.
 
 ## Versions
 
+- 0.10.9 (the fix batch after the walk of 15 Dec; the maintainer, 16 Dec 2026; **not released**; core 0.11.0 with it): a finished or started check opens with facts and never offers to begin again (`part` in her turn input); the worksheet's finished line takes `part`; what the person typed reaches her quoted, as data. The dependency on core moves to the 0.11 series (pin `~0.11.0`). After the attack on the pull request (16 Dec): `phoebeNext` says what comes after each answer. A card set still comes on the next pass; a reply that leaves the person waiting goes again once, under core's one limit (`afterReply`), then what there is is shown.
 - 0.10.8 (one console, round 3; the maintainer, 14 Dec 2026; **not released**; core 0.10.0 with it): nothing she does changed. The dependency on core moves to the 0.10 series (pin `~0.10.0`).
 - 0.10.7 (one console, round 1; the maintainer, 12 Dec 2026; **not released**; core 0.9.0 with it): nothing she does changed. The dependency on core moves to the 0.9 series (pin `~0.9.0`). Her module still writes some facts from her chat; the one-console sprint moves them to the record form in a later round (see core's `docs/who-writes-each-fact.md`).
 - 0.10.6 (the walks of 11 Dec; the maintainer; **not released**; core 0.8.6 with it): what powers the pump is one of her facts (`HER_FACTS`, `context.pumpPower`). The person's words or the chip they chose go into the one record through the same guard as her other facts, with the person as the source (`addPhoebeFacts`). When she asked it (`asked: "pumpPower"`) and their last message names exactly one power, it is kept even when she left it out of her answer (core's `chosenIn`); never when she offered another value, asks it again, or the message is a question, a denial or names two. Her opening turn keeps `asking`; `openedAnswer` now keeps only her words, her chips and `asking`, and sets every other field to its empty value (Grok's attack on this round), so a chip tapped in answer to an opening question is tied to it. A "does this apply" row (water W1 and W2, carbon T1 to T3) takes only "Applies" or "Does not apply": a "Met" written on one, in her answer or on the worksheet, becomes "Applies", and a "Not met" becomes "Does not apply" (`applyStateOf`); the criteria count does not move.
