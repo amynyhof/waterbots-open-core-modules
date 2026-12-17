@@ -262,3 +262,12 @@ Seven packages from the release branch, cut from `main` at `126df46` after #125,
 | Violet 0.13.6 | `violet-v0.13.6` | `fc19f33fbe93178189b357abbc22eee1b854f3ddc4e6cf90f11827c477d745e9` |
 | Phoebe 0.10.9 | `phoebe-v0.10.9` | `e1d82dbaf94b063954ed34b243fc397081c0baa44cf94afa4d1f4d376b45cba8` |
 | Bridget 0.5.5 | `bridget-v0.5.5` | `3987ec21c0e1dc270f9ed6a0108667e43668bad2fa1210c93ba7a4f52b94d7b5` |
+
+### Release of 2026-12-17 (three fixes from the walk of 16 Dec; #127)
+
+Two packages from the pull request's branch, packed twice with the same result. Only core and Wellington moved, so only they are released. The packed files were not scanned against the private name list, which is on the maintainer's computer only: on her word of 17 Dec, GitHub's name scan of the same source files on #127 stands for this release. No packed text file has CRLF line endings, and each pack holds the same list of files as the release before it. To be packed again from `main` after #127 merges, and the fingerprints must match before the tags.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.11.1 | `core-v0.11.1` | `7ab2921078e73c552f3be8e63878d14c8592d36f8ebfb07d603177d0e05504f2` |
+| Wellington 0.8.1 | `wellington-v0.8.1` | `6cf65d8cde163c4609c586750673f099f3d2f38147ae0b6418ba3ed1d5db0ac8` |
