@@ -280,8 +280,8 @@ export function rulingInForce(record: RulingRecord, log?: ChangeLog): Ruling | n
 /** What the ruling functions read. With the readings, a ruling that was only waiting for a fact can be completed. */
 export type RulingRecord = Pick<ProjectRecord, "ruling" | "facts"> & Partial<Pick<ProjectRecord, "pathways" | "revision">>;
 
-/** The facts a ruling can have been waiting for: the water facts, home use and the type that follows from them. */
-const AWAITED: readonly string[] = ["type", "homeUse", "rules", "waterSource", "treatment", "sourceSafe", "outThreeMonths", "repairPlanned", "noRepairThreeMonths", "publicPiped", "pipedShownUnsafe"];
+/** The facts a ruling can have been waiting for: the water facts, home use, the type that follows from them, and the drinking-water class (the walk of 16 Dec). */
+const AWAITED: readonly string[] = ["type", "technologyClass", "homeUse", "rules", "waterSource", "treatment", "sourceSafe", "outThreeMonths", "repairPlanned", "noRepairThreeMonths", "publicPiped", "pipedShownUnsafe"];
 
 /**
  * THE FACT HER RULING WAITED FOR ARRIVES, AND NOBODY HAS TO SEND HER ANOTHER MESSAGE (the free preview's walk of 8 Dec). Her ruling put a pathway in

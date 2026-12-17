@@ -197,7 +197,7 @@ export const WELLINGTON_RESPONSE_SCHEMA = {
     },
     fill: {
       type: "array",
-      description: "The boxes of the record form the person has just told you in their own words, each with its value: a country as its three-letter code, a count as digits with its unit, a choice as its listed value. Only what they said, never a guess. Core checks each one and fills in only those it takes. Leave it out when they told you none.",
+      description: "The boxes of the record form the person has just told you in their own words, each with its value: a country as its three-letter code, a count as digits with its unit, a choice as its listed value. Only what they said, never a guess. Core checks each one and fills in only those it takes, and the site then tells the person what went in. So never ask the person to fill in a box you send here, and never set `asking` to one: ask for the next blank box. Leave it out when they told you none.",
       items: {
         type: "object",
         properties: {

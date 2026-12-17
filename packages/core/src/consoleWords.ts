@@ -366,7 +366,8 @@ export function backTo(pageTitle: string | null | undefined): string {
  * turn: no model is called for it.
  */
 export const HANDOFF_READY_WORDS = {
-  line: (agentName: string) => `The record now has what ${agentName} needs to start.`,
+  // Two names share one step ("Bridget & Ally"), so the verb follows them (the walk of 16 Dec).
+  line: (agentName: string) => `The record now has what ${agentName} ${agentName.includes(" & ") ? "need" : "needs"} to start.`,
 } as const;
 
 /** A CALCULATOR THAT IS CLOSED (B C9): it was shown, and now the map does not call it. */
