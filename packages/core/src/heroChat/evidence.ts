@@ -288,11 +288,11 @@ export interface AskMeta {
    * `open` is his own desk on a visitor's arrival: he speaks first (W29,
    * 16 Nov 2026).
    */
-  at?: 'eligibility' | 'map' | 'quantification' | 'water' | 'open' | 'handoff';
+  at?: 'eligibility' | 'map' | 'quantification' | 'water' | 'open' | 'host';
   composerId?: string;
   /**
-   * On a `handoff`: the desk the visitor has just opened without his hand-off, whose line he now gives. The same
-   * hand-off for every agent (24 Nov 2026).
+   * On a `host`: the page the person has just opened before its agent's task is ready. He hosts there (the maintainer,
+   * 18 Dec 2026: there are no early hand-offs): where they are, and the way back.
    */
   to?: Surface;
 }

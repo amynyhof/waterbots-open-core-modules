@@ -11,7 +11,7 @@
  * - Round 3 (the walk of 14 Dec): `recordFace` (the form until Done), `readyLine` (the hand-off with core's line, outside a turn), `turnChips`
  *   (no chips for a question the record has answered since), and `projectStarted` (when the free site's hero chat steps aside for the form).
  */
-import { noFigureWords, stepOf, type AgentCall, type AgentMap, type NotCalled } from "./agentMap.js";
+import { noFigureWords, stepOf, taskWaits, type AgentCall, type AgentMap, type NotCalled } from "./agentMap.js";
 import { CONSOLE_STEPS, CLOSED_CALCULATOR_WORDS, HANDOFF_READY_WORDS, JOURNEY_WORDS, handoffLabel, notCalledLine, type ConsoleStep } from "./consoleWords.js";
 import { isNewProject } from "./opening.js";
 import { factsOfRow, setupFinished, type FieldChip, type RecordRowKey, type RowOptions } from "./recordRows.js";
@@ -228,6 +228,21 @@ export function turnButtons(record: ProjectRecord, map: AgentMap, answer?: TurnA
   if (handOff !== null) return { kind: "next", handOff };
   if (asksBlankFact(record, answer)) return null;
   return map.next.step === "report or sign-up" ? { kind: "save and export" } : null;
+}
+
+/**
+ * THE WAY BACK UNDER HIS HOSTING TURN (the maintainer, 18 Dec 2026). He hosts on a page whose agent's task waits (`taskWaits`). When it waits
+ * on the record's facts, the way back is the Project record, where he helps fill them; when it waits on another agent's part, it is that
+ * agent's hand-off, from `turnButtons` as on any turn. Null when nothing waits any more: the record moved on while he was answering.
+ */
+export type HostWayBack = { kind: "project record"; label: string } | { kind: "next"; handOff: HandOff } | null;
+
+export function hostWayBack(record: ProjectRecord, map: AgentMap, at: AgentId, options: { saved?: boolean } = {}): HostWayBack {
+  const waits = taskWaits(map, at);
+  if (waits === null) return null;
+  if (waits.on === "facts") return { kind: "project record", label: JOURNEY_WORDS.projectRecord };
+  const next = turnButtons(record, map, null, options);
+  return next !== null && next.kind === "next" ? next : null;
 }
 
 /**

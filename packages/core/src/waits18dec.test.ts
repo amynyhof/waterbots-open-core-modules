@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest";
 import { agentMap, readTaskWaits, taskWaits } from "./agentMap.js";
 import { chatContext, waitingBlock, waitingFacts } from "./chat.js";
 import { AGENTS, emptyRecord } from "./record.js";
+import { hostWayBack } from "./consoleCalls.js";
 
 describe("an agent opened before its task is ready", () => {
   test("on a site, an empty project: the eligibility agent waits on the record's facts, and every other agent waits too", () => {
@@ -28,6 +29,13 @@ describe("an agent opened before its task is ready", () => {
       const map = agentMap({ place: "agent-commons", record: emptyRecord(), opened: agent });
       expect(taskWaits(map, agent)).toBeNull();
     }
+  });
+
+  test("the way back under his hosting turn is the Project record while facts are blank, and nothing once the agent is called", () => {
+    const record = emptyRecord();
+    const map = agentMap({ place: "free-site", record });
+    expect(hostWayBack(record, map, "phoebe")).toEqual({ kind: "project record", label: "Project record" });
+    expect(hostWayBack(record, agentMap({ place: "agent-commons", record, opened: "phoebe" }), "phoebe")).toBeNull();
   });
 
   test("a wait read off a request is core's own shape or nothing", () => {
