@@ -8,6 +8,8 @@ export const TEAM_LEAD_WORDS = {
   /** The free bar's link: the same word as the paid bar's first tab. */
   dispatches: "Dispatches",
   pickUp: "Pick up where I left off",
+  /** Under his first message on a new project (the maintainer's walk of 18 Dec, F1.82): the record form opens, and he asks its first box. */
+  getStarted: "Get started",
   /** The box he asked about is filled, and the next blank he needs. */
   gotIt: (label: string) => `Thanks, ${lower(label)} is in.`,
   next: (label: string) => `Next, ${lower(label)}.`,

@@ -14,7 +14,8 @@ import { knownKindFacts } from "@waterbots/core/projectKinds";
 import { stageWords, typeWords } from "@waterbots/core/projectWords";
 import { doorBlock, type DoorFacts, type Place, type TeamLeadPlace } from "@waterbots/core/places";
 import type { ChangeLog } from "@waterbots/core/changes";
-import { NAMED_BY_HEADER, openingFacts } from "@waterbots/core/opening";
+import { NAMED_BY_HEADER, isNewProject, openingFacts } from "@waterbots/core/opening";
+import { PLAIN_WORDS_FACTS } from "@waterbots/core/chat";
 import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
 import { EXACT_NAMES_FACT } from "@waterbots/core/chat";
 
@@ -149,35 +150,50 @@ export function phoebeFoundBlock(found: readonly FoundPathway[] | null | undefin
 const HAND_TO: Record<Joined, string> = { eligibility: "Phoebe", map: "Bridget", quantification: "Calvin", water: "Violet" };
 
 /** The turn he answers when nobody typed: he joins a colleague's chat at the end of a step, or opens his own desk. Never shown. */
-const AT_TURN: Record<Joined | "open", string> = {
+const AT_TURN: Record<Joined | "open" | "record", string> = {
   eligibility: "(Phoebe's step is done. Wellington joins the visitor in her chat.)",
   map: "(Bridget's step is done. Wellington joins the visitor in her chat.)",
   quantification: "(Calvin's part is done. Wellington joins the visitor in his chat.)",
   water: "(Violet's part is done. Wellington joins the visitor in her chat.)",
   open: "(The visitor has just arrived and has not said anything yet.)",
+  record: "(The person is on the Project record now.)",
 };
 
 /** What he is told when he opens his own desk and speaks first. */
 export const OPEN_NOTE =
-  "# Where you are speaking\n\nThe visitor has just arrived on your desk and has said nothing yet. Speak first: who you are and what the team does, then one question about their project. If the record already holds something, use it and ask only for what is missing. Set no route.";
+  "# Where you are speaking\n\nThe visitor has just arrived on your desk and has said nothing yet, and no form is on their screen. Speak first: a short hello, and in one or two sentences what the team does here. Say what it does, never what it does not do yet: do not mention beta, limits or project types it does not cover. Ask nothing about their project, name no form and no box, and set no field you ask about: the buttons under your message let them get started or keep chatting. Set no route.";
 
-/** What he is told when the visitor reached a colleague's page by another way than his hand-off. */
-export function handoffNote(to: Joined): string {
-  return `# Where you are speaking\n\nThe visitor has just opened ${HAND_TO[to]}'s page, and you have not handed them over yet. Do it now, the way you hand the visitor to any colleague: set the route to "${to}". ${HAND_TO[to]} reads the project record itself, so retell nothing of it. Your reply is kept on your own desk: the same hand-off, in one short sentence. Ask nothing.`;
+/**
+ * ON THE PROJECT RECORD (the maintainer's walk of 18 Dec, F1.82, F1.84 and F1.86). The person has just pressed "Get started", or come back
+ * to the record by the button under his hosting turn, or filled a box from his chip. The record form is beside him: he asks its first blank
+ * box, with its chips. Facts, never a line to say.
+ */
+export const RECORD_NOTE =
+  "# Where you are speaking\n\nThe person is on the Project record now, and the record form is beside you. In one or two short sentences, ask for the first blank box the agent map names, and set it as the field you ask about, so its chips show. If they have just filled a box, you may say in a few words that you see it. Do not say again who you are or what the team does. Set no route.";
+
+/**
+ * HE HOSTS (the maintainer, 18 Dec 2026: how a free screening works). There are no early hand-offs: a hand-off means his task is done and he
+ * gives the project to the next agent. When the person opens a colleague's page before that colleague's task is ready, he is the host in
+ * that chat: where they are, what is still needed, and the way back on task. The map's block above says what the one next step is. Facts and
+ * instructions, never a line to say.
+ */
+export function hostNote(at: Joined): string {
+  const who = HAND_TO[at];
+  return `# Where you are speaking\n\nThe person has opened ${who}'s page, and ${who}'s work on this project cannot start yet: the agent map above says what the one next step is. You are the host, and you are speaking in ${who}'s chat, under ${who}'s own short message. Two short sentences, in your own words, and no more: say where they are and that ${who}'s work starts once a few more facts are in; then offer to head back to the Project record and pick up where you left off. The button under your message does it. When another colleague's work comes first instead, offer to head to that colleague. Ask for no fact here and set no field you ask about: you ask the question once they are back on the record. Do not hand them over, do not say who you are again, and do not repeat ${who}'s message.`;
 }
 
 /** What opened this turn, when the visitor did not type it. */
 export type Opened =
   /** He joins a colleague's chat at the end of a step, or opens his own desk. */
-  | { at: Joined | "open" }
-  /** The visitor opened a colleague's page before he handed them over. */
-  | { handoff: Joined }
+  | { at: Joined | "open" | "record" }
+  /** The person opened a colleague's page before that colleague's task is ready: he hosts there (`hostNote`). */
+  | { host: Joined }
   /** The visitor came back from Eligibility to his desk. */
   | { returned: true };
 
 /** The line the model reads as the visitor's turn when nobody typed. Never shown. */
 export function openedLine(opened: Opened): string {
-  if ("handoff" in opened) return `(The visitor has opened ${HAND_TO[opened.handoff]}'s page. Wellington introduces them there.)`;
+  if ("host" in opened) return `(The person has opened ${HAND_TO[opened.host]}'s page before ${HAND_TO[opened.host]}'s task is ready. Wellington hosts them there.)`;
   if ("at" in opened) return AT_TURN[opened.at];
   return "(The visitor came back from Eligibility.)";
 }
@@ -327,15 +343,15 @@ ${LOBBY_FACTS.map((f) => `- ${f}`).join("\n")}`);
   if (!lobby && t.record) {
     const spoken = (t.messages?.length ?? 0) > 0;
     const facts = openingFacts({ agent: "wellington", record: t.record, ...(t.changes === undefined ? {} : { changes: t.changes }), ...(t.lastSeen === undefined ? {} : { lastSeen: t.lastSeen }), ...(t.countries === undefined ? {} : { countries: t.countries }) });
-    out.push(["# How you open", "", ...facts.map((f) => `- ${f}`), `- ${EXACT_NAMES_FACT}`, ...(spoken ? ["- You have already spoken in this visit: do not say who you are or what the team does again."] : [])].join("\n"));
+    out.push(["# How you open", "", ...facts.map((f) => `- ${f}`), `- ${EXACT_NAMES_FACT}`, ...PLAIN_WORDS_FACTS.map((f) => `- ${f}`), ...(spoken ? ["- You have already spoken in this visit: do not say who you are or what the team does again."] : [])].join("\n"));
   }
   const found = lobby ? null : phoebeFoundBlock(t.found);
   if (found) out.push(found);
   const map = lobby ? null : (t.map ?? null);
-  if (map) out.push(mapBlock(map, t.place));
+  if (map) out.push(mapBlock(map, t.place, t.opened !== undefined && "host" in t.opened));
   const opened = t.opened;
-  if (opened && "handoff" in opened) out.push(handoffNote(opened.handoff));
-  else if (opened && "at" in opened) out.push(opened.at === "open" ? OPEN_NOTE : stepEndNote(opened.at, map, false, t.place));
+  if (opened && "host" in opened) out.push(hostNote(opened.host));
+  else if (opened && "at" in opened) out.push(opened.at === "open" ? (t.record && !isNewProject(t.record) ? RECORD_NOTE : OPEN_NOTE) : opened.at === "record" ? RECORD_NOTE : stepEndNote(opened.at, map, false, t.place));
   else if (t.replyingAt) out.push(stepEndNote(t.replyingAt, map, true, t.place));
   // The same question again: this one has to end in an answer.
   if ((t.pass ?? 1) > 1) out.push(map && map.next !== "report or sign-up" ? `${FINISH_NOTE} A step is still ahead, so never say the screening, or every step, is done.` : FINISH_NOTE);
@@ -352,17 +368,17 @@ export type TurnOutcome =
   | { ok: false; fault: "empty" | "too short" | "no answer" };
 
 /**
- * Checks his answer as it came from the model. On a hand-off the route is that page's; at the end of a step it is the
- * map's next one, so a hand-off never hangs on his remembering it. A desk the map has closed is never routed to. A hand-off
+ * Checks his answer as it came from the model. At the end of a step the route is the map's next one, so a hand-off never hangs on his
+ * remembering it. When he hosts on a colleague's page whose task is not ready, there is no route: nobody is handed over early. A desk the map has closed is never routed to. A hand-off
  * carries a pointer and the open question, never a summary (`handoff.ts` in core). He has two calls at most (core's `FOLLOW_UP_LIMIT`): on the second, a reply that still promises a
  * look-up is shown without the promise, or is a fault when nothing is left, and one that calls the screening done too soon is shown.
  */
 export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome {
   const map = t.place === "lobby-chat" || t.place === "home" ? null : (t.map ?? null);
   const pass = t.pass ?? 1;
-  const handTo = t.opened && "handoff" in t.opened ? t.opened.handoff : null;
+  const hosting = t.opened !== undefined && "host" in t.opened;
   const at = t.opened && "at" in t.opened ? t.opened.at : null;
-  const set: Route | null = handTo ?? (map && at && at !== "open" ? stepEndRoute(at, map) : map && t.replyingAt ? stepEndRoute(t.replyingAt, map) : null);
+  const set: Route | null = hosting || at === "record" ? "none" : map && at && at !== "open" ? stepEndRoute(at, map) : map && t.replyingAt ? stepEndRoute(t.replyingAt, map) : null;
   const checked = readWellingtonAnswer(set !== null && typeof parsed === "object" && parsed !== null ? { ...parsed, route: set } : parsed, {
     place: t.place,
     ...(t.place === "home" ? { projectIds: homeShown(t.home).map((p) => homePiece(p.id, HOME_CAPS.id)) } : {}),
@@ -370,14 +386,15 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   if (!checked) return { ok: false, fault: "empty" };
   // THE HAND-OFF RULE (the maintainer, 10 and 12 Dec; core's `handOn` on the map): the button shows with his message whenever the map calls
   // the next agent, his final message included, whatever his words. It is held back only while a fact that agent needs is blank on the
-  // record: the map's next step is then "gather facts", and he points to its field. A route core set itself (a hand-off page, the end of a
-  // step) stands.
+  // record: the map's next step is then "gather facts", and he points to its field. A route core set itself (the end of a step) stands.
   const holds = set === null && map !== null && map.next === "gather facts";
   const guarded = map ? guardRoute(checked.route, map) : checked.route;
   const route = holds ? "none" : guarded;
-  const answer: WellingtonAnswer = { ...checked, route };
-  // On a hand-off his reply is the hand-off itself, and may be one short sentence.
-  if (isDegenerateReply(answer.reply) && !handTo) return { ok: false, fault: "too short" };
+  // Hosting asks nothing on another agent's page, and his first message on a new project asks nothing either (F1.86, F1.82): no field
+  // asked about, no chips. The site draws the way back, or "Get started" and "Keep chatting", from core.
+  const quiet = hosting || (at === "open" && t.record !== undefined && t.record !== null && isNewProject(t.record));
+  const answer: WellingtonAnswer = quiet ? (({ asking: _asking, fieldChips: _chips, ...rest }) => ({ ...rest, route, answers: [] }))(checked) : { ...checked, route };
+  if (isDegenerateReply(answer.reply)) return { ok: false, fault: "too short" };
   const tooSoon = map !== null && map.next !== "report or sign-up" && saysAllDone(answer.reply);
   // A route draws the next step under his message, so the visitor is never left waiting there. Otherwise core's one limit (`afterReply`): one
   // follow-up for a reply that leaves the person waiting, then what there is, without the promise.

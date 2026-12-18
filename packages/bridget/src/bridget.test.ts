@@ -149,11 +149,11 @@ describe("her turn", () => {
   });
   test("the visit block says the place, the device, the GPS outcome and the pin", () => {
     const none = visitBlock("", false, null);
-    expect(none).toContain("Wellington has not heard where the project is.");
+    expect(none).toContain("The Project record does not say where the project is yet.");
     expect(none).toContain("they click");
     expect(none).toContain("No basin is pinned yet.");
     const pinned = visitBlock("Kenya", true, PIN, "found");
-    expect(pinned).toContain('in their own words: "Kenya"');
+    expect(pinned).toContain('in the visitor\'s own words on the Project record: "Kenya"');
     expect(pinned).toContain("they tap");
     expect(pinned).toContain("the console has pinned the basin they fall in");
     expect(pinned).toContain('"High (40-80%)"');
@@ -265,5 +265,15 @@ describe("the map page's name (the free site's walk of 14 Dec)", () => {
     expect(prompt).toContain(`"${TOOL_PAGE_WORDS["basin-map"].title}"`);
     expect(prompt).not.toMatch(/Map tab/);
     expect(JSON.stringify(BRIDGET_ANSWER_SCHEMA)).not.toMatch(/Map tab/);
+  });
+});
+
+describe("her task waits (the maintainer, 18 Dec: how a free screening works)", () => {
+  test("opened before her part, the waiting block comes after her opening, and a finished part's facts are not said", () => {
+    const blocks = turnBlocks("visit", "record", false, undefined, { opened: true, part: "finished", waits: { on: "agent", agent: "phoebe" } });
+    expect(blocks[blocks.length - 1]).toMatch(/^# Your task waits/);
+    expect(blocks[blocks.length - 1]).toMatch(/Phoebe's work comes first/);
+    expect(blocks.join("\n")).not.toMatch(/already pinned/);
+    expect(turnBlocks("visit", "record", false, undefined, { opened: true }).join("\n")).not.toMatch(/Your task waits/);
   });
 });

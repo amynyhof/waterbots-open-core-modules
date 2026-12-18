@@ -427,6 +427,46 @@ export interface HandOn {
   waitingOn: GatheredFact[];
 }
 
+// ── An agent opened before its task is ready ─────────────────────────────────────────────────────────────────────
+
+/**
+ * WHY AN AGENT'S TASK WAITS (the maintainer, 18 Dec 2026: how a free screening works). On the sites the team lead is the host and collects
+ * the facts; an agent the person can open says what it does and never starts its task without what it needs, and he guides the person
+ * back. This is the one answer to "is this agent's task ready?", from the map: the agent is not called, and the reason is that the record
+ * or an earlier agent's part is not there yet. Null when the agent is called, when it works alone (the Agent Commons, where it asks for
+ * what it needs itself), and when it is not called for a reason that is an answer about the project and not a wait.
+ */
+export type TaskWaits =
+  /** The project record still needs these facts, in the form's order. */
+  | { on: "facts"; facts: GatheredFact[] }
+  /** Another agent's part comes first. */
+  | { on: "agent"; agent: AgentId };
+
+const WAITING: readonly NotCalled[] = ["waiting for basic facts", "waiting for the agent before", "no pathway in play yet", "pathway not in play yet"];
+
+export function taskWaits(map: AgentMap, agent: AgentId): TaskWaits | null {
+  if (map.place !== "free-site" && map.place !== "paid-site") return null;
+  const call = map.agents.find((a) => a.agent === agent);
+  if (call === undefined || call.called || !WAITING.includes(call.because)) return null;
+  if (map.next.step === "gather facts") return { on: "facts", facts: [...map.next.facts] };
+  if (map.next.step === "call" && map.next.agent !== agent) return { on: "agent", agent: map.next.agent };
+  return null;
+}
+
+/** A wait as it came over a request, or null: only core's own shape, with facts and agents it knows. A site reads the body with this. */
+export function readTaskWaits(value: unknown): TaskWaits | null {
+  if (typeof value !== "object" || value === null) return null;
+  const v = value as { on?: unknown; facts?: unknown; agent?: unknown };
+  if (v.on === "agent") {
+    const agent = AGENTS.find((a) => a === v.agent);
+    return agent === undefined ? null : { on: "agent", agent };
+  }
+  if (v.on !== "facts" || !Array.isArray(v.facts)) return null;
+  const known: readonly GatheredFact[] = ["type", "waterSource", "treatment", "technology", "homeUse", "sourceSafe"];
+  const facts = known.filter((f) => (v.facts as unknown[]).includes(f));
+  return facts.length === 0 ? null : { on: "facts", facts };
+}
+
 /** The hand-off from the map's one next step. */
 export function handOnFrom(next: NextStep): HandOn {
   if (next.step === "call") return { show: true, to: next.agent, waitingOn: [] };

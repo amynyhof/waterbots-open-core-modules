@@ -58,3 +58,21 @@ describe("her ruling is saved when her check is done, not when every pathway has
     expect(ended.ruling!.pathways.carbon).toMatchObject({ inPlay: true, methods: ["carbon-v2.0"] });
   });
 });
+
+describe("her check waits on the record (the maintainer, 18 Dec: how a free screening works)", () => {
+  test("opened early she says what she does, is not told to invite the person to begin, and sets nothing", async () => {
+    const { phoebeNotesBlock, waitingAnswer } = await import("./turn.js");
+    const waits = { on: "facts" as const, facts: ["waterSource" as const, "treatment" as const] };
+    const first = phoebeNotesBlock({ opened: true, waits })!;
+    expect(first).toMatch(/No invitation to begin/);
+    expect(first).not.toMatch(/then an invitation to begin/);
+    expect(first).toMatch(/# Your task waits/);
+    expect(first).toMatch(/Wellington is the host/);
+    expect(phoebeNotesBlock({ opened: false, waits })!).toMatch(/^# Your task waits/);
+    // Without a wait her opening is what it was.
+    expect(phoebeNotesBlock({ opened: true })!).toMatch(/then an invitation to begin/);
+    const held = waitingAnswer({ reply: "I check which funding paths fit.", answers: ["What do you check?"], asking: "pumpPower", cited: ["x"], rows: [{ pack: "p", id: "1", state: "met" }], pathways: [], sorts: [], needCards: "none", handBack: "wellington", showTool: true } as never);
+    expect(held).toMatchObject({ reply: "I check which funding paths fit.", rows: [], handBack: "none", showTool: false });
+    expect("asking" in held).toBe(false);
+  });
+});

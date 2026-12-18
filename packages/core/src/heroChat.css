@@ -372,13 +372,15 @@
    step alone (Meet Phoebe, Save). */
 .wb-hero-chat .wb-chip {
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.3;
-  padding: 3px 10px;
+  padding: 3px 14px;
   border-radius: var(--r-pill);
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink-2);
+  /* Easier to see (the maintainer's walk of 18 Dec, F1.82 and the free site's F1.12): a white chip with a darker outline and body ink.
+     Blue is still kept for the main next step alone. */
+  border: 1px solid var(--ink-4);
+  background: var(--card);
+  color: var(--ink);
   cursor: pointer;
 }
 /* A hand-off to the next step, in the next agent's colour — the maintainer's ruling
@@ -425,7 +427,8 @@
 }
 .wb-hero-chat .wb-chip:hover {
   color: var(--ink);
-  border-color: var(--ink-4);
+  border-color: var(--ink-2);
+  background: var(--paper);
 }
 /* Bubbles — shared chat language (src/chat/Transcript.tsx), carried 13 Sep 2026
    from paid docs/chat/SHARED_CHAT.md. Visitor right, hairline; host left, tint,

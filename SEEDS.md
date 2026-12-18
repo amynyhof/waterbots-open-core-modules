@@ -271,3 +271,16 @@ Two packages from the pull request's branch, packed twice with the same result. 
 |---|---|---|
 | Core 0.11.1 | `core-v0.11.1` | `7ab2921078e73c552f3be8e63878d14c8592d36f8ebfb07d603177d0e05504f2` |
 | Wellington 0.8.1 | `wellington-v0.8.1` | `6cf65d8cde163c4609c586750673f099f3d2f38147ae0b6418ba3ed1d5db0ac8` |
+
+### Built on 2026-12-18, not released (no early hand-offs; Wellington hosts; F1.81)
+
+Six packages from the pull request's branch, packed twice with the same result. Data did not move. The packed files were not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it, as on 17 Dec.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.0 | `core-v0.12.0` | `078bcf031ae9f9ed8dc62ad50fc96230b69471ba57c6a611286b1509efe2cd78` |
+| Wellington 0.9.0 | `wellington-v0.9.0` | `f16b948800a0a2d3e342ea0121461d54c6475b36486e5c5d3e81d171ea58bb21` |
+| Phoebe 0.11.0 | `phoebe-v0.11.0` | `9ba3968fd2f0810c4db486652cd9682bec1634f490a256723e0745962bc0532b` |
+| Bridget 0.6.0 | `bridget-v0.6.0` | `100664bf54be30c32944793ddf4b5d3891e15b7c602df1e25fca224ad159053f` |
+| Calvin 0.14.7 | `calvin-v0.14.7` | `5ef8c7d9e50fbce51ebd398663e9954b3fc2ebec1172e2d9a80c02b7ae21601c` |
+| Violet 0.13.7 | `violet-v0.13.7` | `e9c36139501c63462fccd233bd9c3688ed2a45e1249d65c521e1d1b0325f37c8` |

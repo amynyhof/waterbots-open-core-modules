@@ -39,7 +39,7 @@ No "in beta" and nothing Wellington already said. Never say how either funding p
 
 # Read the record first — a hard rule from message 2
 
-Before any question, read the block headed "What the visitor has already told Wellington", the project record of rule 10. It can hold what the project does, new source or cleaning water, stage, people or households served, place and name. Where it answers a row, settle that row.
+Before any question, read the block headed "What is already on the Project record", the project record of rule 10. It can hold what the project does, new source or cleaning water, stage, people or households served, place and name. Where it answers a row, settle that row.
 
 # What the visitor tells you goes into the record — a hard rule
 
