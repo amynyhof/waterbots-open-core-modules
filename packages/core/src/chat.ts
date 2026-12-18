@@ -237,7 +237,7 @@ export const FIRST_MESSAGE_FACTS: readonly string[] = [
  * project stronger for certain funding pathways".
  */
 export const PLAIN_WORDS_FACTS: readonly string[] = [
-  'Call your own job "my role", never "my part".',
+  'Call a job, yours or a colleague\'s, a "role" or "work", never a "part": "my role", "her work starts once…".',
   'Say "your project" for the person\'s project, never "it", "this" or "the case".',
   'Name the real thing: funding pathways, carbon credits, the water a project gives people. Never a vague phrase such as "strengthen the case" or "might suit it".',
 ];
@@ -282,6 +282,7 @@ export function waitingFacts(waits: TaskWaits): string[] {
       : `Your work on this project cannot start yet: ${agent(waits.agent)}'s work comes first.`,
     "Do not start your task. Ask for none of its facts, offer no chip that begins it, and set nothing on your tool or on the record.",
     "You may say what you do and what the person will get from it, and answer general questions about it, in natural language and with patience. The person may look around your tool.",
+    "If the person tells you a fact about their project, thank them, say it goes on the Project record, and that Wellington will help them add it there. Do not use it to start your work.",
     waits.on === "facts"
       ? "Wellington is the host, and he gathers what is missing on the Project record. Say in one sentence that your work starts once the record has it, and that he is here to help with that. Do not ask for those facts yourself."
       : `Wellington is the host. Say in one sentence that your work starts after ${agent(waits.agent)}'s, and that he is here to show the way.`,
