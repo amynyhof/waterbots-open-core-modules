@@ -3,7 +3,7 @@
  * what it does and never starts its task without what it needs. In the Agent Commons each agent asks for what it needs itself.
  */
 import { describe, expect, test } from "vitest";
-import { agentMap, taskWaits } from "./agentMap.js";
+import { agentMap, readTaskWaits, taskWaits } from "./agentMap.js";
 import { chatContext, waitingBlock, waitingFacts } from "./chat.js";
 import { AGENTS, emptyRecord } from "./record.js";
 
@@ -28,6 +28,12 @@ describe("an agent opened before its task is ready", () => {
       const map = agentMap({ place: "agent-commons", record: emptyRecord(), opened: agent });
       expect(taskWaits(map, agent)).toBeNull();
     }
+  });
+
+  test("a wait read off a request is core's own shape or nothing", () => {
+    expect(readTaskWaits({ on: "facts", facts: ["treatment", "made up", "waterSource"] })).toEqual({ on: "facts", facts: ["waterSource", "treatment"] });
+    expect(readTaskWaits({ on: "agent", agent: "phoebe" })).toEqual({ on: "agent", agent: "phoebe" });
+    for (const bad of [null, "x", {}, { on: "facts", facts: [] }, { on: "facts", facts: ["nope"] }, { on: "agent", agent: "nobody" }]) expect(readTaskWaits(bad)).toBeNull();
   });
 
   test("the facts an agent is told: it starts nothing, asks for none of its facts, and Wellington is the host", () => {

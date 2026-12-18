@@ -453,6 +453,20 @@ export function taskWaits(map: AgentMap, agent: AgentId): TaskWaits | null {
   return null;
 }
 
+/** A wait as it came over a request, or null: only core's own shape, with facts and agents it knows. A site reads the body with this. */
+export function readTaskWaits(value: unknown): TaskWaits | null {
+  if (typeof value !== "object" || value === null) return null;
+  const v = value as { on?: unknown; facts?: unknown; agent?: unknown };
+  if (v.on === "agent") {
+    const agent = AGENTS.find((a) => a === v.agent);
+    return agent === undefined ? null : { on: "agent", agent };
+  }
+  if (v.on !== "facts" || !Array.isArray(v.facts)) return null;
+  const known: readonly GatheredFact[] = ["type", "waterSource", "treatment", "technology", "homeUse", "sourceSafe"];
+  const facts = known.filter((f) => (v.facts as unknown[]).includes(f));
+  return facts.length === 0 ? null : { on: "facts", facts };
+}
+
 /** The hand-off from the map's one next step. */
 export function handOnFrom(next: NextStep): HandOn {
   if (next.step === "call") return { show: true, to: next.agent, waitingOn: [] };
