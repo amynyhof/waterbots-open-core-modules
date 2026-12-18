@@ -2,6 +2,70 @@
 
 Each family keeps its own "Next free number" line, in its own section. A pull request that files an item takes its number from its family's line and moves only that line on.
 
+## The sprints that close version 1
+
+**This section is the finish line and the order of work (the maintainer, 16 and 17 Dec 2026). Where an older section
+below disagrees with it, this one stands.** One builder works in all three repositories; the maintainer walks, rules
+and merges.
+
+**Version 1 closes when every line of this walk passes, once, on a desktop.**
+
+*Free site.* 1. The front page leads to Wellington's chat, and from there to a free screening. 2. Wellington sits beside
+the project record form; he fills it from what the person says and points to what is blank. 3. Phoebe gives a reading
+for carbon credits (safe water supply) and for volumetric water benefits (method D-3). 4. Bridget takes the project's
+place. 5. The calculators Phoebe's reading calls (Calvin, Violet, both or neither) open with the record's facts in them
+and give a first estimate. 6. The screening report exports. 7. Save and sign up is one simple screen, and it lands the
+person on the paid site.
+
+*Paid site.* 8. The saved project is there with the same record, Phoebe's reading (carried, not run again) and the same
+numbers. 9. The screening report sits in the project's Library and opens. 10. Sign-in, the account, Home, Manage, one
+organization, one user and one project all work. 11. Each agent the project calls is there and says correctly which
+job it is on at this door; no agent says it is starting over. 12. Later agents and next steps say "coming soon".
+13. A project started on the paid site begins the same way as line 2.
+
+*Agent Commons.* 14. Phoebe, Bridget, Calvin and Violet each work alone there, hold their own project context, and know
+which door they are at.
+
+*All the way through.* 15. Every screen looks like one product and matches its approved picture. 16. The carbon
+calculators still match the two real filings, and the same inputs give the same numbers on both sites. 17. The
+questions asked on the walk are counted.
+
+**The four sprints.** Sprint 1, close "One console": lines 1, 2, 7, 8, 9, 13. Sprint 2, the agents' own pages: lines 3,
+4, 5, 6. Sprint 3, paid bones and doors: lines 10, 11, 12, 14. Sprint 4, the proof walk: lines 15, 16, 17.
+
+**How an item gets its sprint.** One question: which line of the walk does it break? That line's sprint owns it. An
+item that breaks no line is version 2. **Every open item in this file that is not named in the lists below is version
+2, whatever older mark it carries** ("v1", "(V1)", "after v1", a step number). A new item is filed with its sprint, or
+"version 2", written on it.
+
+**How a sprint works its list.** Each item is first checked on the sprint's walk. Many were built in later rounds and
+never closed: an item the walk passes is closed, not built again. An item the walk fails is fixed in that sprint.
+
+**This repository's items, by sprint** (updated 18 Dec 2026):
+
+- **Sprint 1 (open).** F1.80, F1.77, F1.76, F1.75 (released; waiting for the walk) · F1.1, F1.15, F1.16, F1.22 to
+  F1.25, F1.38, F1.47, F1.48 (Wellington's words, openings and hand-offs) · F1.21, F1.65, F1.68 (what each door
+  shows on landing; the lobby) · F1.60 (the partners agent's "Map tab" words) · F3.7 ("still a maybe") · J6 (the
+  crossing).
+- **Sprint 2.** F4.23 (Phoebe's page) · F4.22 (the calculators' pages) · F1.17, F1.18, F1.20, F1.26 to F1.37, F1.39,
+  F1.40, F1.42 to F1.45, F1.49, F1.50, F1.52 to F1.56 (Phoebe's, Calvin's and every agent's words and tools) · F1.2
+  to F1.4, F1.6, F1.7, F1.9, F1.10, F1.13, F1.58, F1.59, F1.64 (the map, Phoebe's readings, the tool follows the
+  agent) · F3.4 to F3.6, F3.8 (Phoebe's and the agents' wording from the walks) · F9.1 to F9.3 (Violet's first
+  question; days and litres as shared facts) · F2.1, F2.4, F10.1 (Calvin's shares, his stand-ins, no value nobody
+  gave) · F6.1 (Bridget takes a place name) · F10.4, the screening report's part · F4.1, F4.5, F4.6 (the sites' rail
+  for her rows).
+- **Sprint 3.** F1.79 (each agent's jobs, door by door) · F1.19, F1.41, F1.51 ("coming soon", and what the rail and
+  tabs show) · F4.3, F1.11, J2, F3.10 and "Violet waits in the Agent Commons" (each agent alone in the Commons) ·
+  F1.14 (Wellington's reply limit).
+- **Sprint 4.** J3 and F1.67 (the journey test, and its live layer) · F4.7, F4.10, F4.18 (words and looks core owns) ·
+  M8.5 (Violet's hand-worked cases in her package).
+- **Moved to version 2 on 18 Dec 2026, from an older v1 mark:** F3.1 to F3.3 (card reviews that wait on the
+  maintainer), F3.9 (Wellington's sourced general facts), F1.66 (the two older seal shapes), F1.78 (browsing the
+  calculators before the eligibility check; the maintainer, 16 Dec), M5.3, M5.4, and steps M4, M6 and M7 where not
+  started.
+
+---
+
 ## The v1 finish line
 
 v1 is done when both are true:
