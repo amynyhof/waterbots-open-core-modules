@@ -242,6 +242,11 @@ describe("one turn", () => {
     expect(note).toMatch(/Phoebe's task on this project is not ready yet/);
     expect(note).toMatch(/You are the host/);
     expect(note).toMatch(/Do not hand them over/);
+    // On another agent's page the record form is not beside him, and he names one fact, not the list.
+    const mapNote = blocks.find((b) => b.startsWith("# What the agent map says"))!;
+    expect(mapNote).toMatch(/another page, not beside this one/);
+    expect(mapNote).not.toMatch(/record form beside you/);
+    expect(wellingtonBlocks({ place: "free-site", record, map: gather }).find((b) => b.startsWith("# What the agent map says"))!).toMatch(/record form beside you/);
     const hosted = checkWellingtonTurn({ reply: "You are on Phoebe's page, and her check opens once the record says where the water comes from. Where does it come from?", route: "eligibility", abstained: false }, { place: "free-site", map: gather, opened: { host: "eligibility" } });
     expect(hosted).toMatchObject({ ok: true, answer: { route: "none" } });
     const closed = readMap({ next: "call", agent: "violet", agents: ["violet"], closed: ["calvin"] })!;

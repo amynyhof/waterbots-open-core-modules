@@ -255,7 +255,8 @@ function endOffer(place: Place): string {
   return place === "free-site" ? ' Offer the screening report and "Save and sign up". The site draws both under your message.' : "";
 }
 
-export function mapBlock(map: MapNote, place: Place = "free-site"): string {
+/** `away` is true when he speaks on another agent's page (he hosts there): the record form is then another page, not beside him. */
+export function mapBlock(map: MapNote, place: Place = "free-site", away = false): string {
   const lines = [`# ${MAP_HEADING}`, "", "Worked out from this project's facts as they stand. You lead from it.", ""];
   for (const r of map.readings) {
     lines.push(`- ${PATHWAYS[r.pathway]}: ${r.reading}.${r.reading === "unlikely" && r.wouldChange ? ` What would change it: ${r.wouldChange}` : ""}`);
@@ -273,7 +274,7 @@ export function mapBlock(map: MapNote, place: Place = "free-site"): string {
     lines.push(`The one next step: ask ${w.ask}.${extra} Why it matters: ${w.why}. "Not sure" is an answer. Ask it once, in plain words, with route "none", and point to its field on the record form (asking "${w.field}"): the person fills it in there, and you write nothing. Once it is filled in, what comes next is ${after}. The screening is not done while this is open.`);
     if (map.facts.length > 1) lines.push(`Still missing, and worth asking for after it: ${map.facts.filter((f) => f !== w.field).map((f) => FACT_WORDS[f]).join(" and ")}.`);
   } else if (map.next === "gather facts") {
-    lines.push(`The one next step: the person fills in ${map.facts.map((f) => FACT_WORDS[f]).join(" and ") || "the basics"} on the record form beside you. Point to the first blank field (asking), explain it if they ask, and write nothing yourself. Phoebe comes after that.`);
+    lines.push(`The one next step: the person fills in ${map.facts.map((f) => FACT_WORDS[f]).join(" and ") || "the basics"} on the ${away ? "Project record, which is another page, not beside this one" : "record form beside you"}. ${away ? "Name the first blank one only" : "Point to the first blank field (asking)"}, explain it if they ask, and write nothing yourself. Phoebe comes after that.`);
     const question = smallQuestion(map.facts[0]);
     if (question) lines.push(question);
   } else if (map.next === "call" && map.agent) {

@@ -338,7 +338,7 @@ ${LOBBY_FACTS.map((f) => `- ${f}`).join("\n")}`);
   const found = lobby ? null : phoebeFoundBlock(t.found);
   if (found) out.push(found);
   const map = lobby ? null : (t.map ?? null);
-  if (map) out.push(mapBlock(map, t.place));
+  if (map) out.push(mapBlock(map, t.place, t.opened !== undefined && "host" in t.opened));
   const opened = t.opened;
   if (opened && "host" in opened) out.push(hostNote(opened.host));
   else if (opened && "at" in opened) out.push(opened.at === "open" ? OPEN_NOTE : stepEndNote(opened.at, map, false, t.place));
