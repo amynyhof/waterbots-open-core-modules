@@ -278,9 +278,9 @@ Six packages from the pull request's branch, packed twice with the same result. 
 
 | Release | Tag | SHA-256 of the packed file |
 |---|---|---|
-| Core 0.12.0 | `core-v0.12.0` | `2cc9fb176eb85b3166324806433eb4da0f50216f84a7cab5ae2a97b00c7e2925` |
-| Wellington 0.9.0 | `wellington-v0.9.0` | `ff321fe4bc286e7520060f33b2cf6e98d43f4e1fb3349a0a982ef64aea461e7c` |
-| Phoebe 0.11.0 | `phoebe-v0.11.0` | `44361a6140ec5d3bf5a6ee1201c583fdcfa8bd51a0f4c88b21b4b87f76702a7b` |
-| Bridget 0.6.0 | `bridget-v0.6.0` | `cb5335fc361de4e267ea665ff162f7f1293b8622eabd884c28fb55f6badfd02a` |
+| Core 0.12.0 | `core-v0.12.0` | `078bcf031ae9f9ed8dc62ad50fc96230b69471ba57c6a611286b1509efe2cd78` |
+| Wellington 0.9.0 | `wellington-v0.9.0` | `f16b948800a0a2d3e342ea0121461d54c6475b36486e5c5d3e81d171ea58bb21` |
+| Phoebe 0.11.0 | `phoebe-v0.11.0` | `9ba3968fd2f0810c4db486652cd9682bec1634f490a256723e0745962bc0532b` |
+| Bridget 0.6.0 | `bridget-v0.6.0` | `100664bf54be30c32944793ddf4b5d3891e15b7c602df1e25fca224ad159053f` |
 | Calvin 0.14.7 | `calvin-v0.14.7` | `5ef8c7d9e50fbce51ebd398663e9954b3fc2ebec1172e2d9a80c02b7ae21601c` |
 | Violet 0.13.7 | `violet-v0.13.7` | `e9c36139501c63462fccd233bd9c3688ed2a45e1249d65c521e1d1b0325f37c8` |
