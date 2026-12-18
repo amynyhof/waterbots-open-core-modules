@@ -14,7 +14,10 @@
 import { ANSWERS_SCHEMA } from "./chips.js";
 import { doorFactLines, hasProjectRecord, type DoorFacts, type Place } from "./places.js";
 import { REPLY_LIMIT, type ReplyLength } from "./reply.js";
-import type { PartState } from "./agentMap.js";
+import type { GatheredFact, PartState, TaskWaits } from "./agentMap.js";
+import { CREW } from "./crew.js";
+import { FACT_NAMES } from "./factNames.js";
+import type { AgentId } from "./record.js";
 
 /** One thing an agent asks for. Always a project fact, or a monitored figure once the project runs. */
 export interface Ask {
@@ -131,6 +134,8 @@ export interface ChatContextInput {
    * a finished or partly filled part opens from facts: what the tool holds and what is next, never an offer to begin again.
    */
   part?: PartState;
+  /** Set while this agent's task waits on the record or on another agent's part (`taskWaits`): it says what it does and starts nothing. */
+  waits?: TaskWaits | null;
   /** Messages for numbers the visitor gave that were refused since the last turn. */
   refused?: readonly string[];
   /** What the agent can see of its screen. */
@@ -169,8 +174,10 @@ export function chatContext(c: ChatContextInput): string {
   if (c.refused !== undefined && c.refused.length > 0) {
     lines.push("", "## Refused since the last turn. Not filled in.", ...c.refused.map((r) => `- ${r}`), "Say what the range is first.");
   }
+  const waits = c.waits ?? null;
   lines.push("", "## What to ask");
-  if (next === undefined) lines.push("Nothing is missing.");
+  if (waits !== null) lines.push("Nothing now: your task waits (below).");
+  else if (next === undefined) lines.push("Nothing is missing.");
   else {
     lines.push(
       `The one thing to ask now: ${next.about} (its key: "${next.key}").`,
@@ -188,8 +195,9 @@ export function chatContext(c: ChatContextInput): string {
       ...kept.map((k) => `- ${k.label}: ${k.shown}, called "${k.called}" (${k.source}).`),
     );
   }
-  if (partIsDone(c.asks, c.figureShows)) lines.push("", "## Your part is done", whenDone(c.place, c.saved));
+  if (waits === null && partIsDone(c.asks, c.figureShows)) lines.push("", "## Your part is done", whenDone(c.place, c.saved));
   lines.push("", "## Your screen", c.screen);
+  if (waits !== null) lines.push("", waitingBlock(waits).replace(/^# /, "## "));
   return lines.join("\n");
 }
 
@@ -247,6 +255,31 @@ export function partOpening(part: PartState | undefined): string[] {
     ];
   }
   return [];
+}
+
+/**
+ * AN AGENT OPENED BEFORE ITS TASK IS READY (the maintainer, 18 Dec 2026): the facts it is told on every turn while the task waits, never a
+ * line to say. It says what it does and answers general questions, with patience; it starts nothing, asks for none of its task's facts and
+ * sets nothing; the team lead is the host, and he gathers what is missing. Core's one answer to whether it waits is `taskWaits`.
+ */
+export function waitingFacts(waits: TaskWaits): string[] {
+  const agent = (a: AgentId): string => CREW.find((c) => c.id === a)?.faces[0] ?? a;
+  const fact = (f: GatheredFact): string => FACT_NAMES[f];
+  return [
+    waits.on === "facts"
+      ? `Your task on this project is not ready: the project record still needs ${waits.facts.map(fact).join(", ")}.`
+      : `Your task on this project is not ready: ${agent(waits.agent)}'s part comes first.`,
+    "Do not start your task. Ask for none of its facts, offer no chip that begins it, and set nothing on your tool or on the record.",
+    "You may say what you do and what the person will get from it, and answer general questions about it, in natural language and with patience. The person may look around your tool.",
+    waits.on === "facts"
+      ? "Wellington is the host, and he gathers what is missing on the Project record. Say in one sentence that your part opens once the record has it, and that he is here to help with that. Do not ask for those facts yourself."
+      : `Wellington is the host. Say in one sentence that your part opens after ${agent(waits.agent)}'s, and that he is here to show the way.`,
+  ];
+}
+
+/** The same facts as a block for the turn. It goes last, so it stands over an opening that would invite the person to begin. */
+export function waitingBlock(waits: TaskWaits): string {
+  return ["# Your task waits", "", ...waitingFacts(waits).map((f) => `- ${f}`), "- This stands over anything above that tells you to invite the person to begin, or to ask for a value."].join("\n");
 }
 
 /** The fields every calculator agent's answer holds beside its own facts and values. */

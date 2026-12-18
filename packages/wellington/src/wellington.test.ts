@@ -202,7 +202,7 @@ describe("one turn", () => {
     expect(blocks[1]).toContain("Say neither.");
     expect(wellingtonBlocks({ place: "free-site", record, door: { savedProject: false, changesKept: "never", recordPage: false } })[1]).toContain("has no Project Record page");
     expect(blocks[5]).toBe(`${FINISH_NOTE} A step is still ahead, so never say the screening, or every step, is done.`);
-    expect(openedLine({ handoff: "map" })).toBe("(The visitor has opened Bridget's page. Wellington introduces them there.)");
+    expect(openedLine({ host: "map" })).toBe("(The person has opened Bridget's page before Bridget's task is ready. Wellington hosts them there.)");
   });
   test("how he opens is facts: new or worked on, no welcome back, and no second introduction once he has spoken", () => {
     const first = wellingtonBlocks({ place: "free-site", record, map: readMap({ next: "call", agent: "phoebe", agents: ["phoebe"] })! }).find((b) => b.startsWith("# How you open"))!;
@@ -234,9 +234,16 @@ describe("one turn", () => {
     expect(checkWellingtonTurn({ reply: "Hi.", route: "none", abstained: false }, { place: "free-site" })).toEqual({ ok: false, fault: "too short" });
     expect(checkWellingtonTurn(null, { place: "free-site" })).toEqual({ ok: false, fault: "empty" });
   });
-  test("a hand-off is that page's route, and a closed desk drops the route", () => {
-    const handed = checkWellingtonTurn({ reply: "Over to Phoebe.", route: "none", abstained: false }, { place: "free-site", opened: { handoff: "eligibility" } });
-    expect(handed).toMatchObject({ ok: true, answer: { route: "eligibility" } });
+  test("he hosts on a page opened before its agent's task is ready: no hand-off, no route, and a closed desk drops the route", () => {
+    // The maintainer, 18 Dec: there are no early hand-offs. He says where the person is and the way back, and routes nowhere.
+    const gather = readMap({ next: "gather facts", facts: ["waterSource", "treatment"] })!;
+    const blocks = wellingtonBlocks({ place: "free-site", record, map: gather, opened: { host: "eligibility" } });
+    const note = blocks.find((b) => b.startsWith("# Where you are speaking"))!;
+    expect(note).toMatch(/Phoebe's task on this project is not ready yet/);
+    expect(note).toMatch(/You are the host/);
+    expect(note).toMatch(/Do not hand them over/);
+    const hosted = checkWellingtonTurn({ reply: "You are on Phoebe's page, and her check opens once the record says where the water comes from. Where does it come from?", route: "eligibility", abstained: false }, { place: "free-site", map: gather, opened: { host: "eligibility" } });
+    expect(hosted).toMatchObject({ ok: true, answer: { route: "none" } });
     const closed = readMap({ next: "call", agent: "violet", agents: ["violet"], closed: ["calvin"] })!;
     const out = checkWellingtonTurn({ reply: "Calvin can help you work out the carbon side next.", route: "quantification", abstained: false }, { place: "free-site", map: closed });
     expect(out).toMatchObject({ ok: true, answer: { route: "none" } });

@@ -5,7 +5,7 @@
  *
  * Nothing here does a sum or calls a model: every figure is the engine's.
  */
-import type { PartState } from "@waterbots/core/agentMap";
+import type { PartState, TaskWaits } from "@waterbots/core/agentMap";
 import { householdDefaultLine, householdSizeDefault } from "@waterbots/core/householdSize";
 import { readChips } from "@waterbots/core/chips";
 import { americanSpelling } from "@waterbots/core/spelling";
@@ -458,6 +458,8 @@ export interface CalvinTurn {
   talkedBefore?: boolean;
   /** Where his part stands, from core's one call: `partState(record, "calvin")`. His first message opens from it. */
   part?: PartState;
+  /** Set while his task waits on the record or on another agent's part (core's `taskWaits`): he says what he does and starts nothing. */
+  waits?: TaskWaits | null;
 }
 
 /** The block a site adds after his instructions, for one turn. */
@@ -470,6 +472,7 @@ export function calvinChatContext(t: CalvinTurn): string {
     ...(t.door !== undefined ? { door: t.door } : {}),
     ...(t.talkedBefore !== undefined ? { talkedBefore: t.talkedBefore } : {}),
     ...(t.part !== undefined ? { part: t.part } : {}),
+    ...(t.waits ? { waits: t.waits } : {}),
     known: calvinKnown(t.state, t.facts),
     asks: openAsks(calvinAsks(t.state, { tables: t.tables, transition: t.transition, notCoveredYet: t.notCoveredYet, answer: t.answer, ...(t.answerV1 !== undefined ? { answerV1: t.answerV1 } : {}) }), t.leftForNow),
     kept: calvinKept(t.state, { sliders: t.sliders, result: t.result }),

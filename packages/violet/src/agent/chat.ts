@@ -2,7 +2,7 @@
 // fills her calculator; and what she can see of her screen. The rule and the parts she shares with Calvin are core's
 // (`@waterbots/core/chat`). Nothing here does a sum or calls a model: every figure is the engine's.
 
-import type { PartState } from "@waterbots/core/agentMap";
+import type { PartState, TaskWaits } from "@waterbots/core/agentMap";
 import { readChips } from "@waterbots/core/chips";
 import { americanSpelling } from "@waterbots/core/spelling";
 import { ANSWER_FIELDS, CHAT_REPLY, chatContext, openAsks, openedTurn, readLeft, type Ask, type ChatSettings, type Kept } from "@waterbots/core/chat";
@@ -496,6 +496,8 @@ export interface VioletTurn extends VioletScreen {
    * finished the way the water is counted is not asked again (the walk of 15 Dec, finding 35).
    */
   part?: PartState;
+  /** Set while her task waits on the record or on another agent's part (core's `taskWaits`): she says what she does and starts nothing. */
+  waits?: TaskWaits | null;
 }
 
 /** What a site gives for one turn, besides her screen's run. */
@@ -522,6 +524,7 @@ function turnBlock(t: VioletTurn): string {
     ...(t.door !== undefined ? { door: t.door } : {}),
     ...(t.talkedBefore !== undefined ? { talkedBefore: t.talkedBefore } : {}),
     ...(t.part !== undefined ? { part: t.part } : {}),
+    ...(t.waits ? { waits: t.waits } : {}),
     known: violetKnown(t.input, t.facts),
     asks: openAsks(violetAsks(t.input, t.chosen ?? (t.part === "finished" || t.part === "partly filled"), t.facts), t.leftForNow),
     kept: stopped ? [] : violetKept(t.result),

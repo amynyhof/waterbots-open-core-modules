@@ -47,7 +47,9 @@ export function openingFacts(i: OpeningInput): string[] {
     if (changed.length > 0) {
       out.push("Changed since your last turn, by someone else: " + changed.join(" "));
       // What the person changed themselves is said back, once, in a few words (the walk of 6 Dec, item 6).
-      if (changesSince(i.changes, i.lastSeen ?? i.handoff?.revision ?? 0).some((c) => c.by === "person" && !(c.agent === i.agent && c.via === "chat"))) out.push(NOTICED_CHANGE);
+      // A box filled in for the first time is not a change: only a value that was there and is now different (the walk of 16 Dec: he said
+      // "I see you filled in a few details yourself" as the person filled the form).
+      if (changesSince(i.changes, i.lastSeen ?? i.handoff?.revision ?? 0).some((c) => c.by === "person" && c.before !== undefined && !(c.agent === i.agent && c.via === "chat"))) out.push(NOTICED_CHANGE);
     }
   }
   const clash = countryClashLine(i.record, (iso) => i.countries?.find((c) => c.iso === iso)?.name ?? iso);

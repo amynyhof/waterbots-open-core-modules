@@ -16,8 +16,8 @@ import { stageWords, typeWords } from "@waterbots/core/projectWords";
 import type { Population, ProjectRecord } from "@waterbots/core/record";
 import type { GpsOutcome, PinnedBasin } from "./pin.js";
 import { PARTNERS_COMING_CHIP } from "./answer.js";
-import { firstMessageFacts, partOpening } from "@waterbots/core/chat";
-import type { PartState } from "@waterbots/core/agentMap";
+import { firstMessageFacts, partOpening, waitingBlock } from "@waterbots/core/chat";
+import type { PartState, TaskWaits } from "@waterbots/core/agentMap";
 
 /** The turn the site sends when it opens her chat. Never shown as a bubble; her instructions name it. */
 export const OPENED_TURN = "(The visitor opened Partners.)";
@@ -122,10 +122,13 @@ export function bridgetRecordBlock(record: ProjectRecord): string | null {
  * The blocks after her instructions, in order. `again` is true when the same question goes again (the look-up fix).
  * `door` is where she is, with the door's plain facts from the site (2026-11-26).
  */
-export function turnBlocks(visit: string, record: string | null, again = false, door?: { place: Place; facts?: DoorFacts }, opening: { opened?: boolean; part?: PartState; introduced?: boolean } = {}): string[] {
+export function turnBlocks(visit: string, record: string | null, again = false, door?: { place: Place; facts?: DoorFacts }, opening: { opened?: boolean; part?: PartState; introduced?: boolean; waits?: TaskWaits | null } = {}): string[] {
   const facts = door === undefined ? null : doorBlock(door.place, door.facts);
-  const open = opening.opened === true ? openingBlock(opening.part, opening.introduced === true) : null;
-  return [visit, ...(facts !== null ? [facts] : []), ...(record !== null ? [record] : []), ...(open !== null ? [open] : []), ...(again ? [FINISH_NOTE] : [])];
+  const waits = opening.waits ?? null;
+  // HER TASK WAITS (the maintainer, 18 Dec: how a free screening works): opened before her part, she says what she does and asks for no pin.
+  // The waiting block goes last, so it stands over the opening's own facts.
+  const open = opening.opened === true ? openingBlock(waits !== null ? undefined : opening.part, opening.introduced === true) : null;
+  return [visit, ...(facts !== null ? [facts] : []), ...(record !== null ? [record] : []), ...(open !== null ? [open] : []), ...(waits !== null ? [waitingBlock(waits)] : []), ...(again ? [FINISH_NOTE] : [])];
 }
 
 /**

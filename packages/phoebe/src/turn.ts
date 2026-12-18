@@ -15,8 +15,8 @@
  * Her output is checked, not trusted. It calls no model.
  */
 import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
-import { partOpening } from "@waterbots/core/chat";
-import type { PartState } from "@waterbots/core/agentMap";
+import { partOpening, waitingBlock } from "@waterbots/core/chat";
+import type { PartState, TaskWaits } from "@waterbots/core/agentMap";
 import { readChips } from "@waterbots/core/chips";
 import { doorBlock, type DoorFacts } from "@waterbots/core/places";
 import { knownKindFacts } from "@waterbots/core/projectKinds";
@@ -113,7 +113,15 @@ export function recordBlock(record: Pick<ProjectRecord, "facts" | "place">): str
 }
 
 /** The visit notes after the record, or null when neither applies. */
-export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean; eligibilityDone?: boolean; factsChanged?: boolean; reread?: boolean; part?: PartState }): string | null {
+export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean; eligibilityDone?: boolean; factsChanged?: boolean; reread?: boolean; part?: PartState; waits?: TaskWaits | null }): string | null {
+  // HER CHECK WAITS (the maintainer, 18 Dec: how a free screening works). On a site Wellington gathers the basic facts; opened before the
+  // record has them, she says what she does and starts nothing. Nothing else in this block applies while it waits.
+  if (notes.waits) {
+    const first = notes.opened
+      ? `The visitor has just opened Eligibility. This is your message 1, on its own: a short, warm hi, then one or two brief lines on what you do${notes.introduced ? "" : " and who it helps"}. Never say your name or "welcome": the header names you. No invitation to begin, no chip that offers to begin, no question about the project, no rows, pathways or sorts, and no read on either pathway.`
+      : null;
+    return [first, waitingBlock(notes.waits)].filter((b): b is string => b !== null).join("\n\n");
+  }
   const extra: string[] = [];
   if (notes.reread && !notes.opened) extra.push(REREAD_NOTE);
   if (notes.factsChanged && !notes.opened) {
@@ -232,6 +240,8 @@ export interface PhoebeTurnInput {
   eligibilityDone?: boolean;
   /** Where her part stands, from core's one call: `partState(record, "phoebe")`. Her first message opens from it. */
   part?: PartState;
+  /** Set while her check waits on the record (core's `taskWaits(map, "phoebe")`): she says what she does and starts nothing. A site holds her answer with `waitingAnswer`. */
+  waits?: TaskWaits | null;
   /** A further call for the same question. */
   again?: boolean;
   /** A further call because her own changes ended her check (`closesOnStaleRead`): the sheet passed is the one with them applied. */
@@ -259,7 +269,7 @@ export function phoebeTurn(input: PhoebeTurnInput): PhoebeTurn {
       ? [...input.sets]
       : setsFor({ pathways, loaded: input.loaded ?? [], allMet: allMet(input.sheet, gsClass), running: record?.facts.stage?.value === "running" });
   const opened = input.opened === true;
-  const notes = phoebeNotesBlock({ opened, introduced: opened && input.introduced === true, eligibilityDone: input.eligibilityDone === true, factsChanged: record?.agents?.phoebe?.factsChanged === true, reread: input.reread === true, ...(input.part === undefined ? {} : { part: input.part }) });
+  const notes = phoebeNotesBlock({ opened, introduced: opened && input.introduced === true, eligibilityDone: input.eligibilityDone === true, factsChanged: record?.agents?.phoebe?.factsChanged === true, reread: input.reread === true, ...(input.part === undefined ? {} : { part: input.part }), ...(input.waits ? { waits: input.waits } : {}) });
   const recordText = record ? recordBlock(record) : null;
   // Not on her first turn: the sheet is empty then, and it pulls against message 1.
   const sheetText = !opened && Object.keys(input.sheet.rows).length + Object.keys(input.sheet.sorts).length > 0 ? worksheetBlock(input.sheet, gsClass) : null;
@@ -527,6 +537,12 @@ export function phoebeNext(answer: Pick<PhoebeAnswer, "reply" | "needCards" | "h
   if (answer.needCards !== "none" && call.pass < MAX_PASSES) return { next: "cards", set: answer.needCards };
   if (answer.handBack !== "none") return { next: "send", reply: answer.reply };
   return afterReply(answer.reply, call.pass < MAX_PASSES ? call.followUps : FOLLOW_UP_LIMIT);
+}
+
+/** While her check waits she sets nothing, on any turn: her words and her chips are kept, and every row, sort, fact and question is dropped. */
+export function waitingAnswer(answer: PhoebeAnswer): PhoebeAnswer {
+  const { asking: _asking, ...held } = openedAnswer(answer);
+  return held;
 }
 
 export function openedAnswer(answer: PhoebeAnswer): PhoebeAnswer {
