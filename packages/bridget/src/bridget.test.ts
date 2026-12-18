@@ -272,7 +272,7 @@ describe("her task waits (the maintainer, 18 Dec: how a free screening works)", 
   test("opened before her part, the waiting block comes after her opening, and a finished part's facts are not said", () => {
     const blocks = turnBlocks("visit", "record", false, undefined, { opened: true, part: "finished", waits: { on: "agent", agent: "phoebe" } });
     expect(blocks[blocks.length - 1]).toMatch(/^# Your task waits/);
-    expect(blocks[blocks.length - 1]).toMatch(/Phoebe's part comes first/);
+    expect(blocks[blocks.length - 1]).toMatch(/Phoebe's work comes first/);
     expect(blocks.join("\n")).not.toMatch(/already pinned/);
     expect(turnBlocks("visit", "record", false, undefined, { opened: true }).join("\n")).not.toMatch(/Your task waits/);
   });

@@ -231,9 +231,20 @@ export const FIRST_MESSAGE_FACTS: readonly string[] = [
   EXACT_NAMES_FACT,
 ];
 
+/**
+ * PLAIN WORDS (the maintainer's walk of 18 Dec, F1.85: "They are so inarticulate"). Facts every agent is given about how it speaks, never a
+ * line to say. Her own examples: "my part" is "my role"; "might suit it" is "might suit your project"; "strengthen the case" is "make your
+ * project stronger for certain funding pathways".
+ */
+export const PLAIN_WORDS_FACTS: readonly string[] = [
+  'Call your own job "my role", never "my part".',
+  'Say "your project" for the person\'s project, never "it", "this" or "the case".',
+  'Name the real thing: funding pathways, carbon credits, the water a project gives people. Never a vague phrase such as "strengthen the case" or "might suit it".',
+];
+
 /** An agent's first message on a site: who it is, said only when the person has not met it, then the facts above. */
 export function firstMessageFacts(introduce: boolean): string[] {
-  return [introduce ? SAY_WHO_FACT : INTRODUCED_FACT, ...FIRST_MESSAGE_FACTS];
+  return [introduce ? SAY_WHO_FACT : INTRODUCED_FACT, ...FIRST_MESSAGE_FACTS, ...PLAIN_WORDS_FACTS];
 }
 
 
@@ -267,13 +278,14 @@ export function waitingFacts(waits: TaskWaits): string[] {
   const fact = (f: GatheredFact): string => FACT_NAMES[f];
   return [
     waits.on === "facts"
-      ? `Your task on this project is not ready: the project record still needs ${waits.facts.map(fact).join(", ")}.`
-      : `Your task on this project is not ready: ${agent(waits.agent)}'s part comes first.`,
+      ? `Your work on this project cannot start yet: the project record still needs ${waits.facts.map(fact).join(", ")}.`
+      : `Your work on this project cannot start yet: ${agent(waits.agent)}'s work comes first.`,
     "Do not start your task. Ask for none of its facts, offer no chip that begins it, and set nothing on your tool or on the record.",
     "You may say what you do and what the person will get from it, and answer general questions about it, in natural language and with patience. The person may look around your tool.",
     waits.on === "facts"
-      ? "Wellington is the host, and he gathers what is missing on the Project record. Say in one sentence that your part opens once the record has it, and that he is here to help with that. Do not ask for those facts yourself."
-      : `Wellington is the host. Say in one sentence that your part opens after ${agent(waits.agent)}'s, and that he is here to show the way.`,
+      ? "Wellington is the host, and he gathers what is missing on the Project record. Say in one sentence that your work starts once the record has it, and that he is here to help with that. Do not ask for those facts yourself."
+      : `Wellington is the host. Say in one sentence that your work starts after ${agent(waits.agent)}'s, and that he is here to show the way.`,
+    ...PLAIN_WORDS_FACTS,
   ];
 }
 

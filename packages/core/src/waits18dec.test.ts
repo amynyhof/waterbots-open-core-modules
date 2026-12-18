@@ -46,11 +46,14 @@ describe("an agent opened before its task is ready", () => {
 
   test("the facts an agent is told: it starts nothing, asks for none of its facts, and Wellington is the host", () => {
     const facts = waitingFacts({ on: "facts", facts: ["waterSource", "treatment"] });
-    expect(facts[0]).toBe("Your task on this project is not ready: the project record still needs the water source, where the water is treated.");
+    expect(facts[0]).toBe("Your work on this project cannot start yet: the project record still needs the water source, where the water is treated.");
+    // Plain words (F1.85): "role", "your project", the real thing.
+    expect(facts.join(" ")).toMatch(/"my role", never "my part"/);
+    expect(facts.join(" ")).not.toMatch(/your part/);
     expect(facts.join(" ")).toMatch(/Do not start your task/);
     expect(facts.join(" ")).toMatch(/Wellington is the host, and he gathers what is missing on the Project record/);
     const after = waitingFacts({ on: "agent", agent: "phoebe" });
-    expect(after[0]).toBe("Your task on this project is not ready: Phoebe's part comes first.");
+    expect(after[0]).toBe("Your work on this project cannot start yet: Phoebe's work comes first.");
     expect(waitingBlock({ on: "agent", agent: "bridget" }).split("\n")[0]).toBe("# Your task waits");
   });
 

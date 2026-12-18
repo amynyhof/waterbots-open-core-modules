@@ -239,16 +239,23 @@ describe("one turn", () => {
     const gather = readMap({ next: "gather facts", facts: ["waterSource", "treatment"] })!;
     const blocks = wellingtonBlocks({ place: "free-site", record, map: gather, opened: { host: "eligibility" } });
     const note = blocks.find((b) => b.startsWith("# Where you are speaking"))!;
-    expect(note).toMatch(/Phoebe's task on this project is not ready yet/);
+    expect(note).toMatch(/Phoebe's work on this project cannot start yet/);
+    expect(note).toMatch(/offer to head back to the Project record and pick up where you left off/);
+    expect(note).toMatch(/Ask for no fact here/);
     expect(note).toMatch(/You are the host/);
     expect(note).toMatch(/Do not hand them over/);
     // On another agent's page the record form is not beside him, and he names one fact, not the list.
     const mapNote = blocks.find((b) => b.startsWith("# What the agent map says"))!;
     expect(mapNote).toMatch(/another page, not beside this one/);
+    expect(mapNote).toMatch(/Do not ask for it here/);
     expect(mapNote).not.toMatch(/record form beside you/);
     expect(wellingtonBlocks({ place: "free-site", record, map: gather }).find((b) => b.startsWith("# What the agent map says"))!).toMatch(/record form beside you/);
     const hosted = checkWellingtonTurn({ reply: "You are on Phoebe's page, and her check opens once the record says where the water comes from. Where does it come from?", route: "eligibility", abstained: false }, { place: "free-site", map: gather, opened: { host: "eligibility" } });
-    expect(hosted).toMatchObject({ ok: true, answer: { route: "none" } });
+    expect(hosted).toMatchObject({ ok: true, answer: { route: "none", answers: [] } });
+    // Asked about a field anyway, with chips: both are dropped, so the buttons under him are only the way back (F1.86).
+    const asked = checkWellingtonTurn({ reply: "You are on Phoebe's page. Want to head back to the Project record and pick up where we left off?", route: "none", abstained: false, asking: "waterSource", answers: ["A new source"] }, { place: "free-site", map: gather, opened: { host: "eligibility" } });
+    expect(asked.ok && asked.answer.asking).toBeFalsy();
+    expect(asked.ok && asked.answer.answers).toEqual([]);
     const closed = readMap({ next: "call", agent: "violet", agents: ["violet"], closed: ["calvin"] })!;
     const out = checkWellingtonTurn({ reply: "Calvin can help you work out the carbon side next.", route: "quantification", abstained: false }, { place: "free-site", map: closed });
     expect(out).toMatchObject({ ok: true, answer: { route: "none" } });
@@ -517,5 +524,23 @@ describe("the walk of 15 Dec: prefill returns, and the lobby leads with the free
     expect(all).toMatch(/Recommend the free screening first/);
     expect(all).toMatch(/Do not lead with what you cannot do/);
     expect(all).toMatch(/"carbon credits" and "volumetric water benefits"/);
+  });
+});
+
+describe("his first message and the record (the maintainer's walk of 18 Dec, F1.82 and F1.84)", () => {
+  test("on a new project he says hello and what the team does, asks nothing and names no form; on the record he asks the first blank box", async () => {
+    const { emptyRecord } = await import("@waterbots/core/record");
+    const fresh = emptyRecord();
+    const map = readMap({ next: "gather facts", facts: ["waterSource", "treatment"] })!;
+    const hello = wellingtonBlocks({ place: "free-site", record: fresh, map, opened: { at: "open" } }).find((b) => b.startsWith("# Where you are speaking"))!;
+    expect(hello).toMatch(/Ask nothing about their project, name no form and no box/);
+    const first = checkWellingtonTurn({ reply: "Hello, and welcome. Our team matches water projects with funding they might qualify for.", route: "none", abstained: false, asking: "waterSource", answers: ["A new source"] }, { place: "free-site", map, record: fresh, opened: { at: "open" } });
+    expect(first.ok && first.answer.asking).toBeFalsy();
+    expect(first.ok && first.answer.answers).toEqual([]);
+    const onRecord = wellingtonBlocks({ place: "free-site", record: fresh, map, opened: { at: "record" } }).find((b) => b.startsWith("# Where you are speaking"))!;
+    expect(onRecord).toMatch(/ask for the first blank box the agent map names/);
+    const asked = checkWellingtonTurn({ reply: "Thanks for getting started. Where does the water for your project come from?", route: "eligibility", abstained: false, asking: "waterSource", answers: [] }, { place: "free-site", map, record: fresh, opened: { at: "record" } });
+    expect(asked).toMatchObject({ ok: true, answer: { route: "none", asking: "waterSource" } });
+    expect(openedLine({ at: "record" })).toBe("(The person is on the Project record now.)");
   });
 });

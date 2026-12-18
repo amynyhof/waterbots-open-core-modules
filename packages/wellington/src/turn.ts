@@ -14,7 +14,8 @@ import { knownKindFacts } from "@waterbots/core/projectKinds";
 import { stageWords, typeWords } from "@waterbots/core/projectWords";
 import { doorBlock, type DoorFacts, type Place, type TeamLeadPlace } from "@waterbots/core/places";
 import type { ChangeLog } from "@waterbots/core/changes";
-import { NAMED_BY_HEADER, openingFacts } from "@waterbots/core/opening";
+import { NAMED_BY_HEADER, isNewProject, openingFacts } from "@waterbots/core/opening";
+import { PLAIN_WORDS_FACTS } from "@waterbots/core/chat";
 import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
 import { EXACT_NAMES_FACT } from "@waterbots/core/chat";
 
@@ -149,17 +150,26 @@ export function phoebeFoundBlock(found: readonly FoundPathway[] | null | undefin
 const HAND_TO: Record<Joined, string> = { eligibility: "Phoebe", map: "Bridget", quantification: "Calvin", water: "Violet" };
 
 /** The turn he answers when nobody typed: he joins a colleague's chat at the end of a step, or opens his own desk. Never shown. */
-const AT_TURN: Record<Joined | "open", string> = {
+const AT_TURN: Record<Joined | "open" | "record", string> = {
   eligibility: "(Phoebe's step is done. Wellington joins the visitor in her chat.)",
   map: "(Bridget's step is done. Wellington joins the visitor in her chat.)",
   quantification: "(Calvin's part is done. Wellington joins the visitor in his chat.)",
   water: "(Violet's part is done. Wellington joins the visitor in her chat.)",
   open: "(The visitor has just arrived and has not said anything yet.)",
+  record: "(The person is on the Project record now.)",
 };
 
 /** What he is told when he opens his own desk and speaks first. */
 export const OPEN_NOTE =
-  "# Where you are speaking\n\nThe visitor has just arrived on your desk and has said nothing yet. Speak first: who you are and what the team does, then one question about their project. If the record already holds something, use it and ask only for what is missing. Set no route.";
+  "# Where you are speaking\n\nThe visitor has just arrived on your desk and has said nothing yet, and no form is on their screen. Speak first: a short hello, and in one or two sentences what the team does here. Ask nothing about their project, name no form and no box, and set no field you ask about: the buttons under your message let them get started or keep chatting. Set no route.";
+
+/**
+ * ON THE PROJECT RECORD (the maintainer's walk of 18 Dec, F1.82, F1.84 and F1.86). The person has just pressed "Get started", or come back
+ * to the record by the button under his hosting turn, or filled a box from his chip. The record form is beside him: he asks its first blank
+ * box, with its chips. Facts, never a line to say.
+ */
+export const RECORD_NOTE =
+  "# Where you are speaking\n\nThe person is on the Project record now, and the record form is beside you. In one or two short sentences, ask for the first blank box the agent map names, and set it as the field you ask about, so its chips show. If they have just filled a box, you may say in a few words that you see it. Do not say again who you are or what the team does. Set no route.";
 
 /**
  * HE HOSTS (the maintainer, 18 Dec 2026: how a free screening works). There are no early hand-offs: a hand-off means his task is done and he
@@ -169,13 +179,13 @@ export const OPEN_NOTE =
  */
 export function hostNote(at: Joined): string {
   const who = HAND_TO[at];
-  return `# Where you are speaking\n\nThe person has opened ${who}'s page, and ${who}'s task on this project is not ready yet: the agent map above says what the one next step is. You are the host, and you are speaking in ${who}'s chat, under ${who}'s own short message. Two or three short sentences, in your own words, and no more: where they are and that ${who}'s part opens later; the one thing needed next; and the way back. When the next step is facts on the Project record, name only the first blank one, not the whole list, and say the button under your message opens the Project record, where it goes. The Project record is another page: it is not beside this one. When another colleague's part comes first, say whose. The person may stay and look around or ask ${who} what they do: say so in a few words, without pressing them to leave. Do not hand them over, do not say who you are again, and do not repeat ${who}'s message.`;
+  return `# Where you are speaking\n\nThe person has opened ${who}'s page, and ${who}'s work on this project cannot start yet: the agent map above says what the one next step is. You are the host, and you are speaking in ${who}'s chat, under ${who}'s own short message. Two short sentences, in your own words, and no more: say where they are and that ${who}'s work starts once a few more facts are in; then offer to head back to the Project record and pick up where you left off. The button under your message does it. When another colleague's work comes first instead, offer to head to that colleague. Ask for no fact here and set no field you ask about: you ask the question once they are back on the record. Do not hand them over, do not say who you are again, and do not repeat ${who}'s message.`;
 }
 
 /** What opened this turn, when the visitor did not type it. */
 export type Opened =
   /** He joins a colleague's chat at the end of a step, or opens his own desk. */
-  | { at: Joined | "open" }
+  | { at: Joined | "open" | "record" }
   /** The person opened a colleague's page before that colleague's task is ready: he hosts there (`hostNote`). */
   | { host: Joined }
   /** The visitor came back from Eligibility to his desk. */
@@ -333,7 +343,7 @@ ${LOBBY_FACTS.map((f) => `- ${f}`).join("\n")}`);
   if (!lobby && t.record) {
     const spoken = (t.messages?.length ?? 0) > 0;
     const facts = openingFacts({ agent: "wellington", record: t.record, ...(t.changes === undefined ? {} : { changes: t.changes }), ...(t.lastSeen === undefined ? {} : { lastSeen: t.lastSeen }), ...(t.countries === undefined ? {} : { countries: t.countries }) });
-    out.push(["# How you open", "", ...facts.map((f) => `- ${f}`), `- ${EXACT_NAMES_FACT}`, ...(spoken ? ["- You have already spoken in this visit: do not say who you are or what the team does again."] : [])].join("\n"));
+    out.push(["# How you open", "", ...facts.map((f) => `- ${f}`), `- ${EXACT_NAMES_FACT}`, ...PLAIN_WORDS_FACTS.map((f) => `- ${f}`), ...(spoken ? ["- You have already spoken in this visit: do not say who you are or what the team does again."] : [])].join("\n"));
   }
   const found = lobby ? null : phoebeFoundBlock(t.found);
   if (found) out.push(found);
@@ -341,7 +351,7 @@ ${LOBBY_FACTS.map((f) => `- ${f}`).join("\n")}`);
   if (map) out.push(mapBlock(map, t.place, t.opened !== undefined && "host" in t.opened));
   const opened = t.opened;
   if (opened && "host" in opened) out.push(hostNote(opened.host));
-  else if (opened && "at" in opened) out.push(opened.at === "open" ? OPEN_NOTE : stepEndNote(opened.at, map, false, t.place));
+  else if (opened && "at" in opened) out.push(opened.at === "open" ? (t.record && !isNewProject(t.record) ? RECORD_NOTE : OPEN_NOTE) : opened.at === "record" ? RECORD_NOTE : stepEndNote(opened.at, map, false, t.place));
   else if (t.replyingAt) out.push(stepEndNote(t.replyingAt, map, true, t.place));
   // The same question again: this one has to end in an answer.
   if ((t.pass ?? 1) > 1) out.push(map && map.next !== "report or sign-up" ? `${FINISH_NOTE} A step is still ahead, so never say the screening, or every step, is done.` : FINISH_NOTE);
@@ -368,7 +378,7 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   const pass = t.pass ?? 1;
   const hosting = t.opened !== undefined && "host" in t.opened;
   const at = t.opened && "at" in t.opened ? t.opened.at : null;
-  const set: Route | null = hosting ? "none" : map && at && at !== "open" ? stepEndRoute(at, map) : map && t.replyingAt ? stepEndRoute(t.replyingAt, map) : null;
+  const set: Route | null = hosting || at === "record" ? "none" : map && at && at !== "open" ? stepEndRoute(at, map) : map && t.replyingAt ? stepEndRoute(t.replyingAt, map) : null;
   const checked = readWellingtonAnswer(set !== null && typeof parsed === "object" && parsed !== null ? { ...parsed, route: set } : parsed, {
     place: t.place,
     ...(t.place === "home" ? { projectIds: homeShown(t.home).map((p) => homePiece(p.id, HOME_CAPS.id)) } : {}),
@@ -380,7 +390,10 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   const holds = set === null && map !== null && map.next === "gather facts";
   const guarded = map ? guardRoute(checked.route, map) : checked.route;
   const route = holds ? "none" : guarded;
-  const answer: WellingtonAnswer = { ...checked, route };
+  // Hosting asks nothing on another agent's page, and his first message on a new project asks nothing either (F1.86, F1.82): no field
+  // asked about, no chips. The site draws the way back, or "Get started" and "Keep chatting", from core.
+  const quiet = hosting || (at === "open" && t.record !== undefined && t.record !== null && isNewProject(t.record));
+  const answer: WellingtonAnswer = quiet ? (({ asking: _asking, fieldChips: _chips, ...rest }) => ({ ...rest, route, answers: [] }))(checked) : { ...checked, route };
   if (isDegenerateReply(answer.reply)) return { ok: false, fault: "too short" };
   const tooSoon = map !== null && map.next !== "report or sign-up" && saysAllDone(answer.reply);
   // A route draws the next step under his message, so the visitor is never left waiting there. Otherwise core's one limit (`afterReply`): one

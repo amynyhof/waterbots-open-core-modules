@@ -288,7 +288,7 @@ export interface AskMeta {
    * `open` is his own desk on a visitor's arrival: he speaks first (W29,
    * 16 Nov 2026).
    */
-  at?: 'eligibility' | 'map' | 'quantification' | 'water' | 'open' | 'host';
+  at?: 'eligibility' | 'map' | 'quantification' | 'water' | 'open' | 'host' | 'record';
   composerId?: string;
   /**
    * On a `host`: the page the person has just opened before its agent's task is ready. He hosts there (the maintainer,

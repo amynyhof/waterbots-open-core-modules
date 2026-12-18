@@ -15,7 +15,7 @@
  * Her output is checked, not trusted. It calls no model.
  */
 import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
-import { partOpening, waitingBlock } from "@waterbots/core/chat";
+import { PLAIN_WORDS_FACTS, partOpening, waitingBlock } from "@waterbots/core/chat";
 import type { PartState, TaskWaits } from "@waterbots/core/agentMap";
 import { readChips } from "@waterbots/core/chips";
 import { doorBlock, type DoorFacts } from "@waterbots/core/places";
@@ -153,6 +153,8 @@ export function phoebeNotesBlock(notes: { opened?: boolean; introduced?: boolean
       'Every row you ask on this site has a verdict for this visit. Close with your verdict only: for each pathway, the read at the end of its part of "What the worksheet shows", in its own word (likely, unlikely, or more to learn, naming what a Fixable row needs), and why. Never call a pathway likely when its read is not. Then say Wellington will join with the next step, and set handBack to "wellington". Do not list or mention anything done later, and name no one who works on a later step. Never send them back to him.',
     );
   }
+  // Plain words (F1.85), on every turn she has notes for.
+  if (extra.length) extra.push(PLAIN_WORDS_FACTS.join(" "));
   return extra.length ? extra.join("\n\n") : null;
 }
 
