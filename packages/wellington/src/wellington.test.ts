@@ -15,7 +15,7 @@ import { STEP_NAMES, asksHomeUse, guardRoute, mapBlock, mapNote, readMap, saysAl
 import { FREE_SITE_MD, HOME_MD, LOBBY_CHAT_MD, PAID_SITE_MD, PRIMER_MD, PROMPT_MD } from "./ownText.generated";
 import { PROJECT_TYPE_WORDS } from "@waterbots/core/projectWords";
 import { projectTypesText } from "./projectTypes";
-import { HOME_CAPS, HOME_FENCE_CLOSE, HOME_FENCE_OPEN, HOME_HEADING, checkWellingtonTurn, homeBlock, homeShown, openedLine, phoebeFoundBlock, stillBlank, visitBlock, wellingtonBlocks, type HomeView } from "./turn";
+import { OPEN_NOTE, HOME_CAPS, HOME_FENCE_CLOSE, HOME_FENCE_OPEN, HOME_HEADING, checkWellingtonTurn, homeBlock, homeShown, openedLine, phoebeFoundBlock, stillBlank, visitBlock, wellingtonBlocks, type HomeView } from "./turn";
 import { wellingtonResponseSchema } from "./answer";
 
 const own = (name: string): string => readFileSync(new URL(`./agents/wellington/${name}.md`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -107,6 +107,10 @@ describe("the map's steps (carried)", () => {
     expect(stepEndRoute("quantification", at({ agent: "violet", agents: ["violet"] }))).toBe("water");
     expect(stepEndRoute("quantification", at({}))).toBeNull();
     expect(stepEndNote("map", at({ next: "report or sign-up", agent: undefined, agents: [], steps: ["eligibility", "partners"] }))).toMatch(/Step 2, Partners/);
+    // One calculator finished in a shared step: his note names its work, never its "part" (the walk of 18 Dec, F1.88).
+    const half = stepEndNote("quantification", at({ agent: "violet", agents: ["violet"] }));
+    expect(half).toMatch(/Calvin's work on Step 3, Quantify is finished/);
+    expect(half).not.toMatch(/\bpart\b/);
     expect([saysAllDone("Every step of the screening is done."), saysAllDone("Your screening is complete.")]).toEqual([true, true]);
     expect([saysAllDone("Step 2, Partners, is done. Next is Step 3, Quantify."), saysAllDone("The screening is not done yet.")]).toEqual([false, false]);
   });
@@ -542,5 +546,11 @@ describe("his first message and the record (the maintainer's walk of 18 Dec, F1.
     const asked = checkWellingtonTurn({ reply: "Thanks for getting started. Where does the water for your project come from?", route: "eligibility", abstained: false, asking: "waterSource", answers: [] }, { place: "free-site", map, record: fresh, opened: { at: "record" } });
     expect(asked).toMatchObject({ ok: true, answer: { route: "none", asking: "waterSource" } });
     expect(openedLine({ at: "record" })).toBe("(The person is on the Project record now.)");
+  });
+});
+
+describe("his hello on an empty desk (the walk of 18 Dec, F1.88)", () => {
+  test("says what the team does, never beta or what it does not cover yet", () => {
+    expect(OPEN_NOTE).toMatch(/never what it does not do yet: do not mention beta/);
   });
 });

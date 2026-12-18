@@ -62,7 +62,7 @@ export function chatForTurn(chat: readonly ChatTurn[], opening: TurnOpening = {}
  */
 export function visitBlock(place: string, phone: boolean, pin: PinnedBasin | null, gps: GpsOutcome | null = null): string {
   const lines = ["# This visit", ""];
-  lines.push(place ? `Where the visitor told Wellington the project is, in their own words: "${place}".` : "Wellington has not heard where the project is.");
+  lines.push(place ? `Where the project is, in the visitor's own words on the Project record: "${place}".` : "The Project record does not say where the project is yet.");
   lines.push(phone ? "The visitor is on a phone, so they tap." : "The visitor is on a computer, so they click.");
   if (gps === "found") lines.push("The visitor typed GPS numbers, and the console has pinned the basin they fall in.");
   if (gps === "outside") lines.push("The visitor typed GPS numbers, and they fall in no basin on this map. Say so, and ask them to check the numbers or pin it on the map.");
@@ -84,7 +84,7 @@ export function visitBlock(place: string, phone: boolean, pin: PinnedBasin | nul
 }
 
 /** The heading of the record block, the same one Phoebe reads. */
-export const RECORD_HEADING = "What the visitor has already told Wellington";
+export const RECORD_HEADING = "What is already on the Project record";
 
 /** "2,400 households": the count and the unit the visitor used, never converted. */
 export function servedWords(p: Population): string | null {

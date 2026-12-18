@@ -321,7 +321,7 @@ export function stepEndNote(at: Joined, map: MapNote | null, replying = false, p
   const done = map ? partDone(at, map) : false;
   // Calvin and Violet share a step: one of them may be done while it is not.
   const stepDone = map?.done.includes(STEP_KEYS[step - 1]!) ?? false;
-  const ended = stepDone || step < 3 ? stepWords(step, map?.steps) : `${who}'s part of ${stepWords(step, map?.steps)}`;
+  const ended = stepDone || step < 3 ? stepWords(step, map?.steps) : `${who}'s work on ${stepWords(step, map?.steps)}`;
   const where = `# Where you are speaking\n\nYou have joined the visitor in ${who}'s chat. Never tell the visitor to come back to you.`;
   if (map && asksDeciding(map) && done) {
     const w = decidingWords(map);

@@ -66,7 +66,7 @@ export function phoebeDoorBlock(door: PhoebeDoor): string {
 // ── The record, as she reads it ─────────────────────────────────────────────────────────────────────────────────────
 
 /** The heading her instructions name. */
-export const RECORD_HEADING = "What the visitor has already told Wellington";
+export const RECORD_HEADING = "What is already on the Project record";
 
 /** The record's field lines, only those that were said. The words for a type, a class and a stage are core's one copy. */
 export function recordLines(record: Pick<ProjectRecord, "facts" | "place">): string[] {

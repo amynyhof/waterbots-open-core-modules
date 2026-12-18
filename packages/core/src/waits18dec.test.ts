@@ -3,9 +3,10 @@
  * what it does and never starts its task without what it needs. In the Agent Commons each agent asks for what it needs itself.
  */
 import { describe, expect, test } from "vitest";
-import { agentMap, readTaskWaits, taskWaits } from "./agentMap.js";
+import { agentMap, readTaskWaits, ruleOn, taskWaits } from "./agentMap.js";
+import { gatherBrings, railView } from "./journey.js";
 import { chatContext, waitingBlock, waitingFacts } from "./chat.js";
-import { AGENTS, emptyRecord } from "./record.js";
+import { AGENTS, DRINKING_WATER_TYPE, addGivenFacts, emptyRecord, newProjectRecord, type PathwayReading, type ProjectRecord } from "./record.js";
 import { hostWayBack } from "./consoleCalls.js";
 
 describe("an agent opened before its task is ready", () => {
@@ -76,5 +77,28 @@ describe("a box filled in for the first time is not a change the agent remarks o
     expect(openingFacts({ agent: "wellington", record: emptyRecord(), changes: filled, lastSeen: 1 })).not.toContain(NOTICED_CHANGE);
     const changed = { entries: [{ revision: 2, fact: "waterSource" as const, before: "a river", after: "a borehole", by: "person" as const, via: "record page" as const }] };
     expect(openingFacts({ agent: "wellington", record: emptyRecord(), changes: changed, lastSeen: 1 })).toContain(NOTICED_CHANGE);
+  });
+});
+
+describe("F1.87: the rail reads the pathways the site reads", () => {
+  const read = (reading: PathwayReading["reading"]): PathwayReading => ({ reading, reason: "made up", wouldChange: "made up", source: { by: "phoebe", note: "made up" } });
+  const TOOLS = gatherBrings({
+    phoebe: { agent: "phoebe", brings: [{ id: "made-up-check", name: "A made-up check", kind: "tool", phase: "eligibility" }] },
+  });
+  function finishedHere(): ProjectRecord {
+    const facts = addGivenFacts(newProjectRecord(), "wellington", { type: DRINKING_WATER_TYPE, country: "XKX", waterSource: "new", treatment: "central", homeUse: "yes" }).record;
+    const record: ProjectRecord = { ...facts, pathways: { carbon: read("likely"), vwba: read("likely") }, agents: { phoebe: { done: true } } };
+    return { ...record, ruling: ruleOn(record) };
+  }
+  const stateOf = (record: ProjectRecord, reads?: readonly ("carbon" | "vwba")[]) =>
+    railView(record, "eligibility", { door: "free-site", brings: TOOLS, ...(reads ? { reads } : {}) })
+      .rail.find((p) => p.id === "eligibility")!.listed.items.find((i) => i.id === "made-up-check")!.state;
+
+  test("her check reads every pathway this site reads: the rail says submitted", () => {
+    expect(stateOf(finishedHere(), ["carbon", "vwba"])).toBe("submitted");
+  });
+
+  test("left out, every pathway is read, so two pathways she never reads keep it in progress", () => {
+    expect(stateOf(finishedHere())).toBe("in progress");
   });
 });

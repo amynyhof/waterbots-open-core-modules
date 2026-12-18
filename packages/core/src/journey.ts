@@ -229,6 +229,11 @@ export interface RailOptions {
    */
   changes?: ChangeLog;
   /**
+   * The pathways the eligibility agent reads at this site, the same list the site's own agent map is given. Left out, every pathway. A site
+   * that reads fewer passes them, or the rail shows her check unfinished for ever (the walk of 18 Dec, F1.87).
+   */
+  reads?: readonly StandardId[];
+  /**
    * What the agents' packages bring, from `gatherBrings` (a hand-made list is refused). Left out, the rail lists no
    * items. An agent that is not live at the door, or whose things do not apply to the project's methods, brings nothing.
    */
@@ -346,10 +351,10 @@ export interface LoadedForProject {
  * (`agentMap`), never guesses, and keeps no list of its own: it filters what the packages declared. A thing shows when
  * its agent is live at the door and the project's methods or pathways (or none are named) allow it.
  */
-export function loadedFor(record: ProjectRecord, declared: GatheredBrings, options: Pick<RailOptions, "door" | "saved" | "changes"> = {}): LoadedForProject {
+export function loadedFor(record: ProjectRecord, declared: GatheredBrings, options: Pick<RailOptions, "door" | "saved" | "changes" | "reads"> = {}): LoadedForProject {
   if (!gathered.has(declared)) throw new BringsError(["The declarations did not come from gatherBrings."]);
   const door = options.door ?? "paid-site";
-  const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site", ...(options.changes === undefined ? {} : { changes: options.changes }) });
+  const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site", ...(options.changes === undefined ? {} : { changes: options.changes }), ...(options.reads === undefined ? {} : { reads: options.reads }) });
   const inPlay = map.pathways.filter((p) => p.inPlay);
   const standards = inPlay.map((p) => p.pathway);
   const methods = [...new Set(inPlay.flatMap((p) => p.methods))] as MethodId[];
@@ -408,7 +413,7 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
   const door = options.door ?? "paid-site";
   const open = openPhases(door);
   const shown = current === null ? null : open.includes(current) ? current : open[open.length - 1]!;
-  const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site", ...(options.changes === undefined ? {} : { changes: options.changes }) });
+  const map = agentMap({ place: door, record, saved: options.saved ?? door === "paid-site", ...(options.changes === undefined ? {} : { changes: options.changes }), ...(options.reads === undefined ? {} : { reads: options.reads }) });
   const loaded = loadedFor(record, options.brings ?? NONE, options);
 
   const items: RailItem[] = [];

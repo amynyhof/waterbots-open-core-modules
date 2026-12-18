@@ -149,11 +149,11 @@ describe("her turn", () => {
   });
   test("the visit block says the place, the device, the GPS outcome and the pin", () => {
     const none = visitBlock("", false, null);
-    expect(none).toContain("Wellington has not heard where the project is.");
+    expect(none).toContain("The Project record does not say where the project is yet.");
     expect(none).toContain("they click");
     expect(none).toContain("No basin is pinned yet.");
     const pinned = visitBlock("Kenya", true, PIN, "found");
-    expect(pinned).toContain('in their own words: "Kenya"');
+    expect(pinned).toContain('in the visitor\'s own words on the Project record: "Kenya"');
     expect(pinned).toContain("they tap");
     expect(pinned).toContain("the console has pinned the basin they fall in");
     expect(pinned).toContain('"High (40-80%)"');

@@ -161,7 +161,7 @@ const AT_TURN: Record<Joined | "open" | "record", string> = {
 
 /** What he is told when he opens his own desk and speaks first. */
 export const OPEN_NOTE =
-  "# Where you are speaking\n\nThe visitor has just arrived on your desk and has said nothing yet, and no form is on their screen. Speak first: a short hello, and in one or two sentences what the team does here. Ask nothing about their project, name no form and no box, and set no field you ask about: the buttons under your message let them get started or keep chatting. Set no route.";
+  "# Where you are speaking\n\nThe visitor has just arrived on your desk and has said nothing yet, and no form is on their screen. Speak first: a short hello, and in one or two sentences what the team does here. Say what it does, never what it does not do yet: do not mention beta, limits or project types it does not cover. Ask nothing about their project, name no form and no box, and set no field you ask about: the buttons under your message let them get started or keep chatting. Set no route.";
 
 /**
  * ON THE PROJECT RECORD (the maintainer's walk of 18 Dec, F1.82, F1.84 and F1.86). The person has just pressed "Get started", or come back
