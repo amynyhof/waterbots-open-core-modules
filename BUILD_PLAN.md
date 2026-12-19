@@ -65,6 +65,8 @@ never closed: an item the walk passes is closed, not built again. An item the wa
   started.
 - **Version 2, filed 18 Dec 2026:** F1.89 (a new source's water before the project, worked out; needs her yes) · F1.90 (the water calculator's days row before access is chosen).
 
+- **Version 2, the 2027 phases (filed 19 Dec 2026).** Throughout, natural language and orchestration: F5.1 (the grading harness), F1.91 (the engine), F1.92 (a trace of each turn), F1.93 (the pathway kit). Phase 3, monitoring: F1.94 (agents that watch a record), F10.5 (field data).
+
 ---
 
 ## The v1 finish line
@@ -132,7 +134,9 @@ One item is left, and nothing on this list is in a pull request yet.
 
 ## Road to v1
 
-**Family 5, next free number:** F5.1.
+**Family 5, next free number:** F5.2.
+
+- [ ] **F5.1** **A grading harness for the agents' words.** Filed 19 Dec 2026 from the 2027 build overview. Version 2, throughout (natural language and orchestration). Each agent has test cases for its numbers, but no graded set for its advice: correct, clear at a 6th-grade level, and nothing missing. The engineer builds this with the outside grading harness's maintainer, in that harness's own repository, not here (the maintainer, 19 Dec 2026). This repository's part: each agent can be run from the harness, and its graded cases stay in step with its release. Done when a drop in an agent's score shows before a release.
 
 This list holds only the work **in this repo** that v1 needs, in order. Wellington, the report and sign-up pages and
 both sites live in other repos. They appear here only as things a step waits on.
@@ -193,7 +197,12 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 - [x] **F1.74 (11 Dec; the walks of 11 Dec on core 0.8.5: core's fixes, built in core 0.8.6 and Phoebe 0.10.6; pull request 119; released 11 Dec 2026)** (1) **A restored source is kept from the person's words**: a sentence that names the work on the water point (repaired, fixed, rehabilitated, restored, brought back) and says it had stopped, broken or was not working says "restored"; a plan, a hedge, a question, a report, a quote or a "not" keeps nothing. (2) **A blank fact does not keep a calculator out** (the maintainer's ruling of 10 Dec): on "likely" or "more to learn" the calculator is called and its tool shows under Quantify while its method waits for a fact, which shows blank on its page. Core was the cause: `loadedFor` and the map's call held it back. A planned repair keeps "restored", as a planned new source keeps "new" (the maintainer, 11 Dec). (3) **What powers the pump reaches the record from Phoebe's turns**: her answer has a place for it, core checks the words (`wordsSay`, `chosenIn`), and the chip the person chose is kept even when she leaves it out; her opening turn keeps `asking`, so a tap that answers an opening question is tied to it (from the paid site's session). (4) **A "does this apply" row takes only Applies or Does not apply** (from the free site's session): a "Met" on water W1 and W2 or carbon T1 to T3 becomes "Applies", a "Not met" becomes "Does not apply"; the criteria count does not move. (5) **Grok's attack on 119, as the coach ruled:** one question rule (`isQuestion`) for every reader and the guard, so a sentence that opens like a question keeps nothing without its "?"; a "not" between the work and the stopping undoes "restored"; "thought about", "considered", "talked about" and "looked into" are hedges; a clause about another water point that never stopped does not undo the one repaired; a bare chip answers only the question just asked; `openedAnswer` keeps only her words, chips and `asking`. **Debt left behind:** (a) core cannot tell a stale `asked` a site passes by mistake: the site passes her latest answer's `asking`, as wired; (b) the sites must wire Phoebe's `asked` and `messages`, and put `answer.context` on the record with `addPhoebeFacts`; (c) what powers the pump is kept from Phoebe's and Calvin's chats; Wellington and Violet do not ask it.
 - [x] **F1.73 (10 Dec; the walks of 10 Dec on core 0.8.4: core's fixes, built in core 0.8.5, Phoebe 0.10.5 and Wellington 0.5.4; pull request 117; released 10 Dec 2026)** (1) **A calculator comes online when its path reads "likely" or "more to learn"** (the maintainer, 10 Dec; replaces the rule of 6 Dec, for Calvin and Violet); only "unlikely" keeps it out, and Fixable stays its own state on the screen. (2) **Phoebe's closing follows the read after her own changes**: when her own verdicts end her check, the site asks her once more with them on the worksheet. (3) The hand-off button waits while Wellington is still asking. (4) Possessives of names ending in "s" (`possessive`). (5) After Grok's attack on 117: one further call only, enforced by core; a stale answer comes back withheld (`askAgain`); the hand-off guard checks both ways; the map shows the reading a ruling was made on; the open-items state is removed. **Debt left behind:** (a) a ruling saved before 0.8.5 keeps its answer until a fact changes; (b) the re-read costs one more call on the turn that ends her check; (c) the dispatch line "Walk test pumps's record" is built by the paid site, which must use `possessive`; (d) whether her closing words match the read is still up to the model. His final message keeps the hand-off button even when it ends on a question ("Ready to meet Phoebe?", the maintainer, 10 Dec).
 - [x] **F1.72 (8 Dec; the free preview's walk on core 0.8.3: core's fixes, built in core 0.8.4, Phoebe 0.10.4 and Wellington 0.5.3; pull request 115; released 10 Dec 2026)** The record keeps the water facts from the person's own words and core works out the type; Violet joins once a method applies; a ruling waiting for a fact is completed without another message to Phoebe; Phoebe says hi, answers first, closes with her verdict, and no longer shows later-step rows. The console's look waits for the console family (the maintainer, 8 Dec). **Debt left behind:** (a) core's own reading of a message is deliberately narrow, so other wordings still depend on the agent's answer; (b) the rail lists a calculator only once a method applies, while the crew already counts it, until the missing fact is given; (c) the later-step material waits for a planning step that is not built; (d) the slow loading in the walk (finding 2) is not looked at.
-**Family 1, next free number:** F1.91.
+**Family 1, next free number:** F1.95.
+
+- [ ] **F1.91** **One agent engine: replies that stream.** Filed 19 Dec 2026 from the 2027 build overview. Version 2 for the engine; the streaming itself is sprint 1 on the free site (free F1.9, F1.16). Some replies take 25 to 30 seconds.
+- [ ] **F1.92** **A trace of each turn.** Filed 19 Dec 2026 from the 2027 build overview. Version 2, throughout. What the agent was given, what it did and why, kept so a person can check a figure's path and the grading harness (F5.1) can read it.
+- [ ] **F1.93** **A pathway kit.** Filed 19 Dec 2026 from the 2027 build overview. Version 2, throughout. A new funding pathway arrives as one package: an eligibility reading, a calculator, its knowledge and its test cases, with no new code on either site. Waits on the maintainer's choice of methods.
+- [ ] **F1.94** **Agents that watch a saved record.** Filed 19 Dec 2026 from the 2027 build overview. Version 2, phase 3 (monitoring). Jobs 2 and 3 of the job matrix; they need the paid site's job runner (paid F1.3).
 
 *Family: Agent orchestration.* During a visit: how agents read the project's facts, write them, and talk about them
 while the person is there.
@@ -420,7 +429,9 @@ From the maintainer's word of 1 Dec, for Calvin (filed 1 Dec, all v1; they wait)
 
 ## Family 10: Project data and evidence
 
-**Family 10, next free number:** F10.5.
+**Family 10, next free number:** F10.6.
+
+- [ ] **F10.5** **Field data.** Filed 19 Dec 2026 from the 2027 build overview. Version 2, phase 3 (monitoring). Photos as evidence, voice, WhatsApp and work offline were ideas with no family. The record needs a shape for a field reading and its evidence before any screen is built. Waits on the maintainer's direction.
 
 *Family: Project data and evidence.* After Save: what is kept, what comes across from a screening, versions and
 evidence.
