@@ -41,7 +41,6 @@ import { HideHandOffs, RowHandOffs, allInRow } from './deskHandOff.js';
 import AgentFace from './AgentFace.js';
 import AnswerBody from './AnswerBody.js';
 import { turnKeys, type AgentHost, type AgentTurn, type Turn, type TurnButton } from './evidence.js';
-import { KEEP_CHATTING } from '../consoleWords.js';
 import { safeHref } from '../links.js';
 import Feedback from './Feedback.js';
 
@@ -220,9 +219,8 @@ export function TurnButtons({ turn }: { turn: Pick<AgentTurn, 'buttons'> }) {
           <button
             key={button.label}
             type="button"
-            /* "Keep chatting" has a blue outline (the shared console page of 26 Nov 2026, rule 4). */
-            className={blue ? 'btn btn-primary' : button.label === KEEP_CHATTING ? 'wb-chip wb-chip-keep' : 'wb-chip'}
-            style={blue ? { padding: '6px 14px', fontSize: 13 } : undefined}
+            /* Every chip has one shape and one size; the one he suggests wears the blue outline (the maintainer's walk of 19 Dec 2026, F4.24). */
+            className={blue ? 'wb-chip wb-chip-suggest' : 'wb-chip'}
             onClick={button.go}
           >
             {button.label}

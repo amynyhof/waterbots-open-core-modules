@@ -227,13 +227,16 @@ describe("the team lead's hero chat is the open site's own (rulings section 12)"
     const chat = conversation({
       turns: [{ role: "agent", text: "A made-up question?", evidence: [], buttons: [
         { label: "A made-up answer", go: noop },
+        { label: "A made-up suggestion", go: noop, primary: true },
         { label: KEEP_CHATTING, go: noop },
         { label: "Step 2: A made-up hand-off", go: noop, handoff: { token: "--bot-made-up", portrait: "made-up-face.png", name: "Made-up lead" } },
       ] }],
     });
     const html = hero({}, chat);
     expect(html).toContain('class="wb-chip">A made-up answer<');
-    expect(html).toContain("wb-chip wb-chip-keep");
+    expect(html).toContain('class="wb-chip wb-chip-suggest">A made-up suggestion<');
+    expect(html).toContain(`class="wb-chip">${KEEP_CHATTING}<`);
+    expect(html).not.toContain("btn-primary");
     expect(html).toContain("wb-handoff");
   });
   it("shows the thinking line with his face while an answer is on its way, and the box waits", () => {
