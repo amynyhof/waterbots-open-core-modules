@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { JOURNEY_WORDS } from "./consoleWords.js";
 import { LOOK, labelStyle, token } from "./look.js";
 import { RECORD_ITEM, firstItem, railView, type PhaseId, type RailItem, type RailOptions, type RailPhase, type Shelf } from "./journey.js";
@@ -88,6 +88,11 @@ export interface JourneyRailProps {
   /** The project record was clicked (B5). It opens in the centre; it is never a journey item. */
   onRecord: () => void;
   /**
+   * The project's front page, the first stop: the team lead's chat with what is waiting under it (the walk of 19 Dec, F4.27). It sits under the
+   * project's name and above the record, with his face, and is marked while the person is there. Left out, the rail draws no such row.
+   */
+  projectHome?: { onClick: () => void; open: boolean; portrait?: string; name: string };
+  /**
    * A journey item was clicked, with the shelf it belongs to (`"workspace"` or `"library"`): the site takes the person there
    * and opens the item in the centre. The item itself comes third, with its phase and agent, so the site needs no click rule of its own
    * to know which item was opened (B C5). The agent in the right rail is the site's.
@@ -99,7 +104,7 @@ export interface JourneyRailProps {
 
 function Item({ item, onOpen }: { item: RailItem; onOpen: (id: string, shelf: Shelf, item: RailItem) => void }) {
   return (
-    <li data-item={item.id} data-kind={item.kind} data-shelf={item.shelf} data-state={item.state} data-open={item.open ? "" : undefined}>
+    <li data-item={item.id} data-kind={item.kind} data-shelf={item.shelf} data-state={item.state} data-open={item.open ? "" : undefined} data-preview={item.preview ? "" : undefined}>
       <button
         type="button"
         onClick={() => onOpen(item.id, item.shelf, item)}
@@ -108,6 +113,8 @@ function Item({ item, onOpen }: { item: RailItem; onOpen: (id: string, shelf: Sh
       >
         <span aria-hidden="true" data-dot="" style={{ width: 5, height: 5, borderRadius: "50%", flex: "none", background: item.open ? blue : DOT }} />
         <span data-item-name="" style={{ flex: 1 }}>{item.name}</span>
+        {/* Who works it, beside a thing shown ahead of its turn (F4.26). */}
+        {item.preview ? <span data-item-agent="" style={{ color: token("pale", LOOK.colours.pale) }}>{item.agentName}</span> : null}
         <span data-state-words="" style={hidden}>{item.stateWords}</span>
         <span data-opens-in="" style={hidden}>{JOURNEY_WORDS.opensIn[item.shelf]}</span>
       </button>
@@ -160,8 +167,8 @@ function Phase({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Recor
           <span data-note="" style={{ fontSize: 14, color: token("pale", LOOK.colours.pale), textAlign: "right" }}>{phase.note}</span>
         )}
       </button>
-      {/* A later phase lists its things once one of them is open (picture 3); otherwise it shows only its note (picture 6). */}
-      {phase.listed.items.length > 0 && (!phase.later || phase.listed.items.some((i) => i.open)) ? (
+      {/* Every phase lists its things, a later one too, so the person sees what is ahead (the walk of 19 Dec, F4.26). */}
+      {phase.listed.items.length > 0 ? (
         <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {phase.listed.items.map((i) => (
             <Item key={i.id} item={i} onOpen={onOpen} />
@@ -179,7 +186,7 @@ function Phase({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Recor
 }
 
 /** THE LEFT RAIL. The head, then the six phases with their deliverables. */
-export function JourneyRail({ record, current, openItem, options, projectName, onHome, homeLabel, onRecord, onOpen, foot }: JourneyRailProps) {
+export function JourneyRail({ record, current, openItem, options, projectName, onHome, homeLabel, onRecord, projectHome, onOpen, foot }: JourneyRailProps) {
   const view = railView(record, current, openItem === undefined ? { ...options } : { ...options, openItem });
   const check = firstItem(view, { phase: "eligibility" });
   return (
@@ -197,15 +204,36 @@ export function JourneyRail({ record, current, openItem, options, projectName, o
         back={homeLabel === undefined ? { onClick: onHome } : { onClick: onHome, label: homeLabel }}
         name={projectName}
         line={
-          <button
-            type="button"
-            data-record=""
-            onClick={onRecord}
-            aria-current={openItem === RECORD_ITEM ? "true" : undefined}
-            style={{ ...reset, ...tap, display: "flex", alignItems: "center", fontSize: 14, color: blue, fontWeight: openItem === RECORD_ITEM ? 600 : 400 }}
-          >
-            {view.recordWords}
-          </button>
+          <>
+            {projectHome === undefined ? null : (
+              <button
+                type="button"
+                data-project-home=""
+                onClick={projectHome.onClick}
+                aria-current={projectHome.open ? "true" : undefined}
+                style={{ ...reset, ...tap, display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: blue, fontWeight: projectHome.open ? 600 : 400 }}
+              >
+                {projectHome.portrait === undefined ? null : <img src={projectHome.portrait} alt="" width={22} height={22} style={{ borderRadius: 6, flex: "none" }} />}
+                <span>{JOURNEY_WORDS.projectHome}</span>
+                <span style={hidden}>{projectHome.name}</span>
+              </button>
+            )}
+            {/* Under "Project home" the record is its one activity, drawn like a phase's item: indented, with a dot (the maintainer, 19 Dec). */}
+            <button
+              type="button"
+              data-record=""
+              data-nested={projectHome === undefined ? undefined : ""}
+              onClick={onRecord}
+              aria-current={openItem === RECORD_ITEM ? "true" : undefined}
+              style={{
+                ...reset, ...tap, display: "flex", alignItems: "center", gap: 10, fontSize: 14, fontWeight: openItem === RECORD_ITEM ? 600 : 400,
+                ...(projectHome === undefined ? { color: blue } : { width: "100%", padding: "0 0 0 22px", color: openItem === RECORD_ITEM ? token("ink", LOOK.colours.ink) : token("quiet", LOOK.colours.quiet) }),
+              }}
+            >
+              {projectHome === undefined ? null : <span aria-hidden="true" data-dot="" style={{ width: 5, height: 5, borderRadius: "50%", flex: "none", background: openItem === RECORD_ITEM ? blue : DOT }} />}
+              {view.recordWords}
+            </button>
+          </>
         }
       />
       <div style={{ padding: "16px 24px 0", flex: 1 }}>
@@ -214,7 +242,16 @@ export function JourneyRail({ record, current, openItem, options, projectName, o
             "data-phase": p.id, "data-state": p.state, "data-current": p.current ? "" : undefined, "data-later": p.later ? "" : undefined,
             "data-finished": p.finished ? "" : undefined, "data-after-sign-up": p.afterSignUp ? "" : undefined,
           };
-          return <Phase key={p.id} phase={p} attrs={attrs} onOpen={onOpen} check={check} />;
+          return (
+            <Fragment key={p.id}>
+              {p.firstAfterSignUp ? (
+                <p data-after-sign-up-heading="" style={{ ...labelStyle, margin: "14px 0 6px", paddingTop: 12, borderTop: `1px solid ${token("line", LOOK.colours.line)}`, color: token("quiet", LOOK.colours.quiet) }}>
+                  {JOURNEY_WORDS.afterSignUp}
+                </p>
+              ) : null}
+              <Phase phase={p} attrs={attrs} onOpen={onOpen} check={check} />
+            </Fragment>
+          );
         })}
       </div>
       {foot === undefined ? null : <footer data-rail-foot="" style={{ borderTop: `1px solid ${token("line", LOOK.colours.line)}`, padding: "8px 24px", fontSize: 14 }}>{foot}</footer>}

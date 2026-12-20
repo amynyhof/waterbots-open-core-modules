@@ -68,16 +68,25 @@ describe("a record with no ruling has no pathway and no method", () => {
     expect(loaded.workspace.map((b) => b.id)).toEqual(["made-up-check"]);
     expect(loaded.library).toEqual([]);
   });
-  it("Quantify says the eligibility check comes first, and one line opens her check", () => {
+  it("Quantify shows every live agent's tool ahead of its turn, with its agent's name; no shelf holds one (F4.26)", () => {
     const view = railView(record, "quantify", { brings });
     expect(view.ruled).toBe(false);
+    const quantify = view.rail.find((p) => p.id === "quantify")!;
+    expect(quantify.listed.items.length).toBeGreaterThan(0);
+    expect(quantify.listed.items.every((i) => i.preview === true && i.kind === "tool")).toBe(true);
+    expect(quantify.others.items).toEqual([]);
+    expect(quantify.eligibilityFirst).toBe(false);
+    const html = renderToStaticMarkup(<JourneyRail record={record} current="quantify" options={{ brings }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
+    expect(html).toContain('data-preview=""');
+    expect(html).toContain("data-item-agent");
+    expect(html).not.toContain(JOURNEY_WORDS.eligibilityFirst);
+  });
+  it("with no tool to show, Quantify still says the eligibility check comes first, and one line opens her check", () => {
+    const none = gatherBrings({});
+    const view = railView(record, "quantify", { brings: none });
     expect(view.rail.find((p) => p.id === "quantify")!.eligibilityFirst).toBe(true);
-    const opened: [string, string][] = [];
-    const html = renderToStaticMarkup(<JourneyRail record={record} current="quantify" options={{ brings }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={(id, shelf) => opened.push([id, shelf])} />);
+    const html = renderToStaticMarkup(<JourneyRail record={record} current="quantify" options={{ brings: none }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
     expect(html).toContain(JOURNEY_WORDS.eligibilityFirst);
-    expect(html).toContain(JOURNEY_WORDS.openEligibility);
-    expect(html).not.toMatch(/data-phase="quantify"[\s\S]*?coming soon[\s\S]*?data-phase="plan"/);
-    expect(opened).toEqual([]);
   });
 });
 
@@ -181,7 +190,10 @@ describe("the rail takes the change list (the walk of 6 Dec, item 3)", () => {
     const view = railView(record, "quantify", { brings, changes: log });
     expect(view.ruled).toBe(false);
     expect(view.methods).toEqual([]);
-    expect(view.rail.find((p) => p.id === "quantify")!.eligibilityFirst).toBe(true);
+    // The calculators are back to being shown ahead of their turn, not assigned, until she rules again (F4.26).
+    const quantify = view.rail.find((p) => p.id === "quantify")!;
+    expect(quantify.listed.items.every((i) => i.preview === true)).toBe(true);
+    expect(quantify.others.items).toEqual([]);
   });
   it("a change her own check wrote is no change: the ruling holds and its calculators show", () => {
     const after = structuredClone(ruled);

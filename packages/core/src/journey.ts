@@ -259,10 +259,17 @@ export interface RailItem {
   stateWords: string;
   /** The agent that brought it. */
   agent: AgentId;
+  /** That agent's name, from the crew list. */
+  agentName: string;
   /** The shelf it belongs to, so the site can take the person there: the Library or the Workspace. */
   shelf: Shelf;
   /** It is the item open in the centre. */
   open: boolean;
+  /**
+   * Shown ahead of its turn (the maintainer's walk of 19 Dec, F4.26): a tool of a live agent, listed under its phase before the eligibility
+   * check has said which pathways the project works on. It opens; its agent is not assigned yet. Left out once it is assigned.
+   */
+  preview?: true;
 }
 
 /** Some of a phase's things. `notOpenYet`: nothing to list, which reads "coming soon" when the phase is opened. */
@@ -292,6 +299,8 @@ export interface RailPhase extends JourneyPhase {
   coming: string | null;
   /** The door does not open it yet (the free site's later three). */
   afterSignUp: boolean;
+  /** It is the first phase the door does not open: the rail draws its one "After sign-up" heading above it (the walk of 19 Dec, F4.25). */
+  firstAfterSignUp: boolean;
   /** Formal outputs: the Library's side. */
   outputs: RailGroup;
   /** Activities, inputs and tools: the Workspace's side. */
@@ -326,6 +335,11 @@ export interface RailViewData {
 }
 
 const KIND_ORDER: Record<ItemKind, number> = { output: 0, activity: 1, input: 2, tool: 3 };
+
+/** An agent's name, from the crew list; its id where the list has no seat for it. */
+function nameOf(agent: AgentId): string {
+  return CREW.find((s) => s.id === agent)?.name ?? agent;
+}
 
 /** A tool's state from the record: not started, in progress, or submitted (the agent has finished and reported back). */
 function toolState(record: ProjectRecord, agent: AgentId, finishedByReadings: boolean): ItemState {
@@ -425,11 +439,23 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
     for (const b of brings) {
       const state = b.kind === "tool" ? toolStated : (options.states?.[b.id] ?? "not started");
       if (b.kind === "tool" && call?.called === true && state !== "submitted") due.add(b.phase);
-      items.push({ id: b.id, name: b.name, kind: b.kind, phase: b.phase, state, stateWords: itemStateWords(state), agent, shelf: shelfOfKind(b.kind), open: options.openItem === b.id });
+      items.push({ id: b.id, name: b.name, kind: b.kind, phase: b.phase, state, stateWords: itemStateWords(state), agent, agentName: nameOf(agent), shelf: shelfOfKind(b.kind), open: options.openItem === b.id });
+    }
+  }
+  // THE PREVIEW (the walk of 19 Dec, F4.26): until her check has ruled, every tool a live agent's package brings is listed under its phase,
+  // so the person sees what is ahead. Once she has ruled, the list is what the ruling calls, as before.
+  if (rulingInForce(record, options.changes) === null) {
+    for (const declared of options.brings ?? NONE) {
+      if (!isLive(declared.agent, door)) continue;
+      for (const b of declared.brings) {
+        if (b.kind !== "tool" || items.some((i) => i.id === b.id)) continue;
+        items.push({ id: b.id, name: b.name, kind: b.kind, phase: b.phase, state: "not started", stateWords: itemStateWords("not started"), agent: declared.agent, agentName: nameOf(declared.agent), shelf: shelfOfKind(b.kind), open: options.openItem === b.id, preview: true });
+      }
     }
   }
   const group = (phase: PhaseId, wanted: (k: ItemKind) => boolean): RailGroup => {
-    const mine = items.filter((i) => i.phase === phase && wanted(i.kind)).sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
+    // A thing shown ahead of its turn is the rail's alone: no shelf holds it until its agent is assigned.
+    const mine = items.filter((i) => i.phase === phase && !i.preview && wanted(i.kind)).sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
     return { items: mine, notOpenYet: mine.length === 0 };
   };
   const stateOf = (phase: PhaseId): PhaseState => {
@@ -437,11 +463,12 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
     return items.some((i) => i.phase === phase && i.state !== "not started") ? "in-progress" : "nothing-yet";
   };
   const currentNumber = shown === null ? null : phaseOf(shown).number;
-  // "After sign-up" is said once, on the first phase that waits for it (the walk of 15 Dec, finding 5).
+  // "After sign-up" is said once (the walk of 15 Dec, finding 5), as a heading above the first phase that waits for it, so it reads as
+  // covering every phase under it (the walk of 19 Dec, F4.25).
   const firstAfter = PHASES.find((p) => !open.includes(p.id))?.id;
   const rail: RailPhase[] = PHASES.map((p) => {
     const state = open.includes(p.id) ? stateOf(p.id) : "nothing-yet";
-    const mine = items.filter((i) => i.phase === p.id);
+    const mine = items.filter((i) => i.phase === p.id && !i.preview);
     const afterSignUp = !open.includes(p.id);
     const coming = door === "paid-site" ? comingFor(p, door) : null;
     const later = (currentNumber !== null && p.number > currentNumber) || afterSignUp || coming !== null;
@@ -451,8 +478,8 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
     return {
       ...p, state, stateWords: JOURNEY_WORDS.phaseStates[state], current: p.id === shown,
       finished: mine.length > 0 && mine.every((i) => i.state === "submitted"),
-      later, afterSignUp, coming,
-      note: afterSignUp ? (p.id === firstAfter ? JOURNEY_WORDS.afterSignUp : null) : coming !== null ? JOURNEY_WORDS.coming(coming) : null,
+      later, afterSignUp, coming, firstAfterSignUp: p.id === firstAfter,
+      note: afterSignUp ? null : coming !== null ? JOURNEY_WORDS.coming(coming) : null,
       outputs, others,
       listed: { items: both, notOpenYet: both.length === 0 },
       eligibilityFirst: p.id === "quantify" && rulingInForce(record, options.changes) === null && both.length === 0,
