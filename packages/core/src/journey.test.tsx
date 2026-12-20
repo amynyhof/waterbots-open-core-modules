@@ -340,20 +340,26 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     expect(html).toContain("Opens in the Library");
     expect(html).toContain("Opens in the Workspace");
   });
-  it("choosing a phase or an item gives the site its id and its shelf; the record gives none", () => {
+  it("choosing an item gives the site its id and its shelf; a phase's name gives none; the record gives none", () => {
     const got: [string, string][] = [];
     let recordClicks = 0;
     const tree = expandAll(<JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="eligibility" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => { recordClicks += 1; }} onOpen={(id, shelf) => got.push([id, shelf])} />);
     const buttons = findAll(tree, (n) => n.type === "button" && typeof n.props.onClick === "function");
     for (const b of buttons.filter((x) => x.props["data-record"] === undefined && x.props["data-back"] === undefined)) (b.props.onClick as () => void)();
-    // A phase opens its first thing, a later one included, and every phase lists its own things too (F4.26): each phase's row, then its items.
+    // Every phase lists its things (F4.26), and each opens by its own row. A phase's name folds its list and opens nothing (F4.29).
     expect(got).toEqual([
-      ["made-up-check", "workspace"], ["made-up-check", "workspace"],
-      ["made-up-activity", "workspace"], ["made-up-activity", "workspace"],
-      ["made-up-carbon-tool", "workspace"], ["made-up-carbon-tool", "workspace"], ["made-up-carbon-output", "library"],
+      ["made-up-check", "workspace"], ["made-up-activity", "workspace"], ["made-up-carbon-tool", "workspace"], ["made-up-carbon-output", "library"],
     ]);
     for (const b of buttons.filter((x) => x.props["data-record"] !== undefined)) (b.props.onClick as () => void)();
     expect(recordClicks).toBe(1);
+  });
+  it("a phase's name folds and unfolds its list; the list starts open (F4.29)", () => {
+    const tree = () => expandAll(<JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="eligibility" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
+    const row = (t: ReturnType<typeof tree>) => findAll(t, (n) => n.type === "button" && n.props["data-phase-row"] !== undefined)[0]!;
+    expect(row(tree()).props["aria-expanded"]).toBe(true);
+    const html = rail("eligibility");
+    expect(html).toMatch(/data-phase-row=""[^>]*aria-expanded="true"/);
+    expect(html).toContain('data-item="made-up-check"');
   });
   it("Project home is the first stop: it sits above the record with the team lead's face, and the record is nested under it with a dot (F4.27)", () => {
     const draw = (open: boolean, openItem?: string) => renderToStaticMarkup(
