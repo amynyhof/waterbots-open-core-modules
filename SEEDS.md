@@ -284,3 +284,11 @@ Six packages from the pull request's branch, packed twice with the same result. 
 | Bridget 0.6.0 | `bridget-v0.6.0` | `100664bf54be30c32944793ddf4b5d3891e15b7c602df1e25fca224ad159053f` |
 | Calvin 0.14.7 | `calvin-v0.14.7` | `5ef8c7d9e50fbce51ebd398663e9954b3fc2ebec1172e2d9a80c02b7ae21601c` |
 | Violet 0.13.7 | `violet-v0.13.7` | `e9c36139501c63462fccd233bd9c3688ed2a45e1249d65c521e1d1b0325f37c8` |
+
+### Core 0.12.1 (the maintainer's walk of 19 Dec: chips and the left panel; F4.24 to F4.27, F1.95)
+
+Core alone, packed twice from the pull request's branch with the same result. No other package moved: each accepts any core in the 0.12 series. The packed file was not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it, as on 18 Dec.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.1 | `core-v0.12.1` | `74ff853ac61d5d5d9b8db8820e55d07541b03bedb4841397d4baabe4efa3eb29` |

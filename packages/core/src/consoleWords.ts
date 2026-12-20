@@ -167,8 +167,10 @@ export const JOURNEY_WORDS = {
   home: "Home",
   /** The project record's one place in the rail, under the project's name (B5): one word for both sites. A project has no settings of its own. */
   projectRecord: "Project record",
-  /** A phase the free site does not open yet (B15). */
-  afterSignUp: "after sign-up",
+  /** The project's own front page, above the record in the rail: the team lead's chat with what is waiting under it (the walk of 19 Dec, F4.27). */
+  projectHome: "Project home",
+  /** The heading above the phases the free site does not open yet (B15; one heading, the walk of 19 Dec, F4.25). */
+  afterSignUp: "After sign-up",
   /** A shelf with nothing in it yet (B13): never made-up items. */
   notOpenYet: "coming soon",
   /** Where a project has no saved ruling yet (the eligibility agent's check has not ended): no pathway and no method, so Quantify and the record's pathways say so. */

@@ -368,8 +368,8 @@
   text-underline-offset: 2px;
 }
 /* A quiet chip under a chat message — the maintainer's word of 14 Nov 2026
-   (P24): small text, a plain outline, no fill. Blue is kept for the main next
-   step alone (Meet Phoebe, Save). */
+   (P24): small text, a plain outline, no fill. The chip he suggests has the
+   same shape with a blue outline (19 Dec 2026, F4.24). */
 .wb-hero-chat .wb-chip {
   font-family: var(--font-sans);
   font-size: 14px;
@@ -377,7 +377,7 @@
   padding: 3px 14px;
   border-radius: var(--r-pill);
   /* Easier to see (the maintainer's walk of 18 Dec, F1.82 and the free site's F1.12): a white chip with a darker outline and body ink.
-     Blue is still kept for the main next step alone. */
+     The blue outline is kept for the one chip he suggests. */
   border: 1px solid var(--ink-4);
   background: var(--card);
   color: var(--ink);
@@ -579,8 +579,8 @@
   line-height: 1.4;
   color: var(--ink-3);
 }
-/* Rule 4: "Keep chatting" wears a blue outline; every other chip stays as it is. */
-.wb-hero-chat .wb-chip.wb-chip-keep {
+/* The chip he suggests wears a blue outline; every other chip stays as it is (the walk of 19 Dec 2026, F4.24). */
+.wb-hero-chat .wb-chip.wb-chip-suggest {
   border-color: var(--tide);
 }
 /* Rules 8 and 20: everything a visitor taps is at least 44 pixels (core's --wb-tap), at every width, not only on a
