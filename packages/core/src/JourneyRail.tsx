@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { JOURNEY_WORDS } from "./consoleWords.js";
 import { LOOK, labelStyle, token } from "./look.js";
 import { RECORD_ITEM, firstItem, railView, type PhaseId, type RailItem, type RailOptions, type RailPhase, type Shelf } from "./journey.js";
@@ -14,8 +14,8 @@ import { TAP_MIN } from "./tap.js";
  *
  * - The head: a back link and a small tag naming the level, the name once, and one line under it (`RailHead`).
  * - The rail is the same on every tab (the walk of 4 Dec): every phase lists both its tools and its documents. Choosing one
- *   gives the site its shelf (`onOpen(id, shelf)`), so the site takes the person there. A phase's name folds and unfolds its list,
- *   which starts open (the maintainer, 20 Dec). A phase with nothing in it reads "coming soon" when opened: no phase is a dead end.
+ *   gives the site its shelf (`onOpen(id, shelf)`), so the site takes the person there. A phase's name folds and unfolds its list;
+ *   only the list of the phase the person is on starts open (the maintainer, 20 Dec). A phase with nothing in it reads "coming soon" when opened: no phase is a dead end.
  * - All six phases, numbered, in title case (the console target of 12 Dec, change 3). The current and earlier phases are bold; a later one
  *   is pale and carries one quiet note, and still opens: pale means "not yet due", never "locked". No fold arrows, no "YOU ARE HERE", no count.
  *   Under a phase, its deliverables (tools and documents) in lighter text, each with a gray dot; the open one has dark text and a blue dot.
@@ -148,11 +148,14 @@ export function EligibilityFirst({ onOpen, indent = true }: { onOpen?: () => voi
  */
 function Phase({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Record<string, string | undefined>; onOpen: (id: string, shelf: Shelf, item: RailItem) => void; check: RailItem | null }) {
   const [said, setSaid] = useState(false);
-  // A phase with things folds and unfolds its list when its name is clicked; the list starts open (the maintainer, 20 Dec, F4.29). Its
-  // things open by their own rows. A phase with nothing yet says why when its name is clicked, as before.
-  const [folded, setFolded] = useState(false);
+  // A phase with things folds and unfolds its list when its name is clicked (the maintainer, 20 Dec, F4.29). Every list starts folded
+  // except the one of the phase the person is on; when they move to another phase, that one opens and the person's own folding is
+  // forgotten. Its things open by their own rows. A phase with nothing yet says why when its name is clicked, as before.
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  useEffect(() => setChosen(null), [phase.current]);
+  const folded = chosen ?? !phase.current;
   const has = phase.listed.items.length > 0;
-  const choose = (): void => (has ? setFolded((v) => !v) : setSaid((v) => !v));
+  const choose = (): void => (has ? setChosen(!folded) : setSaid((v) => !v));
   return (
     <section aria-label={phase.name} {...attrs} style={{ marginBottom: 6 }}>
       <button
