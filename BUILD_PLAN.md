@@ -47,7 +47,7 @@ never closed: an item the walk passes is closed, not built again. An item the wa
   F1.25, F1.38, F1.47, F1.48 (Wellington's words, openings and hand-offs) · F1.21, F1.65, F1.68 (what each door
   shows on landing; the lobby) · F1.60 (the partners agent's "Map tab" words) · F3.7 ("still a maybe") · J6 (the
   crossing).
-- **Sprint 2.** F1.96 (Phoebe's worksheet out of step with her readings) · F2.8 (one country list) · F4.28 (a marked example project, a hand pump in Mali, on the free site and in the Commons only) · F4.23 (Phoebe's page) · F4.22 (the calculators' pages) · F1.17, F1.18, F1.20, F1.26 to F1.37, F1.39,
+- **Sprint 2.** F1.96 (Phoebe's worksheet out of step with her readings) · F2.8 (country names differ; Calvin's dataset stays as it is) · F4.28 (a marked example project, a hand pump in Mali, on the free site and in the Commons only) · F4.23 (Phoebe's page) · F4.22 (the calculators' pages) · F1.17, F1.18, F1.20, F1.26 to F1.37, F1.39,
   F1.40, F1.42 to F1.45, F1.49, F1.50, F1.52 to F1.56 (Phoebe's, Calvin's and every agent's words and tools) · F1.2
   to F1.4, F1.6, F1.7, F1.9, F1.10, F1.13, F1.58, F1.59, F1.64 (the map, Phoebe's readings, the tool follows the
   agent) · F3.4 to F3.6, F3.8 (Phoebe's and the agents' wording from the walks) · F9.1 to F9.3 (Violet's first
@@ -483,7 +483,7 @@ the maintainer.
 
 **Family 2, Calculators and methods.** Next free number: F2.9.
 
-- [ ] **F2.8 (21 Dec; the same walk; sprint 2, walk lines 5 and 16)** **Calvin's Commons page uses its own country list.** It names some countries differently from the project record (an older and a newer name for one country), so the two lists can drift apart and a country picked on one may not match the other. Found on reading the code: the record form lists the United Nations' standard country list (M49), and Calvin's picker lists the 186 countries in the UN household-size dataset (2022), with that dataset's own names. Both use the same three-letter codes, so the figures match by code; the names shown differ, and a country on the record's list that the household-size dataset lacks is not in Calvin's picker. One list, core's.
+- [ ] **F2.8 (21 Dec; the same walk; sprint 2, walk lines 5 and 16)** **Calvin's Commons page names some countries differently from the project record.** The record form lists the United Nations' standard country list (M49). Calvin's picker lists the 186 countries in the UN household-size dataset (2022), with that dataset's names, because his default answers come from it. Both use the same three-letter codes, so the figures match by code. Her ruling of 21 Dec: Calvin needs that dataset for his default household population, so his list and his data stay exactly as they are. Nothing is built; any change here is hers to raise.
 
 - [ ] **F2.7 (16 Dec; the maintainer's thought, for the methods review; a question, not a ruling)** Some methods may need more detail on how the water is used (for example drinking, washing or farming) than the one household-use question gives ("Is the water for household use (drinking, cooking and other needs at home)?"). Which methods, and what each would ask. With it: "at home" in that label may read as piped into homes, while the guidebook also counts water collected at a public or community point (VWBA 2.0, D-3, p.45). The label stays as the maintainer approved it (the coach, 16 Dec). Build nothing.
 
