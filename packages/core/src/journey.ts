@@ -443,8 +443,9 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
     }
   }
   // THE PREVIEW (the walk of 19 Dec, F4.26): until her check has ruled, every tool a live agent's package brings is listed under its phase,
-  // so the person sees what is ahead. Once she has ruled, the list is what the ruling calls, as before.
-  if (rulingInForce(record, options.changes) === null) {
+  // so the person sees what is ahead. Once she has ruled, the list is what the ruling calls, as before. Never on the paid site (her ruling of
+  // 21 Dec, F4.30): it works only on real project data, so an agent shows there only once Wellington or Phoebe calls it.
+  if (door !== "paid-site" && rulingInForce(record, options.changes) === null) {
     for (const declared of options.brings ?? NONE) {
       if (!isLive(declared.agent, door)) continue;
       for (const b of declared.brings) {

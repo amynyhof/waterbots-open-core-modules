@@ -340,20 +340,25 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     expect(html).toContain("Opens in the Library");
     expect(html).toContain("Opens in the Workspace");
   });
-  it("choosing a phase or an item gives the site its id and its shelf; the record gives none", () => {
+  it("choosing an item gives the site its id and its shelf; a phase's name gives none; the record gives none", () => {
     const got: [string, string][] = [];
     let recordClicks = 0;
     const tree = expandAll(<JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="eligibility" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => { recordClicks += 1; }} onOpen={(id, shelf) => got.push([id, shelf])} />);
     const buttons = findAll(tree, (n) => n.type === "button" && typeof n.props.onClick === "function");
     for (const b of buttons.filter((x) => x.props["data-record"] === undefined && x.props["data-back"] === undefined)) (b.props.onClick as () => void)();
-    // A phase opens its first thing, a later one included, and every phase lists its own things too (F4.26): each phase's row, then its items.
-    expect(got).toEqual([
-      ["made-up-check", "workspace"], ["made-up-check", "workspace"],
-      ["made-up-activity", "workspace"], ["made-up-activity", "workspace"],
-      ["made-up-carbon-tool", "workspace"], ["made-up-carbon-tool", "workspace"], ["made-up-carbon-output", "library"],
-    ]);
+    // Each thing opens by its own row; a phase's name folds its list and opens nothing (F4.29). Only the current phase's list is open.
+    expect(got).toEqual([["made-up-check", "workspace"]]);
     for (const b of buttons.filter((x) => x.props["data-record"] !== undefined)) (b.props.onClick as () => void)();
     expect(recordClicks).toBe(1);
+  });
+  it("a phase's name folds and unfolds its list; only the phase the person is on starts open (F4.29)", () => {
+    const html = renderToStaticMarkup(<JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="partners" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
+    expect(html).toMatch(/aria-label="Eligibility"[^>]*>\s*<button[^>]*data-phase-row=""[^>]*aria-expanded="false"/);
+    expect(html).toMatch(/aria-label="Partners"[^>]*>\s*<button[^>]*data-phase-row=""[^>]*aria-expanded="true"/);
+    expect(html).toMatch(/aria-label="Quantify"[^>]*>\s*<button[^>]*data-phase-row=""[^>]*aria-expanded="false"/);
+    expect(html).not.toContain('data-item="made-up-check"');
+    expect(html).toContain('data-item="made-up-activity"');
+    expect(html).not.toContain('data-item="made-up-carbon-tool"');
   });
   it("Project home is the first stop: it sits above the record with the team lead's face, and the record is nested under it with a dot (F4.27)", () => {
     const draw = (open: boolean, openItem?: string) => renderToStaticMarkup(
@@ -383,7 +388,9 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     const early = rail("eligibility");
     expect(early).toMatch(/data-phase="quantify"[^>]*data-later=""/);
     expect(early).toContain('data-item="made-up-check"');
-    expect(early).toContain('data-item="made-up-carbon-tool"');
+    // A later phase's list is there, folded until the person opens it or gets there (F4.29).
+    const quantify = railView(project(), "eligibility", { brings: declared, door: "free-site" }).rail.find((p) => p.id === "quantify")!;
+    expect(quantify.listed.items.map((i) => i.id)).toContain("made-up-carbon-tool");
     expect(rail("quantify")).toContain('data-item="made-up-carbon-tool"');
   });
   it("draws no finished mark; one heading on the free site and one quiet note on a later phase of the paid site", () => {
@@ -417,7 +424,8 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
       <JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="quantify" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} foot="made-up foot" />,
     );
     expect(html.indexOf("made-up foot")).toBeGreaterThan(html.indexOf('data-phase="communicate"'));
-    for (const id of ["made-up-check", "made-up-activity", "made-up-carbon-tool"]) expect((html.match(new RegExp(`data-item="${id}"`, "g")) ?? []).length).toBe(1);
+    expect((html.match(/data-item="made-up-carbon-tool"/g) ?? []).length).toBe(1);
+    for (const id of ["made-up-check", "made-up-activity"]) expect((html.match(new RegExp(`data-item="${id}"`, "g")) ?? []).length).toBeLessThanOrEqual(1);
   });
   it("every control takes the tap size, and only the small spaced labels are under 14 pixels, at 12", () => {
     const html = rail("quantify");
