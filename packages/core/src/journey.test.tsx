@@ -389,7 +389,7 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     expect(early).toMatch(/data-phase="quantify"[^>]*data-later=""/);
     expect(early).toContain('data-item="made-up-check"');
     // A later phase's list is there, folded until the person opens it or gets there (F4.29).
-    const quantify = railView(project(), "eligibility", { brings: declared }).rail.find((p) => p.id === "quantify")!;
+    const quantify = railView(project(), "eligibility", { brings: declared, door: "free-site" }).rail.find((p) => p.id === "quantify")!;
     expect(quantify.listed.items.map((i) => i.id)).toContain("made-up-carbon-tool");
     expect(rail("quantify")).toContain('data-item="made-up-carbon-tool"');
   });

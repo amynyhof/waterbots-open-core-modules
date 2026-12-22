@@ -69,17 +69,23 @@ describe("a record with no ruling has no pathway and no method", () => {
     expect(loaded.library).toEqual([]);
   });
   it("Quantify shows every live agent's tool ahead of its turn, with its agent's name; no shelf holds one (F4.26)", () => {
-    const view = railView(record, "quantify", { brings });
+    const view = railView(record, "quantify", { brings, door: "free-site" });
     expect(view.ruled).toBe(false);
     const quantify = view.rail.find((p) => p.id === "quantify")!;
     expect(quantify.listed.items.length).toBeGreaterThan(0);
     expect(quantify.listed.items.every((i) => i.preview === true && i.kind === "tool")).toBe(true);
     expect(quantify.others.items).toEqual([]);
     expect(quantify.eligibilityFirst).toBe(false);
-    const html = renderToStaticMarkup(<JourneyRail record={record} current="quantify" options={{ brings }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
+    const html = renderToStaticMarkup(<JourneyRail record={record} current="quantify" options={{ brings, door: "free-site" }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
     expect(html).toContain('data-preview=""');
     expect(html).toContain("data-item-agent");
     expect(html).not.toContain(JOURNEY_WORDS.eligibilityFirst);
+  });
+  it("the paid site shows no tool ahead of its turn: an agent shows there only once it is called (F4.30)", () => {
+    const view = railView(record, "quantify", { brings, door: "paid-site" });
+    expect(view.rail.find((p) => p.id === "quantify")!.listed.items).toEqual([]);
+    expect(view.rail.flatMap((p) => p.listed.items).some((i) => i.preview === true)).toBe(false);
+    expect(railView(record, "quantify", { brings, door: "free-site" }).rail.find((p) => p.id === "quantify")!.listed.items.length).toBeGreaterThan(0);
   });
   it("with no tool to show, Quantify still says the eligibility check comes first, and one line opens her check", () => {
     const none = gatherBrings({});
