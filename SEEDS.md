@@ -292,3 +292,11 @@ Core alone, packed twice from the pull request's branch with the same result. No
 | Release | Tag | SHA-256 of the packed file |
 |---|---|---|
 | Core 0.12.1 | `core-v0.12.1` | `74ff853ac61d5d5d9b8db8820e55d07541b03bedb4841397d4baabe4efa3eb29` |
+
+### Core 0.12.2 (the maintainer's rulings of 20 and 21 Dec: the folding lists and no preview on the paid site; F4.29, F4.30)
+
+Core alone, packed twice from the pull request's branch with the same result. No other package moved: each accepts any core in the 0.12 series. The packed file was not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.2 | `core-v0.12.2` | `5beb6d5366a163dc2cbc79cf781c1b925796ae99e8745f26b38669b4f0f30d16` |
