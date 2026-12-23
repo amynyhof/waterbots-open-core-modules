@@ -51,12 +51,12 @@ const PLACE_WORDS: Record<LandingPlace, string> = {
 
 /**
  * HIS NOTE FOR A LANDING (findings 7 and 7b): facts for his turn, never a line to say. `visits` counts this place's visits in this session,
- * this one included. On the Project record he asks for the blank boxes he needs.
+ * this one included. On the Project record he asks for the blank boxes he needs, read with the site's map when it is given.
  */
-export function landingNote(place: LandingPlace, visits: number, record: ProjectRecord, map: AgentMap): string {
+export function landingNote(place: LandingPlace, visits: number, record: ProjectRecord, map?: AgentMap): string {
   const where = PLACE_WORDS[place];
   if (visits > 1) return `The person is back on ${where}. Say one short line only: where they are and the next step. Do not introduce the page again, and do not repeat what you said here before.`;
-  const blanks = place === "record" ? recordRows(record, { map }).filter((r) => !r.optional && r.shown === null).map((r) => lower(rowSaid(r.key))) : [];
+  const blanks = place === "record" ? recordRows(record, map === undefined ? {} : { map }).filter((r) => !r.optional && r.shown === null).map((r) => lower(rowSaid(r.key))) : [];
   const ask = blanks.length > 0 ? ` The boxes still blank that you need: ${list(blanks)}. Point to the first one only.` : "";
   return `The person has just landed on ${where}. In one or two short sentences, say what it is for and the one thing to do here.${ask} Never restate a result another agent just gave.`;
 }

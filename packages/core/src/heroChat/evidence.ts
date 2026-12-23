@@ -288,8 +288,10 @@ export interface AskMeta {
    * `open` is his own desk on a visitor's arrival: he speaks first (W29,
    * 16 Nov 2026).
    */
-  at?: 'eligibility' | 'map' | 'quantification' | 'water' | 'open' | 'host' | 'record';
+  at?: 'eligibility' | 'map' | 'quantification' | 'water' | 'open' | 'host' | 'record' | 'dispatches';
   composerId?: string;
+  /** On `dispatches`: how many times the person has opened his Dispatches in this session, this one included (F1.97). */
+  visits?: number;
   /**
    * On a `host`: the page the person has just opened before its agent's task is ready. He hosts there (the maintainer,
    * 18 Dec 2026: there are no early hand-offs): where they are, and the way back.
