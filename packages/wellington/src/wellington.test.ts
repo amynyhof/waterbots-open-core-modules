@@ -549,6 +549,23 @@ describe("his first message and the record (the maintainer's walk of 18 Dec, F1.
   });
 });
 
+describe("a fresh message on each landing on his Dispatches (F1.5)", () => {
+  test("the first visit says what Dispatches is for and the one thing to do; a later one is one short line; he draws no button of his own", async () => {
+    const { emptyRecord } = await import("@waterbots/core/record");
+    const r = emptyRecord();
+    const map = readMap({ next: "gather facts", facts: ["waterSource"] })!;
+    const note = (visits: number) => wellingtonBlocks({ place: "free-site", record: r, map, opened: { lands: "dispatches", visits } }).find((b) => b.startsWith("# Where you are speaking"))!;
+    expect(note(1)).toMatch(/just landed on his Dispatches/);
+    expect(note(1)).toMatch(/the one thing to do here/);
+    expect(note(2)).toMatch(/one short line only/);
+    expect(note(2)).not.toMatch(/just landed/);
+    expect(note(1)).toMatch(/Set no route/);
+    const checked = checkWellingtonTurn({ reply: "This is where the next step and what is waiting are. Start with where the water comes from.", route: "eligibility", abstained: false, answers: [] }, { place: "free-site", map, record: r, opened: { lands: "dispatches", visits: 1 } });
+    expect(checked).toMatchObject({ ok: true, answer: { route: "none" } });
+    expect(openedLine({ lands: "dispatches", visits: 1 })).toBe("(The person has opened Dispatches.)");
+  });
+});
+
 describe("his hello on an empty desk (the walk of 18 Dec, F1.88)", () => {
   test("says what the team does, never beta or what it does not cover yet", () => {
     expect(OPEN_NOTE).toMatch(/never what it does not do yet: do not mention beta/);

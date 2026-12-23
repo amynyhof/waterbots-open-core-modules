@@ -10,6 +10,7 @@
  * The site keeps the call to the model and its key, the daily limits, the buttons and chips on screen, saving and logging.
  */
 import { FINISH_NOTE, afterReply } from "@waterbots/core/lookUp";
+import { landingNote } from "@waterbots/core/teamLead";
 import { knownKindFacts } from "@waterbots/core/projectKinds";
 import { stageWords, typeWords } from "@waterbots/core/projectWords";
 import { doorBlock, type DoorFacts, type Place, type TeamLeadPlace } from "@waterbots/core/places";
@@ -189,12 +190,15 @@ export type Opened =
   /** The person opened a colleague's page before that colleague's task is ready: he hosts there (`hostNote`). */
   | { host: Joined }
   /** The visitor came back from Eligibility to his desk. */
-  | { returned: true };
+  | { returned: true }
+  /** The person has just opened his Dispatches, on this project (F1.5): `visits` counts its visits in this session, this one included. */
+  | { lands: "dispatches"; visits: number };
 
 /** The line the model reads as the visitor's turn when nobody typed. Never shown. */
 export function openedLine(opened: Opened): string {
   if ("host" in opened) return `(The person has opened ${HAND_TO[opened.host]}'s page before ${HAND_TO[opened.host]}'s task is ready. Wellington hosts them there.)`;
   if ("at" in opened) return AT_TURN[opened.at];
+  if ("lands" in opened) return "(The person has opened Dispatches.)";
   return "(The visitor came back from Eligibility.)";
 }
 
@@ -352,6 +356,7 @@ ${LOBBY_FACTS.map((f) => `- ${f}`).join("\n")}`);
   const opened = t.opened;
   if (opened && "host" in opened) out.push(hostNote(opened.host));
   else if (opened && "at" in opened) out.push(opened.at === "open" ? (t.record && !isNewProject(t.record) ? RECORD_NOTE : OPEN_NOTE) : opened.at === "record" ? RECORD_NOTE : stepEndNote(opened.at, map, false, t.place));
+  else if (opened && "lands" in opened && t.record) out.push(`# Where you are speaking\n\n${landingNote(opened.lands, Math.max(1, Math.floor(opened.visits)), t.record)} Set no route: the next step's button is already on the page.`);
   else if (t.replyingAt) out.push(stepEndNote(t.replyingAt, map, true, t.place));
   // The same question again: this one has to end in an answer.
   if ((t.pass ?? 1) > 1) out.push(map && map.next !== "report or sign-up" ? `${FINISH_NOTE} A step is still ahead, so never say the screening, or every step, is done.` : FINISH_NOTE);
@@ -378,7 +383,9 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   const pass = t.pass ?? 1;
   const hosting = t.opened !== undefined && "host" in t.opened;
   const at = t.opened && "at" in t.opened ? t.opened.at : null;
-  const set: Route | null = hosting || at === "record" ? "none" : map && at && at !== "open" ? stepEndRoute(at, map) : map && t.replyingAt ? stepEndRoute(t.replyingAt, map) : null;
+  // On his Dispatches the next step's button is already on the page (F1.5): his landing turn draws none of its own.
+  const lands = t.opened !== undefined && "lands" in t.opened;
+  const set: Route | null = hosting || lands || at === "record" ? "none" : map && at && at !== "open" ? stepEndRoute(at, map) : map && t.replyingAt ? stepEndRoute(t.replyingAt, map) : null;
   const checked = readWellingtonAnswer(set !== null && typeof parsed === "object" && parsed !== null ? { ...parsed, route: set } : parsed, {
     place: t.place,
     ...(t.place === "home" ? { projectIds: homeShown(t.home).map((p) => homePiece(p.id, HOME_CAPS.id)) } : {}),
