@@ -300,3 +300,12 @@ Core alone, packed twice from the pull request's branch with the same result. No
 | Release | Tag | SHA-256 of the packed file |
 |---|---|---|
 | Core 0.12.2 | `core-v0.12.2` | `5beb6d5366a163dc2cbc79cf781c1b925796ae99e8745f26b38669b4f0f30d16` |
+
+### Core 0.12.3 and Wellington 0.10.0 (the maintainer, 22 Dec: his message on each landing on Dispatches; F1.97)
+
+Packed twice from the pull request's branch with the same result. No other package moved: each accepts any core in the 0.12 series. The packed files were not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.3 | `core-v0.12.3` | `5c8f28033afc716bc85e3450ecc79279bf173c6ae2720d2bc94e648172d90f50` |
+| Wellington 0.10.0 | `wellington-v0.10.0` | `e6302b177a29ea2623640557b010ba2508580ed8dfdd2a51e5fedf41b19d1b04` |
