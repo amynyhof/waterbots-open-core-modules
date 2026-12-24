@@ -232,3 +232,4 @@ describe("a pathway that reads more to learn is in play (the maintainer, 10 Dec;
     expect(loadedFor({ ...r, ruling: out }, brings, { door: "paid-site" }).workspace.map((b) => b.id)).not.toContain("made-up-calc");
   });
 });
+

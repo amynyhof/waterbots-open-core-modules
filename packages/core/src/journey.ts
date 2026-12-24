@@ -14,7 +14,7 @@
  * Only real things are declared: the eligibility check, the two calculators, and the carbon checklist and report.
  * An empty spot says "coming soon" once, never made-up items.
  */
-import { METHODS, PATHWAYS, agentMap, isTransitioning, joiningCalculators, partState, rulingInForce, type MethodId } from "./agentMap.js";
+import { METHODS, PATHWAYS, agentMap, isTransitioning, joiningCalculators, partState, rulingInForce, stepOf, type MethodId } from "./agentMap.js";
 import type { ChangeLog } from "./changes.js";
 import { CONSOLE_STEPS, JOURNEY_WORDS, type ConsoleStep } from "./consoleWords.js";
 import { CREW } from "./crew.js";
@@ -283,6 +283,11 @@ export interface RailPhase extends JourneyPhase {
   stateWords: string;
   /** The phase the person is in (rule 10): the phases after it are pale. None when the screen has no current phase. */
   current: boolean;
+  /**
+   * The phase of the one next step (the maintainer's ruling of 24 Dec, F1.102 and F4.36): the step of the person's journey, whichever page
+   * they are looking at. Its list stays open. None while the next step is filling in the record.
+   */
+  next: boolean;
   /** Every real thing in it is done, and there is at least one. An empty phase is never finished. */
   finished: boolean;
   /**
@@ -464,6 +469,8 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
     return items.some((i) => i.phase === phase && i.state !== "not started") ? "in-progress" : "nothing-yet";
   };
   const currentNumber = shown === null ? null : phaseOf(shown).number;
+  const handTo = map.handOn.show ? map.handOn.to : null;
+  const nextPhase = handTo === null ? null : (stepOf(map, handTo)?.id ?? null);
   // "After sign-up" is said once (the walk of 15 Dec, finding 5), as a heading above the first phase that waits for it, so it reads as
   // covering every phase under it (the walk of 19 Dec, F4.25).
   const firstAfter = PHASES.find((p) => !open.includes(p.id))?.id;
@@ -477,7 +484,7 @@ export function railView(record: ProjectRecord, current: PhaseId | null, options
     const others = group(p.id, (k) => k !== "output");
     const both = items.filter((i) => i.phase === p.id).sort((a, b) => Number(a.shelf === "library") - Number(b.shelf === "library") || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
     return {
-      ...p, state, stateWords: JOURNEY_WORDS.phaseStates[state], current: p.id === shown,
+      ...p, state, stateWords: JOURNEY_WORDS.phaseStates[state], current: p.id === shown, next: p.id === nextPhase,
       finished: mine.length > 0 && mine.every((i) => i.state === "submitted"),
       later, afterSignUp, coming, firstAfterSignUp: p.id === firstAfter,
       note: afterSignUp ? null : coming !== null ? JOURNEY_WORDS.coming(coming) : null,

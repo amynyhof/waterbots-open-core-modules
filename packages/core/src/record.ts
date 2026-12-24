@@ -1081,9 +1081,11 @@ export function changeFacts(record: ProjectRecord, agent: AgentId, given: GivenF
   }
   // The water the source gave before the project was said about the other source, so it is asked again.
   if (changed.includes("waterSource") && given.withoutProjectM3PerYear === undefined) delete start.facts.withoutProjectM3PerYear;
-  // What the project does was said about the source and the treatment as they were, so it comes off with them. A new
-  // line in the same answer takes its place.
-  if (!owner && (changed.includes("waterSource") || changed.includes("treatment"))) delete start.facts.does;
+  // What the project does, said in a chat about the source and the treatment as they were, comes off with them; a new line
+  // in the same answer takes its place. A description the person typed in the record's own box stays: an agent never takes
+  // away the person's own words there (the walk of 24 Dec: hers was lost when Phoebe changed the treatment, paid F1.6).
+  const typedInBox = start.facts.does?.source.note?.includes("Project Record page") === true;
+  if (!owner && !typedInBox && (changed.includes("waterSource") || changed.includes("treatment"))) delete start.facts.does;
   // EVERY READING IS WORKED OUT AGAIN when a fact changes (the rulings page, section 4): each pathway's reading comes off,
   // and the eligibility agent is called again, with the rows it set kept for it to check.
   const readingsOff = changed.length > 0 && Object.keys(start.pathways).length + Object.keys(start.eligibility ?? {}).length > 0;

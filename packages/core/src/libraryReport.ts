@@ -15,7 +15,7 @@
  *    new dated report beside it (family 10, not built here).
  */
 import { SEAL_PACKAGES, type SealPackage, type SealRead } from "./seal.js";
-import { isoDay, preparedDay } from "./screeningReport.js";
+import { isoDay, preparedDay } from "./reportDays.js";
 
 export const LIBRARY_REPORT_WORDS = {
   title: "Screening report",

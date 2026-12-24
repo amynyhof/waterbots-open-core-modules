@@ -36,7 +36,7 @@ import { outsideTodaysTypes } from "@waterbots/core/recordRows";
 /** What he tells a visitor whose project is not a safe water supply (the coach's call of 13 Dec). Wider types are filed in the methods family (F2). */
 export const NOT_WATER_LINE = "not worked out yet. Today's funding pathways cover safe water supply, and this project is not one. Tell the visitor that plainly, in one sentence, and do not guess a type.";
 import { readWellingtonAnswer, type Route, type WellingtonAnswer } from "./answer.js";
-import { guardRoute, mapBlock, saysAllDone, stepEndNote, stepEndRoute, type Joined, type MapNote } from "./map.js";
+import { NAME, guardRoute, mapBlock, saysAllDone, stepEndNote, stepEndRoute, type Joined, type MapNote } from "./map.js";
 
 // ── What the record already holds ───────────────────────────────────────────────────────────────────────────────
 
@@ -170,7 +170,14 @@ export const OPEN_NOTE =
  * box, with its chips. Facts, never a line to say.
  */
 export const RECORD_NOTE =
-  "# Where you are speaking\n\nThe person is on the Project record now, and the record form is beside you. In one or two short sentences, ask for the first blank box the agent map names, and set it as the field you ask about, so its chips show. If they have just filled a box, you may say in a few words that you see it. Do not say again who you are or what the team does. Set no route.";
+  "# Where you are speaking\n\nThe person is on the Project record now, and the record form is beside you. If they have just filled a box, you may say in a few words that you see it. Do not say again who you are or what the team does. Set no route.\n\nTHERE IS ONE NEXT STEP, the one the agent map above names (the maintainer's ruling of 24 Dec). When it is a colleague's step, say in one sentence that that colleague is ready whenever they are and that the button under your message goes there; say that the other boxes can be filled in any time, and call none of them the next step, ask for none, and set no field you ask about. When the next step is filling in the record, ask for the first blank box the agent map names, in one or two short sentences, and set it as the field you ask about, so its chips show; say they can tell you here in the chat or fill it in on the record beside you.";
+
+/**
+ * HIS ORIENTATION THE FIRST TIME THE SCREEN SPLITS (the maintainer's walk of 23 Dec, core F1.98). "Get started" moves his chat to the side of
+ * the record, and the move was jarring. The first time, he orients the person before he carries on. Facts, never a line to say.
+ */
+export const FIRST_RECORD_NOTE =
+  "This is the first time the person sees the record in this visit: their screen has just split, with the record in the middle and your chat at the side. Before anything else, orient them in one or two short sentences, in your own words: the team here uses tools to guide them through the steps of impact funding; your tool is the Project record, the facts every agent on the team reads, and you fill it in with them. Then carry on as above.";
 
 /**
  * HE HOSTS (the maintainer, 18 Dec 2026: how a free screening works). There are no early hand-offs: a hand-off means his task is done and he
@@ -178,15 +185,21 @@ export const RECORD_NOTE =
  * that chat: where they are, what is still needed, and the way back on task. The map's block above says what the one next step is. Facts and
  * instructions, never a line to say.
  */
-export function hostNote(at: Joined): string {
+export function hostNote(at: Joined, map: MapNote | null = null): string {
   const who = HAND_TO[at];
-  return `# Where you are speaking\n\nThe person has opened ${who}'s page, and ${who}'s work on this project cannot start yet: the agent map above says what the one next step is. You are the host, and you are speaking in ${who}'s chat, under ${who}'s own short message. Two short sentences, in your own words, and no more: say where they are and that ${who}'s work starts once a few more facts are in; then offer to head back to the Project record and pick up where you left off. The button under your message does it. When another colleague's work comes first instead, offer to head to that colleague. Ask for no fact here and set no field you ask about: you ask the question once they are back on the record. Do not hand them over, do not say who you are again, and do not repeat ${who}'s message.`;
+  // HIS WORDS AND HIS BUTTON POINT THE SAME WAY (the walk of 24 Dec, core F1.101): the way back core draws is the one next step on the map.
+  const first = map !== null && map.next === "call" && map.agent !== undefined ? NAME[map.agent] : null;
+  const way =
+    first !== null
+      ? `then offer to head to ${first}, whose step comes first. The button under your message goes to ${first}; do not offer the Project record.`
+      : "then offer to head back to the Project record and pick up where you left off. The button under your message does it.";
+  return `# Where you are speaking\n\nThe person has opened ${who}'s page, and ${who}'s work on this project cannot start yet: the agent map above says what the one next step is. You are the host, and you are speaking in ${who}'s chat, under ${who}'s own short message. Two short sentences, in your own words, and no more: say where they are and that ${who}'s work starts later; ${way} Ask for no fact here and set no field you ask about. Do not hand them over, do not say who you are again, and do not repeat ${who}'s message.`;
 }
 
 /** What opened this turn, when the visitor did not type it. */
 export type Opened =
   /** He joins a colleague's chat at the end of a step, or opens his own desk. */
-  | { at: Joined | "open" | "record" }
+  | { at: Joined | "open" | "record"; first?: boolean }
   /** The person opened a colleague's page before that colleague's task is ready: he hosts there (`hostNote`). */
   | { host: Joined }
   /** The visitor came back from Eligibility to his desk. */
@@ -354,8 +367,12 @@ ${LOBBY_FACTS.map((f) => `- ${f}`).join("\n")}`);
   const map = lobby ? null : (t.map ?? null);
   if (map) out.push(mapBlock(map, t.place, t.opened !== undefined && "host" in t.opened));
   const opened = t.opened;
-  if (opened && "host" in opened) out.push(hostNote(opened.host));
-  else if (opened && "at" in opened) out.push(opened.at === "open" ? (t.record && !isNewProject(t.record) ? RECORD_NOTE : OPEN_NOTE) : opened.at === "record" ? RECORD_NOTE : stepEndNote(opened.at, map, false, t.place));
+  if (opened && "host" in opened) out.push(hostNote(opened.host, map));
+  else if (opened && "at" in opened) {
+    const record = opened.at === "record" || (opened.at === "open" && t.record !== undefined && t.record !== null && !isNewProject(t.record));
+    const at = opened.at;
+    out.push(record ? (opened.first === true ? `${RECORD_NOTE}\n\n${FIRST_RECORD_NOTE}` : RECORD_NOTE) : at === "open" || at === "record" ? OPEN_NOTE : stepEndNote(at, map, false, t.place));
+  }
   else if (opened && "lands" in opened && t.record) out.push(`# Where you are speaking\n\n${landingNote(opened.lands, Math.max(1, Math.floor(opened.visits)), t.record)} Set no route: the next step's button is already on the page.`);
   else if (t.replyingAt) out.push(stepEndNote(t.replyingAt, map, true, t.place));
   // The same question again: this one has to end in an answer.
@@ -399,7 +416,9 @@ export function checkWellingtonTurn(parsed: unknown, t: TurnInput): TurnOutcome 
   const route = holds ? "none" : guarded;
   // Hosting asks nothing on another agent's page, and his first message on a new project asks nothing either (F1.86, F1.82): no field
   // asked about, no chips. The site draws the way back, or "Get started" and "Keep chatting", from core.
-  const quiet = hosting || (at === "open" && t.record !== undefined && t.record !== null && isNewProject(t.record));
+  // On his Dispatches he points to the open items and their buttons take the person to the task; he fills no tool there (the maintainer's
+  // ruling of 23 Dec, core F1.100), so his landing turn asks no field either.
+  const quiet = hosting || lands || (at === "open" && t.record !== undefined && t.record !== null && isNewProject(t.record));
   const answer: WellingtonAnswer = quiet ? (({ asking: _asking, fieldChips: _chips, ...rest }) => ({ ...rest, route, answers: [] }))(checked) : { ...checked, route };
   if (isDegenerateReply(answer.reply)) return { ok: false, fault: "too short" };
   const tooSoon = map !== null && map.next !== "report or sign-up" && saysAllDone(answer.reply);

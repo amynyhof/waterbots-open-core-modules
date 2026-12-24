@@ -210,6 +210,15 @@ describe("1c: the way back to the team lead (findings 6, 7 and 7b)", () => {
     expect(formReaction(before, after, null, map)).toBeNull();
   });
 
+  test("once the next agent is ready, a box filled after that is never followed by \"Next\" (F1.102)", () => {
+    const before = fill(FILLED);
+    const after = fill([{ key: "does", value: "A made-up borehole." }], before);
+    const map = (record: ProjectRecord) => agentMap({ place: "free-site", record });
+    const line = formReaction(before, after, "does", map);
+    expect(line).toMatch(/is ready whenever you are\.$/);
+    expect(line).not.toMatch(/Next,/);
+  });
+
   test("when the record first has what the next agent needs, he says so once", () => {
     const before = fill(FILLED.slice(0, -1));
     const after = fill(FILLED);

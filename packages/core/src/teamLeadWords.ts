@@ -13,6 +13,8 @@ export const TEAM_LEAD_WORDS = {
   /** The box he asked about is filled, and the next blank he needs. */
   gotIt: (label: string) => `Thanks, ${lower(label)} is in.`,
   next: (label: string) => `Next, ${lower(label)}.`,
+  /** Once a colleague's step is ready, the one next step stays that step (the maintainer's ruling of 24 Dec, F1.102). */
+  stillReady: (name: string) => `${name} is ready whenever you are.`,
   /** New boxes, and why. */
   newBoxes: (labels: readonly string[], agent: string) => `${labels.length === 1 ? "A new box appeared" : "New boxes appeared"} from that answer: ${list(labels.map(lower))}. ${agent} needs ${labels.length === 1 ? "it" : "them"} to check the project.`,
 } as const;

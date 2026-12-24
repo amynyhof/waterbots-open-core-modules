@@ -59,7 +59,7 @@ describe("the map has him point to the field", () => {
   test("a new project: the person fills in the source, the treatment and home use on the form", () => {
     const r = newProjectRecord();
     const block = mapBlock(mapNote(r, agentMap({ place: "paid-site", record: r }))!, "paid-site");
-    expect(block).toMatch(/fills in where the water comes from and whether the project treats the water, and where and whether people use the water/);
+    expect(block).toMatch(/gives where the water comes from and whether the project treats the water, and where and whether people use the water/);
     expect(block).toMatch(/write nothing yourself/);
   });
   test("after Phoebe, the source's safety is asked when it decides: he points to its field, and filling it brings Violet in", () => {
