@@ -169,6 +169,8 @@ export const RECORD_FORM_WORDS = {
   edit: "Edit",
   /** The form's own button (round 3, item 2): the site shows the saved page when it is pressed. */
   done: "Done",
+  /** The same button while a box the next step needs is blank (the maintainer's ruling of 24 Dec, F1.111). */
+  save: "Save",
   /** Beside Done while a row the set-up needs is blank. The person may still press Done. */
   stillBlank: (blank: number) => (blank === 1 ? "1 box is still blank." : `${blank} boxes are still blank.`),
   saved: (date: string) => `Saved ${date}`,

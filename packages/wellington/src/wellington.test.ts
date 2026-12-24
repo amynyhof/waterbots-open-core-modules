@@ -155,7 +155,7 @@ describe("from core's map, on the shared record", () => {
     expect(lobbyBlocks[0]).toMatch(/header names you/);
     expect(validate({ reply: "Happy to help with that.", route: "eligibility", context: { does: "A made-up borehole." }, abstained: false }, { place: "lobby-chat" })).toEqual({
       reply: "Happy to help with that.",
-      answers: ["Keep chatting"],
+      answers: [],
       route: "none",
       abstained: false,
     });
@@ -383,7 +383,7 @@ describe("the walk of 6 Dec: the lobby, his header, the change he noticed and th
   test("item 4: no answer chip repeats a lobby button", () => {
     const chips = ["I'd like to start the screening", "Start screening", "Sign up", "Tell me what it costs", "Sign me up", "Create an account"];
     const a = validate({ reply: "That sounds like a real project. Would you like to start the screening or sign up?", route: "none", abstained: false, answers: chips }, { place: "lobby-chat" });
-    expect(a?.answers).toEqual(["Tell me what it costs", "Keep chatting"]);
+    expect(a?.answers).toEqual(["Tell me what it costs"]);
     // Elsewhere his chips are untouched.
     expect(validate({ reply: "Shall we start the screening?", route: "none", abstained: false, answers: ["Start screening"] }, { place: "free-site" })?.answers).toEqual(["Start screening"]);
     expect(LOBBY_CHAT_MD).toMatch(/Start screening/);
@@ -598,5 +598,22 @@ describe("one next step, everywhere (the maintainer's ruling of 24 Dec, F1.98 to
     const checked = checkWellingtonTurn({ reply: "Your next step is the record. The button takes you there.", route: "none", abstained: false, answers: [], asking: "waterSource" }, { place: "free-site", map: map({}), record: emptyRecord(), opened: { lands: "dispatches", visits: 2 } });
     expect(checked).toMatchObject({ ok: true });
     if (checked.ok) expect((checked.answer as { asking?: unknown }).asking ?? null).toBeNull();
+  });
+});
+
+// ── The maintainer's walk of the live free site, 24 Dec (F1.109, F1.112) ─────────────────────────────────────────
+
+describe("the walk of 24 Dec on the live site: the lobby's chips and his orientation after the lobby", () => {
+  test("F1.109: no answer chip in the lobby says Keep chatting, even when he gives one", () => {
+    const a = validate({ reply: "That sounds like a real project. Would you like to start the screening or sign up?", route: "none", abstained: false, answers: ["Tell me what it costs", "Keep chatting"] }, { place: "lobby-chat" });
+    expect(a?.answers).toEqual(["Tell me what it costs"]);
+  });
+  test("F1.112: a line carried from the lobby, with the record just opened, gets the orientation before his answer; not otherwise", () => {
+    const record = addGivenFacts(newProjectRecord(), "wellington", { does: "We drill boreholes" }).record;
+    const map = mapNote(record, agentMap({ place: "free-site", record }));
+    const carried = wellingtonBlocks({ place: "free-site", record, map, orient: true }).join("\n");
+    expect(carried).toMatch(/came in from the lobby/);
+    expect(carried).toMatch(/your tool is the Project record/);
+    expect(wellingtonBlocks({ place: "free-site", record, map }).join("\n")).not.toMatch(/came in from the lobby/);
   });
 });

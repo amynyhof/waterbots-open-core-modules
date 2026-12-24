@@ -22,7 +22,7 @@ import { EXACT_NAMES_FACT } from "@waterbots/core/chat";
 
 /**
  * HOW HE LEADS IN THE LOBBY (the walk of 15 Dec, findings 3 and 4): facts, never lines to say. He recommends the free screening first and says
- * what it gives; he does not lead with what he cannot do. The site draws "Start screening" and "Sign up"; his answer carries "Keep chatting".
+ * what it gives; he does not lead with what he cannot do. The site draws "Start screening" and "Sign up"; his answer carries no "Keep chatting" (F1.109).
  */
 export const LOBBY_FACTS: readonly string[] = [
   "Recommend the free screening first, and say in a few words what it gives: whether the project might earn carbon credits or volumetric water benefits, and a first estimate. It takes a few minutes.",
@@ -176,6 +176,10 @@ export const RECORD_NOTE =
  * HIS ORIENTATION THE FIRST TIME THE SCREEN SPLITS (the maintainer's walk of 23 Dec, core F1.98). "Get started" moves his chat to the side of
  * the record, and the move was jarring. The first time, he orients the person before he carries on. Facts, never a line to say.
  */
+/** The same orientation on the first turn after a line carried in from the lobby (F1.112): he answers what they said after it. */
+export const CARRIED_ORIENT_NOTE =
+  "The person's words came in from the lobby, and their screen has just split, with the Project record in the middle and your chat at the side. Before anything else, orient them in one or two short sentences, in your own words: the team here uses tools to guide them through the steps of impact funding; your tool is the Project record, the facts every agent on the team reads, and you fill it in with them. Then answer what they said, and ask the one next thing the agent map names. Set no route.";
+
 export const FIRST_RECORD_NOTE =
   "This is the first time the person sees the record in this visit: their screen has just split, with the record in the middle and your chat at the side. Before anything else, orient them in one or two short sentences, in your own words: the team here uses tools to guide them through the steps of impact funding; your tool is the Project record, the facts every agent on the team reads, and you fill it in with them. Then carry on as above.";
 
@@ -313,6 +317,11 @@ export interface TurnInput {
   found?: readonly FoundPathway[] | null;
   /** What opened this turn, when nobody typed. */
   opened?: Opened;
+  /**
+   * On a turn the person typed: their line came in from the lobby and the record has just opened beside him for the first time in this visit,
+   * so he orients them before he answers (the walk of 24 Dec, F1.112). Only with no `opened`.
+   */
+  orient?: boolean;
   /** The visitor answered him in a colleague's chat, where he had joined at the end of a step. */
   replyingAt?: Joined;
   /** 1 for the first call, 2 when the same question goes again. */
@@ -374,6 +383,7 @@ ${LOBBY_FACTS.map((f) => `- ${f}`).join("\n")}`);
     out.push(record ? (opened.first === true ? `${RECORD_NOTE}\n\n${FIRST_RECORD_NOTE}` : RECORD_NOTE) : at === "open" || at === "record" ? OPEN_NOTE : stepEndNote(at, map, false, t.place));
   }
   else if (opened && "lands" in opened && t.record) out.push(`# Where you are speaking\n\n${landingNote(opened.lands, Math.max(1, Math.floor(opened.visits)), t.record)} Set no route: the next step's button is already on the page.`);
+  else if (t.orient === true && t.record) out.push(`# Where you are speaking\n\n${CARRIED_ORIENT_NOTE}`);
   else if (t.replyingAt) out.push(stepEndNote(t.replyingAt, map, true, t.place));
   // The same question again: this one has to end in an answer.
   if ((t.pass ?? 1) > 1) out.push(map && map.next !== "report or sign-up" ? `${FINISH_NOTE} A step is still ahead, so never say the screening, or every step, is done.` : FINISH_NOTE);

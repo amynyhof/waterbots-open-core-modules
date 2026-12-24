@@ -78,9 +78,10 @@ export interface RecordFormProps {
   asks?: readonly FactKey[];
   /**
    * THE FORM'S DONE BUTTON (round 3, item 2). The site shows the saved page when it is pressed, never on its own when a box is filled. Left out:
-   * no Done (a read-only face).
+   * no Done (a read-only face). While a box the next step needs is blank (the map's `handOn.waitingOn`), the button reads "Save" and passes
+   * `ready: false`: the record is kept and closed, and the person cannot move on until it is (the maintainer's ruling of 24 Dec, F1.111).
    */
-  onDone?: () => void;
+  onDone?: (ready: boolean) => void;
 }
 
 const box: CSSProperties = {
@@ -298,6 +299,8 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
   const all = rows.length + extraRows.length;
   const picked = rows.some((r) => r.key === "type");
   const blank = setupBlank(record, asked).length;
+  // DONE ONLY WHEN HE HAS WHAT HE NEEDS (the maintainer's ruling of 24 Dec, F1.111): until then the button saves and closes.
+  const ready = map === undefined || map.handOn.waitingOn.length === 0;
   // A value the form could not keep outranks the site's own notice: a save that dropped a value never reads "Saved".
   const shown: SaveNotice | null = dropped !== null ? { tone: "fail", text: droppedLine(dropped) } : notice !== null && notice.tone === "ok" && dirty ? null : notice;
   return (
@@ -339,8 +342,8 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
         {readOnly || onDone === undefined ? null : (
           <div data-record-done-row="" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 16, marginTop: 20 }}>
             {blank === 0 ? null : <span data-record-still-blank="" style={{ fontSize: 14, color: quiet }}>{RECORD_FORM_WORDS.stillBlank(blank)}</span>}
-            <button type="button" data-record-done="" onClick={onDone} style={{ minHeight: TAP_MIN, padding: "0 24px", font: "inherit", fontSize: 15, fontWeight: 600, color: LOOK.colours.white, background: blue, border: `1px solid ${blue}`, borderRadius: 8, cursor: "pointer" }}>
-              {RECORD_FORM_WORDS.done}
+            <button type="button" data-record-done="" {...(ready ? {} : { "data-record-save": "" })} onClick={() => onDone(ready)} style={{ minHeight: TAP_MIN, padding: "0 24px", font: "inherit", fontSize: 15, fontWeight: 600, color: LOOK.colours.white, background: blue, border: `1px solid ${blue}`, borderRadius: 8, cursor: "pointer" }}>
+              {ready ? RECORD_FORM_WORDS.done : RECORD_FORM_WORDS.save}
             </button>
           </div>
         )}

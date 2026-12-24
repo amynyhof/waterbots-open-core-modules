@@ -303,7 +303,21 @@ export function saidIt(fill: Fill, said: TheirWords | string): boolean {
  * PREFILL THE FORM FROM WHAT HE HEARD. `said` is the person's own words, from `theirWords` (never his, never the site's). The record handed in is not changed. Each fill is checked on
  * its own: one refused fill never stops the others.
  */
+/**
+ * THE COUNTRY THE PERSON NAMED (the walk of 24 Dec, F1.110): she said "boreholes in kenya" and the box stayed blank, because his answer left it out.
+ * A country is worked out by core from her own words, by the same reading `saidIt` uses: only when exactly one country is named. Null otherwise.
+ */
+export function countryNamed(said: TheirWords | string): string | null {
+  const named = COUNTRY_NAMES.filter(([iso]) => saidIt({ box: "country", value: iso }, said));
+  return named.length === 1 ? named[0]![0] : null;
+}
+
 export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said: TheirWords, options: { log?: ChangeLog; saved?: boolean; at?: string } = {}): PrefillResult {
+  // A country she named fills the blank box even when his answer left it out (F1.110). His own country fill, when he gave one, goes first.
+  if (!fills.some((f) => f.box === "country") && isBlank(record, "country")) {
+    const iso = countryNamed(said);
+    if (iso !== null) fills = [...fills, { box: "country", value: iso }];
+  }
   let out = record;
   let log: ChangeLog = options.log ?? { entries: [] };
   const filled: PrefillResult["filled"] = [];
