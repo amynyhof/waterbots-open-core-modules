@@ -346,10 +346,20 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     const tree = expandAll(<JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="eligibility" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => { recordClicks += 1; }} onOpen={(id, shelf) => got.push([id, shelf])} />);
     const buttons = findAll(tree, (n) => n.type === "button" && typeof n.props.onClick === "function");
     for (const b of buttons.filter((x) => x.props["data-record"] === undefined && x.props["data-back"] === undefined)) (b.props.onClick as () => void)();
-    // Each thing opens by its own row; a phase's name folds its list and opens nothing (F4.29). Only the current phase's list is open.
-    expect(got).toEqual([["made-up-check", "workspace"]]);
+    // Each thing opens by its own row; a phase's name folds its list and opens nothing (F4.29). The current phase's list is open, and the
+    // list of the journey's next step (F4.36).
+    expect(got[0]).toEqual(["made-up-check", "workspace"]);
+    expect(got.every(([, shelf]) => shelf === "workspace" || shelf === "library")).toBe(true);
     for (const b of buttons.filter((x) => x.props["data-record"] !== undefined)) (b.props.onClick as () => void)();
     expect(recordClicks).toBe(1);
+  });
+  it("the phase of the journey's one next step is marked and its list starts open, whichever page is shown (F4.36)", () => {
+    const record = project({ pathways: readings({ carbon: "likely" }) });
+    const view = railView(record, null, { brings: declared });
+    const next = view.rail.filter((p) => p.next);
+    expect(next).toHaveLength(1);
+    const html = renderToStaticMarkup(<JourneyRail record={record} current={null} options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);
+    expect(html).toMatch(new RegExp(`aria-label="${next[0]!.name}"[^>]*>\\s*<button[^>]*data-phase-row=""[^>]*aria-expanded="true"`));
   });
   it("a phase's name folds and unfolds its list; only the phase the person is on starts open (F4.29)", () => {
     const html = renderToStaticMarkup(<JourneyRail record={project({ pathways: readings({ carbon: "likely" }) })} current="partners" options={{ brings: declared }} projectName="P" onHome={() => {}} onRecord={() => {}} onOpen={() => {}} />);

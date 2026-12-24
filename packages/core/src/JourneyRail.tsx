@@ -152,8 +152,9 @@ function Phase({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Recor
   // except the one of the phase the person is on; when they move to another phase, that one opens and the person's own folding is
   // forgotten. Its things open by their own rows. A phase with nothing yet says why when its name is clicked, as before.
   const [chosen, setChosen] = useState<boolean | null>(null);
-  useEffect(() => setChosen(null), [phase.current]);
-  const folded = chosen ?? !phase.current;
+  useEffect(() => setChosen(null), [phase.current, phase.next]);
+  // Open by itself: the page's own phase, and the phase of the journey's one next step (the walk of 24 Dec, F4.36).
+  const folded = chosen ?? !(phase.current || phase.next);
   const has = phase.listed.items.length > 0;
   const choose = (): void => (has ? setChosen(!folded) : setSaid((v) => !v));
   return (

@@ -21,6 +21,8 @@
  *
  * The frame computes nothing and holds no method's words. Its own words are the ones every report shares.
  */
+export { isoDay, preparedDay } from "./reportDays.js";
+import { isoDay, preparedDay } from "./reportDays.js";
 import { createContext, useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { accuracyLine, type AccuracyCheck } from "./accuracy.js";
 import { agentStyle } from "./agentColours.js";
@@ -168,21 +170,6 @@ export interface ScreeningReportProps {
   kept?: string | null;
   /** The contact line, in the site's own words. */
   contact?: ReactNode;
-}
-
-/** The day, as the masthead prints it: "29 November 2026". */
-export function preparedDay(when: Date | string, timeZone?: string): string {
-  const day = typeof when === "string" ? new Date(when.length === 10 ? `${when}T12:00:00Z` : when) : when;
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", ...(timeZone !== undefined ? { timeZone } : {}) }).format(day);
-}
-
-/** The day as YYYY-MM-DD, for the accuracy line's "as of this report's date". */
-export function isoDay(when: Date | string, timeZone?: string): string {
-  if (typeof when === "string" && /^\d{4}-\d{2}-\d{2}$/.test(when)) return when;
-  const day = typeof when === "string" ? new Date(when) : when;
-  const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", ...(timeZone !== undefined ? { timeZone } : {}) }).formatToParts(day);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 /** Every source the parts name, once each, in the order of the sections. */

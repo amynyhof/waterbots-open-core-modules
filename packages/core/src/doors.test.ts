@@ -60,6 +60,13 @@ describe("when the source or the treatment changes, every reading is worked out 
     expect(out.record.eligibility?.["vwba-2.0"]?.rows.c1?.state).toBe("met");
     expect(out.record.facts.does).toBeUndefined();
   });
+  test("a description the person typed in the record's box stays when an agent changes the source or the treatment (paid F1.6)", () => {
+    const typed = addGivenFacts(newProjectRecord(), "wellington", { waterSource: "new", treatment: "central", does: "Boreholes in communities", stage: "paper" }, { via: "record page" }).record;
+    expect(typed.facts.does?.source.note).toContain("Project Record page");
+    const out = changeFacts(typed, "phoebe", { treatment: "none" });
+    expect(out.changed).toContain("treatment");
+    expect(out.record.facts.does?.value).toBe("Boreholes in communities");
+  });
   test("a new line in the same answer takes the old one's place", () => {
     const out = changeFacts(walked(), "wellington", { waterSource: "existing", does: "A borehole the village already uses" });
     expect(out.record.facts.does?.value).toBe("A borehole the village already uses");

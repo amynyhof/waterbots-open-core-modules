@@ -213,7 +213,7 @@ export function mapNote(record: ProjectRecord, map: AgentMap, options: { reads?:
 
 // ── The block he reads ───────────────────────────────────────────────────────────────────────────────────────────
 
-const NAME: Record<Agent, string> = { wellington: "Wellington", phoebe: "Phoebe", bridget: "Bridget", calvin: "Calvin", violet: "Violet" };
+export const NAME: Record<Agent, string> = { wellington: "Wellington", phoebe: "Phoebe", bridget: "Bridget", calvin: "Calvin", violet: "Violet" };
 const ROUTE_OF: Partial<Record<Agent, Route>> = { phoebe: "eligibility", bridget: "map", calvin: "quantification", violet: "water" };
 const FACT_WORDS: Record<MapFact, string> = {
   waterSource: "where the water comes from",
@@ -274,7 +274,7 @@ export function mapBlock(map: MapNote, place: Place = "free-site", away = false)
     lines.push(`The one next step: ask ${w.ask}.${extra} Why it matters: ${w.why}. "Not sure" is an answer. Ask it once, in plain words, with route "none", and point to its field on the record form (asking "${w.field}"): the person fills it in there, and you write nothing. Once it is filled in, what comes next is ${after}. The screening is not done while this is open.`);
     if (map.facts.length > 1) lines.push(`Still missing, and worth asking for after it: ${map.facts.filter((f) => f !== w.field).map((f) => FACT_WORDS[f]).join(" and ")}.`);
   } else if (map.next === "gather facts") {
-    lines.push(`The one next step: the person fills in ${map.facts.map((f) => FACT_WORDS[f]).join(" and ") || "the basics"} on the ${away ? "Project record, which is another page, not beside this one" : "record form beside you"}. ${away ? "Do not ask for it here: offer the way back to the Project record, where you ask it" : "Point to the first blank field (asking), explain it if they ask"}, and write nothing yourself. Phoebe comes after that.`);
+    lines.push(`The one next step: the person gives ${map.facts.map((f) => FACT_WORDS[f]).join(" and ") || "the basics"} for the ${away ? "Project record, which is another page, not beside this one" : "record form beside you"}. ${away ? "Do not ask for it here: offer the way back to the Project record, where you ask it" : "Point to the first blank field (asking), explain it if they ask, and say they can tell you here in the chat or fill it in on the record"}, and write nothing yourself. Phoebe comes after that.`);
     const question = smallQuestion(map.facts[0]);
     if (question) lines.push(question);
   } else if (map.next === "call" && map.agent) {
@@ -282,9 +282,8 @@ export function mapBlock(map: MapNote, place: Place = "free-site", away = false)
     lines.push(`The one next step: ${stepWords(STEP_OF[map.agent] ?? 1, map.steps)}, with ${helpers.map((a) => NAME[a]).join(" and ")}. Set the route to "${ROUTE_OF[map.agent] ?? "none"}". The screening is not done while this step is ahead, so never say it is.`);
     const intro = introduceLine(helpers, map);
     if (intro) lines.push(`When you hand over: ${intro}`);
-    if (map.facts.length) lines.push(`Still missing, and worth asking for: ${map.facts.map((f) => FACT_WORDS[f]).join(" and ")}.`);
-    const question = smallQuestion(map.facts[0]);
-    if (question) lines.push(question);
+    // ONE NEXT STEP (the maintainer's ruling of 24 Dec, F1.102): what is still blank can be filled in any time, and is never called "next".
+    if (map.facts.length) lines.push(`Still blank, and fine to fill in any time (never call it the next step): ${map.facts.map((f) => FACT_WORDS[f]).join(" and ")}.`);
   } else if (map.next === "point to the WaterBots team") {
     lines.push(`The one next step: no funding path goes forward for now.${place === "free-site" ? " The box under the save button sends the project to the WaterBots team." : ""} Set the route to "none". Do not invite Bridget, Calvin or Violet.`);
   } else {

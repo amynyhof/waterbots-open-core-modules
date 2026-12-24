@@ -571,3 +571,32 @@ describe("his hello on an empty desk (the walk of 18 Dec, F1.88)", () => {
     expect(OPEN_NOTE).toMatch(/never what it does not do yet: do not mention beta/);
   });
 });
+
+describe("one next step, everywhere (the maintainer's ruling of 24 Dec, F1.98 to F1.102)", () => {
+  const map = (over: object) => readMap({ next: "gather facts", facts: ["waterSource"], ...over })!;
+  test("hosting, his words name the way core draws: the next colleague when the map calls one, else the record", () => {
+    const calls = wellingtonBlocks({ place: "free-site", map: map({ next: "call", agent: "phoebe", facts: [] }), opened: { host: "quantification" } }).join("\n");
+    expect(calls).toMatch(/offer to head to Phoebe/);
+    expect(calls).toMatch(/do not offer the Project record/);
+    const gathers = wellingtonBlocks({ place: "free-site", map: map({}), opened: { host: "quantification" } }).join("\n");
+    expect(gathers).toMatch(/head back to the Project record/);
+  });
+  test("on the record he names one next step, says both ways to answer, and orients the person the first time", () => {
+    const first = wellingtonBlocks({ place: "free-site", map: map({}), opened: { at: "record", first: true } }).join("\n");
+    expect(first).toMatch(/THERE IS ONE NEXT STEP/);
+    expect(first).toMatch(/tell you here in the chat or fill it in on the record/);
+    expect(first).toMatch(/your tool is the Project record/);
+    const later = wellingtonBlocks({ place: "free-site", map: map({}), opened: { at: "record" } }).join("\n");
+    expect(later).not.toMatch(/your tool is the Project record/);
+  });
+  test("leftovers are never called next once a colleague's step is ready", () => {
+    const block = mapBlock(map({ next: "call", agent: "phoebe", facts: ["homeUse"] }));
+    expect(block).toMatch(/never call it the next step/);
+    expect(block).not.toMatch(/worth asking for/);
+  });
+  test("on Dispatches he asks no field: its buttons take the person to the task (F1.100)", () => {
+    const checked = checkWellingtonTurn({ reply: "Your next step is the record. The button takes you there.", route: "none", abstained: false, answers: [], asking: "waterSource" }, { place: "free-site", map: map({}), record: emptyRecord(), opened: { lands: "dispatches", visits: 2 } });
+    expect(checked).toMatchObject({ ok: true });
+    if (checked.ok) expect((checked.answer as { asking?: unknown }).asking ?? null).toBeNull();
+  });
+});
