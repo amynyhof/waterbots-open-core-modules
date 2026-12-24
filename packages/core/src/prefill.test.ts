@@ -65,7 +65,8 @@ describe("prefill from the chat: the 12 Dec bar", () => {
     for (const c of CASES) {
       for (const f of c.wrong) {
         const r = prefillForm(newProjectRecord(), [f], c.said);
-        if (r.filled.length > 0) alone++;
+        // Only the wrong box itself counts: a country the person named fills its own blank box (F1.110).
+        if (r.filled.some((x) => x.box === f.box)) alone++;
       }
     }
     expect(alone).toBe(0);
