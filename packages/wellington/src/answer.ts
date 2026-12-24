@@ -29,11 +29,10 @@ function readFills(value: unknown): Fill[] {
   return out;
 }
 
-/** His lobby chips end with "Keep chatting", once. Elsewhere they are as he gave them. */
-function withKeepChatting<T>(chips: T[], lobby: boolean): T[] {
+/** No "Keep chatting" in the lobby: chatting is all the lobby does (the maintainer's walk of 24 Dec, F1.109). Elsewhere his chips are as he gave them. */
+function withoutKeepChatting<T>(chips: T[], lobby: boolean): T[] {
   if (!lobby) return chips;
-  const rest = chips.filter((c) => !(typeof c === "string" && c.trim().toLowerCase() === KEEP_CHATTING.toLowerCase()));
-  return [...rest, KEEP_CHATTING as T];
+  return chips.filter((c) => !(typeof c === "string" && c.trim().toLowerCase() === KEEP_CHATTING.toLowerCase()));
 }
 
 /** Where he sends the visitor this turn. "quantification" is Calvin, "water" is Violet, "map" is Bridget. */
@@ -127,8 +126,8 @@ export function readWellingtonAnswer(value: unknown, known: Known = {}): Welling
   return {
     reply,
     ...(asking !== undefined ? { asking } : {}),
-    // In the lobby "Keep chatting" is always last (the walk of 15 Dec, finding 4), beside the site's "Start screening" and "Sign up".
-    answers: asking === undefined ? withKeepChatting(readChips(given, reply).map(americanSpelling), lobby) : [],
+    // In the lobby no answer chip says "Keep chatting" (F1.109); the site draws "Start screening" and "Sign up".
+    answers: asking === undefined ? withoutKeepChatting(readChips(given, reply).map(americanSpelling), lobby) : [],
     ...(own.length > 0 ? { fieldChips: own } : {}),
     ...(fills.length > 0 ? { fill: fills } : {}),
     route,

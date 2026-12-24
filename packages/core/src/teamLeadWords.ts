@@ -15,6 +15,8 @@ export const TEAM_LEAD_WORDS = {
   next: (label: string) => `Next, ${lower(label)}.`,
   /** Once a colleague's step is ready, the one next step stays that step (the maintainer's ruling of 24 Dec, F1.102). */
   stillReady: (name: string) => `${name} is ready whenever you are.`,
+  /** The record saved and closed before he has what the next step needs (the maintainer's ruling and words of 24 Dec, F1.111). */
+  savedForLater: "OK, we'll save here. Let me know when you're ready to pick back up.",
   /** New boxes, and why. */
   newBoxes: (labels: readonly string[], agent: string) => `${labels.length === 1 ? "A new box appeared" : "New boxes appeared"} from that answer: ${list(labels.map(lower))}. ${agent} needs ${labels.length === 1 ? "it" : "them"} to check the project.`,
 } as const;

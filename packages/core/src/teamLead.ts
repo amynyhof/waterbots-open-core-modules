@@ -104,6 +104,9 @@ export function formReaction(before: ProjectRecord, after: ProjectRecord, asked:
   // ONE NEXT STEP (the maintainer's ruling of 24 Dec, F1.102): once a colleague's step is ready, a blank box is never called "next".
   const handOff = handOffFor(after, map);
   if (handOff !== null) return `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.stillReady(crewName(handOff.agent))}`;
-  const nextBlank = rowsAfter.find((r) => !r.optional && r.shown === null && r.key !== asked);
+  // The next box is one the next step needs, when one is blank (the walk of 24 Dec, F1.111: he asked the name, which nothing waits on).
+  const waiting = new Set<string>(map.handOn.waitingOn);
+  const blanks = rowsAfter.filter((r) => !r.optional && r.shown === null && r.key !== asked);
+  const nextBlank = blanks.find((r) => waiting.has(r.key)) ?? blanks[0];
   return nextBlank === undefined ? TEAM_LEAD_WORDS.gotIt(rowSaid(asked)) : `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.next(rowSaid(nextBlank.key))}`;
 }

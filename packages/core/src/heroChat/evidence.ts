@@ -292,7 +292,7 @@ export interface AskMeta {
   composerId?: string;
   /** On `dispatches`: how many times the person has opened his Dispatches in this session, this one included (F1.97). */
   visits?: number;
-  /** On `record`: the first time the person sees the record in this visit, so he orients them before he carries on (F1.98). */
+  /** On `record`: the first time the person sees the record in this visit, so he orients them before he carries on (F1.98). On a line carried in from the lobby: the same, before he answers it (F1.112). */
   first?: boolean;
   /**
    * On a `host`: the page the person has just opened before its agent's task is ready. He hosts there (the maintainer,
