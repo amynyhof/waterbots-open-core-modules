@@ -309,3 +309,12 @@ Packed twice from the pull request's branch with the same result. No other packa
 |---|---|---|
 | Core 0.12.3 | `core-v0.12.3` | `5c8f28033afc716bc85e3450ecc79279bf173c6ae2720d2bc94e648172d90f50` |
 | Wellington 0.10.0 | `wellington-v0.10.0` | `e6302b177a29ea2623640557b010ba2508580ed8dfdd2a51e5fedf41b19d1b04` |
+
+### Core 0.12.4 and Wellington 0.11.0 (the maintainer's walk of 23 and 24 Dec: one next step, the typed description, the Library entry; F1.98 to F1.102, F1.108, F4.36, F4.37)
+
+Packed twice from the pull request's branch with the same result. No other package moved: each accepts any core in the 0.12 series. The packed files were not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.4 | `core-v0.12.4` | `74d98e69d3cd19d63e5047e73fc62dcd1fd9145e30044dc2e0f24a0e39b18f0e` |
+| Wellington 0.11.0 | `wellington-v0.11.0` | `565ec66a303b161317c7a1d921b49b14cde4dd7f61ed94ba45d7e64d229843f4` |
