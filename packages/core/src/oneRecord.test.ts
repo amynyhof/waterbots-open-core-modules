@@ -22,12 +22,16 @@ describe("the fact table", () => {
       expect(f.writers.length).toBeGreaterThan(0);
     }
   });
-  test("the name is not asked by any agent", () => {
-    expect(factEntry("name").asked).toBe("heard");
-    const record = emptyRecord();
-    const map = agentMap({ place: "free-site", record });
-    const asks = asksFor(record, map);
-    expect([...asks.now, ...asks.later].some((a) => a.fact === "name")).toBe(false);
+  test("the team lead gathers the name, a decent description and people served first (the maintainer, 25 Dec 2026, F1.120)", () => {
+    expect(factEntry("name").asked).toBe("journey");
+    const record = newProjectRecord();
+    const asks = asksFor(record, agentMap({ place: "free-site", record }));
+    expect(asks.now.slice(0, 3).map((a) => [a.fact, a.asker])).toEqual([["name", "wellington"], ["does", "wellington"], ["population.served", "wellington"]]);
+    // A word or two is not a description yet, so it is still asked; four words or more is one.
+    const thin = addGivenFacts(record, "wellington", { does: "boreholes" }).record;
+    expect(asksFor(thin, agentMap({ place: "free-site", record: thin })).now.map((a) => a.fact)).toContain("does");
+    const decent = addGivenFacts(record, "wellington", { does: "Boreholes for three villages in Kenya" }).record;
+    expect(asksFor(decent, agentMap({ place: "free-site", record: decent })).now.map((a) => a.fact)).not.toContain("does");
   });
   test("every agent's reads are listed", () => {
     expect(factsAgentReads("calvin")).toContain("country");
@@ -36,11 +40,11 @@ describe("the fact table", () => {
   test("a new project needs the three facts the type is worked out from, on the form beside the team lead; the type is never asked", () => {
     const record = newProjectRecord();
     const asks = asksFor(record, agentMap({ place: "free-site", record }));
-    expect(asks.now.map((a) => [a.fact, a.asker])).toEqual([["waterSource", "wellington"], ["treatment", "wellington"], ["homeUse", "wellington"]]);
+    expect(asks.now.map((a) => [a.fact, a.asker]).slice(3)).toEqual([["waterSource", "wellington"], ["treatment", "wellington"], ["homeUse", "wellington"]]);
   });
   test("the source and the treatment follow only for a drinking-water type, and are the team lead's", () => {
     const water = made({ type: "C-19" });
-    expect(asksFor(water, agentMap({ place: "free-site", record: water })).now.map((a) => a.fact)).toEqual(["waterSource", "treatment"]);
+    expect(asksFor(water, agentMap({ place: "free-site", record: water })).now.map((a) => a.fact)).toEqual(["name", "does", "population.served", "waterSource", "treatment"]);
     const other = made({ type: "C-12" });
     const asks = asksFor(other, agentMap({ place: "free-site", record: other })).now;
     expect(asks.map((a) => a.fact)).not.toContain("waterSource");
@@ -155,7 +159,7 @@ describe("two writes meeting: the revision and the change list", () => {
 
 describe("she rules again, once, on her own", () => {
   const typed = (): ProjectRecord => {
-    let r = made({ type: "C-19", waterSource: "new", treatment: "central" });
+    let r = made({ type: "C-19", waterSource: "new", treatment: "central", name: "A made-up project", does: "A made-up supply for the tests here", population: { served: 400, mode: "people" } });
     r = addGivenFacts(r, "wellington", { creditedUnderV1: false }).record;
     r.ruling = ruleOn(r);
     return r;

@@ -3,6 +3,7 @@ import { agentMap } from "./agentMap";
 import { addGivenFacts, newProjectRecord, type PathwayReading } from "./record";
 import { readSeal, writeSeal } from "./seal";
 import { countQuestions, differingFacts, runLobby, runWalk, sameFacts, type WalkScript } from "./walk";
+import { withBasics } from "../test-helpers/basics";
 
 const by = { by: "phoebe" as const, note: "her check" };
 const likely = (): PathwayReading => ({ reading: "likely", reason: "A made-up reason.", wouldChange: "Nothing here.", source: by });
@@ -11,6 +12,7 @@ const likely = (): PathwayReading => ({ reading: "likely", reason: "A made-up re
 const SCRIPT: WalkScript = {
   volunteered: { does: "A borehole and a tap stand for a made-up village", stage: "building", placeWords: "Near a made-up village" },
   answers: {
+    name: { name: "A made-up village supply" },
     type: { type: "C-19" },
     technologyClass: { technologyClass: "HWT" as never },
     waterSource: { waterSource: "new" },
@@ -35,14 +37,14 @@ describe("the journey test: a made-up project through every agent, on recorded a
     expect(walk.stuckOn).toBeNull();
     expect(walk.called).toEqual(expect.arrayContaining(["wellington", "phoebe", "bridget"]));
   });
-  test("beside the form, the team lead points only to what Phoebe needs: the three facts the type is worked out from", () => {
-    expect(walk.asked[0]).toEqual({ agent: "wellington", fact: "waterSource" });
+  test("beside the form, the team lead gathers the record's basics (F1.120), then the three facts the type is worked out from", () => {
+    expect(walk.asked[0]).toEqual({ agent: "wellington", fact: "name" });
     const lead = walk.asked.filter((a) => a.agent === "wellington").map((a) => a.fact);
-    expect(lead).toEqual(["waterSource", "treatment", "homeUse"]);
+    expect(lead).toEqual(["name", "population.served", "waterSource", "treatment", "homeUse"]);
   });
-  test("no one is asked twice, and the name is never asked", () => {
+  test("no one is asked twice; a decent description said at the start is not asked again", () => {
     expect(walk.askedTwice).toEqual([]);
-    expect(walk.asked.map((a) => a.fact)).not.toContain("name");
+    expect(walk.asked.map((a) => a.fact)).not.toContain("does");
   });
   test("the country comes from the pin, so nobody asks it", () => {
     expect(walk.asked.map((a) => a.fact)).not.toContain("country");
@@ -58,12 +60,12 @@ describe("the journey test: a made-up project through every agent, on recorded a
   test("the count of questions on the whole journey, by agent, stays what it is", () => {
     expect(countQuestions(walk.asked)).toMatchInlineSnapshot(`
       {
-        "calvin": 3,
+        "calvin": 2,
         "violet": 2,
-        "wellington": 3,
+        "wellington": 5,
       }
     `);
-    expect(walk.asked.length).toMatchInlineSnapshot(`8`);
+    expect(walk.asked.length).toMatchInlineSnapshot(`9`);
   });
   test("nobody is asked the type: it is worked out from the answers (the console target of 12 Dec)", () => {
     expect(walk.asked.map((a) => a.fact)).not.toContain("type");
@@ -96,8 +98,8 @@ describe("the same numbers on both sites", () => {
   });
   test("the walk starts from a new record when none is given", () => {
     expect(runWalk({ answers: {}, readings: {} }).asked).toEqual([]);
-    expect(newProjectRecord().revision).toBeUndefined();
-    expect(addGivenFacts(newProjectRecord(), "wellington", {}).added).toEqual([]);
+    expect(withBasics(newProjectRecord()).revision).toBeUndefined();
+    expect(addGivenFacts(withBasics(newProjectRecord()), "wellington", {}).added).toEqual([]);
   });
 });
 

@@ -14,7 +14,7 @@
  *
  * This file does no sums and reads no page. It only says who owns what.
  */
-import { handOverFacts, type AgentMap } from "./agentMap.js";
+import { decentDescription, handOverFacts, type AgentMap } from "./agentMap.js";
 import { FACT_NAMES } from "./factNames.js";
 import {
   DRINKING_WATER_TYPE,
@@ -92,8 +92,8 @@ const e = (key: FactKey, meaning: string, home: string, readers: readonly AgentI
 
 /** Every fact an agent may add (`FACT_KEYS`), with its owners. A test keeps the two lists the same. */
 export const FACT_TABLE: readonly FactEntry[] = [
-  e("name", "What the project is called (up to 160 characters). A box on the save step; no agent asks it.", "facts.name", ["phoebe", "bridget"], "heard"),
-  e("does", "The project in the person's own words (up to 280).", "facts.does", ["wellington", "phoebe", "bridget"], "heard"),
+  e("name", "What the project is called (up to 160 characters). The team lead gathers it on every project (the maintainer, 25 Dec 2026, F1.120).", "facts.name", ["wellington", "phoebe", "bridget"], "journey"),
+  e("does", "The project in the person's own words (up to 280). The team lead gathers a decent one, four words or more, on every project (F1.120).", "facts.does", ["wellington", "phoebe", "bridget"], "journey"),
   e("type", "The one type it matches, from the list both sites share (C-1 to C-20, or none).", "facts.type", ["wellington", "phoebe", "bridget"]),
   e("technologyClass", "The kind of drinking-water technology; only beside type C-19.", "facts.technologyClass", ["phoebe", "calvin", "violet"]),
   e("stage", "On paper, being built, or running.", "facts.stage", ["wellington", "phoebe", "bridget"]),
@@ -185,7 +185,7 @@ export function agentNeeds(agent: AgentId, record: ProjectRecord): Need[] {
   const { facts } = record;
   switch (agent) {
     case "wellington":
-      return handOverFacts(record).map((f) => need(f));
+      return handOverFacts(record).map((f) => need(f === "population" ? "population.served" : f));
     case "phoebe":
       return [
         need("stage", false),
@@ -246,7 +246,9 @@ export function asksFor(record: ProjectRecord, map: AgentMap, needs: Partial<Rec
     const out: FactAsk[] = [];
     for (const asker of agents) {
       for (const n of needs[asker] ?? (asker === "wellington" ? lead : agentNeeds(asker, record))) {
-        if (taken.has(n.fact) || !isBlank(record, n.fact) || factEntry(n.fact).asked === "heard") continue;
+        // A description of a word or two is not one yet, so it is still asked (F1.120).
+        const thin = n.fact === "does" && !decentDescription(record.facts.does?.value);
+        if (taken.has(n.fact) || (!isBlank(record, n.fact) && !thin) || factEntry(n.fact).asked === "heard") continue;
         taken.add(n.fact);
         out.push({ fact: n.fact, asker, needed: n.needed });
       }

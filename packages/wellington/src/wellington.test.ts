@@ -18,6 +18,9 @@ import { projectTypesText } from "./projectTypes";
 import { OPEN_NOTE, HOME_CAPS, HOME_FENCE_CLOSE, HOME_FENCE_OPEN, HOME_HEADING, checkWellingtonTurn, homeBlock, homeShown, openedLine, phoebeFoundBlock, stillBlank, visitBlock, wellingtonBlocks, type HomeView } from "./turn";
 import { wellingtonResponseSchema } from "./answer";
 
+// The team lead gathers these three before any hand-over (F1.120).
+const basics = (r: ReturnType<typeof newProjectRecord>) => addGivenFacts(r, "wellington", { name: "A made-up project", does: "A made-up supply for the tests here", population: { served: 400, mode: "people" } } as never).record;
+
 const own = (name: string): string => readFileSync(new URL(`./agents/wellington/${name}.md`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const RULES = readFileSync(new URL("../../core/src/agent-rules.md", import.meta.url), "utf8");
 const SHARED: SharedTexts = { agentRules: RULES, roster: "ROSTER PART", plainWords: "PLAIN WORDS", beforeAfter: "BEFORE AND AFTER", statusSheet: "STATUS SHEET" };
@@ -134,7 +137,7 @@ describe("the map's steps (carried)", () => {
 describe("from core's map, on the shared record", () => {
   const map = (record: ProjectRecord) => agentMap({ place: "free-site", record, reads: ["vwba", "carbon"] });
   test("a new project: gather where the water comes from, with core's one small question, never a kind", () => {
-    const r = addGivenFacts(newProjectRecord(), "wellington", { does: "A made-up borehole.", type: "C-19" }).record;
+    const r = addGivenFacts(basics(newProjectRecord()), "wellington", { type: "C-19" }).record;
     const note = mapNote(r, map(r))!;
     expect([note.next, note.facts[0]]).toEqual(["gather facts", "waterSource"]);
     const block = mapBlock(note);
@@ -142,7 +145,7 @@ describe("from core's map, on the shared record", () => {
     expect(block).not.toMatch(/\bK[1-6]\b|class/);
   });
   test("once the facts are in, Phoebe is next, and the steps are core's", () => {
-    const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, country: "XKX" }).record;
+    const r = addGivenFacts(basics(newProjectRecord()), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, country: "XKX" }).record;
     const note = mapNote(r, map(r))!;
     expect([note.next, note.agent, note.steps[0]]).toEqual(["call", "phoebe", "eligibility"]);
     expect(mapBlock(note)).toMatch(/Step 1, Eligibility, with Phoebe/);

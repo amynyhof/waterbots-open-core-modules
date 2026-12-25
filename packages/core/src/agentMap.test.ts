@@ -5,13 +5,14 @@ import { emptyRecord, addGivenFacts, type AgentId, type PathwayReading, type Pro
 import { KIND_ASKS, TYPE_ASK } from "./projectKinds";
 import type { StandardId } from "./standards";
 import { HOME, PLACES, TEAM_LEAD_PLACES, doorBlock, hasProjectRecord } from "./places";
+import { withBasics } from "../test-helpers/basics";
 
 const by = { by: "person", note: "made up for a test" } as const;
 const phoebe = { by: "phoebe", note: "made up for a test" } as const;
 
 /** A made-up project with the basic facts in. */
 function project(extra: Partial<ProjectRecord> = {}, technology: { label: string; code: "HWT" | "CWS" } = { label: "Household water treatment", code: "HWT" }): ProjectRecord {
-  const r = emptyRecord();
+  const r = withBasics(emptyRecord());
   r.facts.technology = { ...technology, source: by };
   r.place.country = { value: "XKX", source: by };
   const out = { ...r, ...extra };
@@ -77,7 +78,7 @@ describe("rule 2: in the Agent Commons and through MCP, the one agent opened wor
     expect(agentMap({ place: "agent-commons" }).next).toEqual({ step: "choose an agent" });
   });
   test("Calvin's Commons choice sets the transition in his temporary record, and the legacy calculator comes with it", () => {
-    const record = emptyRecord();
+    const record = withBasics(emptyRecord());
     record.facts.creditedUnderV1 = { value: true, source: by };
     record.pathways = readings({ carbon: "likely" });
     record.ruling = ruleOn(record);
@@ -91,15 +92,15 @@ describe("rule 2: in the Agent Commons and through MCP, the one agent opened wor
 
 describe("rule 3: the eligibility agent is called once the basic facts are in, while a pathway has no reading", () => {
   test("with a basic fact blank, Phoebe waits and Wellington gathers it", () => {
-    const map = agentMap({ place: "free-site", record: emptyRecord() });
+    const map = agentMap({ place: "free-site", record: withBasics(emptyRecord()) });
     expect(call(map, "phoebe")).toEqual({ agent: "phoebe", called: false, because: "waiting for basic facts" });
     // The type is never picked (the console target of 12 Dec): the three facts it is worked out from are on the form. Nobody is asked for a kind.
     expect(map.next).toEqual({ step: "gather facts", facts: ["waterSource", "treatment", "homeUse"] });
     expect(map.ask).toEqual(KIND_ASKS.waterSource);
     // The source and the treatment follow only for a drinking-water type.
-    const water = addGivenFacts(emptyRecord(), "wellington", { type: "C-19" }).record;
+    const water = addGivenFacts(withBasics(emptyRecord()), "wellington", { type: "C-19" }).record;
     expect(agentMap({ place: "free-site", record: water }).next).toEqual({ step: "gather facts", facts: ["waterSource", "treatment"] });
-    const other = addGivenFacts(emptyRecord(), "wellington", { type: "C-12" }).record;
+    const other = addGivenFacts(withBasics(emptyRecord()), "wellington", { type: "C-12" }).record;
     expect(agentMap({ place: "free-site", record: other }).next).toEqual({ step: "call", agent: "phoebe" });
   });
   test("with the basic facts in and no readings, Phoebe is called next", () => {

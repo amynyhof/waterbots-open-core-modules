@@ -12,13 +12,14 @@ import {
 import { ruleOn } from "./agentMap";
 import { AGENTS, emptyRecord, newProjectRecord, type PathwayReading, type ProjectRecord, type Reading } from "./record";
 import type { StandardId } from "./standards";
+import { withBasics } from "../test-helpers/basics";
 
 const by = { by: "person", note: "made up for a test" } as const;
 const phoebe = { by: "phoebe", note: "made up for a test" } as const;
 
 /** A made-up project with the basic facts in, so Phoebe is called. */
 function project(extra: Partial<ProjectRecord> = {}, technology: { label: string; code: "HWT" | "CWS" } = { label: "Household water treatment", code: "HWT" }): ProjectRecord {
-  const r = emptyRecord();
+  const r = withBasics(emptyRecord());
   r.facts.technology = { ...technology, source: by };
   r.place.country = { value: "XKX", source: by };
   const out = { ...r, ...extra };
@@ -246,7 +247,7 @@ describe("railView (rules 4, 9 and 10)", () => {
     expect(v.rail.find((p) => p.id === "quantify")!.state).toBe("due");
   });
   it("nothing is due before the basic facts are in; an agent the map calls makes its phase due (B6a)", () => {
-    expect(railView(emptyRecord(), "eligibility", { brings: declared }).rail[0]!.state).toBe("nothing-yet");
+    expect(railView(withBasics(emptyRecord()), "eligibility", { brings: declared }).rail[0]!.state).toBe("nothing-yet");
     const v = railView(project(), "eligibility", { brings: declared });
     expect(v.rail[0]!.state).toBe("due");
     expect(v.rail[0]!.stateWords).toBe("Items due");
@@ -510,7 +511,7 @@ describe("the loading rule: what a record must hold for each thing to load", () 
   const by2 = { by: "person", note: "made up for a test" } as const;
   /** A record made today (the kind is worked out from the yes/no facts, never from the technology label), with facts set. */
   function made(facts: Record<string, string | boolean>): ProjectRecord {
-    const r = newProjectRecord();
+    const r = withBasics(newProjectRecord());
     for (const [k, v] of Object.entries(facts)) (r.facts as Record<string, unknown>)[k] = { value: v, source: by2 };
     r.facts.technology = { label: "Community water supply", code: "CWS", source: by2 };
     r.place.country = { value: "XKX", source: by2 };

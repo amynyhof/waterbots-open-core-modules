@@ -481,7 +481,27 @@ export const BASIC_FACTS = ["type", "waterSource", "treatment"] as const;
 /** "technology" is only for a project that already exists and never had one. */
 export type BasicFact = (typeof BASIC_FACTS)[number] | "technology";
 /** A fact the team lead may be asked to gather: a basic fact, or the one thing a pathway in play still needs. */
-export type GatheredFact = BasicFact | "homeUse" | "sourceSafe";
+export type GatheredFact = BasicFact | "homeUse" | "sourceSafe" | RecordBasic;
+
+/** The record's own basics he gathers on every project, whichever way in (the maintainer's ruling of 25 Dec, F1.120). */
+export type RecordBasic = "name" | "does" | "population";
+/**
+ * A DECENT DESCRIPTION says what the project does, for whom or where, so a word or two ("boreholes") is not one yet. Core counts the words,
+ * never judges them: four or more (F1.120). He asks for a sentence more while it is shorter.
+ */
+export const DESCRIPTION_MIN_WORDS = 4;
+export function decentDescription(text: string | undefined): boolean {
+  return (text ?? "").trim().split(/\s+/).filter((w) => /\p{L}|\p{N}/u.test(w)).length >= DESCRIPTION_MIN_WORDS;
+}
+/** The record's basics still blank or thin, in the form's order: the name, a decent description, people served (F1.120). */
+export function recordBasicsNeeded(record: ProjectRecord): RecordBasic[] {
+  const { facts } = record;
+  const out: RecordBasic[] = [];
+  if (facts.name === undefined || facts.name.trim() === "") out.push("name");
+  if (!decentDescription(facts.does?.value)) out.push("does");
+  if (facts.population === undefined) out.push("population");
+  return out;
+}
 
 /**
  * WHAT THE PROJECT RECORD NEEDS BEFORE THE HAND-OVER, in the form's order (the maintainer's ruling of 12 Dec: facts come in through the
@@ -493,6 +513,9 @@ export type GatheredFact = BasicFact | "homeUse" | "sourceSafe";
  * the field.
  */
 export function handOverFacts(record: ProjectRecord): GatheredFact[] {
+  return [...recordBasicsNeeded(record), ...typeFacts(record)];
+}
+function typeFacts(record: ProjectRecord): GatheredFact[] {
   const { facts } = record;
   if (projectExists(record)) return facts.technology === undefined ? ["technology"] : [];
   const type = facts.type?.value;

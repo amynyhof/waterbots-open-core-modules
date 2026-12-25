@@ -11,8 +11,9 @@ import { newProjectRecord, type AgentId, type ProjectRecord } from "./record";
 import { recordRows, writeRecordRow, type RowChange } from "./recordRows";
 import { readSeal, writeSeal } from "./seal";
 import { dispatchesView, formReaction, landingNote, pickUp, TEAM_LEAD_WORDS } from "./teamLead";
+import { withBasics } from "../test-helpers/basics";
 
-const fill = (changes: readonly RowChange[], start: ProjectRecord = newProjectRecord()): ProjectRecord => changes.reduce((r, c) => writeRecordRow(r, c).record, start);
+const fill = (changes: readonly RowChange[], start: ProjectRecord = withBasics(newProjectRecord())): ProjectRecord => changes.reduce((r, c) => writeRecordRow(r, c).record, start);
 const FILLED: RowChange[] = [
   { key: "name", value: "A made-up village supply" },
   { key: "does", value: "A new borehole with chlorine added at the tap stand." },
@@ -196,7 +197,7 @@ describe("1c: the way back to the team lead (findings 6, 7 and 7b)", () => {
   });
 
   test("'Pick up where I left off' goes to the record while set-up facts are blank, then to the next agent", () => {
-    const start = newProjectRecord();
+    const start = withBasics(newProjectRecord());
     expect(pickUp(start, agentMap({ place: "free-site", record: start }))).toMatchObject({ label: TEAM_LEAD_WORDS.pickUp, agent: "wellington" });
     const r = fill(FILLED);
     expect(pickUp(r, agentMap({ place: "free-site", record: r }))?.agent).toBe("phoebe");
@@ -204,7 +205,7 @@ describe("1c: the way back to the team lead (findings 6, 7 and 7b)", () => {
 
   test("he reacts to the box he asked about, with no model call, and stays quiet for one he did not", () => {
     const before = fill(FILLED.slice(0, 1));
-    const after = fill([{ key: "does", value: "A made-up borehole." }], before);
+    const after = fill([{ key: "does", value: "A made-up borehole for the village." }], before);
     const map = (record: ProjectRecord) => agentMap({ place: "free-site", record });
     expect(formReaction(before, after, "does", map)).toMatch(/^Thanks, /);
     expect(formReaction(before, after, null, map)).toBeNull();
@@ -212,7 +213,7 @@ describe("1c: the way back to the team lead (findings 6, 7 and 7b)", () => {
 
   test("once the next agent is ready, a box filled after that is never followed by \"Next\" (F1.102)", () => {
     const before = fill(FILLED);
-    const after = fill([{ key: "does", value: "A made-up borehole." }], before);
+    const after = fill([{ key: "does", value: "A made-up borehole for the village." }], before);
     const map = (record: ProjectRecord) => agentMap({ place: "free-site", record });
     const line = formReaction(before, after, "does", map);
     expect(line).toMatch(/is ready whenever you are\.$/);
@@ -285,7 +286,7 @@ describe("waiting items 8 and 10", () => {
 
   test("the asked box is marked and outlined only while it is blank", async () => {
     const { RecordForm } = await import("./RecordForm");
-    const blank = renderToStaticMarkup(<RecordForm record={newProjectRecord()} asking="country" onChange={() => {}} />);
+    const blank = renderToStaticMarkup(<RecordForm record={withBasics(newProjectRecord())} asking="country" onChange={() => {}} />);
     expect(blank).toContain("data-asked-marker");
     const filled = renderToStaticMarkup(<RecordForm record={fill([{ key: "country", value: "ZMB" }])} asking="country" onChange={() => {}} />);
     expect(filled).not.toContain("data-asked-marker");
@@ -312,7 +313,7 @@ describe("finding 31: every chip the team lead offers is written to the form", (
     for (const field of TEAM_LEAD_ROWS) {
       for (const chip of fieldChips(field)) {
         // A row that goes with another answer is written on a record that has that answer.
-        const start = field === "householdSize" ? fill([{ key: "population", value: "800", unit: "households" }]) : newProjectRecord();
+        const start = field === "householdSize" ? fill([{ key: "population", value: "800", unit: "households" }]) : withBasics(newProjectRecord());
         const w = chipWrite(start, chip);
         if (w.dropped !== null || w.entries.length === 0) notWritten.push(`${field}=${chip.value}`);
       }
