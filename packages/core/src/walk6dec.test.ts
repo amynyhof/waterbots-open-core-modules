@@ -9,6 +9,7 @@ import { agentMap, joiningCalculators, ruleOn, rulingReading } from "./agentMap"
 import { factsToAsk } from "./facts";
 import { addGivenFacts, newProjectRecord } from "./record";
 import { trackChanges } from "./changes";
+import { withBasics } from "../test-helpers/basics";
 
 const COUNTRIES = [{ iso: "KEN", name: "Kenya" }, { iso: "UGA", name: "Uganda" }, { iso: "GIN", name: "Guinea" }, { iso: "GNB", name: "Guinea-Bissau" }, { iso: "NER", name: "Niger" }, { iso: "NGA", name: "Nigeria" }];
 const NAIROBI = { id: 1, level: 6 as const, areaKm2: 100, stressLabel: "Low", point: { lat: -1.29, lng: 36.82 } };
@@ -83,13 +84,13 @@ describe("where the water is treated reads true for dosing at the pumps (item 3)
     expect(TREATMENT_LABEL.central).toMatch(/where people collect the water/);
     expect(TREATMENT_LABEL.central).toMatch(/one central point/);
     for (const t of TREATMENTS) expect(TREATMENT_LABEL[t].length).toBeGreaterThan(3);
-    const facts = addGivenFacts(newProjectRecord(), "wellington", { waterSource: "existing", treatment: "central" }).record.facts;
+    const facts = addGivenFacts(withBasics(newProjectRecord()), "wellington", { waterSource: "existing", treatment: "central" }).record.facts;
     expect(knownKindFacts(facts).join(" ")).toMatch(/where people collect the water/);
   });
 });
 
 describe("the change he noticed (item 6)", () => {
-  const base = addGivenFacts(newProjectRecord(), "wellington", { waterSource: "new", treatment: "none" }).record;
+  const base = addGivenFacts(withBasics(newProjectRecord()), "wellington", { waterSource: "new", treatment: "none" }).record;
   const changed = structuredClone(base);
   changed.facts.waterSource = { value: "existing", source: { by: "person", note: "changed on the Project Record page" } };
   const t = trackChanges(base, changed, { via: "record page" });
@@ -113,7 +114,7 @@ describe("a country the person names (item 7)", () => {
     expect(countryIsoFor("Niger or Nigeria", COUNTRIES)).toBeNull();
   });
   test("a pin near a border gives no country by itself, and the person's country is checked against the pin", () => {
-    const pinned = addPinCountry(addGivenFacts(newProjectRecord(), "bridget", { basin: NAIROBI }).record);
+    const pinned = addPinCountry(addGivenFacts(withBasics(newProjectRecord()), "bridget", { basin: NAIROBI }).record);
     expect(pinned.place.country?.value).toBe("KEN");
     expect(countryClash(pinned)).toBeNull(); // a worked-out country is nobody's word
     const said = addGivenFacts(withoutPinCountry(pinned), "wellington", { country: "UGA" }).record;
@@ -124,7 +125,7 @@ describe("a country the person names (item 7)", () => {
     expect(countryClash(addGivenFacts(withoutPinCountry(pinned), "wellington", { country: "KEN" }).record)).toBeNull();
   });
   test("once the person says which is right, nothing more is asked", () => {
-    const said = addGivenFacts(withoutPinCountry(addPinCountry(addGivenFacts(newProjectRecord(), "bridget", { basin: NAIROBI }).record)), "wellington", { country: "UGA" }).record;
+    const said = addGivenFacts(withoutPinCountry(addPinCountry(addGivenFacts(withBasics(newProjectRecord()), "bridget", { basin: NAIROBI }).record)), "wellington", { country: "UGA" }).record;
     const pin = settleCountry(said, "pin");
     expect(pin.place.country?.value).toBe("KEN");
     expect(pin.place.country?.source.by).toBe("person");
@@ -144,7 +145,7 @@ describe("F1.70, the maintainer's ruling of 6 Dec: K4 counts when the source is 
   const rd = (reading: "likely" | "more to learn" | "unlikely") => ({ reading, reason: "r", wouldChange: "w", source: { by: "phoebe", note: "made up" } as const });
   /** An existing source, treated where people collect the water: the walk's project. */
   function walkProject(given: Record<string, unknown>, reading: "likely" | "more to learn" = "likely") {
-    const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "existing", treatment: "central", technology: { label: "Community water supply", code: "CWS" }, ...given } as never).record;
+    const r = addGivenFacts(withBasics(newProjectRecord()), "wellington", { type: "C-19", waterSource: "existing", treatment: "central", technology: { label: "Community water supply", code: "CWS" }, ...given } as never).record;
     r.place.country = { value: "XKX", source: BY };
     r.pathways = { carbon: rd("unlikely"), vwba: rd(reading), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
     r.agents = { phoebe: { done: true } } as never;
@@ -194,7 +195,7 @@ describe("F1.70, the maintainer's ruling of 6 Dec: K4 counts when the source is 
 describe("a ruling saved before 10 Dec keeps its answer, and one ruling is on the screen (Grok's attack on 117)", () => {
   test("a ruling saved before 10 Dec with a pathway at more to learn brings no calculator, and never no pathway forward", () => {
     const BY = { by: "person", note: "made up for a test" } as const;
-    const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, technology: { label: "Community water supply", code: "CWS" } } as never).record;
+    const r = addGivenFacts(withBasics(newProjectRecord()), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, technology: { label: "Community water supply", code: "CWS" } } as never).record;
     r.place.country = { value: "XKX", source: BY };
     const rd = (reading: "more to learn" | "unlikely") => ({ reading, reason: "r", wouldChange: "w", source: { by: "phoebe", note: "made up" } as const });
     r.pathways = { carbon: rd("more to learn"), vwba: rd("more to learn"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
@@ -221,7 +222,7 @@ describe("a ruling saved before 10 Dec keeps its answer, and one ruling is on th
   });
   test("with a ruling in force, the reading on the map is the one it was made on, never one worked out after it", () => {
     const BY = { by: "person", note: "made up for a test" } as const;
-    const r = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, technology: { label: "Community water supply", code: "CWS" } } as never).record;
+    const r = addGivenFacts(withBasics(newProjectRecord()), "wellington", { type: "C-19", waterSource: "new", treatment: "none", sourceSafe: true, technology: { label: "Community water supply", code: "CWS" } } as never).record;
     r.place.country = { value: "XKX", source: BY };
     const rd = (reading: "likely" | "more to learn" | "unlikely") => ({ reading, reason: "r", wouldChange: "w", source: { by: "phoebe", note: "made up" } as const });
     r.pathways = { carbon: rd("more to learn"), vwba: rd("likely"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
@@ -249,7 +250,7 @@ describe("community supply counts (VWBA 2.0, D-3, p.45, the maintainer, 6 Dec): 
   const rd = (reading: "likely" | "unlikely") => ({ reading, reason: "r", wouldChange: "w", source: { by: "phoebe", note: "made up" } as const });
   /** An existing source, not safe, treated at the community pumps, used for drinking. */
   function walk(type: string, homeUse: "yes" | "no" | "not sure") {
-    const r = addGivenFacts(newProjectRecord(), "wellington", { type, waterSource: "existing", treatment: "central", sourceSafe: false, homeUse } as never).record;
+    const r = addGivenFacts(withBasics(newProjectRecord()), "wellington", { type, waterSource: "existing", treatment: "central", sourceSafe: false, homeUse } as never).record;
     r.place.country = { value: "XKX", source: BY };
     r.pathways = { carbon: rd("unlikely"), vwba: rd("likely"), wqba: rd("unlikely"), "wash-ba": rd("unlikely") };
     r.agents = { phoebe: { done: true } } as never;

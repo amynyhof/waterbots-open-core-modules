@@ -9,6 +9,7 @@ import { sealFacts } from "./seal";
 import { withoutSelfIntro } from "./selfIntro";
 import { americanSpelling } from "./spelling";
 import { runWalk, type WalkScript } from "./walk";
+import { withBasics } from "../test-helpers/basics";
 
 const SAID = "It's community hand pumps in Kenya that people already use. The water isn't safe at the source, so we add chlorine at the pumps where people collect it.";
 
@@ -52,6 +53,8 @@ describe("item 1: the stated safety of the source is kept, and Violet joins", ()
     const script: WalkScript = {
       volunteered: { type: "C-19", waterSource: "existing", treatment: "central", sourceSafe: false, placeWords: "Hand pumps in Kenya" },
       answers: {
+        name: { name: "A made-up hand pump project" },
+        does: { does: "Hand pumps for a made-up village in Kenya" },
         homeUse: { homeUse: "yes" },
         // What the person tells Phoebe goes into the record, so nobody asks it again.
         stage: { stage: "running" },
@@ -74,7 +77,7 @@ describe("item 1: the stated safety of the source is kept, and Violet joins", ()
     expect(walk.asked.filter((a) => a.fact === "stage").length).toBeLessThanOrEqual(1);
   });
   test("what the person tells Phoebe is in the record, with the person as its source, so no agent has a blank stage to ask", () => {
-    const before = newProjectRecord();
+    const before = withBasics(newProjectRecord());
     const after = addGivenFacts(before, "phoebe", { stage: "running" }).record;
     expect(after.facts.stage).toMatchObject({ value: "running", source: { by: "person", note: "given to phoebe" } });
   });
@@ -109,16 +112,16 @@ describe("item 4: American spelling in every agent's words", () => {
 describe("the start date (9th paste): any agent writes it, and a start date means running", () => {
   const BY = { by: "person" } as never;
   test("it is written, filling a blank stage with running, and kept as the person said it", () => {
-    const r = addGivenFacts(newProjectRecord(), "phoebe", { startDate: "2023-03" }).record;
+    const r = addGivenFacts(withBasics(newProjectRecord()), "phoebe", { startDate: "2023-03" }).record;
     expect(r.facts.startDate).toMatchObject({ value: "2023-03", source: { by: "person" } });
     expect(r.facts.stage).toMatchObject({ value: "running" });
     expect(sealFacts(r)).toMatchObject({ startDate: "2023-03", stage: "running" });
   });
   test("a stage already said is not changed by it, and a date that is not a year or a year and month is dropped", () => {
-    const r = addGivenFacts(newProjectRecord(), "wellington", { stage: "building" }).record;
+    const r = addGivenFacts(withBasics(newProjectRecord()), "wellington", { stage: "building" }).record;
     const got = addGivenFacts(r, "phoebe", { startDate: "2023" });
     expect(got.record.facts.stage).toMatchObject({ value: "building" });
-    expect(addGivenFacts(newProjectRecord(), "phoebe", { startDate: "last spring" }).dropped).toContain("startDate");
+    expect(addGivenFacts(withBasics(newProjectRecord()), "phoebe", { startDate: "last spring" }).dropped).toContain("startDate");
     void BY;
   });
   test("the words must say the year, and say that the start happened", () => {
@@ -133,7 +136,7 @@ describe("the start date (9th paste): any agent writes it, and a start date mean
     expect(checkAnswerFacts([{ key: "startDate", name: "when it started running", value: "2025" }], chat).kept).toEqual([]);
   });
   test("Phoebe is asked for it of a running project, by core's list of needs", () => {
-    const r = addGivenFacts(newProjectRecord(), "wellington", { stage: "running" }).record;
+    const r = addGivenFacts(withBasics(newProjectRecord()), "wellington", { stage: "running" }).record;
     expect(agentNeeds("phoebe", r).map((n) => n.fact)).toContain("startDate");
   });
 });

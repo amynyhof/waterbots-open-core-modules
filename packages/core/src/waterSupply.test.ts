@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { METHODS, agentMap, ruleOn, stepOf, type MapInput } from "./agentMap";
 import { HOME_USES, PROJECT_TYPE_IDS, addGivenFacts, emptyRecord, needsHomeUse, recordTechnology, recordWaterSupply, waterNotCovered, type HomeUse, type PathwayReading, type ProjectFacts, type ProjectRecord } from "./record";
 import { TECHNOLOGY_LABELS, technologyCode, waterCoverage } from "./technologyLabels";
+import { withBasics } from "../test-helpers/basics";
 
 const by = { by: "person", note: "made up for a test" } as const;
 const read = (reading: PathwayReading["reading"]): PathwayReading => ({ reading, reason: "made up", wouldChange: "made up", source: { by: "phoebe", note: "made up" } });
@@ -15,8 +16,8 @@ const type = (id: (typeof PROJECT_TYPE_IDS)[number]): ProjectFacts => ({ type: {
 /** A made-up project, read as likely on water and on carbon, with Bridget finished. */
 function likely(facts: ProjectFacts): ProjectRecord {
   const record: ProjectRecord = {
-    ...emptyRecord(),
-    facts,
+    ...withBasics(emptyRecord()),
+    facts: { ...withBasics(emptyRecord()).facts, ...facts },
     place: { country: { value: "XKX", source: by } },
     pathways: { carbon: read("likely"), vwba: read("likely") },
     agents: { bridget: { done: true } },
@@ -148,10 +149,10 @@ describe("a new or alternative supply: home use is asked first", () => {
     expect(recordWaterSupply({ ...label("Community water supply"), ...type("C-11"), ...home("no") })).toBe("another kind of project");
   });
   test("Wellington adds it once, and only a word on the list", () => {
-    const { record, added } = addGivenFacts(emptyRecord(), "wellington", { homeUse: "yes" });
+    const { record, added } = addGivenFacts(withBasics(emptyRecord()), "wellington", { homeUse: "yes" });
     expect([record.facts.homeUse?.value, added]).toEqual(["yes", ["homeUse"]]);
     expect(addGivenFacts(record, "violet", { homeUse: "no" }).record.facts.homeUse?.value).toBe("yes");
-    expect(addGivenFacts(emptyRecord(), "wellington", { homeUse: "maybe" as HomeUse }).dropped).toEqual(["homeUse"]);
+    expect(addGivenFacts(withBasics(emptyRecord()), "wellington", { homeUse: "maybe" as HomeUse }).dropped).toEqual(["homeUse"]);
     expect(HOME_USES).toEqual(["yes", "no", "not sure"]);
   });
 });

@@ -8,11 +8,12 @@ import { gatherBrings, railView } from "./journey.js";
 import { chatContext, waitingBlock, waitingFacts } from "./chat.js";
 import { AGENTS, DRINKING_WATER_TYPE, addGivenFacts, emptyRecord, newProjectRecord, type PathwayReading, type ProjectRecord } from "./record.js";
 import { hostWayBack } from "./consoleCalls.js";
+import { withBasics } from "../test-helpers/basics";
 
 describe("an agent opened before its task is ready", () => {
   test("on a site, an empty project: the eligibility agent waits on the record's facts, and every other agent waits too", () => {
     for (const place of ["free-site", "paid-site"] as const) {
-      const map = agentMap({ place, record: emptyRecord() });
+      const map = agentMap({ place, record: withBasics(emptyRecord()) });
       const hers = taskWaits(map, "phoebe");
       expect(hers).toEqual({ on: "facts", facts: ["waterSource", "treatment", "homeUse"] });
       for (const agent of AGENTS) {
@@ -27,13 +28,13 @@ describe("an agent opened before its task is ready", () => {
 
   test("in the Agent Commons nothing waits: the agent works alone and asks for what it needs itself", () => {
     for (const agent of ["phoebe", "bridget", "calvin", "violet"] as const) {
-      const map = agentMap({ place: "agent-commons", record: emptyRecord(), opened: agent });
+      const map = agentMap({ place: "agent-commons", record: withBasics(emptyRecord()), opened: agent });
       expect(taskWaits(map, agent)).toBeNull();
     }
   });
 
   test("the way back under his hosting turn is the Project record while facts are blank, and nothing once the agent is called", () => {
-    const record = emptyRecord();
+    const record = withBasics(emptyRecord());
     const map = agentMap({ place: "free-site", record });
     expect(hostWayBack(record, map, "phoebe")).toEqual({ kind: "project record", label: "Project record" });
     expect(hostWayBack(record, agentMap({ place: "agent-commons", record, opened: "phoebe" }), "phoebe")).toBeNull();
@@ -74,9 +75,9 @@ describe("a box filled in for the first time is not a change the agent remarks o
   test("only a value that was there and is now different is said back", async () => {
     const { openingFacts, NOTICED_CHANGE } = await import("./opening.js");
     const filled = { entries: [{ revision: 2, fact: "waterSource" as const, after: "a borehole", by: "person" as const, via: "record page" as const }] };
-    expect(openingFacts({ agent: "wellington", record: emptyRecord(), changes: filled, lastSeen: 1 })).not.toContain(NOTICED_CHANGE);
+    expect(openingFacts({ agent: "wellington", record: withBasics(emptyRecord()), changes: filled, lastSeen: 1 })).not.toContain(NOTICED_CHANGE);
     const changed = { entries: [{ revision: 2, fact: "waterSource" as const, before: "a river", after: "a borehole", by: "person" as const, via: "record page" as const }] };
-    expect(openingFacts({ agent: "wellington", record: emptyRecord(), changes: changed, lastSeen: 1 })).toContain(NOTICED_CHANGE);
+    expect(openingFacts({ agent: "wellington", record: withBasics(emptyRecord()), changes: changed, lastSeen: 1 })).toContain(NOTICED_CHANGE);
   });
 });
 
@@ -86,7 +87,7 @@ describe("F1.87: the rail reads the pathways the site reads", () => {
     phoebe: { agent: "phoebe", brings: [{ id: "made-up-check", name: "A made-up check", kind: "tool", phase: "eligibility" }] },
   });
   function finishedHere(): ProjectRecord {
-    const facts = addGivenFacts(newProjectRecord(), "wellington", { type: DRINKING_WATER_TYPE, country: "XKX", waterSource: "new", treatment: "central", homeUse: "yes" }).record;
+    const facts = addGivenFacts(withBasics(newProjectRecord()), "wellington", { type: DRINKING_WATER_TYPE, country: "XKX", waterSource: "new", treatment: "central", homeUse: "yes" }).record;
     const record: ProjectRecord = { ...facts, pathways: { carbon: read("likely"), vwba: read("likely") }, agents: { phoebe: { done: true } } };
     return { ...record, ruling: ruleOn(record) };
   }

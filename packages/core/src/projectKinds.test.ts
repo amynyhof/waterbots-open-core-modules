@@ -51,6 +51,7 @@ import {
   type ProjectTypeId,
 } from "./record";
 import { TECHNOLOGY_LABELS, technologyCode } from "./technologyLabels";
+import { withBasics } from "../test-helpers/basics";
 
 const by = { by: "person", note: "made up for a test" } as const;
 const kind = (f: GivenKindFacts) => workOutKind(f).kind;
@@ -167,7 +168,7 @@ describe("section 3: what Violet does", () => {
 /** A made-up new project with these facts, at home unless it says otherwise. */
 function project(f: GivenKindFacts, more: { type?: ProjectTypeId; homeUse?: HomeUse; label?: string; creditedUnderV1?: boolean } = {}): ProjectRecord {
   const { label, type, homeUse, creditedUnderV1 } = more;
-  return addGivenFacts(newProjectRecord(), "wellington", {
+  return addGivenFacts(withBasics(newProjectRecord()), "wellington", {
     ...f,
     ...(type !== undefined ? { type } : {}),
     ...(homeUse !== undefined ? { homeUse } : {}),
@@ -226,7 +227,7 @@ describe("a project's own record", () => {
   test("only a value that holds is kept", () => {
     expect(readKindFacts({ waterSource: "well", treatment: "central", sourceSafe: "yes", publicPiped: false, K: 1 })).toEqual({ treatment: "central", publicPiped: false });
     expect(readKindFacts(null)).toEqual({});
-    expect(addGivenFacts(newProjectRecord(), "wellington", { waterSource: "well" as never }).dropped).toEqual(["waterSource"]);
+    expect(addGivenFacts(withBasics(newProjectRecord()), "wellington", { waterSource: "well" as never }).dropped).toEqual(["waterSource"]);
     expect(Object.keys(KIND_FACT_SCHEMA).sort()).toEqual([...KIND_FACTS].sort());
   });
 });
@@ -241,10 +242,10 @@ const called = (m: ReturnType<typeof agentMap>, a: string) => m.agents.find((x) 
 
 describe("the map", () => {
   test("one small question at a time, about one fact, and never a kind", () => {
-    const m = agentMap({ place: "free-site", record: newProjectRecord() });
+    const m = agentMap({ place: "free-site", record: withBasics(newProjectRecord()) });
     expect(m.next).toEqual({ step: "gather facts", facts: ["waterSource", "treatment", "homeUse"] });
     expect(m.ask).toEqual(KIND_ASKS.waterSource);
-    const typed = addGivenFacts(newProjectRecord(), "wellington", { type: "C-19" }).record;
+    const typed = addGivenFacts(withBasics(newProjectRecord()), "wellington", { type: "C-19" }).record;
     expect(agentMap({ place: "free-site", record: typed }).ask).toEqual(KIND_ASKS.waterSource);
     const r = addGivenFacts(typed, "wellington", { waterSource: "new" }).record;
     expect(agentMap({ place: "free-site", record: r }).ask).toEqual(KIND_ASKS.treatment);
@@ -283,11 +284,11 @@ describe("section 1b: an update never interrupts a project that already exists",
   test("a site says so by handing back the record as it was saved", () => {
     const saved = JSON.parse(JSON.stringify(old("Community water supply", "CWS"))) as ProjectRecord;
     expect([projectExists(saved), underTodaysRules(saved.facts)]).toEqual([true, false]);
-    expect([projectExists(newProjectRecord()), underTodaysRules(newProjectRecord().facts)]).toEqual([false, true]);
-    expect(projectExists(emptyRecord())).toBe(false);
+    expect([projectExists(withBasics(newProjectRecord())), underTodaysRules(withBasics(newProjectRecord()).facts)]).toEqual([false, true]);
+    expect(projectExists(withBasics(emptyRecord()))).toBe(false);
     // A figure with no technology on the record is a project too.
-    expect(projectExists({ ...emptyRecord(), agents: { violet: { estimate: { figure: 1, unit: "m³ a year", method: "vwba-d3", engineVersion: "0" } } } })).toBe(true);
-    expect(projectExists({ ...emptyRecord(), facts: { rules: PROJECT_RULES } })).toBe(false);
+    expect(projectExists({ ...withBasics(emptyRecord()), agents: { violet: { estimate: { figure: 1, unit: "m³ a year", method: "vwba-d3", engineVersion: "0" } } } })).toBe(true);
+    expect(projectExists({ ...withBasics(emptyRecord()), facts: { rules: PROJECT_RULES } })).toBe(false);
   });
   test("it keeps its answers, with no new question", () => {
     const r = old("Community water supply", "CWS");
@@ -327,8 +328,8 @@ describe("section 1b: an update never interrupts a project that already exists",
     expect([third.screening?.number, third.screening?.from, second.screening?.number]).toEqual([3, 2, 2]);
   });
   test("a blank record comes under today's rules with the first fact about its source, its type or its technology", () => {
-    for (const given of [{ waterSource: "new" }, { type: "C-19" }, { technology: { label: "Community water supply" } }] as const) expect(addGivenFacts(emptyRecord(), "wellington", given).record.facts.rules).toBe(PROJECT_RULES);
-    expect(addGivenFacts(emptyRecord(), "wellington", { country: "XKX" }).record.facts.rules).toBeUndefined();
+    for (const given of [{ waterSource: "new" }, { type: "C-19" }, { technology: { label: "Community water supply" } }] as const) expect(addGivenFacts(withBasics(emptyRecord()), "wellington", given).record.facts.rules).toBe(PROJECT_RULES);
+    expect(addGivenFacts(withBasics(emptyRecord()), "wellington", { country: "XKX" }).record.facts.rules).toBeUndefined();
   });
 });
 
@@ -391,7 +392,7 @@ describe("the save ticket", () => {
     const r = project({ ...RESTORED, treatment: "central", ...DOWN, sourceSafe: false });
     const ticket = JSON.parse(JSON.stringify(kindTicket(r))) as unknown;
     expect(ticket).toEqual({ rules: PROJECT_RULES, waterSource: "restored", treatment: "central", sourceSafe: false, outThreeMonths: true, repairPlanned: false });
-    const saved = addKindTicket(emptyRecord(), ticket);
+    const saved = addKindTicket(withBasics(emptyRecord()), ticket);
     expect(kindTicket(saved)).toEqual(ticket);
     expect(recordTechnology(saved)).toBe("CWS");
   });

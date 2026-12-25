@@ -45,6 +45,7 @@ the step notes and the route guards; any question for a class, and the class fie
 
 ## Versions
 
+- 0.12.2 (the maintainer, 25 Dec 2026; core 0.12.7 with it): on every project, wherever it started, he gathers the name, a short description in the person's own words and how many people it serves before any hand-over. A word or two is not a description yet (F1.120).
 - 0.12.1 (the maintainer's walk of 25 Dec 2026; core 0.12.6 with it): after a line carried in from the lobby, he fills a short description in the person's own words when the box is blank, and leaves it blank when their words say nothing about the project (F1.115).
 - 0.12.0 (the maintainer's walk of the live free site, 24 Dec 2026; core 0.12.5 with it): no "Keep chatting" chip in the lobby, because chatting is all the lobby does (F1.109). A person's turn may carry `orient`: their line came in from the lobby and the record has just opened, so he orients them before he answers (`CARRIED_ORIENT_NOTE`, F1.112).
 - 0.11.0 (the maintainer's walk of 23 and 24 Dec 2026; core 0.12.4 with it): one next step everywhere. On the record he names the one next step the map gives; once a colleague is ready he asks for no box and calls none "next". He says the person can tell him in the chat or fill a box in. The first time the screen splits (`{ at: "record", first: true }`) he orients them: the team uses tools to guide them through impact funding, and his is the Project record. Hosting, his words offer the way core draws (`hostNote` reads the map). On Dispatches he asks no field.

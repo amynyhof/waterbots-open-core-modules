@@ -7,10 +7,11 @@ import { RecordForm } from "./RecordForm";
 import { newProjectRecord, type ProjectRecord } from "./record";
 import { RECORD_FORM_WORDS, writeRecordRow } from "./recordRows";
 import { formReaction, TEAM_LEAD_WORDS } from "./teamLead";
+import { withBasics } from "../test-helpers/basics";
 
 const noop = (): void => {};
 const mapOf = (record: ProjectRecord) => agentMap({ place: "free-site", record });
-const withSource = writeRecordRow(newProjectRecord(), { key: "waterSource", value: "new" }).record;
+const withSource = writeRecordRow(withBasics(newProjectRecord()), { key: "waterSource", value: "new" }).record;
 
 describe("F1.111: Done only once he has what the next step needs; until then the button saves", () => {
   test("while a box the next step needs is blank, the button reads Save and tells the site the record is not ready", () => {
@@ -29,7 +30,7 @@ describe("F1.111: Done only once he has what the next step needs; until then the
     expect(TEAM_LEAD_WORDS.savedForLater).toBe("OK, we'll save here. Let me know when you're ready to pick back up.");
   });
   test("after a box he asked is filled, the next box he names is one the next step waits on, never the name first", () => {
-    const line = formReaction(newProjectRecord(), withSource, "waterSource", mapOf);
+    const line = formReaction(withBasics(newProjectRecord()), withSource, "waterSource", mapOf);
     expect(line).not.toBeNull();
     expect(line).not.toMatch(/Next, name\./);
     expect(line).toMatch(/^Thanks, the water source is in\. Next, /);
@@ -44,10 +45,10 @@ describe("F1.110: a country the person named fills the blank box", () => {
   });
   test("prefill writes it when his answer left it out, and never over a country already given", () => {
     const said = theirWords([{ role: "user", text: "We dore boreholes in kenya" }]);
-    const out = prefillForm(newProjectRecord(), [], said);
+    const out = prefillForm(withBasics(newProjectRecord()), [], said);
     expect(out.filled.map((f) => f.box)).toEqual(["country"]);
     expect(out.record.place.country?.value).toBe("KEN");
-    const given = writeRecordRow(newProjectRecord(), { key: "country", value: "UGA" }).record;
+    const given = writeRecordRow(withBasics(newProjectRecord()), { key: "country", value: "UGA" }).record;
     expect(prefillForm(given, [], said).record.place.country?.value).toBe("UGA");
   });
 });
@@ -56,7 +57,7 @@ describe("the walk of 25 Dec on the live sites (F1.113, F1.114, paid F1.9)", () 
   test("the box his form line names is the box he now asks, so filling it gets a line and its chips are the dropdown's", async () => {
     const { formReactionAsks } = await import("./teamLead");
     const { fieldChips, recordRows } = await import("./recordRows");
-    const got = formReactionAsks(newProjectRecord(), withSource, "waterSource", mapOf);
+    const got = formReactionAsks(withBasics(newProjectRecord()), withSource, "waterSource", mapOf);
     expect(got?.asks).not.toBeNull();
     expect(got?.line).toContain("Next, ");
     const row = recordRows(withSource, { map: mapOf(withSource) }).find((r) => r.key === got!.asks);

@@ -275,7 +275,7 @@ export function partOpening(part: PartState | undefined): string[] {
  */
 export function waitingFacts(waits: TaskWaits): string[] {
   const agent = (a: AgentId): string => CREW.find((c) => c.id === a)?.faces[0] ?? a;
-  const fact = (f: GatheredFact): string => FACT_NAMES[f];
+  const fact = (f: GatheredFact): string => FACT_NAMES[f === "population" ? "population.served" : f];
   return [
     waits.on === "facts"
       ? `Your work on this project cannot start yet: the project record still needs ${waits.facts.map(fact).join(", ")}.`

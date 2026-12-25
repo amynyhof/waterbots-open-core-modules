@@ -7,9 +7,10 @@ import { BORDER_JITTER_DEGREES, BORDER_MARGIN_KM, countryAt } from "./countryBor
 import { agentNeeds, asksFor } from "./facts";
 import { addGivenFacts, emptyRecord, newProjectRecord, type Basin, type ProjectRecord } from "./record";
 import { OLDER_SEAL_SHAPES, SEAL_LIMITS, SEAL_SHAPE, readSeal, writeSeal } from "./seal";
+import { withBasics } from "../test-helpers/basics";
 
 function made(given: Parameters<typeof addGivenFacts>[2]): ProjectRecord {
-  return addGivenFacts(newProjectRecord(), "wellington", given).record;
+  return addGivenFacts(withBasics(newProjectRecord()), "wellington", given).record;
 }
 
 // ── 1. A seal is refused whole, never clipped ────────────────────────────────────────────────────────────────────
@@ -170,7 +171,7 @@ describe("a country is not worked out within sight of a border", () => {
 
 describe("the lobby asks nothing", () => {
   test("the map in the lobby returns zero asks and no next agent, however blank the record", () => {
-    for (const record of [emptyRecord(), newProjectRecord(), made({ does: "A made-up borehole", stage: "paper" })]) {
+    for (const record of [withBasics(emptyRecord()), withBasics(newProjectRecord()), made({ does: "A made-up borehole", stage: "paper" })]) {
       const map = agentMap({ place: "lobby-chat", record });
       expect(map.next.step).toBe("answer questions");
       expect(map.agents.filter((a) => a.called).map((a) => a.agent)).toEqual(["wellington"]);
@@ -179,7 +180,7 @@ describe("the lobby asks nothing", () => {
     }
   });
   test("a needs list passed in does not make the lobby ask either", () => {
-    const record = newProjectRecord();
+    const record = withBasics(newProjectRecord());
     const asks = asksFor(record, agentMap({ place: "lobby-chat" }), { wellington: agentNeeds("wellington", record), calvin: agentNeeds("calvin", record) });
     expect(asks.now).toEqual([]);
     expect(asks.later).toEqual([]);

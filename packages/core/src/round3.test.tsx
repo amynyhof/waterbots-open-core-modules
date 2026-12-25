@@ -39,6 +39,9 @@ const NINE: RowChange[] = [
   { key: "homeUse", value: "yes" },
 ];
 
+// The team lead gathers these three before any hand-over (F1.120).
+const BASICS: RowChange[] = [NINE[0]!, NINE[1]!, NINE[5]!];
+
 describe("item 1: the month of the start date is kept, in both orders", () => {
   test("March, then 2025: the month waits on the screen, and the year writes both", () => {
     const first = pickDate(dateDraft(""), "month", "03", "");
@@ -158,7 +161,7 @@ describe("item 3: a chip for a field with a fixed list is that field's own optio
 
 describe("item 4: the line and the hand-off when the record first has what the next agent needs", () => {
   test("core's line and the button, once, with no model call", () => {
-    const r = fill(NINE.slice(6));
+    const r = fill([...BASICS, ...NINE.slice(6)]);
     const map = agentMap({ place: "free-site", record: r, reads: ["vwba", "carbon"] });
     const ready = readyLine(r, map);
     expect(ready).toEqual({ line: HANDOFF_READY_WORDS.line("Phoebe"), handOff: handOffFor(r, map) });
@@ -170,7 +173,7 @@ describe("item 4: the line and the hand-off when the record first has what the n
 
 describe("item 5: a turn that read the old record shows no chips for a question answered since", () => {
   test("home use asked, and the record says Yes by the time the chips are drawn: no chips, the hand-off alone", () => {
-    const before = fill(NINE.slice(6, 8));
+    const before = fill([...BASICS, ...NINE.slice(6, 8)]);
     const after = fill([{ key: "homeUse", value: "yes" }], before);
     const turn = { asking: "homeUse" as const };
     expect(turnChips(before, turn, ["Yes", "No"])).toEqual(["Yes", "No"]);

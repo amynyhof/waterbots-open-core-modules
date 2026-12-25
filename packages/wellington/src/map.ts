@@ -31,7 +31,7 @@ const AGENTS = ["wellington", "phoebe", "bridget", "calvin", "violet"] as const 
 type Agent = (typeof AGENTS)[number];
 const NEXTS = ["gather facts", "call", "point to the WaterBots team", "report or sign-up"] as const;
 /** The facts the map may have the person fill in. "technology" only for a screening made before the kinds were worked out. */
-export const MAP_FACTS = ["waterSource", "treatment", "homeUse", "technology", "sourceSafe"] as const;
+export const MAP_FACTS = ["name", "does", "population", "waterSource", "treatment", "homeUse", "technology", "sourceSafe"] as const;
 type MapFact = (typeof MAP_FACTS)[number];
 const READINGS = ["likely", "more to learn", "unlikely"] as const;
 const PATHWAYS = { vwba: "Volumetric water benefits", carbon: "Carbon credits" } as const;
@@ -216,6 +216,10 @@ export function mapNote(record: ProjectRecord, map: AgentMap, options: { reads?:
 export const NAME: Record<Agent, string> = { wellington: "Wellington", phoebe: "Phoebe", bridget: "Bridget", calvin: "Calvin", violet: "Violet" };
 const ROUTE_OF: Partial<Record<Agent, Route>> = { phoebe: "eligibility", bridget: "map", calvin: "quantification", violet: "water" };
 const FACT_WORDS: Record<MapFact, string> = {
+  // The record's basics he gathers on every project (the maintainer's ruling of 25 Dec, F1.120).
+  name: "the project's name",
+  does: "a short description of the project: what it does, for whom and where, in the person's own words (a word or two is not one yet)",
+  population: "how many people it serves, as people or households",
   waterSource: "where the water comes from",
   treatment: "whether the project treats the water, and where",
   technology: "what type of project it is",
