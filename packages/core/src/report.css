@@ -25,6 +25,9 @@
 .wb-report *, .wb-report *::before, .wb-report *::after { box-sizing: border-box; }
 /* On screen the report is hidden unless its screen shows it (Calvin's report tab). */
 .wb-report[data-wb-report-hidden] { display: none; }
+/* A screen that shows the report wraps it in `report-preview` (Calvin's report tab, the Library's reader). This rule outranks the one above
+   whatever order the stylesheets land in: the paid Library opened a kept report blank because core's sheet came after Calvin's (paid F1.9, F4.40). */
+.report-preview .wb-report[data-wb-report-hidden] { display: block; }
 
 .wb-report .wb-report-head { padding-bottom: 8px; border-bottom: 2px solid var(--line, #d9e0e3); }
 .wb-report .wb-report-brand { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }

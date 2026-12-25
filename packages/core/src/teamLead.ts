@@ -84,9 +84,18 @@ export function pickUp(record: ProjectRecord, map: AgentMap): PickUp | null {
  * speaks when the record is ready (`readyLine`); he stays quiet for a box he did not ask about. Null when he stays quiet.
  */
 export function formReaction(before: ProjectRecord, after: ProjectRecord, asked: RecordRowKey | null, mapOf: (record: ProjectRecord) => AgentMap, options: { saved?: boolean } = {}): string | null {
+  return formReactionAsks(before, after, asked, mapOf, options)?.line ?? null;
+}
+
+/**
+ * THE SAME LINE, WITH THE BOX IT NAMES (the maintainer's walk of 25 Dec, F1.113 and F1.114). When the line names a next box, that box is
+ * the one he now asks: the site marks it, gives its chips (the dropdown's own words, `fieldChips`), and reacts when it is filled. Before,
+ * the line named the treatment while he still "asked" the water source, so filling the treatment brought nothing, and it came with no chips.
+ */
+export function formReactionAsks(before: ProjectRecord, after: ProjectRecord, asked: RecordRowKey | null, mapOf: (record: ProjectRecord) => AgentMap, options: { saved?: boolean } = {}): { line: string; asks: RecordRowKey | null } | null {
   const map = mapOf(after);
   const ready = readyLine(after, map, { ...(options.saved === undefined ? {} : { saved: options.saved }), before: handOffFor(before, mapOf(before)) });
-  if (ready !== null) return ready.line;
+  if (ready !== null) return { line: ready.line, asks: null };
   const rowsBefore = recordRows(before, { map: mapOf(before) });
   const rowsAfter = recordRows(after, { map });
   const had = new Set(rowsBefore.map((r) => r.key));
@@ -95,7 +104,7 @@ export function formReaction(before: ProjectRecord, after: ProjectRecord, asked:
     // Who needs them: the agent the fact table says asks for the first one's fact, else the eligibility agent, whose check they decide.
     const facts = factsOfRow(fresh[0]!.key);
     const asker = asksFor(after, map).now.find((a) => facts.includes(a.fact))?.asker;
-    return TEAM_LEAD_WORDS.newBoxes(fresh.map((r) => rowSaid(r.key)), crewName(asker === undefined || asker === "wellington" ? "phoebe" : asker));
+    return { line: TEAM_LEAD_WORDS.newBoxes(fresh.map((r) => rowSaid(r.key)), crewName(asker === undefined || asker === "wellington" ? "phoebe" : asker)), asks: null };
   }
   if (asked === null) return null;
   const then = rowsBefore.find((r) => r.key === asked);
@@ -103,10 +112,12 @@ export function formReaction(before: ProjectRecord, after: ProjectRecord, asked:
   if (now === undefined || now.shown === null || then?.shown === now.shown) return null;
   // ONE NEXT STEP (the maintainer's ruling of 24 Dec, F1.102): once a colleague's step is ready, a blank box is never called "next".
   const handOff = handOffFor(after, map);
-  if (handOff !== null) return `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.stillReady(crewName(handOff.agent))}`;
+  if (handOff !== null) return { line: `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.stillReady(crewName(handOff.agent))}`, asks: null };
   // The next box is one the next step needs, when one is blank (the walk of 24 Dec, F1.111: he asked the name, which nothing waits on).
   const waiting = new Set<string>(map.handOn.waitingOn);
   const blanks = rowsAfter.filter((r) => !r.optional && r.shown === null && r.key !== asked);
   const nextBlank = blanks.find((r) => waiting.has(r.key)) ?? blanks[0];
-  return nextBlank === undefined ? TEAM_LEAD_WORDS.gotIt(rowSaid(asked)) : `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.next(rowSaid(nextBlank.key))}`;
+  return nextBlank === undefined
+    ? { line: TEAM_LEAD_WORDS.gotIt(rowSaid(asked)), asks: null }
+    : { line: `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.next(rowSaid(nextBlank.key))}`, asks: nextBlank.key };
 }
