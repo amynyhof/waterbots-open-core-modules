@@ -59,7 +59,7 @@ interface TopBarCommon {
  * THE TOP BAR'S INPUTS, by kind. Each kind takes only its own parts, so a part that would be quietly ignored does not
  * type-check (and a plain-JavaScript site that passes one gets an error):
  * - `public` (white; the front page and the Agent Commons): `nav` and `open`.
- * - `free` (white, with "Free screening" in blue; the console target of 12 Dec, change 1): `nav` (the site's links: Consulting, Open Source,
+ * - `free` (white, with "Free screening" in blue; the console target of 12 Dec, change 1): `nav` (the site's links: Consulting,
  *   Agent Commons and Register your interest, in `FREE_BAR_WORDS.links`), `signIn`, `save` and `exportIt`. Core draws "Sign in" and the
  *   blue button, which reads "Sign up" until something is on the record (`onRecord`) and "Save and sign up" after; Export shows only once
  *   something is on the record. The site passes only what each does. Navy means signed in.
@@ -78,8 +78,13 @@ export type TopBarProps =
     })
   | (TopBarCommon & {
       kind: "free";
-      /** The site's own links (Consulting, Open Source, Agent Commons), as plain words on the white bar. */
+      /** The site's own links (Consulting, Agent Commons), as plain words on the white bar. */
       nav?: readonly BarLink[];
+      /**
+       * The blue "Free screening" label starts a fresh screening (the maintainer, 25 Dec 2026, free F4.12): where it goes. Core draws the words.
+       * Left out: the label is plain words.
+       */
+      fresh?: { href: string; onClick?: () => void };
       /** "Sign in": what it does. Core draws the words. Left out: no "Sign in". */
       signIn?: { href?: string; onClick?: () => void };
       /** The blue button: what it does. Core draws it: "Sign up", or "Save and sign up" once `onRecord`. Left out: no button. */
@@ -109,6 +114,7 @@ export type TopBarProps =
 
 /** The free bar's two controls, as `TopBar` reads them off any kind (only the free kind has them). */
 type FreeControls = {
+  fresh?: { href: string; onClick?: () => void } | undefined;
   dispatches?: { onClick: () => void; open?: boolean } | undefined;
   signIn?: { href?: string; onClick?: () => void } | undefined;
   save?: { onClick: () => void; disabled?: boolean } | undefined;
@@ -137,8 +143,8 @@ function LinkOrButton({ link, style }: { link: BarLink; style: CSSProperties }) 
 /** THE TOP BAR, 66 pixels tall on every screen, in three kinds. It holds no project name (rule 2): the rail does. */
 export function TopBar(props: TopBarProps) {
   const { kind, logo, onBrand, nav, open, tabs, right } = props;
-  const { signIn, save, onRecord, exportIt, dispatches } = props as FreeControls;
-  const stray = [["nav", nav, ["public", "free"]], ["open", open, ["public"]], ["logo", logo, ["signed-in"]], ["tabs", tabs, ["signed-in"]], ["signIn", signIn, ["free"]], ["save", save, ["free"]], ["onRecord", onRecord, ["free"]], ["exportIt", exportIt, ["free"]], ["dispatches", dispatches, ["free"]]] as const;
+  const { signIn, save, onRecord, exportIt, dispatches, fresh } = props as FreeControls;
+  const stray = [["nav", nav, ["public", "free"]], ["open", open, ["public"]], ["logo", logo, ["signed-in"]], ["tabs", tabs, ["signed-in"]], ["signIn", signIn, ["free"]], ["save", save, ["free"]], ["onRecord", onRecord, ["free"]], ["exportIt", exportIt, ["free"]], ["dispatches", dispatches, ["free"]], ["fresh", fresh, ["free"]]] as const;
   for (const [name, value, owners] of stray) if (value !== undefined && !(owners as readonly string[]).includes(kind)) throw new Error(`TopBar: "${name}" belongs to the ${owners.join(" or ")} bar, and this is the ${kind} bar.`);
   const l = BAR_LOOK[kind];
   const mark = (
@@ -159,7 +165,15 @@ export function TopBar(props: TopBarProps) {
       }}
     >
       {mark}
-      {kind === "free" ? <span data-free-label="" style={{ ...labelStyle, color: blue }}>{FRAME_WORDS.freeScreening}</span> : null}
+      {kind === "free" ? (
+        fresh ? (
+          <a data-free-label="" href={fresh.href} onClick={fresh.onClick} style={{ ...labelStyle, color: blue, textDecoration: "none" }}>
+            {FRAME_WORDS.freeScreening}
+          </a>
+        ) : (
+          <span data-free-label="" style={{ ...labelStyle, color: blue }}>{FRAME_WORDS.freeScreening}</span>
+        )
+      ) : null}
       {kind === "free" && dispatches !== undefined ? (
         <button
           type="button"

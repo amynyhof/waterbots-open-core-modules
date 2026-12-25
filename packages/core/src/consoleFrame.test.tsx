@@ -527,3 +527,15 @@ describe("the faint thumbs under an agent's answer (the maintainer, 5 Dec)", () 
     expect(renderToStaticMarkup(<AgentPanel {...props} />)).not.toContain("wb-answer-slot");
   });
 });
+
+describe("the free bar's label starts a fresh screening (the maintainer, 25 Dec 2026, free F4.12)", () => {
+  it("with `fresh`, the blue Free screening label is a link; without it, plain words", () => {
+    const linked = renderToStaticMarkup(<TopBar kind="free" fresh={{ href: "/" }} />);
+    expect(linked).toMatch(new RegExp(`<a data-free-label="" href="/"[^>]*>${FRAME_WORDS.freeScreening}</a>`));
+    const plain = renderToStaticMarkup(<TopBar kind="free" />);
+    expect(plain).toMatch(new RegExp(`<span data-free-label=""[^>]*>${FRAME_WORDS.freeScreening}</span>`));
+  });
+  it("only the free bar takes it", () => {
+    expect(() => renderToStaticMarkup(<TopBar kind="public" {...({ fresh: { href: "/" } } as object)} />)).toThrow(/"fresh" belongs to the free bar/);
+  });
+});

@@ -327,3 +327,13 @@ Packed twice from the pull request's branch with the same result. No other packa
 |---|---|---|
 | Core 0.12.5 | `core-v0.12.5` | `4c4203b80a26cc04a2308403cd74aee3eccb3ed6e4ac99636bdf237fa640dcd5` |
 | Wellington 0.12.0 | `wellington-v0.12.0` | `efe864495e44b993bb79be983014dd573ba908186c477bc3346d26c7ce864cee` |
+
+### Core 0.12.6, Wellington 0.12.1 and Calvin 0.14.8 (the maintainer's walk of 25 Dec: the box his form line names is his ask, with its chips; a kept report shows in report-preview; his description from the lobby line; the free bar's label starts a fresh screening; F1.113 to F1.115, F4.39, F4.40)
+
+Packed twice from the pull request's branch with the same result. Calvin moves only for his built stylesheet, which carries core's report frame (F4.40); nothing he computes or says changed. No other package moved. The packed files were not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.6 | `core-v0.12.6` | `50949a56f0c1c769c9dc2e791a91ac2c86557182e6935c91c8b90ee7692bd2bb` |
+| Wellington 0.12.1 | `wellington-v0.12.1` | `c01e06a208d75db962efe85b6844addf058f684bd1659a9ca4c00f42db7ce708` |
+| Calvin 0.14.8 | `calvin-v0.14.8` | `8686cfc389c7e4d6865d7c8e8f870389cab2eb4cc75efe53a4d93bf0199306c6` |

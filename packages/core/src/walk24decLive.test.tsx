@@ -51,3 +51,21 @@ describe("F1.110: a country the person named fills the blank box", () => {
     expect(prefillForm(given, [], said).record.place.country?.value).toBe("UGA");
   });
 });
+
+describe("the walk of 25 Dec on the live sites (F1.113, F1.114, paid F1.9)", () => {
+  test("the box his form line names is the box he now asks, so filling it gets a line and its chips are the dropdown's", async () => {
+    const { formReactionAsks } = await import("./teamLead");
+    const { fieldChips, recordRows } = await import("./recordRows");
+    const got = formReactionAsks(newProjectRecord(), withSource, "waterSource", mapOf);
+    expect(got?.asks).not.toBeNull();
+    expect(got?.line).toContain("Next, ");
+    const row = recordRows(withSource, { map: mapOf(withSource) }).find((r) => r.key === got!.asks);
+    expect(row).toBeDefined();
+    expect(fieldChips(got!.asks!).length).toBeGreaterThan(0);
+  });
+  test("a report inside report-preview shows, whatever order the stylesheets land in", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("./report.css", import.meta.url), "utf8");
+    expect(css).toContain(".report-preview .wb-report[data-wb-report-hidden] { display: block; }");
+  });
+});
