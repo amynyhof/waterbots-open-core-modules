@@ -63,7 +63,7 @@ never closed: an item the walk passes is closed, not built again. An item the wa
   maintainer), F3.9 (Wellington's sourced general facts), F1.66 (the two older seal shapes), F1.78 (browsing the
   calculators before the eligibility check; the maintainer, 16 Dec), M5.3, M5.4, and steps M4, M6 and M7 where not
   started.
-- **Version 2, filed 23 Dec 2026:** F3.12 (two newer Gold Standard documents behind Phoebe's carbon cards; needs her yes).
+- **Version 2, filed 23 Dec 2026:** F3.12 (two newer Gold Standard documents behind Phoebe's carbon cards; needs her yes) · F3.13 (a new lock-in tool to add to card M15; needs her yes).
 - **Version 2, filed 18 Dec 2026:** F1.89 (a new source's water before the project, worked out; needs her yes) · F1.90 (the water calculator's days row before access is chosen).
 
 - **Version 2, the 2027 phases (filed 19 Dec 2026).** Throughout, natural language and orchestration: F5.1 (the grading harness), F1.91 (the engine), F1.92 (a trace of each turn), F1.93 (the pathway kit). Phase 3, monitoring: F1.94 (agents that watch a record), F10.5 (field data).
@@ -524,7 +524,7 @@ the maintainer.
       table: what Wellington collects, the kind it makes, which guidebook activity type core picks, and what Phoebe, Calvin and Violet each need.
       The page is out of date: it still says Violet holds treatment of an existing supply. Not in the walk round of 10 Dec.
 
-**Family 3, Knowledge.** Next free number: F3.13. (the maintainer plans a Knowledge pack review sprint)
+**Family 3, Knowledge.** Next free number: F3.14. (the maintainer plans a Knowledge pack review sprint)
 
 Phoebe's cards are sealed. They change only on the maintainer's word.
 
@@ -564,6 +564,16 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       paid site's source list (`sources/registry.yaml`, `sources/public-index.yaml`). Checked the same day and unchanged:
       the safe water method (v2.0), the downward adjustment tool (v1.0), the product requirements (v3.2) and the
       principles (v2.1). No calculator number changes.
+- [!] **F3.13** *Version 2, with F3.12 (23 Dec; no walk line: the card's rule still stands).* **From Gold Standard's technical update
+      for the third quarter of 2026.** Sealed card, so the maintainer's yes comes first.
+      (1) *Analysis of Lock-in Risk*, PAA MT400-09, v1.0, 21 August 2026, is a new tool that card M15 does not cite. A
+      method's own lock-in rules come before the tool's (§3.1.2, p. 6), so M15's rule stands. The tool's short track
+      names handpumps, hand-worked boreholes, household filters and solar pumps for community drinking water (Annex B,
+      pp. 18-19). To do: read it in full, check it against M15 and route R-12, and add it as a source.
+      (2) To watch: new Community Services Activity Requirements. The consultation has closed; v1.2, which the cards cite,
+      was still the current version on 23 Dec.
+      Checked and needing no change: Gold Standard has adopted A6.4-AMT-009 for the non-renewable wood share, which is the
+      tool and version Calvin already uses.
 
 **Family 4, Console and surfaces.** Next free number: F4.41. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
 
