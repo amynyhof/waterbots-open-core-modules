@@ -99,3 +99,24 @@ describe("her part of the one report", () => {
     for (const label of ["In place", "Can be fixed", "a technology the method names", "Finding out:", "Fixing:"]) expect(html).not.toContain(label);
   });
 });
+
+describe("a project that crossed shows what she ruled (paid F10.19, 25 Dec 2026)", () => {
+  it("with her saved ruling and no worked-out readings, each path's reading is the ruling's", async () => {
+    const { ruleOn, rulingReading } = await import("@waterbots/core/agentMap");
+    const r = made();
+    const before = fundingPaths(r);
+    const ruling = ruleOn(r);
+    // As a crossing reads it: the ruling kept, the worked-out readings not carried.
+    const crossed = { ...r, ruling, pathways: {} } as typeof r;
+    const after = fundingPaths(crossed);
+    for (const p of after) {
+      const ruled = ruling.pathways[p.pathway];
+      const expected = rulingReading(ruled, undefined) ?? undefined;
+      expect(p.reading).toBe(expected);
+    }
+    expect(after.map((p) => p.reading)).toEqual(before.map((p) => p.reading));
+    // Without a ruling the report shows the reading on the record, as before.
+    const { ruling: _kept, ...bare } = r;
+    expect(fundingPaths({ ...bare, pathways: {} } as typeof r).every((p) => p.reading === undefined)).toBe(true);
+  });
+});

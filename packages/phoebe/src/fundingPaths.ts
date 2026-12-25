@@ -18,6 +18,7 @@
  */
 import type { PathwayReading, ProjectRecord } from "@waterbots/core/record";
 import type { StandardId } from "@waterbots/core/standards";
+import { rulingReading } from "@waterbots/core/agentMap";
 import { cardFor, routeFor, type Citation } from "./cards.js";
 import { pathwayRows, verdictRows, type ToolRow } from "./generated/worksheet.generated.js";
 import { classFor, packFor } from "./reading.js";
@@ -85,7 +86,7 @@ function meetsSentence(state: string, because: string | undefined): string {
 }
 
 /** The funding paths for a report, from the record: her readings, her rows and her cards. */
-export function fundingPaths(record: Pick<ProjectRecord, "facts" | "eligibility" | "pathways">): FundingPath[] {
+export function fundingPaths(record: Pick<ProjectRecord, "facts" | "eligibility" | "pathways"> & Partial<Pick<ProjectRecord, "ruling">>): FundingPath[] {
   const sheet = sheetFromRecord(record);
   const gsClass = classFor(record);
   const out: FundingPath[] = [];
@@ -113,7 +114,11 @@ export function fundingPaths(record: Pick<ProjectRecord, "facts" | "eligibility"
         ...(counting !== undefined && (COUNTING_ROWS[pack] ?? []).includes(row.card) ? { meetsSource: counting } : {}),
       });
     }
-    const reading = record.pathways[pathway]?.reading;
+    // WHAT SHE RULED (paid F10.19, the second builder's find of 25 Dec): a project that crossed holds her saved ruling and no worked-out
+    // readings, so the reading is the ruling's, read by core's own `rulingReading`; with no ruling, the one she wrote on the record.
+    const now = record.pathways[pathway]?.reading;
+    const ruled = record.ruling?.pathways[pathway as StandardId];
+    const reading = ruled !== undefined ? (rulingReading(ruled, now) ?? now) : now;
     out.push({ pathway, name: FUNDING_PATH_NAMES[pathway] ?? pathway, ...(reading !== undefined ? { reading } : {}), lines, open });
   }
   return out;

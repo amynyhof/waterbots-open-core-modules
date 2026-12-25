@@ -337,3 +337,11 @@ Packed twice from the pull request's branch with the same result. Calvin moves o
 | Core 0.12.6 | `core-v0.12.6` | `50949a56f0c1c769c9dc2e791a91ac2c86557182e6935c91c8b90ee7692bd2bb` |
 | Wellington 0.12.1 | `wellington-v0.12.1` | `c01e06a208d75db962efe85b6844addf058f684bd1659a9ca4c00f42db7ce708` |
 | Calvin 0.14.8 | `calvin-v0.14.8` | `8686cfc389c7e4d6865d7c8e8f870389cab2eb4cc75efe53a4d93bf0199306c6` |
+
+### Phoebe 0.11.1 (paid F10.19, core F1.121: a kept report shows the reading she ruled)
+
+Packed twice from the pull request's branch with the same result. No other package moved. The packed file was not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Phoebe 0.11.1 | `phoebe-v0.11.1` | `1598b572a80c696a333d5e706c06d05c33af63586b85b12c5e37c047b4ca2bed` |

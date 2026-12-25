@@ -60,6 +60,7 @@ markers. A site that wants one hands it in `siteLines`.
 
 ## Versions
 
+- 0.11.1 (25 Dec 2026; core 0.12.6 with it): a project that crossed holds her saved ruling and no worked-out readings, so `fundingPaths` takes each path's reading from the ruling through core's `rulingReading`; the kept report on the paid site says exactly what she ruled (paid F10.19).
 - 0.11.0 (the maintainer, 18 Dec 2026, how a free screening works; **not released**; core 0.12.0 with it): her turn takes `waits` (core's `taskWaits`). While her check waits on the record she says what she does and is not told to invite the person to begin; `waitingAnswer` keeps her words and her chips and drops every row, sort, fact and question.
 - 0.10.9 (the fix batch after the walk of 15 Dec; the maintainer, 16 Dec 2026; **not released**; core 0.11.0 with it): a finished or started check opens with facts and never offers to begin again (`part` in her turn input); the worksheet's finished line takes `part`; what the person typed reaches her quoted, as data. The dependency on core moves to the 0.11 series (pin `~0.11.0`). After the attack on the pull request (16 Dec): `phoebeNext` says what comes after each answer. A card set still comes on the next pass; a reply that leaves the person waiting goes again once, under core's one limit (`afterReply`), then what there is is shown.
 - 0.10.8 (one console, round 3; the maintainer, 14 Dec 2026; **not released**; core 0.10.0 with it): nothing she does changed. The dependency on core moves to the 0.10 series (pin `~0.10.0`).
