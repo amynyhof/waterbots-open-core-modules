@@ -312,7 +312,42 @@ export function countryNamed(said: TheirWords | string): string | null {
   return named.length === 1 ? named[0]![0] : null;
 }
 
-export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said: TheirWords, options: { log?: ChangeLog; saved?: boolean; at?: string } = {}): PrefillResult {
+/**
+ * THE START DATE THE PERSON NAMED (the maintainer's evening walk of 25 Dec, F1.127): she said "May 7, 2028" and the box stayed blank. A month
+ * named with a year is worked out by core from her own words, as "YYYY-MM", only when exactly one such date is named. Null otherwise.
+ */
+export function dateNamed(said: TheirWords | string): string | null {
+  const s = norm(said);
+  const month = `(${MONTHS.join("|")}|sept|${MONTHS.map((m) => m.slice(0, 3)).join("|")})`;
+  const found = new Set<string>();
+  for (const m of s.matchAll(new RegExp(`\\b${month}\\.?[\\s,]+(?:\\d{1,2}(?:st|nd|rd|th)?[\\s,]+)?((?:19|20)\\d{2})\\b`, "g"))) found.add(`${m[2]}-${String(MONTHS.findIndex((x) => x.startsWith(m[1]!)) + 1).padStart(2, "0")}`);
+  for (const m of s.matchAll(new RegExp(`\\b((?:19|20)\\d{2})[\\s,]+${month}\\b`, "g"))) found.add(`${m[1]}-${String(MONTHS.findIndex((x) => x.startsWith(m[2]!)) + 1).padStart(2, "0")}`);
+  return found.size === 1 ? [...found][0]! : null;
+}
+
+/** "It's called X", "The name is X": the name itself, from her reply to his question about the name. */
+const NAME_SAID = /^(?:it'?s called|it is called|we call it|we're calling it|the name is|its name is|the project is called|called|name:)\s+/i;
+
+/**
+ * HER ANSWER TO THE BOX HE ASKED (F1.126): he asked the name, she answered "Rainwater Project Test", and the box stayed blank because his
+ * answer left it out. Her short reply to his question about the name is the name, worked out by core from her own words. Null otherwise.
+ */
+export function nameAnswered(answer: { box: RecordRowKey; text: string } | undefined): string | null {
+  if (answer === undefined || answer.box !== "name") return null;
+  const text = answer.text.trim().replace(NAME_SAID, "").replace(/[.!]+$/, "").trim();
+  return text.length > 0 && text.length <= 80 && !/\n/.test(text) && text.split(/\s+/).length <= 8 ? text : null;
+}
+
+export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said: TheirWords, options: { log?: ChangeLog; saved?: boolean; at?: string; answer?: { box: RecordRowKey; text: string } } = {}): PrefillResult {
+  // Her reply to his question about the name is the name (F1.126); a start date she named fills its blank box (F1.127).
+  const name = nameAnswered(options.answer);
+  // Taken from her reply itself, so it is her words already; the check of a fill against all her words is for his fills.
+  const answered = name !== null && !fills.some((f) => f.box === "name") && isBlank(record, "name") ? { box: "name" as const, value: name } : null;
+  if (answered !== null) fills = [...fills, answered];
+  if (!fills.some((f) => f.box === "startDate") && isBlank(record, "startDate")) {
+    const date = dateNamed(said);
+    if (date !== null) fills = [...fills, { box: "startDate", value: date }];
+  }
   // A country she named fills the blank box even when his answer left it out (F1.110). His own country fill, when he gave one, goes first.
   if (!fills.some((f) => f.box === "country") && isBlank(record, "country")) {
     const iso = countryNamed(said);
@@ -339,7 +374,7 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
       refused.push({ box: fill.box, value, why: "already filled" });
       continue;
     }
-    if (!saidIt({ ...fill, value }, said)) {
+    if (fill !== answered && !saidIt({ ...fill, value }, said)) {
       refused.push({ box: fill.box, value, why: "not said" });
       continue;
     }

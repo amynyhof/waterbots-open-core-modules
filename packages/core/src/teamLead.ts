@@ -119,5 +119,5 @@ export function formReactionAsks(before: ProjectRecord, after: ProjectRecord, as
   const nextBlank = blanks.find((r) => waiting.has(r.key)) ?? blanks[0];
   return nextBlank === undefined
     ? { line: TEAM_LEAD_WORDS.gotIt(rowSaid(asked)), asks: null }
-    : { line: `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.next(rowSaid(nextBlank.key))}`, asks: nextBlank.key };
+    : { line: `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.next(nextBlank.key, rowSaid(nextBlank.key))}`, asks: nextBlank.key };
 }

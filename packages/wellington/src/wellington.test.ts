@@ -255,8 +255,8 @@ describe("one turn", () => {
     const mapNote = blocks.find((b) => b.startsWith("# What the agent map says"))!;
     expect(mapNote).toMatch(/another page, not beside this one/);
     expect(mapNote).toMatch(/Do not ask for it here/);
-    expect(mapNote).not.toMatch(/record form beside you/);
-    expect(wellingtonBlocks({ place: "free-site", record, map: gather }).find((b) => b.startsWith("# What the agent map says"))!).toMatch(/record form beside you/);
+    expect(mapNote).not.toMatch(/Ask for the first one in the chat/);
+    expect(wellingtonBlocks({ place: "free-site", record, map: gather }).find((b) => b.startsWith("# What the agent map says"))!).toMatch(/Ask for the first one in the chat/);
     const hosted = checkWellingtonTurn({ reply: "You are on Phoebe's page, and her check opens once the record says where the water comes from. Where does it come from?", route: "eligibility", abstained: false }, { place: "free-site", map: gather, opened: { host: "eligibility" } });
     expect(hosted).toMatchObject({ ok: true, answer: { route: "none", answers: [] } });
     // Asked about a field anyway, with chips: both are dropped, so the buttons under him are only the way back (F1.86).
@@ -584,13 +584,15 @@ describe("one next step, everywhere (the maintainer's ruling of 24 Dec, F1.98 to
     const gathers = wellingtonBlocks({ place: "free-site", map: map({}), opened: { host: "quantification" } }).join("\n");
     expect(gathers).toMatch(/head back to the Project record/);
   });
-  test("on the record he names one next step, says both ways to answer, and orients the person the first time", () => {
+  test("on the record he names one next step, asks in the chat and never asks for the record to be filled in (F1.123), and orients the person the first time", () => {
     const first = wellingtonBlocks({ place: "free-site", map: map({}), opened: { at: "record", first: true } }).join("\n");
     expect(first).toMatch(/THERE IS ONE NEXT STEP/);
-    expect(first).toMatch(/tell you here in the chat or fill it in on the record/);
-    expect(first).toMatch(/your tool is the Project record/);
+    expect(first).toMatch(/in the chat/);
+    expect(first).toMatch(/Never ask them to fill in the record/);
+    expect(first).not.toMatch(/fill it in on the record/);
+    expect(first).toMatch(/the facts every agent on the team reads/);
     const later = wellingtonBlocks({ place: "free-site", map: map({}), opened: { at: "record" } }).join("\n");
-    expect(later).not.toMatch(/your tool is the Project record/);
+    expect(later).not.toMatch(/the facts every agent on the team reads/);
   });
   test("leftovers are never called next once a colleague's step is ready", () => {
     const block = mapBlock(map({ next: "call", agent: "phoebe", facts: ["homeUse"] }));
@@ -611,12 +613,36 @@ describe("the walk of 24 Dec on the live site: the lobby's chips and his orienta
     const a = validate({ reply: "That sounds like a real project. Would you like to start the screening or sign up?", route: "none", abstained: false, answers: ["Tell me what it costs", "Keep chatting"] }, { place: "lobby-chat" });
     expect(a?.answers).toEqual(["Tell me what it costs"]);
   });
-  test("F1.112: a line carried from the lobby, with the record just opened, gets the orientation before his answer; not otherwise", () => {
+  test("F1.112, F1.122: a line carried from the lobby gets a short orientation that names no record on screen, and he asks in the chat; not otherwise", () => {
     const record = addGivenFacts(newProjectRecord(), "wellington", { does: "We drill boreholes" }).record;
     const map = mapNote(record, agentMap({ place: "free-site", record }));
     const carried = wellingtonBlocks({ place: "free-site", record, map, orient: true }).join("\n");
     expect(carried).toMatch(/came in from the lobby/);
-    expect(carried).toMatch(/your tool is the Project record/);
+    expect(carried).toMatch(/not on their screen yet, so name no record/);
+    expect(carried).toMatch(/in the chat: usually the project's name/);
+    expect(carried).not.toMatch(/screen has just split/);
     expect(wellingtonBlocks({ place: "free-site", record, map }).join("\n")).not.toMatch(/came in from the lobby/);
+  });
+});
+
+// ── The maintainer's evening walk of 25 Dec (F1.123 to F1.125) ───────────────────────────────────────────────────────────
+
+describe("the evening walk of 25 Dec: he asks in the chat, introduces the record when it opens, and drops the scope aside", () => {
+  test("F1.125: when their answer opens the record he introduces it and says both ways once, never asking them to fill it in", () => {
+    const record = addGivenFacts(newProjectRecord(), "wellington", { name: "A made-up project" }).record;
+    const map = mapNote(record, agentMap({ place: "free-site", record }));
+    const blocks = wellingtonBlocks({ place: "free-site", record, map, recordOpened: true }).join("\n");
+    expect(blocks).toMatch(/Their answer has just opened the record/);
+    expect(blocks).toMatch(/keep chatting with you .* or fill it in themselves/);
+    expect(blocks).toMatch(/never ask them to fill it in/);
+    expect(wellingtonBlocks({ place: "free-site", record, map }).join("\n")).not.toMatch(/just opened the record/);
+  });
+  test("F1.125: opened by her press, the same introduction", () => {
+    const first = wellingtonBlocks({ place: "free-site", opened: { at: "record", first: true } }).join("\n");
+    expect(first).toMatch(/keep chatting with you .* or fill it in themselves/);
+  });
+  test("F1.124: scope only when the project falls outside it, never as an aside, and never beta", () => {
+    expect(wellingtonInstructions("free-site", SHARED)).toMatch(/never as an aside/);
+    expect(wellingtonInstructions("free-site", SHARED)).not.toMatch(/Early in the visit, explain what WaterBots covers today/);
   });
 });

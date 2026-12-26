@@ -97,6 +97,29 @@ export default function ScreenChat({
     }
   }, [chat.turns, chat.pending, chat.error, chat.live]);
 
+  /* THE BOX TAKES THE CURSOR (the maintainer's evening walk of 25 Dec, free F1.24): when the chat comes on screen (a new tab or page shows
+     it) and each time it is free to type again, so the person never has to click into it. Never from a box the person is typing in. */
+  const ready = !chat.pending && waitingFor === undefined;
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
+  useEffect(() => {
+    const box = composer.current;
+    if (box === null) return;
+    const take = (): void => {
+      if (!readyRef.current || box.offsetParent === null) return;
+      const here = document.activeElement;
+      if (here instanceof HTMLElement && here !== document.body && here !== box && (here.tagName === 'INPUT' || here.tagName === 'TEXTAREA' || here.tagName === 'SELECT' || here.isContentEditable)) return;
+      box.focus({ preventScroll: true });
+    };
+    take();
+    if (typeof IntersectionObserver === 'undefined') return;
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) take();
+    });
+    seen.observe(box);
+    return () => seen.disconnect();
+  }, [ready]);
+
   return (
     <>
       <div ref={scroller} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>

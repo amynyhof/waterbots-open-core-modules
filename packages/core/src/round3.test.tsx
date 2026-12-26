@@ -109,7 +109,7 @@ describe("item 2: the form stays until Done, and one call says whether the set-u
     // The map's called agents need the class now, so every one of the four waits for it, and none needs a list from the site.
     expect(setupBlank(all, { map })).toEqual(["technologyClass"]);
     expect([setupFinished(all, { map }), recordFace(all, { map }), landingFor(all, map).center]).toEqual([false, "form", "record form"]);
-    expect(renderToStaticMarkup(<RecordForm record={all} map={map} onChange={noop} onDone={noop} />)).toContain("1 box is still blank.");
+    expect(renderToStaticMarkup(<RecordForm record={all} map={map} onChange={noop} />)).toContain("1 box is still blank.");
     const done = fill([{ key: "technologyClass", value: "CWT" }], all);
     const after = agentMap({ place: "free-site", record: done });
     expect([setupFinished(done, { map: after }), recordFace(done, { map: after }), landingFor(done, after).center]).toEqual([true, "page", "saved record"]);
@@ -120,12 +120,11 @@ describe("item 2: the form stays until Done, and one call says whether the set-u
     const all = fill([{ key: "sourceSafe", value: "no" }, { key: "publicPiped", value: "no" }], nine);
     expect(setupBlank(all, { asks: ["accessLevel"] })).toEqual(["accessLevel"]);
   });
-  test("the form draws Done in core's words, with how many boxes are still blank, and calls the site's onDone", () => {
-    const html = renderToStaticMarkup(<RecordForm record={nine} onChange={noop} onDone={noop} />);
-    expect(html).toMatch(new RegExp(`data-record-done=""[^>]*>${RECORD_FORM_WORDS.done}</button>`));
+  test("the form says how many boxes are still blank, and has no Done button (F1.129)", () => {
+    const html = renderToStaticMarkup(<RecordForm record={nine} onChange={noop} />);
+    expect(html).not.toContain("data-record-done");
     expect(html).toContain("2 boxes are still blank.");
-    expect(renderToStaticMarkup(<RecordForm record={nine} onChange={noop} />)).not.toContain("data-record-done");
-    expect(renderToStaticMarkup(<RecordForm record={nine} onChange={noop} onDone={noop} readOnly />)).not.toContain("data-record-done");
+    expect(renderToStaticMarkup(<RecordForm record={nine} onChange={noop} readOnly />)).not.toContain("still blank");
   });
 });
 

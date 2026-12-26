@@ -16,7 +16,8 @@
  * the water, and the one small question about them is core's (`KIND_ASKS`). Nobody is asked for a kind, a class or a type: the type is
  * worked out from those facts.
  *
- * HE WRITES NO FACT (12 Dec 2026). The person fills each one in on the record form beside him; he points to its field (`asking`).
+ * HE WRITES NO FACT (12 Dec 2026). He asks in the chat and names the field he asks about (`asking`); the person's answer goes on the record
+ * through core. He never asks the person to fill in the record (the maintainer, 25 Dec 2026, F1.123).
  */
 import type { AgentMap } from "@waterbots/core/agentMap";
 import { KIND_ASKS, NO_CALCULATOR_YET } from "@waterbots/core/projectKinds";
@@ -275,10 +276,10 @@ export function mapBlock(map: MapNote, place: Place = "free-site", away = false)
         ? 'the screening report and "Save and sign up"'
         : "the end of the walk";
     const extra = asksHomeUse(map) ? ' The guidebook lists the uses as drinking water, and handwashing, bathing and cleaning; you may ask which.' : "";
-    lines.push(`The one next step: ask ${w.ask}.${extra} Why it matters: ${w.why}. "Not sure" is an answer. Ask it once, in plain words, with route "none", and point to its field on the record form (asking "${w.field}"): the person fills it in there, and you write nothing. Once it is filled in, what comes next is ${after}. The screening is not done while this is open.`);
+    lines.push(`The one next step: ask ${w.ask}.${extra} Why it matters: ${w.why}. "Not sure" is an answer. Ask it once, in plain words, in the chat, with route "none", and set it as the field you ask about (asking "${w.field}"): the person answers you here and their answer goes on the record. Never ask them to fill in the record or a box; editing the record is theirs to do if they want (the maintainer, 25 Dec 2026). You write nothing. Once it is filled in, what comes next is ${after}. The screening is not done while this is open.`);
     if (map.facts.length > 1) lines.push(`Still missing, and worth asking for after it: ${map.facts.filter((f) => f !== w.field).map((f) => FACT_WORDS[f]).join(" and ")}.`);
   } else if (map.next === "gather facts") {
-    lines.push(`The one next step: the person gives ${map.facts.map((f) => FACT_WORDS[f]).join(" and ") || "the basics"} for the ${away ? "Project record, which is another page, not beside this one" : "record form beside you"}. ${away ? "Do not ask for it here: offer the way back to the Project record, where you ask it" : "Point to the first blank field (asking), explain it if they ask, and say they can tell you here in the chat or fill it in on the record"}, and write nothing yourself. Phoebe comes after that.`);
+    lines.push(`The one next step: the person gives ${map.facts.map((f) => FACT_WORDS[f]).join(" and ") || "the basics"} for the ${away ? "Project record, which is another page, not beside this one" : "Project record"}. ${away ? "Do not ask for it here: offer the way back to the Project record, where you ask it" : "Ask for the first one in the chat, in one or two short sentences, set it as the field you ask about (asking), and explain it if they ask. The person answers you here and their answer goes on the record. Never ask them to fill in the record or a box, and name the record only when it is on their screen; editing it is theirs to do if they want (the maintainer, 25 Dec 2026)"}, and write nothing yourself. Phoebe comes after that.`);
     const question = smallQuestion(map.facts[0]);
     if (question) lines.push(question);
   } else if (map.next === "call" && map.agent) {
