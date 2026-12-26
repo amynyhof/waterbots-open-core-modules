@@ -156,6 +156,13 @@ export const NEW_SUPPLY_TYPE = "C-11" satisfies ProjectTypeId;
 export const PROJECT_STAGES = ["paper", "building", "running"] as const;
 /** A start date: a year from 1900 to 2099, or a year and month as "2023-03". */
 export const START_DATE = /^(?:19|20)\d{2}(?:-(?:0[1-9]|1[0-2]))?$/;
+/** True when a start date ("2023" or "2023-03") is this month or earlier: a project with it has started. `now` is for tests. */
+export function startReached(startDate: string, now: Date = new Date()): boolean {
+  const [year, month] = startDate.split("-").map(Number);
+  const thisYear = now.getUTCFullYear();
+  if (year! !== thisYear) return year! < thisYear;
+  return month === undefined || month <= now.getUTCMonth() + 1;
+}
 export type ProjectStage = (typeof PROJECT_STAGES)[number];
 
 /** The longest text a fact in the visitor's own words may hold. A longer one is left out whole, never cut. */
@@ -873,7 +880,9 @@ export function addGivenFacts(record: ProjectRecord, agent: AgentId, given: Give
     else {
       facts.startDate = { value: startDate, source };
       added.push("startDate");
-      if (blank("stage")) {
+      // A DATE STILL AHEAD IS WHEN IT WILL START (the builder's tests of 26 Dec, F1.142): "planning ... starting September 2027" put "Already running"
+      // on the record. Only a date already reached says the project runs.
+      if (blank("stage") && startReached(startDate)) {
         facts.stage = { value: "running", source };
         added.push("stage");
       }

@@ -213,11 +213,11 @@ const CUES: Partial<Record<RecordRowKey, Record<string, RegExp>>> = {
   waterSource: {
     new: /\b(new (borehole|well|source|spring|system|supply|water point|pipeline|tap stand|intake)|drill(ing)? a (new )?(borehole|well)|newly (drilled|built)|brand[- ]new)/,
     restored: /\b(restor|repair|rehabilit|fix(ing|ed)? (a|an|the|old|broken)|broken (borehole|well|pump|hand ?pump|system)|bring(ing)? (it |them )?back|brought back|revive|stopped working|out of (action|service|use))/,
-    existing: /\b(existing (borehole|well|source|spring|supply|system|water)|already (use|using|drink|collect)|people already (use|collect from|drink from)|current (source|supply)|same (source|well|borehole))/,
+    existing: /\b(existing (borehole|well|source|spring|supply|system|water)|already (use|using|drink|collect|had|have)|people already (use|collect from|drink from)|current (source|supply)|same (source|well|borehole))/,
   },
   treatment: {
     none: /\b(no treatment|not (be |been |being )?treated|untreated|without (any )?treatment|don'?t treat|no (filter|chlorin)|straight from the (source|borehole|well))/,
-    central: /\b(treatment (plant|works|unit)|chlorinat\w* (the water )?(at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works)|(dosed|treated|chlorinated|filtered) (at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works|station)|inline chlorin|central (treatment|chlorin)|at the water point)/,
+    central: /\b(treatment (plant|works|unit)|chlorinat\w* (the water )?(at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works)|(dosed|treated|chlorinated|filtered) (at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works|station)|inline chlorin|central (treatment|chlorin)|at the water point|(add|adds|added|adding|put|puts|putting|dose|doses|dosing) chlorine (at|in|to) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?)|chlorine (is )?(added|put in|dosed) (at|in) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?))/,
     homes: /\b((household|home|ceramic|bio-?sand|biosand|table-?top) (water )?filters?|filters? (in|at|for) (each |every )?(homes?|households?|families)|treated (at|in) (the )?homes?|(families|households) (treat|filter|chlorinate))/,
     institution: /\b((treated|filtered|chlorinated|purified) (at|in) (the )?(school|clinic|hospital|health (centre|center))|(school|clinic|hospital)s? (treat|filter|purif)|filters? (at|in|for) (the |each |every )?(school|clinic|hospital|health (centre|center))s?)/,
   },
@@ -337,15 +337,37 @@ export function stageNamed(said: TheirWords | string): string | null {
 }
 
 /** "It's called X", "The name is X": the name itself, from her reply to his question about the name. */
-const NAME_SAID = /^(?:it'?s called|it is called|we call it|we're calling it|the name is|its name is|the project is called|called|name:)\s+/i;
+const NAME_SAID = /^(?:it'?s called|it is called|we call it|we're calling it|the name is|its name is|the project is called|called|name:|(?:it'?s|it is|this is|this one is)(?: the)?|le projet s'appelle|il s'appelle|ça s'appelle|on l'appelle)\s+/i;
 
 /**
  * HER ANSWER TO THE BOX HE ASKED (F1.126): he asked the name, she answered "Rainwater Project Test", and the box stayed blank because his
  * answer left it out. Her short reply to his question about the name is the name, worked out by core from her own words. Null otherwise.
  */
+/** The count her words put in place of the one held, when they take the held one back ("900, not 600") and exactly one other stands. */
+export function correctedCount(held: number, latest: string): number | null {
+  const counts = countsIn(latest);
+  if (!counts.some((c) => c.n === held && c.denied)) return null;
+  const others = [...new Set(counts.filter((c) => c.alone && !c.denied && c.n !== held).map((c) => c.n))];
+  return others.length === 1 ? others[0]! : null;
+}
+
+/** The choice boxes core works out from her words when his answer leaves them out (F1.137). */
+const CHOICE_BOXES = ["waterSource", "treatment", "homeUse", "pumpPower"] as const satisfies readonly RecordRowKey[];
+
+/** The one value of a choice box her words say, by the cues `saidIt` reads, or null when none or more than one fits. */
+export function choiceNamed(box: (typeof CHOICE_BOXES)[number], said: TheirWords | string): string | null {
+  const fits = Object.keys(CUES[box] ?? {}).filter((value) => saidIt({ box, value }, said));
+  return fits.length === 1 ? fits[0]! : null;
+}
+
+/** A reply to the name question that gives none. */
+const NO_NAME = /\b(don'?t|do not|doesn'?t|does not) (know|have)\b|\bnot (sure|yet|decided)\b|\bno name\b|\bhaven'?t (named|decided|picked|chosen)\b|\bnone yet\b|\bnot named\b/i;
+
 export function nameAnswered(answer: { box: RecordRowKey; text: string } | undefined): string | null {
   if (answer === undefined || answer.box !== "name") return null;
   const text = answer.text.trim().replace(NAME_SAID, "").replace(/[.!]+$/, "").trim();
+  // "I don't know the name yet" is not a name (the builder's tests of 26 Dec, F1.143).
+  if (NO_NAME.test(text)) return null;
   return text.length > 0 && text.length <= 80 && !/\n/.test(text) && text.split(/\s+/).length <= 8 ? text : null;
 }
 
@@ -358,6 +380,15 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
   if (!fills.some((f) => f.box === "stage") && isBlank(record, "stage")) {
     const stage = stageNamed(said);
     if (stage !== null) fills = [...fills, { box: "stage", value: stage }];
+  }
+  // THE CHOICE BOXES SHE ANSWERED IN WORDS (the builder's tests of 26 Dec, F1.137): "it had stopped working and we are bringing it back" left the
+  // source blank, and he asked three times, because his answer left the fill out. Core works each one out from her own words, with the cues
+  // `saidIt` reads, only when exactly one value fits; words that fit two fill none, and she picks on the form.
+  for (const box of CHOICE_BOXES) {
+    if (fills.some((f) => f.box === box) || !isBlank(record, box)) continue;
+    const value = choiceNamed(box, said);
+    // "Not sure" is her answer only to his question about it: elsewhere it is doubt about something else ("not sure about solar").
+    if (value !== null && (value !== "not sure" || options.answer?.box === box)) fills = [...fills, { box, value }];
   }
   if (!fills.some((f) => f.box === "startDate") && isBlank(record, "startDate")) {
     const date = dateNamed(said);
@@ -373,6 +404,20 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
   const filled: PrefillResult["filled"] = [];
   const refused: PrefillResult["refused"] = [];
   const seen = new Set<RecordRowKey>();
+  // HER CORRECTION OF THE COUNT (the builder's tests of 26 Dec, F1.138): "sorry, it's 900 people, not 600" left 600 on the record while he said
+  // he would take 900. In her latest reply, the count held is taken back and exactly one other count stands: that one replaces it.
+  const held = record.facts.population?.value.served;
+  const corrected = held === undefined || options.answer === undefined ? null : correctedCount(held, options.answer.text);
+  if (corrected !== null) {
+    const w = writeRecordRow(out, { key: "population", value: String(corrected) }, { log, heard: true, ...(options.saved === undefined ? {} : { saved: options.saved }), ...(options.at === undefined ? {} : { at: options.at }) });
+    if (w.dropped === null && w.entries.length > 0) {
+      out = w.record;
+      log = w.log;
+      seen.add("population");
+      const now = recordRows(out, { asks: factsOfRow("population") }).find((r) => r.key === "population");
+      filled.push({ box: "population", value: String(corrected), label: rowSaid("population"), shown: now?.shown ?? String(corrected) });
+    }
+  }
   for (const fill of fills) {
     const value = String(fill.value ?? "").trim();
     if (seen.has(fill.box)) continue;
@@ -393,7 +438,7 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
       refused.push({ box: fill.box, value, why: "not said" });
       continue;
     }
-    const w = writeRecordRow(out, { key: fill.box, value, ...(fill.unit === undefined ? {} : { unit: fill.unit }) }, { log, ...(options.saved === undefined ? {} : { saved: options.saved }), ...(options.at === undefined ? {} : { at: options.at }) });
+    const w = writeRecordRow(out, { key: fill.box, value, ...(fill.unit === undefined ? {} : { unit: fill.unit }) }, { log, heard: true, ...(options.saved === undefined ? {} : { saved: options.saved }), ...(options.at === undefined ? {} : { at: options.at }) });
     if (w.dropped !== null || w.entries.length === 0) {
       refused.push({ box: fill.box, value, why: "not a value this box takes" });
       continue;

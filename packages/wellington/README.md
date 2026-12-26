@@ -45,7 +45,8 @@ the step notes and the route guards; any question for a class, and the class fie
 
 ## Versions
 
-- 0.12.4 (26 Dec 2026, sprint 1; core 0.12.10 with it): his hard rule 4 matches the ruling of 25 Dec. He asks in the chat, never asks the person to fill in the record or a box, and never says who filled a box, only what the record now holds (F1.135, F1.116).
+- 0.12.5 (26 Dec 2026, sprint 1; core 0.12.11 with it; 0.12.4 was never released and ships here): from the builder's twelve test walks, he never says he noted or took a fact (core's line says what went in), never asks the same field three turns running, and points to Phoebe only when the record has what she needs (F1.139 to F1.141).
+- 0.12.4 (26 Dec 2026, sprint 1; never released, shipped in 0.12.5): his hard rule 4 matches the ruling of 25 Dec. He asks in the chat, never asks the person to fill in the record or a box, and never says who filled a box, only what the record now holds (F1.135, F1.116).
 - 0.12.3 (the maintainer's evening walk of 25 Dec 2026; core 0.12.8 with it): he asks in the chat and never asks for the record to be filled in; when the record opens, by a press or the person's first answer (`recordOpened`), he introduces it and says both ways once; scope only when a project falls outside it, and never beta; never the household size (F1.122 to F1.125, F1.134).
 - 0.12.2 (the maintainer, 25 Dec 2026; core 0.12.7 with it): on every project, wherever it started, he gathers the name, a short description in the person's own words and how many people it serves before any hand-over. A word or two is not a description yet (F1.120).
 - 0.12.1 (the maintainer's walk of 25 Dec 2026; core 0.12.6 with it): after a line carried in from the lobby, he fills a short description in the person's own words when the box is blank, and leaves it blank when their words say nothing about the project (F1.115).

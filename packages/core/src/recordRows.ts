@@ -488,10 +488,13 @@ export interface RowWrite {
 export function writeRecordRow(
   record: ProjectRecord,
   change: RowChange,
-  options: { log?: ChangeLog; saved?: boolean; at?: string } = {},
+  options: { log?: ChangeLog; saved?: boolean; at?: string; heard?: true } = {},
 ): RowWrite {
   const log = options.log ?? { entries: [] };
-  const writer = { via: "record page" as const, by: "person" as const, ...(options.at === undefined ? {} : { at: options.at }) };
+  // WHAT HE HEARD IN THE CHAT (core's prefill) is written as given to him in the chat, never as typed on the record page: the person's still,
+  // but the record says where they gave it, so nobody says they filled in the record themselves (the builder's tests of 26 Dec, F1.136).
+  const via = options.heard === true ? ("chat" as const) : ("record page" as const);
+  const writer = { via, by: "person" as const, ...(options.heard === true ? { agent: RECORD_FORM_WRITER } : {}), ...(options.at === undefined ? {} : { at: options.at }) };
   const v = change.value.trim();
   // AN EMPTIED BOX BLANKS THAT FACT (the coach's call of 13 Dec), as the person's own write. The count row's unit alone is not an emptied box.
   if (v === "" && !(change.key === "population" && change.unit !== undefined)) {
@@ -500,7 +503,7 @@ export function writeRecordRow(
   }
   const given = givenOf(change);
   if (given === null) return { record, log, entries: [], dropped: { key: change.key, value: change.value }, cleared: false };
-  const done = writeByPerson(record, RECORD_FORM_WRITER, given, { via: "record page", by: "owner", ...(options.saved === undefined ? {} : { saved: options.saved }) });
+  const done = writeByPerson(record, RECORD_FORM_WRITER, given, { via, ...(options.heard === true ? {} : { by: "owner" as const }), ...(options.saved === undefined ? {} : { saved: options.saved }) });
   const out = trackChanges(record, done.record, writer, log);
   // Nothing changed, and the box does not say what the record already holds: the value was refused (too long, out of range).
   const held = row(record, change.key);
@@ -580,10 +583,13 @@ export const WHO_GAVE_WORDS = {
   site: { mark: "Set up", help: "Filled in when the project was set up." },
 } as const;
 
+/** A fact the person gave an agent in the chat (`addGivenFacts`, or core's prefill of what he heard): "given to wellington" (F1.136). */
+const TOLD_IN_CHAT = /^given to (\w+)$/;
+
 /** Who gave a source, as a mark. */
 function markOf(source: Source): RowMark {
   if (source.note === WORKED_TYPE_NOTE) return "worked out";
-  if (source.by === "person") return /screening/.test(source.note) ? "screening" : "you";
+  if (source.by === "person") return /screening/.test(source.note) ? "screening" : TOLD_IN_CHAT.test(source.note) ? "agent" : "you";
   return source.by === "site intake" ? "site" : "agent";
 }
 
@@ -606,7 +612,8 @@ export function whoGave(record: ProjectRecord, key: RecordRowKey | "type"): { ma
   if (source === null) return null;
   const mark = markOf(source);
   const w = WHO_GAVE_WORDS[mark];
-  const agent = CREW.find((c) => c.id === source.by)?.name ?? "An agent";
+  const by = source.by === "person" ? (TOLD_IN_CHAT.exec(source.note)?.[1] ?? source.by) : source.by;
+  const agent = CREW.find((c) => c.id === by)?.name ?? "An agent";
   return { mark, words: w.mark, help: typeof w.help === "function" ? w.help(agent) : w.help };
 }
 
