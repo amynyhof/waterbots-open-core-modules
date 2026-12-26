@@ -385,7 +385,10 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
   // source blank, and he asked three times, because his answer left the fill out. Core works each one out from her own words, with the cues
   // `saidIt` reads, only when exactly one value fits; words that fit two fill none, and she picks on the form.
   for (const box of CHOICE_BOXES) {
-    if (fills.some((f) => f.box === box) || !isBlank(record, box)) continue;
+    // His fill counts only when her words bear it out; one they do not (a value the box has no cue for, or another than hers) leaves core's
+    // reading to fill it (the builder's second test round, 26 Dec: "we add chlorine at the pump" still left the treatment blank).
+    if (fills.some((f) => f.box === box && saidIt(f, said)) || !isBlank(record, box)) continue;
+    fills = fills.filter((f) => f.box !== box);
     const value = choiceNamed(box, said);
     // "Not sure" is her answer only to his question about it: elsewhere it is doubt about something else ("not sure about solar").
     if (value !== null && (value !== "not sure" || options.answer?.box === box)) fills = [...fills, { box, value }];

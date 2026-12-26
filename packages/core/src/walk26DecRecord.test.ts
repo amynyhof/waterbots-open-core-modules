@@ -24,6 +24,13 @@ describe("the choice boxes she answered in words are worked out by core (F1.137)
     const asked = prefillForm(newProjectRecord(), [], words("Not sure."), { answer: { box: "homeUse", text: "Not sure." } });
     expect(asked.filled.map((f) => f.box)).toContain("homeUse");
   });
+  test("his fill her words do not bear out gives way to core's reading", () => {
+    const said = "We add chlorine at the pump where people collect water.";
+    const r = prefillForm(newProjectRecord(), [{ box: "treatment", value: "community" }], words(said));
+    expect(r.filled.find((f) => f.box === "treatment")?.value).toBe("central");
+    const wrong = prefillForm(newProjectRecord(), [{ box: "treatment", value: "home" }], words(said));
+    expect(wrong.filled.find((f) => f.box === "treatment")?.value).toBe("central");
+  });
   test("a prefill from one message fills every box she named in it", () => {
     const said = "It is a new borehole, the water is chlorinated at the taps, and people will use it for drinking and cooking.";
     const r = prefillForm(newProjectRecord(), [], words(said));
