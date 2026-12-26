@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { emptyRecord, type ProjectRecord } from "@waterbots/core/record";
 import { computeD3 } from "./d3/compute.js";
-import { D3_STATUS } from "./d3/types.js";
 import D3Screen from "./screen/D3Screen.js";
 import { addVioletFacts, addVioletResults, d3InputFromRecord, violetGivenFacts, violetNeeds, violetRecordProblems } from "./record.js";
 
@@ -69,7 +68,7 @@ describe("Violet adds what she asked for, and her results (agent rule 10)", () =
     const record = addVioletResults(asked.record, { input, result, done: true });
     const part = record.agents.violet!;
     expect(part.questionsAsked).toBe(2);
-    expect(part.estimate).toEqual({ figure: result.vwbM3PerYear, unit: "m³ a year", method: "vwba-d3", engineVersion: expect.any(String), standing: D3_STATUS });
+    expect(part.estimate).toEqual({ figure: result.vwbM3PerYear, unit: "m³ a year", method: "vwba-d3", engineVersion: expect.any(String) });
 
     // Calvin's part is left as it was.
     expect(record.agents.calvin).toEqual(gathered().agents.calvin);

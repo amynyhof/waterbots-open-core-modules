@@ -1,7 +1,7 @@
 // Violet and the shared project record (J3; agent rule 10).
 //
 // Violet reads the record first, and asks only for what it does not hold. She adds the facts she asked for, and her
-// results: her inputs and her water figure, with its standing. A fact read from the record is not a question.
+// results: her inputs and her water figure. A fact read from the record is not a question.
 //
 // People served keep the way they were entered. A count with no unit stays that way, and she asks: "people" is never
 // filled in on its own (J6). Nothing here does a sum: the figure written to the record is the engine's answer.
@@ -20,7 +20,7 @@ import {
   type ProjectRecord,
 } from "@waterbots/core/record";
 import { D3_ENGINE_VERSION } from "./d3/defaults.js";
-import { D3_STATUS, type D3Input, type D3Option, type D3Result, type D3View } from "./d3/types.js";
+import { type D3Input, type D3Option, type D3Result, type D3View } from "./d3/types.js";
 
 /** The record facts Violet's tool needs for each way of working out the volume. Meter and flow readings are hers. */
 const NEEDS: Record<D3Option, readonly FactKey[]> = {
@@ -94,13 +94,13 @@ export function addVioletFacts(record: ProjectRecord, given: GivenFacts, options
 }
 
 /**
- * Writes Violet's results to her part of the record: her input, and the engine's water figure with its standing when
+ * Writes Violet's results to her part of the record: her input, and the engine's water figure when
  * there is one. With no figure (something is still awaited), an old figure is cleared.
  */
 export function addVioletResults(record: ProjectRecord, results: { input: D3Input; result: D3Result; done?: boolean }): ProjectRecord {
   const figure = results.result.vwbM3PerYear;
   const estimate =
-    figure === null ? null : { figure, unit: "m³ a year", method: "vwba-d3", engineVersion: D3_ENGINE_VERSION, standing: D3_STATUS };
+    figure === null ? null : { figure, unit: "m³ a year", method: "vwba-d3", engineVersion: D3_ENGINE_VERSION };
   return setAgentResults(record, "violet", {
     inputs: results.input,
     estimate,

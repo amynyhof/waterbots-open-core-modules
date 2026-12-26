@@ -13,27 +13,12 @@ const noop = (): void => {};
 const mapOf = (record: ProjectRecord) => agentMap({ place: "free-site", record });
 const withSource = writeRecordRow(withBasics(newProjectRecord()), { key: "waterSource", value: "new" }).record;
 
-describe("F1.111: Done only once he has what the next step needs; until then the button saves", () => {
-  test("while a box the next step needs is blank, the button reads Save and tells the site the record is not ready", () => {
-    const map = mapOf(withSource);
-    expect(map.handOn.waitingOn.length).toBeGreaterThan(0);
-    const html = renderToStaticMarkup(<RecordForm record={withSource} map={map} onChange={noop} onDone={noop} />);
-    expect(html).toMatch(new RegExp(`data-record-save=""[^>]*>${RECORD_FORM_WORDS.save}</button>`));
-    expect(html).not.toContain(`>${RECORD_FORM_WORDS.done}</button>`);
-  });
-  test("without a map the button is Done, as before", () => {
-    const html = renderToStaticMarkup(<RecordForm record={withSource} onChange={noop} onDone={noop} />);
-    expect(html).toContain(`>${RECORD_FORM_WORDS.done}</button>`);
+describe("F1.129: the form has no Done button; each box is kept as it is filled (the maintainer's ruling of 25 Dec)", () => {
+  test("no Done and no Save, with a map or without, and the blank count stays", () => {
+    const html = renderToStaticMarkup(<RecordForm record={withSource} map={mapOf(withSource)} onChange={noop} />);
+    expect(html).not.toContain("data-record-done");
     expect(html).not.toContain("data-record-save");
-  });
-  test("his line for a record saved before it is ready is the maintainer's", () => {
-    expect(TEAM_LEAD_WORDS.savedForLater).toBe("OK, we'll save here. Let me know when you're ready to pick back up.");
-  });
-  test("after a box he asked is filled, the next box he names is one the next step waits on, never the name first", () => {
-    const line = formReaction(withBasics(newProjectRecord()), withSource, "waterSource", mapOf);
-    expect(line).not.toBeNull();
-    expect(line).not.toMatch(/Next, name\./);
-    expect(line).toMatch(/^Thanks, the water source is in\. Next, /);
+    expect(html).toMatch(/still blank/);
   });
 });
 

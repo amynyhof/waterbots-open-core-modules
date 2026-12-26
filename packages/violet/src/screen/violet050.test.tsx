@@ -1,8 +1,7 @@
-// Violet 0.5.0: people served from the project record, as Calvin takes them, and the draft label. Invented projects only.
+// Violet 0.5.0: people served from the project record, as Calvin takes them, and, until 25 Dec 2026, the draft label. Invented projects only.
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { computeD3 } from "../d3/compute.js";
-import { D3_STATUS } from "../d3/types.js";
 import D3Screen, { followRecord, missingPopulationFacts, recordPopulation, seedD3Input } from "./D3Screen.js";
 
 const project = (population?: { mode?: "people" | "households"; served?: number; householdSize?: number }) => ({
@@ -56,22 +55,11 @@ describe("people served, from the project record", () => {
   });
 });
 
-describe("the draft label", () => {
-  it("reads 'Draft — pending expert review'", () => {
-    expect(D3_STATUS).toBe("Draft — pending expert review");
-  });
-  it("shows on the screen, in both views", () => {
+describe("no draft label (the maintainer, 25 Dec 2026)", () => {
+  it("her screen says nothing about a draft or an outside expert, in both views", () => {
     for (const view of ["ex-ante", "ex-post"] as const) {
       const html = renderToStaticMarkup(<D3Screen project={project({ mode: "people", served: 1200 })} view={view} />);
-      expect(html).toContain('<p data-status="">Draft — pending expert review</p>');
+      expect(html).not.toMatch(/Draft|pending expert review|outside expert/);
     }
-  });
-  it("is on every result, so any report or answer built from one carries it", () => {
-    const results = [
-      computeD3({ view: "ex-ante", option: "beneficiaries" }),
-      computeD3({ view: "ex-post", option: "metered", meteredM3PerYear: 5000, withoutProjectM3PerYear: 0 }),
-      computeD3({ view: "ex-ante", option: "capacity", flowM3PerHour: 2, withoutProjectM3PerYear: 0 }),
-    ];
-    for (const r of results) expect(r.status).toBe(D3_STATUS);
   });
 });

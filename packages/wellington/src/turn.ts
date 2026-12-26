@@ -170,18 +170,22 @@ export const OPEN_NOTE =
  * box, with its chips. Facts, never a line to say.
  */
 export const RECORD_NOTE =
-  "# Where you are speaking\n\nThe person is on the Project record now, and the record form is beside you. If they have just filled a box, you may say in a few words that you see it. Do not say again who you are or what the team does. Set no route.\n\nTHERE IS ONE NEXT STEP, the one the agent map above names (the maintainer's ruling of 24 Dec). When it is a colleague's step, say in one sentence that that colleague is ready whenever they are and that the button under your message goes there; say that the other boxes can be filled in any time, and call none of them the next step, ask for none, and set no field you ask about. When the next step is filling in the record, ask for the first blank box the agent map names, in one or two short sentences, and set it as the field you ask about, so its chips show; say they can tell you here in the chat or fill it in on the record beside you.";
+  "# Where you are speaking\n\nThe person is on the Project record now, and the record form is beside you. If they have just filled a box, you may say in a few words that you see it. Do not say again who you are or what the team does. Set no route.\n\nTHERE IS ONE NEXT STEP, the one the agent map above names (the maintainer's ruling of 24 Dec). When it is a colleague's step, say in one sentence that that colleague is ready whenever they are and that the button under your message goes there; say that the other boxes can be filled in any time, and call none of them the next step, ask for none, and set no field you ask about. When the next step is filling in the record, ask for the first blank box the agent map names, in the chat, in one or two short sentences, and set it as the field you ask about, so its chips show. They answer you here. Never ask them to fill in the record or a box; editing it is theirs to do if they want (the maintainer, 25 Dec 2026).";
 
 /**
  * HIS ORIENTATION THE FIRST TIME THE SCREEN SPLITS (the maintainer's walk of 23 Dec, core F1.98). "Get started" moves his chat to the side of
  * the record, and the move was jarring. The first time, he orients the person before he carries on. Facts, never a line to say.
  */
-/** The same orientation on the first turn after a line carried in from the lobby (F1.112): he answers what they said after it. */
+/** The first turn after a line carried in from the lobby (F1.112): the record is not on screen yet, so he names none, and asks in the chat (F1.122, F1.123). */
 export const CARRIED_ORIENT_NOTE =
-  "The person's words came in from the lobby, and their screen has just split, with the Project record in the middle and your chat at the side. Before anything else, orient them in one or two short sentences, in your own words: the team here uses tools to guide them through the steps of impact funding; your tool is the Project record, the facts every agent on the team reads, and you fill it in with them. If the record's description is blank and their words say what the project is or does, put a short description in `fill`, in their own words and adding nothing (\"A hand pump project in Niger\"); if their words say nothing about the project, leave it blank (F1.115). Then answer what they said, and ask the one next thing the agent map names. Set no route.";
+  "The person's words came in from the lobby. The Project record is not on their screen yet, so name no record, no form and no box (F1.122). In one short sentence, in your own words, say the team here guides them through the steps of impact funding, and that their answers go into the Project record, which every agent on the team reads and which opens once they answer. If the record's description is blank and their words say what the project is or does, put a short description in `fill`, in their own words and adding nothing (\"A hand pump project in Niger\"); if their words say nothing about the project, leave it blank (F1.115). Then answer what they said, and ask the one next thing the agent map names, in the chat: usually the project's name. Set no route.";
 
 export const FIRST_RECORD_NOTE =
-  "This is the first time the person sees the record in this visit: their screen has just split, with the record in the middle and your chat at the side. Before anything else, orient them in one or two short sentences, in your own words: the team here uses tools to guide them through the steps of impact funding; your tool is the Project record, the facts every agent on the team reads, and you fill it in with them. Then carry on as above.";
+  "This is the first time the person sees the record in this visit: their screen has just split, with the record in the middle and your chat at the side. Before anything else, introduce it in one or two short sentences, in your own words: it is the Project record, the facts every agent on the team reads; they can simply keep chatting with you and their answers go into it, or fill it in themselves if they like. Say both ways once, and never ask them to fill it in (the maintainer, 25 Dec 2026, F1.125). Then carry on as above.";
+
+/** Their answer has just opened the record (F1.123): he introduces it, then says what of their answer went in and asks the next thing. */
+export const OPENED_BY_ANSWER_NOTE =
+  "Their answer has just opened the record: their screen has split, with the Project record in the middle and your chat at the side, and what they told you is marked on it. Before anything else, introduce it in one or two short sentences, in your own words: it is the Project record, the facts every agent on the team reads; they can simply keep chatting with you and their answers go into it, or fill it in themselves if they like. Say both ways once, and never ask them to fill it in (F1.125). Then answer what they said and ask the one next thing the agent map names, in the chat.";
 
 /**
  * HE HOSTS (the maintainer, 18 Dec 2026: how a free screening works). There are no early hand-offs: a hand-off means his task is done and he
@@ -322,6 +326,11 @@ export interface TurnInput {
    * so he orients them before he answers (the walk of 24 Dec, F1.112). Only with no `opened`.
    */
   orient?: boolean;
+  /**
+   * On a turn the person typed: this answer has just opened the record beside him for the first time in this visit (the maintainer's evening
+   * walk of 25 Dec, F1.123, F1.125), so he introduces it before he carries on. Only with no `opened`.
+   */
+  recordOpened?: boolean;
   /** The visitor answered him in a colleague's chat, where he had joined at the end of a step. */
   replyingAt?: Joined;
   /** 1 for the first call, 2 when the same question goes again. */
@@ -384,6 +393,7 @@ ${LOBBY_FACTS.map((f) => `- ${f}`).join("\n")}`);
   }
   else if (opened && "lands" in opened && t.record) out.push(`# Where you are speaking\n\n${landingNote(opened.lands, Math.max(1, Math.floor(opened.visits)), t.record)} Set no route: the next step's button is already on the page.`);
   else if (t.orient === true && t.record) out.push(`# Where you are speaking\n\n${CARRIED_ORIENT_NOTE}`);
+  else if (t.recordOpened === true && t.record) out.push(`${RECORD_NOTE}\n\n${OPENED_BY_ANSWER_NOTE}`);
   else if (t.replyingAt) out.push(stepEndNote(t.replyingAt, map, true, t.place));
   // The same question again: this one has to end in an answer.
   if ((t.pass ?? 1) > 1) out.push(map && map.next !== "report or sign-up" ? `${FINISH_NOTE} A step is still ahead, so never say the screening, or every step, is done.` : FINISH_NOTE);

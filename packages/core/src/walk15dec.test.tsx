@@ -203,12 +203,13 @@ describe("1c: the way back to the team lead (findings 6, 7 and 7b)", () => {
     expect(pickUp(r, agentMap({ place: "free-site", record: r }))?.agent).toBe("phoebe");
   });
 
-  test("he reacts to the box he asked about, with no model call, and stays quiet for one he did not", () => {
+  test("he reacts to a box filled, asked or not, with no model call (the evening walk of 25 Dec: the record never changes in silence)", () => {
     const before = fill(FILLED.slice(0, 1));
     const after = fill([{ key: "does", value: "A made-up borehole for the village." }], before);
     const map = (record: ProjectRecord) => agentMap({ place: "free-site", record });
     expect(formReaction(before, after, "does", map)).toMatch(/^Thanks, /);
-    expect(formReaction(before, after, null, map)).toBeNull();
+    expect(formReaction(before, after, null, map)).toMatch(/^Thanks, /);
+    expect(formReaction(before, before, null, map)).toBeNull();
   });
 
   test("once the next agent is ready, a box filled after that is never followed by \"Next\" (F1.102)", () => {

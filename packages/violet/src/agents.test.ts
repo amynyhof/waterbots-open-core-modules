@@ -20,7 +20,7 @@ describe("Violet's agent files", () => {
     const prompt = read("./agents/violet/prompt.md");
     expect(prompt).toMatch(/computeD3/);
     expect(prompt).toMatch(/people or households/);
-    expect(prompt).toMatch(/Draft — pending\s+expert review/);
+    expect(prompt).not.toMatch(/Draft — pending\s+expert review/);
     // Who the rest of the crew are belongs to Wellington, not to her file.
     expect(prompt).not.toMatch(/Wellington|Calvin|Phoebe|Bridget/);
   });
@@ -29,7 +29,7 @@ describe("Violet's agent files", () => {
     const prompt = read("./agents/violet/prompt.md");
     expect(prompt).toMatch(/computeD3/);
     expect(prompt).toMatch(/people or households/);
-    expect(prompt).toMatch(/Draft — pending\s+expert review/);
+    expect(prompt).not.toMatch(/Draft — pending\s+expert review/);
     expect(prompt).toMatch(/Wellington comes next/);
     // Who the rest of the crew are belongs to Wellington, not to her file.
     expect(prompt).not.toMatch(/Calvin|Phoebe|Bridget/);

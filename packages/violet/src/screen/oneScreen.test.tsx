@@ -41,9 +41,9 @@ describe("her header card, like Calvin's", () => {
   const { screen } = parts(render({ record: made(), place: "free-site", lockView: "ex-ante" }));
   const pin = screen.slice(screen.indexOf("data-pinned-header"), screen.indexOf("data-under"));
 
-  it("stays at the top, with her hero number in a tile and her draft label on it", () => {
+  it("stays at the top, with her hero number in a tile, and no draft label (25 Dec 2026)", () => {
     expect(pin).toContain('<span data-pill="">Volumetric water benefits</span>');
-    expect(pin).toContain('<p data-status="">Draft — pending expert review</p>');
+    expect(pin).not.toContain("data-status");
     expect(pin).toContain('<span data-tile-name="">VWBA 2.0 D-3</span>');
     const r = computeD3({ ...d3InputFromRecord(made(), "ex-ante") });
     expect(pin).toContain(`<span data-tile-total="">${r.vwbM3PerYear!.toLocaleString("en")} m³/yr</span>`);

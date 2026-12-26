@@ -106,6 +106,9 @@ export function formReactionAsks(before: ProjectRecord, after: ProjectRecord, as
     const asker = asksFor(after, map).now.find((a) => facts.includes(a.fact))?.asker;
     return { line: TEAM_LEAD_WORDS.newBoxes(fresh.map((r) => rowSaid(r.key)), crewName(asker === undefined || asker === "wellington" ? "phoebe" : asker)), asks: null };
   }
+  // A BOX HE DID NOT ASK, FILLED BY THE PERSON (the maintainer's evening walk of 25 Dec, F1.131's rule for every agent): he still says he
+  // sees it and asks the next thing, so the record never changes in silence.
+  if (asked === null) asked = rowsAfter.find((r) => r.shown !== null && rowsBefore.find((b) => b.key === r.key)?.shown !== r.shown)?.key ?? null;
   if (asked === null) return null;
   const then = rowsBefore.find((r) => r.key === asked);
   const now = rowsAfter.find((r) => r.key === asked);
@@ -119,5 +122,5 @@ export function formReactionAsks(before: ProjectRecord, after: ProjectRecord, as
   const nextBlank = blanks.find((r) => waiting.has(r.key)) ?? blanks[0];
   return nextBlank === undefined
     ? { line: TEAM_LEAD_WORDS.gotIt(rowSaid(asked)), asks: null }
-    : { line: `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.next(rowSaid(nextBlank.key))}`, asks: nextBlank.key };
+    : { line: `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.next(nextBlank.key, rowSaid(nextBlank.key))}`, asks: nextBlank.key };
 }

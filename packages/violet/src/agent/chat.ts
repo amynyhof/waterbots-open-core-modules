@@ -17,7 +17,7 @@ import type { D3Run } from "./tools.js";
 import { HOME_USES, addGivenFacts, needsHomeUse, setAgentResults, underTodaysRules, waterAnswer, type AddedFacts, type GivenFacts, type ProjectFacts, type ProjectRecord } from "@waterbots/core/record";
 import { computeD3 } from "../d3/compute.js";
 import { householdDefaultLine, householdSizeDefault } from "@waterbots/core/householdSize";
-import { D3_STATUS, type AccessLevel, type D3Input, type D3Option, type D3Result, type D3Value } from "../d3/types.js";
+import { type AccessLevel, type D3Input, type D3Option, type D3Result, type D3Value } from "../d3/types.js";
 import { D3_RANGES, d3Refusals, refuseD3, type D3NumberKey, type D3Refusal } from "../ranges.js";
 import { addVioletResults, violetGivenFacts } from "../record.js";
 import { d3Stop, d3Waits, readKind } from "../supply.js";
@@ -447,7 +447,7 @@ function screenLines({ input, result, place, refusals = [], facts }: VioletScree
   }
   const ways: Record<D3Option, string> = { metered: "meter readings", capacity: "what the system can supply", beneficiaries: "the people served" };
   const lines = [
-    `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project ${named}, ${input.view === "ex-ante" ? "before the project runs" : "after the project runs"}, counted from ${ways[input.option]}. Its status is "${D3_STATUS}".`,
+    `The user is on the volumetric water benefit calculator (VWBA 2.0, D-3) for project ${named}, ${input.view === "ex-ante" ? "before the project runs" : "after the project runs"}, counted from ${ways[input.option]}.`,
   ];
   if (refusals.length > 0) lines.push(`Numbers on the record that cannot be used: ${refusals.join(" ")}`);
   const held = result.values.filter((v) => v.used !== null);
