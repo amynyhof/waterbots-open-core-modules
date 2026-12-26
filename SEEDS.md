@@ -364,7 +364,7 @@ Packed twice from the pull request's branch with the same result. No other packa
 
 | Release | Tag | SHA-256 of the packed file |
 |---|---|---|
-| Core 0.12.12 | `core-v0.12.12` | `1408b823dee21c63cd56f2c2471d2be29717c15c061f1495995b5bf73d7c0285` |
+| Core 0.12.12 | `core-v0.12.12` | `1a3bec3db5b13e72b05609586b18dca9aadaa590cca38e46bbe9b6824689f7c8` |
 | Wellington 0.12.6 | `wellington-v0.12.6` | `eb9ce688c811ecb57a6d0fdf05954ed79a97b8a2ef6081080833f0ff4485899c` |
 
 ### Core 0.12.11 and Wellington 0.12.5 (sprint 1: the builder's twelve test walks of Wellington filling the record; 0.12.10 and 0.12.4 were never released and ship here)

@@ -15,6 +15,7 @@ describe("the choice boxes she answered in words are worked out by core (F1.137)
     expect(choiceNamed("treatment", "The water goes through a treatment plant at the reservoir.")).toBe("central");
     expect(choiceNamed("treatment", "No treatment, the water is pumped straight from the ground.")).toBe("none");
     expect(choiceNamed("treatment", "We put chlorine at the school taps for drinking water.")).toBe("central");
+    expect(choiceNamed("treatment", "The water is filtered at a treatment tank before it goes to taps at people's homes.")).toBe("central");
     expect(choiceNamed("waterSource", "The schools already had taps from the town supply, we just treat it.")).toBe("existing");
   });
   test("words that fit two values fill neither, and an unasked 'not sure' fills nothing", () => {
