@@ -366,7 +366,7 @@ A note on core 0.12.12: its released file was packed one edit before the branch'
 
 | Release | Tag | SHA-256 of the packed file |
 |---|---|---|
-| Core 0.12.13 | `core-v0.12.13` | `c42c71fbc1791f8ef0d8945a7a0638ddf5da9e9d28248d07ef8eafe6df35fb8b` |
+| Core 0.12.13 | `core-v0.12.13` | `48e551a01ba732e0c290e6f5ae8889f7df5c13e8e48d43d8d86baed4ea71e76c` |
 
 ### Core 0.12.12 and Wellington 0.12.6 (sprint 1: the builder's second test round of Wellington filling the record)
 
