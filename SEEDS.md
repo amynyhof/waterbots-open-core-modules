@@ -358,7 +358,16 @@ Packed twice from the pull request's branch with the same result. No other packa
 | Wellington 0.12.3 | `wellington-v0.12.3` | `6cbba585badd7a88ecf35086651403f55d6ed62cf13ed15d7f35778c6bff8cf8` |
 | Violet 0.13.8 | `violet-v0.13.8` | `12078add19107f21ffa7403f0f877c0883a1d398330490ea2804652f214cb76d` |
 
-### Core 0.12.10 and Wellington 0.12.4 (sprint 1: the pin is the next step while the countries disagree; his rule 4 matches the ruling of 25 Dec)
+### Core 0.12.11 and Wellington 0.12.5 (sprint 1: the builder's twelve test walks of Wellington filling the record; 0.12.10 and 0.12.4 were never released and ship here)
+
+Packed twice from the pull request's branch with the same result. No other package moved; Calvin is unchanged. The packed files were not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.11 | `core-v0.12.11` | `5e43e74eb1f4fa6c4c4f9836e142b34697abc94735c76ad488fa32504f5ff6b6` |
+| Wellington 0.12.5 | `wellington-v0.12.5` | `7ab503f192989b19ffbedb1feb84d98ad16e0c48794b98f3a4ceeb710a954416` |
+
+### Core 0.12.10 and Wellington 0.12.4 (never released; shipped in core 0.12.11 and Wellington 0.12.5) (sprint 1: the pin is the next step while the countries disagree; his rule 4 matches the ruling of 25 Dec)
 
 Packed twice from the pull request's branch with the same result. No other package moved; Calvin is unchanged. The packed files were not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it.
 
