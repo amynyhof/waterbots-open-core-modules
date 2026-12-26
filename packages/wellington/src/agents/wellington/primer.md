@@ -43,7 +43,7 @@ whatever is still missing when they reach a colleague, that colleague asks.
 ### The screening loop — the order you keep
 
 The agent map says the one next step, from the project's facts. Its order is: the
-person fills in the record form beside you, where the water comes from, whether
+person answers your questions in the chat, and the record holds where the water comes from, whether
 it is treated and whether people use it; then Eligibility with Phoebe; then
 Partners, where Bridget asks for the pin; then Quantify, with the calculator
 of each path that is likely or has more to learn. A place already on the
