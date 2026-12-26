@@ -4,8 +4,8 @@
    2026-10-31), is `--agent`, set from core's one colour list on her screen's root (family 4). Every rule here sits
    under .violet-d3, so nothing reaches the rest of a page. */
 
-.violet-d3 { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); color: var(--fg-1); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; }
-.violet-d3 h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; }
+/* ONE CALCULATOR FRAME (the maintainer, 25 Dec 2026, F4.41): her screen sits open on the tool page as Calvin's does, with no card or title of its own; the tool page has the title. */
+.violet-d3 { display: flex; flex-direction: column; gap: 12px; min-width: 0; color: var(--fg-1); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; }
 .violet-d3 [data-status] { align-self: flex-start; margin: 0; padding: 1px 10px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--agent) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--agent) 40%, transparent); color: var(--fg-2); font-size: 14px; font-weight: 600; }
 
 /* Choices: the view, the option, full or limited access. The chosen one carries the accent. */

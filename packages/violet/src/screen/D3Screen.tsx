@@ -21,6 +21,7 @@ import { withNote, type ProjectRecord, type ValueNotes } from "@waterbots/core/r
 import { RangeMessage, useRangedNumber } from "@waterbots/core/rangedNumber";
 import { exportNoteLines, labelledNoteLines, notesAt, personNoteLines, RowNote, ValueNotesProvider, type NoteLine } from "@waterbots/core/notes";
 import { agentStyle } from "@waterbots/core/agentColours";
+import { CalcSlider, CalcStepRow, CalcTag } from "@waterbots/core/calcFrame";
 import { printReport, type ExportMode, type ExportOutcome } from "@waterbots/core/print";
 import { ExportControl, isoDay } from "@waterbots/core/report";
 import { EXPORT_WORDS } from "@waterbots/core/consoleWords";
@@ -73,33 +74,6 @@ function amountOf(v: D3Value): string {
   return v.value === null ? "" : `${shown(v.value)} ${v.unit}`.trim();
 }
 
-/**
- * One value in the table. The engine's own note on the value (such as "the sum uses the cap") sits under its source
- * (J5). On the Paid site the last cell holds the person's note.
- */
-function ValueRow({ v, notes }: { v: D3Value; notes: boolean }) {
-  const capped = v.value !== v.used;
-  return (
-    <tr data-value={v.key}>
-      <th scope="row">{v.label}</th>
-      <td>
-        {shown(v.value)} {v.value !== null ? v.unit : ""}
-        {capped ? <span data-used> (the sum uses {shown(v.used)})</span> : null}
-      </td>
-      <td data-origin>{v.origin ?? ""}</td>
-      <td data-source>
-        {v.source}
-        {v.value !== null && v.note ? <small data-engine-note="">{v.note}</small> : null}
-      </td>
-      {notes ? (
-        <td data-your-note="">
-          <RowNote noteKey={v.key} label={v.label} />
-        </td>
-      ) : null}
-    </tr>
-  );
-}
-
 /** What a number box needs of the screen: her input, and a way to put it back as it was. */
 interface BoxProps {
   range: D3NumberKey;
@@ -116,40 +90,44 @@ function useBox({ range, input, restore }: BoxProps, value: number | null | unde
 function SliderRow({ s, set, ...box }: { s: D3Slider; set: (n: number) => void } & BoxProps) {
   const { disabled } = box;
   const b = useBox(box, s.start, set);
+  // ONE CALCULATOR FRAME (F4.41): laid out as Calvin's slider, from core's frame. Her words and her ranges; the frame computes nothing.
+  const assumed = s.startLabel !== AWAITING;
   return (
-    <div data-slider={s.key}>
-      <label>
-        {s.label} <span data-label>{s.startLabel === AWAITING ? "" : s.startLabel}</span>
-        <input
-          type="range"
-          aria-label={s.label}
-          min={s.floor}
-          max={s.ceiling}
-          step={1}
-          value={s.start ?? s.floor}
-          disabled={disabled}
-          onChange={(e) => set(Number(e.target.value))}
-        />
-      </label>
-      <input
-        type="number"
-        aria-label={`${s.label}, exact value`}
-        title={`Type an exact value, from ${s.floor} to ${s.ceiling}.`}
-        min={s.floor}
-        max={s.ceiling}
-        value={b.raw}
-        disabled={disabled}
-        aria-invalid={b.message !== null ? true : undefined}
-        onChange={b.onChange}
-        onFocus={b.onFocus}
-        onBlur={b.onBlur}
-        onKeyDown={b.onKeyDown}
-      />
-      <RangeMessage message={b.message} />
-      <small>
-        From {s.floor} ({s.floorSource}) to {s.ceiling} ({s.ceilingSource}). Starts at: {s.startSource}.
-      </small>
-    </div>
+    <CalcSlider
+      id={s.key}
+      label={s.label}
+      tag={assumed ? "assumed" : null}
+      unit={s.unit}
+      value={s.start ?? s.floor}
+      min={s.floor}
+      max={s.ceiling}
+      disabled={disabled}
+      onSlide={set}
+      ends={{ floor: `${s.floor} ${s.unit}`, ceiling: `${s.ceiling} ${s.unit}` }}
+      sources={`From ${s.floor} (${s.floorSource}) to ${s.ceiling} (${s.ceilingSource}). Starts at: ${s.startSource}.`}
+      lines={[
+        ...(assumed && s.start !== null ? [{ text: `Assumed: ${s.start} ${s.unit}, starting at ${s.startSource}.${s.startLabel === "assumed: no source yet" ? " No source yet." : ""}` }] : []),
+      ]}
+      box={
+        <>
+          <input
+            type="number"
+            aria-label={`${s.label}, exact value`}
+            title={`Type an exact value, from ${s.floor} to ${s.ceiling}.`}
+            min={s.floor}
+            max={s.ceiling}
+            value={b.raw}
+            disabled={disabled}
+            aria-invalid={b.message !== null ? true : undefined}
+            onChange={b.onChange}
+            onFocus={b.onFocus}
+            onBlur={b.onBlur}
+            onKeyDown={b.onKeyDown}
+          />
+          <RangeMessage message={b.message} />
+        </>
+      }
+    />
   );
 }
 
@@ -260,7 +238,7 @@ function Figure({ v }: { v: D3Value | undefined }) {
   return (
     <div data-figure={v.key}>
       <span data-figure-number="">{shown(v.value)}</span>
-      {v.origin !== null ? <span data-tag="">{v.origin}</span> : null}
+      {v.origin !== null ? <CalcTag state={v.origin} /> : null}
       <span data-figure-label="">{v.label}</span>
       <span data-figure-unit="">{v.unit}</span>
     </div>
@@ -409,7 +387,6 @@ export default function D3Screen({
   if (stop !== null) {
     return (
       <section className="violet-d3" data-place={place} data-stopped={stop.because} aria-label="Volumetric water benefit, VWBA 2.0 D-3" style={agentStyle("violet") as CSSProperties}>
-        <h2>Water provided (VWBA 2.0, D-3)</h2>
         <p data-record-ask="" role="status">{d3StopMessage(stop)}</p>
       </section>
     );
@@ -468,8 +445,6 @@ export default function D3Screen({
 
   const screen = (
     <section className="violet-d3" data-view={input.view} data-place={place} aria-label="Volumetric water benefit, VWBA 2.0 D-3" style={agentStyle("violet") as CSSProperties}>
-      <h2>Water provided (VWBA 2.0, D-3)</h2>
-
       {/* THE HEADER CARD (J5). It stays at the top while the reader scrolls. On a phone only the tile stays. */}
       <div data-pinned-header="" data-figure-block={unpinFigureBlock ? "scrolls" : "pinned"}>
         {tile}
@@ -546,36 +521,21 @@ export default function D3Screen({
 
       <Fold name="calculation" title={SCREEN_WORDS.calculation}>
         <div data-result>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Value</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Where it came from</th>
-                <th scope="col">Source</th>
-                {showsPersonNotes ? <th scope="col">Your note</th> : null}
-              </tr>
-            </thead>
-            <tbody>
-              {result.values.map((v) => (
-                <ValueRow key={v.key} v={v} notes={showsPersonNotes} />
-              ))}
-            </tbody>
-          </table>
-
-          {/* EACH SUM FOLDS OPEN TO SHOW ITS FORMULA (J5), as Calvin's equation rows do. */}
-          <ol aria-label="How the benefit is worked out">
-            {result.steps.map((s) => (
-              <li key={s.label}>
-                <details>
-                  <summary>
-                    {s.label}: {shown(s.value)} {s.value !== null ? s.unit : ""}
-                  </summary>
-                  {s.how} = {shown(s.value)} {s.unit} ({s.source})
-                </details>
-              </li>
-            ))}
-          </ol>
+          {/* ONE CALCULATOR FRAME (F4.41): each value is one of core's step rows, as Calvin's derivation rows; it folds open to show
+              how it is worked out and where it comes from. */}
+          {result.values.map((v) => {
+            const step = result.steps.find((st) => st.label === v.label);
+            const capped = v.value !== v.used;
+            return (
+              <CalcStepRow key={v.key} id={v.key} label={v.label} tag={v.origin} amount={`${shown(v.value)} ${v.value !== null ? v.unit : ""}`.trim()}>
+                {step ? <p data-calc-how="">{step.how} = {shown(step.value)} {step.unit}</p> : null}
+                {capped ? <p data-used="">The sum uses {shown(v.used)} {v.unit}.</p> : null}
+                <p data-source="">{v.source}</p>
+                {v.value !== null && v.note ? <p data-engine-note="">{v.note}</p> : null}
+                {showsPersonNotes ? <RowNote noteKey={v.key} label={v.label} /> : null}
+              </CalcStepRow>
+            );
+          })}
 
           {result.notes.length > 0 ? (
             <ul aria-label="Notes">
