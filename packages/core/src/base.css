@@ -236,3 +236,33 @@
 :where([data-journey-rail] [data-item] button:hover) { background: var(--wb-white, #ffffff); }
 :where([data-journey-rail] [data-item] button:focus-visible, [data-dispatch-button]:focus-visible) { outline: 2px solid var(--wb-blue, #2b5bff); outline-offset: 2px; }
 :where([data-dispatch-button]:hover) { border-color: var(--wb-blue, #2b5bff); }
+
+/* THE ONE CALCULATOR FRAME (the maintainer, 25 Dec 2026, F4.41; `calcFrame.tsx`): the pieces every calculator draws the way Calvin's screen
+   does, in the screen's --agent colour. A value's tag: a small capitalised box, amber when assumed. */
+:where([data-calc-tag]) { flex-shrink: 0; padding: 0 4px; border-radius: 4px; color: var(--fg-1, #0b1f2a); font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; background: color-mix(in oklab, var(--ink-4) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink-4) 40%, transparent); }
+:where([data-calc-tag="assumed"]) { background: color-mix(in oklab, var(--amber) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--amber) 40%, transparent); }
+:where([data-calc-tag="entered"]) { background: color-mix(in oklab, var(--iris) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--iris) 40%, transparent); }
+/* One anticipated value: its line, the full-width track, the two ends, then its lines. */
+:where([data-calc-slider]) { padding: 8px 0; }
+:where([data-calc-slider-head]) { display: flex; align-items: baseline; gap: 8px; }
+:where([data-calc-slider-label]) { flex: 1; min-width: 0; color: var(--fg-2, #33464f); font-size: 14px; }
+:where([data-calc-slider-controls]) { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 8px; min-width: 0; }
+:where([data-calc-slider-controls] input) { width: 64px; padding: 6px 8px; border: 1px solid var(--line, #d9e0e3); border-radius: 6px; font-family: var(--font-mono); font-size: 16px; text-align: right; }
+:where([data-calc-info]) { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border: 1px solid currentColor; border-radius: 50%; color: var(--fg-3, #5e6d77); font-size: 10px; font-style: italic; cursor: help; }
+:where([data-calc-unit]) { flex-shrink: 0; min-width: 18px; color: var(--fg-3, #5e6d77); font-family: var(--font-mono); font-size: 14px; }
+:where([data-calc-slider] input[type="range"]) { width: 100%; margin-top: 4px; accent-color: var(--agent); }
+:where([data-calc-ends]) { display: flex; justify-content: space-between; gap: 16px; color: var(--fg-3, #5e6d77); font-size: 14px; }
+:where([data-calc-line]) { margin: 4px 0 0; color: var(--fg-2, #33464f); font-size: 14px; }
+:where([data-calc-line="quiet"]) { margin-top: 0; color: var(--fg-3, #5e6d77); }
+:where([data-calc-line="warn"]) { color: var(--amber); }
+/* One row of the calculation, step by step: a box per value that folds open, as Calvin's derivation rows. */
+:where([data-calc-step]) { margin-top: 6px; border: 1px solid var(--line, #d9e0e3); border-radius: 8px; background: color-mix(in oklab, var(--ink-4) 6%, transparent); }
+:where([data-calc-step] > summary) { display: flex; align-items: baseline; gap: 10px; padding: 12px 14px; list-style: none; cursor: pointer; }
+:where([data-calc-step] > summary)::-webkit-details-marker { display: none; }
+:where([data-calc-step] > summary)::before { content: "›"; color: var(--fg-3, #5e6d77); transition: transform 120ms ease-out; }
+:where([data-calc-step][open] > summary)::before { transform: rotate(90deg); }
+:where([data-calc-step-label]) { flex: 1; min-width: 0; color: var(--fg-1, #0b1f2a); font-size: 15px; }
+:where([data-calc-step-amount]) { color: var(--fg-1, #0b1f2a); font-family: var(--font-mono); font-size: 14px; text-align: right; white-space: nowrap; }
+:where([data-calc-step-body]) { padding: 0 14px 12px 30px; color: var(--fg-2, #33464f); font-size: 14px; }
+:where([data-calc-step-body] p) { margin: 4px 0 0; }
+:where([data-calc-step-body] [data-calc-how]) { padding: 4px 8px; border-radius: 4px; background: color-mix(in oklab, var(--agent) 7%, transparent); font-family: var(--font-mono); }

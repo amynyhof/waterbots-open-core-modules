@@ -70,8 +70,8 @@ describe("her header card, like Calvin's", () => {
     expect(html).toContain("data-figure-numbers");
   });
 
-  it("each sum folds open to show its formula", () => {
-    expect(screen).toMatch(/<ol aria-label="How the benefit is worked out"><li><details><summary>/);
+  it("each sum folds open to show its formula, in core's step rows (F4.41)", () => {
+    expect(screen).toMatch(/<details data-calc-step="beneficiaryVolumeM3PerYear"><summary>[\s\S]*?<p data-calc-how="">people × liters per person per day × days ÷ 1,000 = /);
   });
 });
 
@@ -83,7 +83,7 @@ describe("sliders and typed boxes, as on Calvin's screens", () => {
   it("the Paid site: typed boxes before the project runs, with the assumed value and its tag", () => {
     const html = render({ record: made(), place: "paid-site" });
     expect(html).not.toMatch(/type="range"/);
-    expect(html).toContain('data-slider-box="daysOfAccessPerYear"');
+    expect(html).toContain('data-calc-slider="daysOfAccessPerYear" data-calc-box=""');
     expect(html).toContain(SCREEN_WORDS.boxes);
   });
 
@@ -96,9 +96,9 @@ describe("sliders and typed boxes, as on Calvin's screens", () => {
 describe("notes on values", () => {
   const noted = () => setValueNote(made(), "violet", "peopleServed", "Counted at a made-up site visit.", at, "People with access");
 
-  it("the Paid site: a Your note column on every value, with the person's note from the record", () => {
+  it("the Paid site: a note on every value, in its step row, with the person's note from the record", () => {
     const { screen, report } = parts(render({ record: noted(), place: "paid-site" }));
-    expect(screen).toContain(`<th scope="col">${NOTE_WORDS.column}</th>`);
+    expect(screen.match(/data-row-note="/g)?.length).toBeGreaterThan(5);
     expect(screen).toContain("Counted at a made-up site visit.");
     expect(screen).toContain(NOTE_WORDS.add);
     expect(report).toContain(NOTE_WORDS.heading);

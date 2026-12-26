@@ -357,3 +357,12 @@ Packed twice from the pull request's branch with the same result. No other packa
 | Core 0.12.8 | `core-v0.12.8` | `6d70c9b2ec5db8d42254993f747b3210802da6e35a15059b52a74859c863832a` |
 | Wellington 0.12.3 | `wellington-v0.12.3` | `6cbba585badd7a88ecf35086651403f55d6ed62cf13ed15d7f35778c6bff8cf8` |
 | Violet 0.13.8 | `violet-v0.13.8` | `12078add19107f21ffa7403f0f877c0883a1d398330490ea2804652f214cb76d` |
+
+### Core 0.12.9 and Violet 0.13.9 (F4.41: the one calculator frame; Violet drawn from it)
+
+Packed twice from the pull request's branch with the same result. No other package moved; Calvin is unchanged. The packed files were not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.9 | `core-v0.12.9` | `9af057c5a3246f720b2bf00aab23da5102fba46e8bc3bb7fc897d169ac650487` |
+| Violet 0.13.9 | `violet-v0.13.9` | `7671251efcf0a78d9c3a4edd865029d48270d8013ca19efc027d428a8577b8f6` |

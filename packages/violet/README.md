@@ -30,6 +30,10 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
+## Changes in 0.13.9
+
+The maintainer, 25 Dec 2026 (F4.41): her screen is drawn from core's one calculator frame, laid out as Calvin's templates. Her own title and card are gone; her slider and her paid typed box have Calvin's line (label, tag, box, unit); her tags are his; her step-by-step is his fold-open rows, each with its note on the paid site. Nothing she computes changed.
+
 ## Changes in 0.13.8
 
 The maintainer, 25 Dec 2026: no "Draft — pending expert review" anywhere. `D3_STATUS` and the result's `status` are gone; her screen, her report and her page context say nothing about a draft or an outside expert. Nothing she computes changed.

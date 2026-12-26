@@ -32,8 +32,9 @@ describe("2. a missing value is a blank box, with no label", () => {
     for (const html of views) expect(html).not.toMatch(/awaiting|not given/i);
   });
   it("leaves the value, its tag and its note blank", () => {
-    const row = views[0]!.slice(views[0]!.indexOf('data-value="withoutProjectM3PerYear"'));
-    expect(row).toMatch(/^data-value="withoutProjectM3PerYear"><th scope="row">[^<]*<\/th><td> <\/td><td data-origin="true"><\/td><td data-source="true">[^<]*<\/td><\/tr>/);
+    const row = views[0]!.slice(views[0]!.indexOf('data-calc-step="withoutProjectM3PerYear"'));
+    // One of core's step rows (F4.41): no tag, an empty amount, and no engine note.
+    expect(row).toMatch(/^data-calc-step="withoutProjectM3PerYear"><summary><span data-calc-step-label="">[^<]*<\/span><span data-calc-step-amount=""><\/span><\/summary><div data-calc-step-body=""><p data-source="">[^<]*<\/p><\/div><\/details>/);
     // J5: the engine's own note sits under the source, and a blank value has none.
   });
   it("never counts a blank as zero: no benefit until the water before the project is given", () => {
