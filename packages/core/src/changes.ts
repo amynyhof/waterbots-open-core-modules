@@ -123,7 +123,9 @@ export function changeWords(entries: readonly ChangeEntry[]): string | null {
  */
 export function changedSinceLines(log: ChangeLog, since: number, agent?: AgentId): string[] {
   return changesSince(log, since)
-    .filter((c) => !(agent !== undefined && c.agent === agent && c.via === "her check"))
+    // What the person told this agent in its own chat is not a change "by someone else": core's own line already said what went in, and
+    // listing it here made him say "I see you added a few details on the record yourself" (the builder's third test round, 26 Dec, F1.147).
+    .filter((c) => !(agent !== undefined && c.agent === agent && (c.via === "her check" || c.via === "chat")))
     .map((c) => `${changeSentence(c)} (${c.by === "person" ? "the person" : String(c.by)}, in ${viaWords(c)}).`);
 }
 

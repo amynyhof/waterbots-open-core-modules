@@ -148,8 +148,8 @@ export function countsIn(words: string): CountInWords[] {
   return out.sort((a, b) => a.start - b.start);
 }
 
-const PEOPLE_CUE = /\b(people|persons|residents|villagers|users|students|pupils|children|patients|inhabitants|population|individuals|beneficiaries|farmers|workers|members|families? members)\b/;
-const HOUSEHOLD_CUE = /\b(households?|homes|families|houses|homesteads|household connections)\b/;
+const PEOPLE_CUE = /\b(personnes|habitants|people|persons|residents|villagers|users|students|pupils|children|patients|inhabitants|population|individuals|beneficiaries|farmers|workers|members|families? members)\b/;
+const HOUSEHOLD_CUE = /\b(menages|households?|homes|families|houses|homesteads|household connections)\b/;
 const SIZE_CUE = /\b(per (household|home|family|house)|in each (household|home|family|house)|household size|people per|persons per)\b/;
 
 /** True when the cue sits with the number: in the three words after it, or the four before it. */
@@ -168,7 +168,10 @@ const UNDECIDED = /\b(not sure|unsure|don't know|no idea|undecided|not (yet )?de
 function cueStands(cue: RegExp, s: string, box: RecordRowKey): boolean {
   const g = new RegExp(cue.source, cue.flags.includes("g") ? cue.flags : cue.flags + "g");
   for (const m of s.matchAll(g)) {
-    if (NOT_THIS.test(s.slice(Math.max(0, m.index - 40), m.index))) continue;
+    // The look back stops at her turn's start: "no" answered to one question does not deny the next turn's "yes drinking" (the builder's third
+    // test round, 26 Dec, F1.148).
+    const back = s.slice(Math.max(0, m.index - 40), m.index);
+    if (NOT_THIS.test(back.slice(back.lastIndexOf("\n") + 1))) continue;
     if (box !== "homeUse") {
       const from = Math.max(...[".", "!", "?", ";", "\n"].map((x) => s.lastIndexOf(x, m.index)));
       const stops = [".", "!", "?", ";", "\n"].map((x) => s.indexOf(x, m.index)).filter((i) => i >= 0);
@@ -211,18 +214,18 @@ const CUES: Partial<Record<RecordRowKey, Record<string, RegExp>>> = {
     running: /\b(running|operating|operational|in operation|in use|already (built|serving|supplying|working|running|operating|installed)|has been (running|operating|serving|working|supplying)|since (19|20)\d{2}|completed in|finished (building|in)|commissioned)/,
   },
   waterSource: {
-    new: /\b(new (borehole|well|source|spring|system|supply|water point|pipeline|tap stand|intake)|drill(ing)? a (new )?(borehole|well)|newly (drilled|built)|brand[- ]new)/,
+    new: /\b(new (borehole|well|source|spring|system|supply|water point|pipeline|tap stand|intake)|drill(ing)? a (new )?(borehole|well)|newly (drilled|built)|brand[- ]new|(nobody|no one) (collected|caught|used) (it|them|the water)? ?before|nouveau forage)/,
     restored: /\b(restor|repair|rehabilit|fix(ing|ed)? (a|an|the|old|broken)|broken (borehole|well|pump|hand ?pump|system)|bring(ing)? (it |them )?back|brought back|revive|stopped working|out of (action|service|use))/,
     existing: /\b(existing (borehole|well|source|spring|supply|system|water)|already (use|using|drink|collect|had|have)|people already (use|collect from|drink from)|current (source|supply)|same (source|well|borehole))/,
   },
   treatment: {
-    none: /\b(no treatment|not (be |been |being )?treated|untreated|without (any )?treatment|don'?t treat|no (filter|chlorin)|straight from the (source|borehole|well))/,
+    none: /\b(no treatment|not (be |been |being )?treated|untreated|without (any )?treatment|don'?t treat|no (filter|chlorin)|straight from the (source|borehole|well)|pas de traitement|sans traitement)/,
     central: /\b(treatment (plant|works|unit|tank|station|centre|center)|(dosed|treated|chlorinated|filtered|cleaned) (at|in) an? (treatment )?(tank|plant|station|reservoir)|chlorinat\w* (the water )?(at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works)|(dosed|treated|chlorinated|filtered) (at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works|station)|inline chlorin|central (treatment|chlorin)|at the water point|(add|adds|added|adding|put|puts|putting|dose|doses|dosing) chlorine (at|in|to) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?)|chlorine (is )?(added|put in|dosed) (at|in) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?))/,
     homes: /\b((household|home|ceramic|bio-?sand|biosand|table-?top) (water )?filters?|filters? (in|at|for) (each |every )?(homes?|households?|families)|treated (at|in) (the )?homes?|(families|households) (treat|filter|chlorinate))/,
     institution: /\b((treated|filtered|chlorinated|purified) (at|in) (the )?(school|clinic|hospital|health (centre|center))|(school|clinic|hospital)s? (treat|filter|purif)|filters? (at|in|for) (the |each |every )?(school|clinic|hospital|health (centre|center))s?)/,
   },
   homeUse: {
-    yes: /\b(drink|drinking|cook|cooking|household use|at home|in their homes|for homes|domestic|bathing|washing|handwashing)/,
+    yes: /\b(boire|cuisiner|drink|drinking|cook|cooking|household use|at home|in their homes|for homes|domestic|bathing|washing|handwashing)/,
     no: /\b(only (for )?(irrigation|farming|livestock|crops|industry|industrial)|not (used )?for (drinking|household|domestic)|nobody drinks|just for (irrigation|farming|livestock|crops))/,
     "not sure": /\b(not sure|don'?t know|unsure|no idea)\b/,
   },
@@ -351,6 +354,17 @@ export function correctedCount(held: number, latest: string): number | null {
   return others.length === 1 ? others[0]! : null;
 }
 
+/** A bare yes or no answered to his question about a box (F1.148): "no" to the treatment is none; "yes" or "no" to home use is that. */
+export function shortAnswer(box: (typeof CHOICE_BOXES)[number], text: string): string | null {
+  const t = norm(text).trim();
+  const yes = /^(yes|yeah|yep|yup|oui|si|sim|ndiyo)\b/.test(t);
+  const no = /^(no|nope|none|nothing|non|nao|hapana)\b/.test(t);
+  if (yes === no) return null;
+  if (box === "homeUse") return yes ? "yes" : "no";
+  if (box === "treatment" && no) return "none";
+  return null;
+}
+
 /** The choice boxes core works out from her words when his answer leaves them out (F1.137). */
 const CHOICE_BOXES = ["waterSource", "treatment", "homeUse", "pumpPower"] as const satisfies readonly RecordRowKey[];
 
@@ -377,6 +391,7 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
   // Taken from her reply itself, so it is her words already; the check of a fill against all her words is for his fills.
   const answered = name !== null && !fills.some((f) => f.box === "name") && isBlank(record, "name") ? { box: "name" as const, value: name } : null;
   if (answered !== null) fills = [...fills, answered];
+  const trusted = new Set<Fill>(answered === null ? [] : [answered]);
   if (!fills.some((f) => f.box === "stage") && isBlank(record, "stage")) {
     const stage = stageNamed(said);
     if (stage !== null) fills = [...fills, { box: "stage", value: stage }];
@@ -389,9 +404,16 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
     // reading to fill it (the builder's second test round, 26 Dec: "we add chlorine at the pump" still left the treatment blank).
     if (fills.some((f) => f.box === box && saidIt(f, said)) || !isBlank(record, box)) continue;
     fills = fills.filter((f) => f.box !== box);
-    const value = choiceNamed(box, said);
+    const read = choiceNamed(box, said);
+    const short = read === null && options.answer?.box === box ? shortAnswer(box, options.answer.text) : null;
     // "Not sure" is her answer only to his question about it: elsewhere it is doubt about something else ("not sure about solar").
-    if (value !== null && (value !== "not sure" || options.answer?.box === box)) fills = [...fills, { box, value }];
+    if (read !== null && (read !== "not sure" || options.answer?.box === box)) fills = [...fills, { box, value: read }];
+    // A bare "yes" or "no" to his question carries no cue words, so it is trusted as her answer, like her answer to the name.
+    else if (short !== null) {
+      const fill = { box, value: short };
+      trusted.add(fill);
+      fills = [...fills, fill];
+    }
   }
   if (!fills.some((f) => f.box === "startDate") && isBlank(record, "startDate")) {
     const date = dateNamed(said);
@@ -437,7 +459,7 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
       refused.push({ box: fill.box, value, why: "already filled" });
       continue;
     }
-    if (fill !== answered && !saidIt({ ...fill, value }, said)) {
+    if (!trusted.has(fill) && !saidIt({ ...fill, value }, said)) {
       refused.push({ box: fill.box, value, why: "not said" });
       continue;
     }

@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { choiceNamed, correctedCount, nameAnswered, prefillForm, theirWords } from "./prefill.js";
 import { newProjectRecord, startReached, addGivenFacts } from "./record.js";
 import { whoGave } from "./recordRows.js";
+import { changedSinceLines } from "./changes.js";
 
 const words = (...lines: string[]) => theirWords(lines.map((text) => ({ role: "user", text })));
 
@@ -82,5 +83,37 @@ describe("a start date still ahead is not a running project (F1.142)", () => {
     expect(planned.facts.stage).toBeUndefined();
     const running = addGivenFacts(newProjectRecord(), "wellington", { startDate: "2001-03" }).record;
     expect(running.facts.stage?.value).toBe("running");
+  });
+});
+
+describe("what she told him in his own chat is not a change by someone else (F1.147)", () => {
+  test("his block lists no change from his own chat, and still lists one from the record page", () => {
+    const heard = prefillForm(newProjectRecord(), [], words("Brand new borehole."), { answer: { box: "waterSource", text: "Brand new borehole." } });
+    expect(heard.log.entries.length).toBeGreaterThan(0);
+    expect(changedSinceLines(heard.log, 0, "wellington")).toEqual([]);
+    expect(changedSinceLines(heard.log, 0, "phoebe").length).toBeGreaterThan(0);
+  });
+});
+
+describe("the third test round's misses (F1.148)", () => {
+  test("a 'no' in one turn does not deny the next turn's 'yes drinking'", () => {
+    const said = words("existing borehole that already works, we are adding solar", "no", "yes drinking");
+    expect(choiceNamed("homeUse", said)).toBe("yes");
+  });
+  test("a bare answer to his question fills the box he asked", () => {
+    const r = prefillForm(newProjectRecord(), [], words("no"), { answer: { box: "treatment", text: "no" } });
+    expect(r.filled.find((f) => f.box === "treatment")?.value).toBe("none");
+    const h = prefillForm(newProjectRecord(), [], words("Yes."), { answer: { box: "homeUse", text: "Yes." } });
+    expect(h.filled.find((f) => f.box === "homeUse")?.value).toBe("yes");
+    const unasked = prefillForm(newProjectRecord(), [], words("no"), { answer: { box: "name", text: "no" } });
+    expect(unasked.filled.map((f) => f.box)).not.toContain("treatment");
+  });
+  test("rain nobody collected before is a new source", () => {
+    expect(choiceNamed("waterSource", "Rain from the roof, which nobody collected before.")).toBe("new");
+  });
+  test("French: the count, no treatment, drinking and cooking", () => {
+    const r = prefillForm(newProjectRecord(), [], words("Bonjour, nous voulons construire un nouveau forage au Sénégal.", "Environ 1500 personnes.", "Pas de traitement.", "Oui, pour boire et cuisiner."), { answer: { box: "homeUse", text: "Oui, pour boire et cuisiner." } });
+    expect(Object.fromEntries(r.filled.map((f) => [f.box, f.value]))).toMatchObject({ waterSource: "new", treatment: "none", homeUse: "yes" });
+    expect(choiceNamed("waterSource", "nouveau forage")).toBe("new");
   });
 });
