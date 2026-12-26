@@ -358,6 +358,16 @@ Packed twice from the pull request's branch with the same result. No other packa
 | Wellington 0.12.3 | `wellington-v0.12.3` | `6cbba585badd7a88ecf35086651403f55d6ed62cf13ed15d7f35778c6bff8cf8` |
 | Violet 0.13.8 | `violet-v0.13.8` | `12078add19107f21ffa7403f0f877c0883a1d398330490ea2804652f214cb76d` |
 
+### Core 0.12.13 (sprint 1: the builder's third test round; core only)
+
+Packed twice from the pull request's branch with the same result, and again from main after the merge before the tag. No other package moved; Calvin is unchanged. GitHub's name scan of the same source files on the pull request stands in for the private list.
+
+A note on core 0.12.12: its released file was packed one edit before the branch's last commit, so main's README carries one sentence (on reading "filtered at a treatment tank") that the released package's README does not; the code is the same. Packed from main, 0.12.12 gives `e9e1c7d8fb8ddd09becb446ace72a0be61fb05f292c9818937ee9f4a0c2df6c2`; the released file stands as recorded below. This release carries the sentence.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.13 | `core-v0.12.13` | `c42c71fbc1791f8ef0d8945a7a0638ddf5da9e9d28248d07ef8eafe6df35fb8b` |
+
 ### Core 0.12.12 and Wellington 0.12.6 (sprint 1: the builder's second test round of Wellington filling the record)
 
 Packed twice from the pull request's branch with the same result. No other package moved; Calvin is unchanged. The packed files were not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it.
