@@ -217,7 +217,7 @@ const CUES: Partial<Record<RecordRowKey, Record<string, RegExp>>> = {
   },
   treatment: {
     none: /\b(no treatment|not (be |been |being )?treated|untreated|without (any )?treatment|don'?t treat|no (filter|chlorin)|straight from the (source|borehole|well))/,
-    central: /\b(treatment (plant|works|unit)|chlorinat\w* (the water )?(at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works)|(dosed|treated|chlorinated|filtered) (at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works|station)|inline chlorin|central (treatment|chlorin)|at the water point|(add|adds|added|adding|put|puts|putting|dose|doses|dosing) chlorine (at|in|to) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?)|chlorine (is )?(added|put in|dosed) (at|in) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?))/,
+    central: /\b(treatment (plant|works|unit|tank|station|centre|center)|(dosed|treated|chlorinated|filtered|cleaned) (at|in) an? (treatment )?(tank|plant|station|reservoir)|chlorinat\w* (the water )?(at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works)|(dosed|treated|chlorinated|filtered) (at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works|station)|inline chlorin|central (treatment|chlorin)|at the water point|(add|adds|added|adding|put|puts|putting|dose|doses|dosing) chlorine (at|in|to) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?)|chlorine (is )?(added|put in|dosed) (at|in) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?))/,
     homes: /\b((household|home|ceramic|bio-?sand|biosand|table-?top) (water )?filters?|filters? (in|at|for) (each |every )?(homes?|households?|families)|treated (at|in) (the )?homes?|(families|households) (treat|filter|chlorinate))/,
     institution: /\b((treated|filtered|chlorinated|purified) (at|in) (the )?(school|clinic|hospital|health (centre|center))|(school|clinic|hospital)s? (treat|filter|purif)|filters? (at|in|for) (the |each |every )?(school|clinic|hospital|health (centre|center))s?)/,
   },
@@ -385,7 +385,10 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
   // source blank, and he asked three times, because his answer left the fill out. Core works each one out from her own words, with the cues
   // `saidIt` reads, only when exactly one value fits; words that fit two fill none, and she picks on the form.
   for (const box of CHOICE_BOXES) {
-    if (fills.some((f) => f.box === box) || !isBlank(record, box)) continue;
+    // His fill counts only when her words bear it out; one they do not (a value the box has no cue for, or another than hers) leaves core's
+    // reading to fill it (the builder's second test round, 26 Dec: "we add chlorine at the pump" still left the treatment blank).
+    if (fills.some((f) => f.box === box && saidIt(f, said)) || !isBlank(record, box)) continue;
+    fills = fills.filter((f) => f.box !== box);
     const value = choiceNamed(box, said);
     // "Not sure" is her answer only to his question about it: elsewhere it is doubt about something else ("not sure about solar").
     if (value !== null && (value !== "not sure" || options.answer?.box === box)) fills = [...fills, { box, value }];

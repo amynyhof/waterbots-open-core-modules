@@ -15,6 +15,7 @@ describe("the choice boxes she answered in words are worked out by core (F1.137)
     expect(choiceNamed("treatment", "The water goes through a treatment plant at the reservoir.")).toBe("central");
     expect(choiceNamed("treatment", "No treatment, the water is pumped straight from the ground.")).toBe("none");
     expect(choiceNamed("treatment", "We put chlorine at the school taps for drinking water.")).toBe("central");
+    expect(choiceNamed("treatment", "The water is filtered at a treatment tank before it goes to taps at people's homes.")).toBe("central");
     expect(choiceNamed("waterSource", "The schools already had taps from the town supply, we just treat it.")).toBe("existing");
   });
   test("words that fit two values fill neither, and an unasked 'not sure' fills nothing", () => {
@@ -23,6 +24,13 @@ describe("the choice boxes she answered in words are worked out by core (F1.137)
     expect(r.filled.map((f) => f.box)).not.toContain("homeUse");
     const asked = prefillForm(newProjectRecord(), [], words("Not sure."), { answer: { box: "homeUse", text: "Not sure." } });
     expect(asked.filled.map((f) => f.box)).toContain("homeUse");
+  });
+  test("his fill her words do not bear out gives way to core's reading", () => {
+    const said = "We add chlorine at the pump where people collect water.";
+    const r = prefillForm(newProjectRecord(), [{ box: "treatment", value: "community" }], words(said));
+    expect(r.filled.find((f) => f.box === "treatment")?.value).toBe("central");
+    const wrong = prefillForm(newProjectRecord(), [{ box: "treatment", value: "home" }], words(said));
+    expect(wrong.filled.find((f) => f.box === "treatment")?.value).toBe("central");
   });
   test("a prefill from one message fills every box she named in it", () => {
     const said = "It is a new borehole, the water is chlorinated at the taps, and people will use it for drinking and cooking.";
