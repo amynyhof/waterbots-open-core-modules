@@ -16,6 +16,7 @@ import type { Door, TeamLeadPlace } from "./places.js";
 // The ".js" lets the built file load in plain Node, such as a host serving an agent's tool through MCP.
 import type { Ask } from "./chat";
 import { changesSince, type ChangeEntry, type ChangeLog } from "./changes.js";
+import { countryClash } from "./country.js";
 import { KIND_ASKS, NO_CALCULATOR_YET, TYPE_ASK } from "./projectKinds.js";
 import { type AgentId, type KindTicket, type ProjectFacts, type ProjectRecord, type Reading, type WaterSupply, AGENTS, READINGS, DRINKING_WATER_TYPE, NEW_SUPPLY_TYPE, addKindTicket, emptyRecord, kindTicket, projectExists, recordCarbon, recordWaterSupply, waterAsk } from "./record.js";
 
@@ -901,7 +902,10 @@ function site(input: MapInput, place: "free-site" | "paid-site"): AgentMap {
   // pathway is in play, so nobody is asked for nothing.
   // The same for whether the water at the source is safe, when that is what decides whether Violet can count the project (7 Dec 2026): a fact that decides a method is asked when it is blank.
   const deciding = here("violet") && pathways.some((p) => p.pathway === "vwba" && p.inPlay) ? waterAsk(record.facts) : null;
-  const nextAgent = (["bridget", "calvin", "violet"] as const).find((a) => isCalled(a) && !partFinished(record, a));
+  // WHILE THE COUNTRY AND THE PIN DISAGREE, THE PIN IS THE NEXT STEP (the maintainer's walk of 25 Dec, F1.119): he asks which is right, and his
+  // button goes to the map where the pin sits, never on to a calculator. Moving the pin, or changing the country on the record, settles it.
+  const clashed = countryClash(record) !== null && isCalled("bridget");
+  const nextAgent = clashed ? "bridget" : (["bridget", "calvin", "violet"] as const).find((a) => isCalled(a) && !partFinished(record, a));
   const next: NextStep =
     missing.length > 0
       ? { step: "gather facts", facts: missing }
