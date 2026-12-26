@@ -21,7 +21,7 @@ import { withNote, type ProjectRecord, type ValueNotes } from "@waterbots/core/r
 import { RangeMessage, useRangedNumber } from "@waterbots/core/rangedNumber";
 import { exportNoteLines, labelledNoteLines, notesAt, personNoteLines, RowNote, ValueNotesProvider, type NoteLine } from "@waterbots/core/notes";
 import { agentStyle } from "@waterbots/core/agentColours";
-import { CalcSlider, CalcStepRow, CalcTag } from "@waterbots/core/calcFrame";
+import { CalcSlider, CalcStepRow, CalcTag, CalcValueBox } from "@waterbots/core/calcFrame";
 import { printReport, type ExportMode, type ExportOutcome } from "@waterbots/core/print";
 import { ExportControl, isoDay } from "@waterbots/core/report";
 import { EXPORT_WORDS } from "@waterbots/core/consoleWords";
@@ -139,30 +139,35 @@ function SliderRow({ s, set, ...box }: { s: D3Slider; set: (n: number) => void }
 function SliderAsBox({ s, entered, set, ...box }: { s: D3Slider; entered: boolean; set: (n: number | undefined) => void } & BoxProps) {
   const { disabled } = box;
   const b = useBox(box, s.start, set, () => set(undefined));
+  // ONE CALCULATOR FRAME (F4.41): the same line as Calvin's typed value on his paid screen, from core's frame.
+  const tag = entered ? "entered" : s.startLabel === AWAITING ? null : "assumed";
   return (
-    <div data-slider-box={s.key}>
-      <label>
-        {s.label} <span data-label>{entered ? "entered" : s.startLabel === AWAITING ? "" : s.startLabel}</span>
-        <input
-          type="number"
-          aria-label={`${s.label}, exact value`}
-          min={s.floor}
-          max={s.ceiling}
-          value={b.raw}
-          disabled={disabled}
-          aria-invalid={b.message !== null ? true : undefined}
-          onChange={b.onChange}
-          onFocus={b.onFocus}
-          onBlur={b.onBlur}
-          onKeyDown={b.onKeyDown}
-        />
-        <span data-unit="">{s.unit}</span>
-      </label>
-      <RangeMessage message={b.message} />
-      <small>
-        From {s.floor} ({s.floorSource}) to {s.ceiling} ({s.ceilingSource}). Starts at: {s.startSource}.
-      </small>
-    </div>
+    <CalcValueBox
+      id={s.key}
+      label={s.label}
+      tag={tag}
+      unit={s.unit}
+      sources={`From ${s.floor} (${s.floorSource}) to ${s.ceiling} (${s.ceilingSource}). Starts at: ${s.startSource}.`}
+      lines={!entered && s.start !== null && tag === "assumed" ? [{ text: `Assumed: ${s.start} ${s.unit}, starting at ${s.startSource}.` }] : []}
+      box={
+        <>
+          <input
+            type="number"
+            aria-label={`${s.label}, exact value`}
+            min={s.floor}
+            max={s.ceiling}
+            value={b.raw}
+            disabled={disabled}
+            aria-invalid={b.message !== null ? true : undefined}
+            onChange={b.onChange}
+            onFocus={b.onFocus}
+            onBlur={b.onBlur}
+            onKeyDown={b.onKeyDown}
+          />
+          <RangeMessage message={b.message} />
+        </>
+      }
+    />
   );
 }
 

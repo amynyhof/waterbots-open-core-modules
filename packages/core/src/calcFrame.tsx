@@ -124,3 +124,32 @@ export function CalcStepRow({ id, label, tag, amount, children }: { id: string; 
     </details>
   );
 }
+
+/**
+ * ONE ANTICIPATED VALUE AS A TYPED BOX, where a screen shows no sliders (the paid site, as on Calvin's paid screen): the same line as the
+ * slider's, the label, its tag, the box and its unit, then its lines.
+ */
+export function CalcValueBox({ id, label, tag, box, unit, sources, lines = [] }: { id: string; label: string; tag: CalcTagState | null; box: ReactNode; unit: string; sources?: string; lines?: readonly { text: string; tone?: "plain" | "quiet" | "warn" }[] }) {
+  return (
+    <div data-calc-slider={id} data-calc-box="">
+      <div data-calc-slider-head="">
+        <span data-calc-slider-label="">{label}</span>
+        <span data-calc-slider-controls="">
+          {sources ? (
+            <span data-calc-info="" title={sources} aria-label={`Where the ${label.toLowerCase()} values come from`} role="img">
+              i
+            </span>
+          ) : null}
+          {tag !== null ? <CalcTag state={tag} /> : null}
+          {box}
+          <span data-calc-unit="">{unit}</span>
+        </span>
+      </div>
+      {lines.map((l) => (
+        <p key={l.text} data-calc-line={l.tone ?? "plain"}>
+          {l.text}
+        </p>
+      ))}
+    </div>
+  );
+}
