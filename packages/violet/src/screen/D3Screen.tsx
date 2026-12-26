@@ -27,7 +27,7 @@ import { EXPORT_WORDS } from "@waterbots/core/consoleWords";
 import { refuseD3, type D3NumberKey } from "../ranges.js";
 import { violetAgentNoteLines } from "../exportNotes.js";
 import { d3StopMessage } from "../supply.js";
-import { AWAITING, D3_STATUS, type D3Input, type D3Option, type D3Result, type D3Slider, type D3Value, type D3ValueKey, type D3View } from "../d3/types.js";
+import { AWAITING, type D3Input, type D3Option, type D3Result, type D3Slider, type D3Value, type D3ValueKey, type D3View } from "../d3/types.js";
 import D3Report from "./D3Report.js";
 import { D3_OPTION_WORDS, D3_VIEW_WORDS, d3Shown } from "./words.js";
 import { useD3State, type D3State } from "./useD3State.js";
@@ -445,7 +445,6 @@ export default function D3Screen({
         <div data-tile="" aria-label="Volumetric water benefit, VWBA 2.0 D-3">
           <div data-pills="">
             <span data-pill="">Volumetric water benefits</span>
-            <p data-status="">{D3_STATUS}</p>
           </div>
           <span data-tile-name="">VWBA 2.0 D-3</span>
           <span data-tile-total="">{vwb !== null ? `${shown(vwb)} m³/yr` : ""}</span>

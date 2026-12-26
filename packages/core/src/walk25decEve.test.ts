@@ -1,7 +1,7 @@
 // The maintainer's evening walk of 25 Dec 2026: the name she answered and the start date she named fill their boxes (F1.126, F1.127), the
 // form line asks its next box as a full question (F1.128). Every project here is made up.
 import { describe, expect, test } from "vitest";
-import { dateNamed, nameAnswered, prefillForm, theirWords } from "./prefill";
+import { dateNamed, nameAnswered, prefillForm, stageNamed, theirWords } from "./prefill";
 import { newProjectRecord } from "./record";
 import { TEAM_LEAD_WORDS } from "./teamLeadWords";
 
@@ -45,5 +45,13 @@ describe("F1.128: the next box is asked as a full question that teaches", () => 
     for (const key of ["name", "does", "population", "stage", "startDate", "country", "waterSource", "treatment", "homeUse", "sourceSafe", "accessLevel"] as const) {
       expect(TEAM_LEAD_WORDS.next(key, key)).not.toMatch(/fill in|the record|the box/i);
     }
+  });
+});
+
+describe("the stage she said is worked out by core (the evening walk of 25 Dec)", () => {
+  test("planned is planning; two stages at once is neither", () => {
+    expect(stageNamed("We are planning a rainwater catchment project in a made-up valley.")).toBe("paper");
+    expect(stageNamed("It is planned, and also under construction.")).toBeNull();
+    expect(stageNamed("A rainwater catchment project in a made-up valley.")).toBeNull();
   });
 });

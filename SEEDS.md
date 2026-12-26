@@ -347,3 +347,13 @@ Packed twice from the pull request's branch with the same result. No other packa
 | Core 0.12.7 | `core-v0.12.7` | `1d547ecf74a0a4447a1b357d5f60b51809dd7a356c08e898df16319667720fa7` |
 | Wellington 0.12.2 | `wellington-v0.12.2` | `8d6815c2e2c608c0061e466be64fb932e302b0d03be2af9c489417331920cae8` |
 | Phoebe 0.11.1 | `phoebe-v0.11.1` | `1598b572a80c696a333d5e706c06d05c33af63586b85b12c5e37c047b4ca2bed` |
+
+### Core 0.12.8, Wellington 0.12.3 and Violet 0.13.8 (the maintainer's evening walk of 25 Dec: F1.122 to F1.129, F1.133, F1.134; no draft label on Violet)
+
+Packed twice from the pull request's branch with the same result. No other package moved. The packed files were not scanned against the private name list, which is on the maintainer's computer only; GitHub's name scan of the same source files on the pull request stands in for it.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.8 | `core-v0.12.8` | `6d70c9b2ec5db8d42254993f747b3210802da6e35a15059b52a74859c863832a` |
+| Wellington 0.12.3 | `wellington-v0.12.3` | `6cbba585badd7a88ecf35086651403f55d6ed62cf13ed15d7f35778c6bff8cf8` |
+| Violet 0.13.8 | `violet-v0.13.8` | `12078add19107f21ffa7403f0f877c0883a1d398330490ea2804652f214cb76d` |

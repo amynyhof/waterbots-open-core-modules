@@ -325,6 +325,17 @@ export function dateNamed(said: TheirWords | string): string | null {
   return found.size === 1 ? [...found][0]! : null;
 }
 
+/**
+ * THE STAGE THE PERSON SAID (the maintainer's evening walk of 25 Dec): she said the project is planned and the box stayed blank, because his
+ * answer left it out. Worked out by core from her own words with the same cues `saidIt` reads, only when exactly one stage fits. Null otherwise.
+ */
+export function stageNamed(said: TheirWords | string): string | null {
+  const s = norm(said);
+  const cues = CUES.stage ?? {};
+  const fits = Object.keys(cues).filter((k) => cueStands(cues[k]!, s, "stage"));
+  return fits.length === 1 ? fits[0]! : null;
+}
+
 /** "It's called X", "The name is X": the name itself, from her reply to his question about the name. */
 const NAME_SAID = /^(?:it'?s called|it is called|we call it|we're calling it|the name is|its name is|the project is called|called|name:)\s+/i;
 
@@ -344,6 +355,10 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
   // Taken from her reply itself, so it is her words already; the check of a fill against all her words is for his fills.
   const answered = name !== null && !fills.some((f) => f.box === "name") && isBlank(record, "name") ? { box: "name" as const, value: name } : null;
   if (answered !== null) fills = [...fills, answered];
+  if (!fills.some((f) => f.box === "stage") && isBlank(record, "stage")) {
+    const stage = stageNamed(said);
+    if (stage !== null) fills = [...fills, { box: "stage", value: stage }];
+  }
   if (!fills.some((f) => f.box === "startDate") && isBlank(record, "startDate")) {
     const date = dateNamed(said);
     if (date !== null) fills = [...fills, { box: "startDate", value: date }];

@@ -32,7 +32,6 @@ export const REPORT_WORDS = {
   /** Her one line on what the method is. */
   intro:
     "Violet works out the water this project provides, as the Volumetric Water Benefit Accounting (VWBA) guidebook counts it with its Volume Provided method (D-3): the water provided with the project, less the water provided without it.",
-  draft: "Her method is a draft until an outside expert on the guidebook has checked it.",
   /** Where her note on an assumed value is: the sentence over the one list with her estimate (rule 47). */
   notesPointer: "The note on each assumed value is the sentence over the list with the volumetric water benefits estimate.",
 } as const;
@@ -97,8 +96,7 @@ export function violetReportPart({ input, result, optionLabel = D3_OPTION_WORDS[
       </p>
       <p>
         The volume is worked out {optionLabel.charAt(0).toLowerCase() + optionLabel.slice(1)}.{" "}
-        {input.view === "ex-ante" ? "This is an estimate made before the project runs." : "These figures use the values measured after the project ran."}{" "}
-        {REPORT_WORDS.draft}
+        {input.view === "ex-ante" ? "This is an estimate made before the project runs." : "These figures use the values measured after the project ran."}
       </p>
       <table className="wb-report-table" data-report-result="">
         <tbody>

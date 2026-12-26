@@ -47,7 +47,8 @@ describe("prefill from the chat: the 12 Dec bar", () => {
       const inBoxes = r.filled.map((f) => `${f.box}=${f.value}`);
       const expected = c.right.map((f) => `${f.box}=${f.value}`);
       if (JSON.stringify([...inBoxes].sort()) !== JSON.stringify([...expected].sort())) wrongOnes.push(`${c.said} -> ${inBoxes.join(", ")}`);
-      for (const f of c.wrong) if (prefillForm(newProjectRecord(), [f], c.said).filled.length > 0) wrongOnes.push(`${c.said} -> alone ${f.box}=${f.value}`);
+      // Alone, the wrong fill never goes in. Core may still work out a box from her words (the country, the stage, a date), which is not this fill.
+      for (const f of c.wrong) if (prefillForm(newProjectRecord(), [f], c.said).filled.some((x) => x.box === f.box && x.value === String(f.value))) wrongOnes.push(`${c.said} -> alone ${f.box}=${f.value}`);
     }
     expect(wrongOnes).toEqual([]);
   });

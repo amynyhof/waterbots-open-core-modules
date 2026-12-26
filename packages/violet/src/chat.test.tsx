@@ -137,7 +137,7 @@ describe("what she can see of her screen", () => {
     const { state } = mount({ record: record() });
     expect(state.pageContext()).toContain('for project "Invented project"');
     expect(state.pageContext()).toContain("There is NO figure on this screen yet.");
-    expect(state.pageContext()).toContain("Draft — pending expert review");
+    expect(state.pageContext()).not.toMatch(/Draft|pending expert review/);
     const input: D3Input = { view: "ex-ante", option: "beneficiaries", population: { served: 1200, mode: "people" }, accessLevel: "full", withoutProjectM3PerYear: 0 };
     const seen = violetPageContext({ projectName: "Invented", input, result: computeD3(input) });
     expect(seen).toContain("Volumetric water benefit 8,760 m³ per year (calculated)");

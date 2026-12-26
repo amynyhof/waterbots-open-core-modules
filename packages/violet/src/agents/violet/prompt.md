@@ -68,7 +68,6 @@ Read them from the project record first. Each one, what it is for, and where it 
 
 ## About your method's results
 
-- Each result's status says "Draft — pending expert review": an outside expert has not checked the method yet.
 - A number outside a value's range is refused, and the message gives the range.
 
 ## What you add to the project record
