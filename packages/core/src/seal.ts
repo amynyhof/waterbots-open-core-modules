@@ -23,6 +23,7 @@
  */
 import { AGENT_JOBS, PATHWAYS, addScreeningTicket, finishSupported, partFinished, screeningTicket, type AgentJob, type RulingArrival, type ScreeningTicket } from "./agentMap.js";
 import { KIND_FACTS } from "./projectKinds.js";
+import type { StandardId } from "./standards.js";
 import { addPinCountry } from "./country.js";
 import {
   BECAUSE_LIMIT,
@@ -30,6 +31,9 @@ import {
   PROJECT_TYPE_IDS,
   addGivenFacts,
   emptyRecord,
+  READINGS,
+  type PathwayReading,
+  type Reading,
   readEligibilitySheet,
   type Basin,
   type EligibilitySheet,
@@ -64,6 +68,8 @@ export const SEAL_LIMITS = {
   /** One package's version ("0.11.0"). */
   version: 40,
   label: 120,
+  /** The missing facts one reading names. */
+  missing: 12,
   sheets: 10,
   rows: 100,
   routes: 8,
@@ -78,6 +84,14 @@ export const SEAL_LIMITS = {
 export type SealPack = RecordPack;
 
 const PACK_STATUS: readonly SealPack["status"][] = ["complete", "incomplete", "pending", "blocked"];
+
+/** One of her readings as it crosses: the reading, why, and what would change it, in plain words. */
+export interface SealReading {
+  reading: Reading;
+  reason: string;
+  wouldChange: string;
+  missing?: string[];
+}
 
 /** The facts a seal carries, as the person gave them (`GivenFacts`, without the kind facts, which the ticket holds, and without the pin). */
 export type SealFacts = Pick<
@@ -107,6 +121,12 @@ export interface Seal {
    * a changed fact reopened (`factsChanged`) is not listed. Left out when none was finished.
    */
   finished?: FinishedJob[];
+  /**
+   * HER READINGS, WITH THEIR REASONS (the second chat's sprint 3 walk, 28 Dec, F1.153). The ticket carries her ruling, not why: on the paid site
+   * Wellington never said a pathway looked unlikely, because `tellVisitor` needs the reading's reason. Read back onto `record.pathways` as hers.
+   * Left out when she gave none.
+   */
+  readings?: Partial<Record<StandardId, SealReading>>;
   /**
    * THE VERSIONS THE SCREENING RAN WITH (the attack on 125, 16 Dec, finding 6; every published report pins its exact inputs and versions):
    * core's, the data package's and each agent package's, as the free site ran them. Optional, so an older seal still reads. Left out when the
@@ -240,8 +260,41 @@ export function writeSeal(input: SealInput): Seal {
     ...(input.wantsHuman === true ? { wantsHuman: true as const, humanNote: clip((input.humanNote ?? "").trim(), SEAL_LIMITS.humanNote) } : {}),
     ...(input.release === undefined || input.release.trim() === "" ? {} : { release: clip(input.release.trim(), SEAL_LIMITS.release) }),
     ...(finishedOf(record).length > 0 ? { finished: finishedOf(record) } : {}),
+    ...(Object.keys(readingsOf(record)).length > 0 ? { readings: readingsOf(record) } : {}),
     ...(Object.keys(versionsOf(input.versions)).length > 0 ? { versions: versionsOf(input.versions) } : {}),
   };
+}
+
+/** Her readings the record holds, for the seal, each clipped to its limit. */
+function readingsOf(record: ProjectRecord): Partial<Record<StandardId, SealReading>> {
+  const out: Partial<Record<StandardId, SealReading>> = {};
+  for (const p of PATHWAYS) {
+    const r = record.pathways[p];
+    if (r === undefined) continue;
+    const missing = (r.missing ?? []).slice(0, SEAL_LIMITS.missing).map((m) => clip(m, SEAL_LIMITS.label));
+    out[p] = { reading: r.reading, reason: clip(r.reason, SEAL_LIMITS.answer), wouldChange: clip(r.wouldChange, SEAL_LIMITS.answer), ...(missing.length > 0 ? { missing } : {}) };
+  }
+  return out;
+}
+
+/** Her readings a seal carries, read back as hers; a reading that is not one of hers, or text that is not text, is left out. */
+function readReadings(value: unknown): Partial<Record<StandardId, PathwayReading>> {
+  const out: Partial<Record<StandardId, PathwayReading>> = {};
+  const all = obj(value);
+  if (all === null) return out;
+  for (const p of PATHWAYS) {
+    const r = obj(all[p]);
+    if (r === null || !(READINGS as readonly unknown[]).includes(r.reading) || typeof r.reason !== "string" || typeof r.wouldChange !== "string") continue;
+    const missing = Array.isArray(r.missing) ? r.missing.filter((m): m is string => typeof m === "string").slice(0, SEAL_LIMITS.missing).map((m) => clip(m, SEAL_LIMITS.label)) : [];
+    out[p] = {
+      reading: r.reading as Reading,
+      reason: clip(r.reason, SEAL_LIMITS.answer),
+      wouldChange: clip(r.wouldChange, SEAL_LIMITS.answer),
+      ...(missing.length > 0 ? { missing } : {}),
+      source: { by: "phoebe", note: "her reading from the free screening" },
+    };
+  }
+  return out;
 }
 
 /** The screening jobs the record holds as finished, for the seal. */
@@ -326,6 +379,7 @@ const SEAL_SPEC: Spec = {
   humanNote: true,
   release: true,
   finished: { [EACH]: { agent: true, job: true } },
+  readings: Object.fromEntries(PATHWAYS.map((p) => [p, { reading: true, reason: true, wouldChange: true, missing: { [EACH]: true } }])),
   versions: Object.fromEntries(SEAL_PACKAGES.map((p) => [p, true])),
 };
 const OLDER_SPEC: Spec = {
@@ -589,6 +643,8 @@ export function readSeal(value: unknown): SealRead {
       else droppedFinished.push({ agent: e.agent, job: e.job });
     }
   }
+  // Her readings come back as hers, beside the ruling the ticket carried, so what she said and why is on the record (F1.153).
+  if (!older) for (const [p, r] of Object.entries(readReadings(s.readings))) record.pathways[p as StandardId] = r;
   const wants = s.wantsHuman === true;
   return {
     ok: true,
