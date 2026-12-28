@@ -90,7 +90,7 @@ export interface HandOff {
   agent: AgentId;
   /** The page the button opens. */
   place: ToolPageId;
-  /** "Step 2: Partners. Meet Bridget & Ally" during a screening; "Open …" on a saved project. */
+  /** "Step 2: Partners. Meet Bridget" during a screening; "Open …" on a saved project. */
   label: string;
 }
 

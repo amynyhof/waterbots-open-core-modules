@@ -66,13 +66,12 @@ export const CREW: readonly CrewSeat[] = [
   },
   {
     id: "bridget",
-    name: "Bridget & Ally",
+    name: "Bridget",
     faces: [
-      "Bridget",
-      "Ally"
+      "Bridget"
     ],
     seat: "Partners",
-    job: "One seat with two faces. They host and answer together. Their job is the Partners phase, the map and the partnerships. Stakeholders for implementation and funding, people whose permission is legally required, others needed to deploy the work, and the place and basin.",
+    job: "Her job is the Partners phase, the map and the partnerships. Stakeholders for implementation and funding, people whose permission is legally required, others needed to deploy the work, and the place and basin.",
     helpsWith: [
       "The project's place and basin on the map",
       "Who the partners are and whose permission is needed"
