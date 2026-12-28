@@ -39,8 +39,8 @@ function handoffVerb(door?: Pick<DoorFacts, "savedProject"> | null): string {
 /**
  * A hand-off button's words (rules 28 and 30; the maintainer, 28 Nov): the step, its number on the step bar, and the
  * next agent. The button always opens the next agent. There are no scripted words for an agent that cannot start yet:
- * the agent itself asks for what it needs, and Wellington can step in (the maintainer, 29 Nov). During a screening, before Save, it is "Step 2: Partners. Meet Bridget & Ally". On a saved project it is
- * "Step 2: Partners. Open Bridget & Ally". There is no "of 3": the step bar shows six steps, and the number is the
+ * the agent itself asks for what it needs, and Wellington can step in (the maintainer, 29 Nov). During a screening, before Save, it is "Step 2: Partners. Meet Bridget". On a saved project it is
+ * "Step 2: Partners. Open Bridget" (Bridget only, ruled 26 Dec 2026). There is no "of 3": the step bar shows six steps, and the number is the
  * step's place among them (`stepNumber`). The door's facts choose the verb (`savedProject`); with none given, it is a
  * screening.
  */
@@ -368,7 +368,7 @@ export function backTo(pageTitle: string | null | undefined): string {
  * turn: no model is called for it.
  */
 export const HANDOFF_READY_WORDS = {
-  // Two names share one step ("Bridget & Ally"), so the verb follows them (the walk of 16 Dec).
+  // A step two names share would take "need" (the walk of 16 Dec); the Partners step names Bridget only since 26 Dec 2026.
   line: (agentName: string) => `The record now has what ${agentName} ${agentName.includes(" & ") ? "need" : "needs"} to start.`,
 } as const;
 

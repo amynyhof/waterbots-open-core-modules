@@ -127,7 +127,7 @@ export const RECORD_ROW_WORDS: Record<RecordRowKey, { label: string; pageLabel?:
   withoutProjectM3PerYear: { label: "Water before the project", pageLabel: "Water before the project" },
   technologyClass: { label: "Drinking-water class" },
   type: { label: "Type" },
-  placeWords: { label: "Where it is, in your words", pageLabel: "Where it is" },
+  placeWords: { label: "Where it is, in your words", pageLabel: "Where it is", said: "Where it is" },
   basin: { label: "Basin" },
 };
 
