@@ -97,7 +97,9 @@ export function useConversation(ask: Ask, hostName: string): Conversation {
 
       try {
         const answer: AgentTurn = await ask(forAsk(history), controller.signal, meta, setLive);
-        const next = [...history, answer];
+        // Turns a frame added while the answer was on its way (core's "Filled in on the record" line) stay: the answer goes after them
+        // (the builder's walks of 29 Dec, F1.162: the line was added, then lost when the answer came back).
+        const next = [...turnsRef.current, answer];
         turnsRef.current = next;
         setTurns(next);
         return answer;

@@ -48,7 +48,8 @@ export const PREFILL_ROWS = ["name", "does", "stage", "startDate", "country", "p
 
 export const PREFILL_WORDS = {
   /** The line under his reply: what went in. */
-  filled: (items: readonly string[]) => `Filled in on the record: ${items.join("; ")}.`,
+  // One full stop at the end, even when the last value ends in its own (the builder's walks of 29 Dec, F1.165: "near Abuja..").
+  filled: (items: readonly string[]) => `Filled in on the record: ${items.join("; ").replace(/[.!?]+$/, "")}.`,
 } as const;
 
 // ── Reading the person's words ──────────────────────────────────────────────────────────────────────────────────
@@ -354,6 +355,14 @@ export function correctedCount(held: number, latest: string): number | null {
   return others.length === 1 ? others[0]! : null;
 }
 
+/** A reply that is one number and nothing else ("1300", "about 1,300."): the count. Null for any other reply. */
+export function bareCount(text: string): number | null {
+  const t = norm(text).trim().replace(/^(about|around|roughly|approximately|maybe|some|over|nearly|almost)\s+/, "").replace(/[.!]+$/, "").trim();
+  if (!/^[\d][\d,. ]*(k|thousand)?$/.test(t)) return null;
+  const counts = countsIn(t).filter((c) => !c.denied);
+  return counts.length === 1 && counts[0]!.n > 0 ? counts[0]!.n : null;
+}
+
 /** A bare yes or no answered to his question about a box (F1.148): "no" to the treatment is none; "yes" or "no" to home use is that. */
 export function shortAnswer(box: (typeof CHOICE_BOXES)[number], text: string): string | null {
   const t = norm(text).trim();
@@ -414,6 +423,14 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
       trusted.add(fill);
       fills = [...fills, fill];
     }
+  }
+  // A BARE COUNT ANSWERED TO HIS QUESTION ABOUT PEOPLE SERVED (the builder's walks of 29 Dec, F1.163): he asked how many, she said "1300", and
+  // the box stayed blank while he moved on. A reply that is only one number, given to that question, is the count; its unit is asked next.
+  const bare = options.answer?.box === "population" && isBlank(record, "population.served") ? bareCount(options.answer.text) : null;
+  if (bare !== null && !fills.some((f) => f.box === "population")) {
+    const fill = { box: "population" as const, value: String(bare) };
+    trusted.add(fill);
+    fills = [...fills, fill];
   }
   if (!fills.some((f) => f.box === "startDate") && isBlank(record, "startDate")) {
     const date = dateNamed(said);

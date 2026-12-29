@@ -19,7 +19,7 @@ const SCRIPT: WalkScript = {
     treatment: { treatment: "none" },
     sourceSafe: { sourceSafe: true },
     country: { country: "KEN" },
-    "population.served": { population: { served: 400 } },
+    "population.served": { population: { served: 400, mode: "people" } },
     "population.mode": { population: { mode: "people" } },
     accessLevel: { accessLevel: "full" },
     withoutProjectM3PerYear: { withoutProjectM3PerYear: 0 },
@@ -60,12 +60,13 @@ describe("the journey test: a made-up project through every agent, on recorded a
   test("the count of questions on the whole journey, by agent, stays what it is", () => {
     expect(countQuestions(walk.asked)).toMatchInlineSnapshot(`
       {
-        "calvin": 2,
+        "calvin": 1,
         "violet": 2,
         "wellington": 5,
       }
     `);
-    expect(walk.asked.length).toMatchInlineSnapshot(`9`);
+    // People served is gathered with its unit now (F1.164), so Calvin no longer asks the unit.
+    expect(walk.asked.length).toMatchInlineSnapshot(`8`);
   });
   test("nobody is asked the type: it is worked out from the answers (the console target of 12 Dec)", () => {
     expect(walk.asked.map((a) => a.fact)).not.toContain("type");

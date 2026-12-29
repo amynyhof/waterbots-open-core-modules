@@ -60,7 +60,7 @@ describe("item 1: the stated safety of the source is kept, and Violet joins", ()
         stage: { stage: "running" },
         technologyClass: { technologyClass: "CWT" as never },
         country: { country: "KEN" },
-        "population.served": { population: { served: 400 } },
+        "population.served": { population: { served: 400, mode: "people" } },
         "population.mode": { population: { mode: "people" } },
         accessLevel: { accessLevel: "full" },
         withoutProjectM3PerYear: { withoutProjectM3PerYear: 0 },

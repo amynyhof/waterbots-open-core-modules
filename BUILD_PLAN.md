@@ -216,19 +216,19 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
       they are talking about.** When either names a box on their calculator, the screen scrolls to it and marks it, the way the record marks the box
       Wellington asks (with F1.117 and F4.48). Not built.
 
-- [ ] **F1.162 (29 Dec; the builder's three walks of the 0.12.16 preview, also on the live site; sprint 1, walk line 2)** **When the
+- [x] **F1.162 (29 Dec; the builder's three walks of the 0.12.16 preview, also on the live site; sprint 1, walk line 2)** **When the
       record opens on her second line, its boxes fill in silence.** Seven boxes filled and no "Filled in on the record" line was said, on
-      the preview and on the live site alike. Not built.
+      the preview and on the live site alike. Built in core 0.12.17.
 
-- [ ] **F1.163 (29 Dec; the same walks; sprint 1, walk line 2)** **A bare number answering people served is lost.** He asked how many
+- [x] **F1.163 (29 Dec; the same walks; sprint 1, walk line 2)** **A bare number answering people served is lost.** He asked how many
       people, she answered "1300", and the box stayed blank while he moved on to the stage. Core reads a bare count as the answer to the
-      box he asked, then asks people or households (with F1.156). Not built.
+      box he asked, then asks people or households (with F1.156). Built in core 0.12.17.
 
-- [ ] **F1.164 (29 Dec; the same walks; sprint 1, walk line 2)** **The record counts as ready with a count and no unit.** "The record
-      now has what Phoebe needs" came while people served had no people or households. The basics need both. Not built.
+- [x] **F1.164 (29 Dec; the same walks; sprint 1, walk line 2)** **The record counts as ready with a count and no unit.** "The record
+      now has what Phoebe needs" came while people served had no people or households. The basics need both. Built in core 0.12.17.
 
-- [ ] **F1.165 (29 Dec; the same walks; sprint 1, walk line 2)** **His fill line doubles a full stop** after a description that ends
-      in one ("near Abuja.."). Not built.
+- [x] **F1.165 (29 Dec; the same walks; sprint 1, walk line 2)** **His fill line doubles a full stop** after a description that ends
+      in one ("near Abuja.."). Built in core 0.12.17.
 
 - [ ] **F1.154 (28 Dec; the second chat's sprint 3 walk, paid #292 and #293; sprint 3, walk line 11)** **Agents talk about their own limits, and sample replies break agent rules 2, 7 and 11.** The samples are from 22 Nov, so fresh ones are taken before any words change. Not built.
 - [~] **F1.153 (28 Dec; the second chat's sprint 3 walk, paid F1.18; sprint 1, walk line 8)** **On a project that crossed, Wellington never said a pathway looked unlikely**: the ticket carried her ruling and not her reason, and `tellVisitor` needs the reading's reason, so Home showed no card and he was not told. Built for core 0.12.15: the seal carries her readings (reading, reason, what would change it), checked and clipped, and reads them back as hers.

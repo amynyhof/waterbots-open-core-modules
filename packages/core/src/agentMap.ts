@@ -500,7 +500,8 @@ export function recordBasicsNeeded(record: ProjectRecord): RecordBasic[] {
   const out: RecordBasic[] = [];
   if (facts.name === undefined || facts.name.trim() === "") out.push("name");
   if (!decentDescription(facts.does?.value)) out.push("does");
-  if (facts.population === undefined) out.push("population");
+  // A count with no unit is not the people served yet (the builder's walks of 29 Dec, F1.164): the basics need both.
+  if (facts.population?.value.served === undefined || facts.population.value.mode === undefined) out.push("population");
   return out;
 }
 
