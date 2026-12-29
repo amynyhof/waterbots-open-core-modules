@@ -471,7 +471,7 @@ export const CONDITION_LABEL: Record<Shortfall, string> = {
 /** The fact, lower case and short, so it drops into a label or a list on a screen. */
 export const FACT_LABEL: Record<KindFact | "homeUse", string> = {
   waterSource: "the source: new, restored or in use",
-  treatment: "where the water is treated",
+  treatment: "where the project treats the water",
   sourceSafe: "whether the source water is safe",
   outThreeMonths: "whether it was out of action three months",
   repairPlanned: "whether a repair was planned",

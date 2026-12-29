@@ -122,10 +122,9 @@ describe("the record form and page (A 7.1, 7.3; B C1)", () => {
     expect(form).toContain("data-record-extra-panel");
     expect(renderToStaticMarkup(<RecordPage record={fill(FILLED)} extraRows={extraRows} />)).toContain('data-record-line="crediting"');
   });
-  test("each row carries the mark of who gave it, on the form; the page is plain unless asked", () => {
-    expect(renderToStaticMarkup(<RecordForm record={fill(FILLED)} onChange={noop} />)).toContain('data-row-mark="you"');
+  test("no row carries a mark of who gave it, on the form or the page (F1.158): that is the evidence log's", () => {
+    expect(renderToStaticMarkup(<RecordForm record={fill(FILLED)} onChange={noop} />)).not.toContain("data-row-mark");
     expect(renderToStaticMarkup(<RecordPage record={fill(FILLED)} />)).not.toContain("data-row-mark");
-    expect(renderToStaticMarkup(<RecordPage record={fill(FILLED)} marks />)).toContain('data-row-mark="worked out"');
   });
   test("the free site passes no saved date, so there is no 'Saved' line", () => {
     expect(renderToStaticMarkup(<RecordPage record={fill(FILLED)} onEdit={noop} />)).not.toContain("data-record-saved");

@@ -14,7 +14,7 @@ export const FACT_NAMES: Record<FactKey, string> = {
   stage: "the stage",
   startDate: "when the project started running",
   waterSource: "the water source",
-  treatment: "where the water is treated",
+  treatment: "where the project treats the water",
   sourceSafe: "whether the source's water is safe to drink",
   outThreeMonths: "whether the source was out of action for three months",
   repairPlanned: "whether a repair was already planned",

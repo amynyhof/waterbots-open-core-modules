@@ -41,6 +41,8 @@ export const TEAM_LEAD_WORDS = {
     const ask = (KIND_ASKS as Partial<Record<string, { about: string; why: string }>>)[key];
     return ask !== undefined ? `Next, could you tell me ${ask.about}? ${sentence(ask.why)}.` : `Next, could you tell me ${lower(label)}?`;
   },
+  /** A count typed with no unit yet (the maintainer's walk of 29 Dec, F1.156): he waits for it before he moves on. */
+  whichUnit: (served: number) => `Is ${served.toLocaleString("en-US")} a number of people, or of households?`,
   /** Once a colleague's step is ready, the one next step stays that step (the maintainer's ruling of 24 Dec, F1.102). */
   stillReady: (name: string) => `${name} is ready whenever you are.`,
   /** New boxes, and why. */

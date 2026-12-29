@@ -45,6 +45,7 @@ the step notes and the route guards; any question for a class, and the class fie
 
 ## Versions
 
+- 0.12.7 (29 Dec 2026, sprint 1; core 0.12.16 with it): his list of the record's facts says "where the project treats the water", her words of 29 Dec.
 - 0.12.6 (26 Dec 2026, sprint 1; core 0.12.12 with it): from the builder's second test round, the record note no longer tells him to say he sees a box she filled; boxes filled from what she told him are not hers, and he says she changed one only when a block says so (F1.146).
 - 0.12.5 (26 Dec 2026, sprint 1; core 0.12.11 with it; 0.12.4 was never released and ships here): from the builder's twelve test walks, he never says he noted or took a fact (core's line says what went in), never asks the same field three turns running, and points to Phoebe only when the record has what she needs (F1.139 to F1.141).
 - 0.12.4 (26 Dec 2026, sprint 1; never released, shipped in 0.12.5): his hard rule 4 matches the ruling of 25 Dec. He asks in the chat, never asks the person to fill in the record or a box, and never says who filled a box, only what the record now holds (F1.135, F1.116).
