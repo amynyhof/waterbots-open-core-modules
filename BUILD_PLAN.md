@@ -661,7 +661,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [ ] **F4.47 (29 Dec; the same walk; sprint 4, walk line 15)** **The rail, the chips and the agent's header look too big and
       cartoony.** Her words: it does not look professional. The rail is wide, its text is large and its rows are far apart; the chips
       are big round pills; the agent's header and avatar are large. A tighter, quieter look, shown on one picture first and approved on
-      pixels, for both sites at once. Goes with the chip and width items waiting on pictures (F4.32, F4.38). The same walk: the chosen chip's blue is too faint to see.
+      pixels, for both sites at once. Goes with the chip and width items waiting on pictures (F4.32, F4.38). The same walk: the chosen chip's blue is too faint to see. The picture (the Design canvas "Tighter controls", 29 Dec) was approved by her the same day; the calculator board shows a slice only, and the built page keeps every row of the calculator in the tighter look.
 
 - [ ] **F4.48 (29 Dec; the same walk; sprint 4, walk line 15)** **"Asked now" becomes his floating face.** The box he is asking is marked by Wellington's small face beside it, not by the words "Asked now". On the same picture as F4.47.
 
