@@ -641,7 +641,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       Checked and needing no change: Gold Standard has adopted A6.4-AMT-009 for the non-renewable wood share, which is the
       tool and version Calvin already uses.
 
-**Family 4, Console and surfaces.** Next free number: F4.49. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+**Family 4, Console and surfaces.** Next free number: F4.50. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
 
 - [ ] **F4.46 (29 Dec; the maintainer's walk of the free site; sprint 4, walk line 15)** **The rail's top is cluttered on the free
       screening.** The "Project" chip says nothing the page does not already say, so it comes out of the rail. "‹ Main site" does what
@@ -653,6 +653,11 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       pixels, for both sites at once. Goes with the chip and width items waiting on pictures (F4.32, F4.38). The same walk: the chosen chip's blue is too faint to see.
 
 - [ ] **F4.48 (29 Dec; the same walk; sprint 4, walk line 15)** **"Asked now" becomes his floating face.** The box he is asking is marked by Wellington's small face beside it, not by the words "Asked now". On the same picture as F4.47.
+
+- [ ] **F4.49 (29 Dec; the same walk; sprint 2, walk line 4)** **The map's readout strip (Pin, Basin, Water stress, Country) comes
+      off, on her word.** Before a pin it says nothing useful. After a pin it is where the basin and its water stress show, so they must
+      still show somewhere (her call: gone, or shown only once the pin is down). Also the line above it reads "and Bridget find the
+      basin" since the Partners step names Bridget alone (F1.152): it says "finds". Not built.
 
 **The desktop pass of family 4 is closed (2026-12-05).** Core's part ran from core 0.6.0 (#72) to core 0.7.5 (#103); both sites installed core 0.7.5 and Phoebe 0.9.0 and
 merged; the coach's two close walks (5 Dec) found it working, and the free-to-paid crossing was proved on the live sites. **Still open in family 4:** core's next change
