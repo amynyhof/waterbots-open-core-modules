@@ -623,7 +623,16 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       Checked and needing no change: Gold Standard has adopted A6.4-AMT-009 for the non-renewable wood share, which is the
       tool and version Calvin already uses.
 
-**Family 4, Console and surfaces.** Next free number: F4.46. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+**Family 4, Console and surfaces.** Next free number: F4.48. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+
+- [ ] **F4.46 (29 Dec; the maintainer's walk of the free site; sprint 4, walk line 15)** **The rail's top is cluttered on the free
+      screening.** The "Project" chip says nothing the page does not already say, so it comes out of the rail. "‹ Main site" does what
+      the WaterBots.AI logo already does, so the rail lets a site leave out its way back (free F4.14). The paid site keeps "Home".
+
+- [ ] **F4.47 (29 Dec; the same walk; sprint 4, walk line 15)** **The rail, the chips and the agent's header look too big and
+      cartoony.** Her words: it does not look professional. The rail is wide, its text is large and its rows are far apart; the chips
+      are big round pills; the agent's header and avatar are large. A tighter, quieter look, shown on one picture first and approved on
+      pixels, for both sites at once. Goes with the chip and width items waiting on pictures (F4.32, F4.38).
 
 **The desktop pass of family 4 is closed (2026-12-05).** Core's part ran from core 0.6.0 (#72) to core 0.7.5 (#103); both sites installed core 0.7.5 and Phoebe 0.9.0 and
 merged; the coach's two close walks (5 Dec) found it working, and the free-to-paid crossing was proved on the live sites. **Still open in family 4:** core's next change
