@@ -8,7 +8,7 @@ import { LOOK, labelStyle, token } from "./look.js";
 import type { ProjectRecord } from "./record.js";
 import type { AgentMap } from "./agentMap.js";
 import type { ChangeEntry, ChangeLog } from "./changes.js";
-import { MONTHS, RECORD_FORM_WORDS, droppedLine, filledLine, recordRows, recordTitle, setupBlank, typeRow, whoGave, writeRecordRow, type RecordRow, type RecordRowKey, type RowChange, type RowWrite } from "./recordRows.js";
+import { MONTHS, RECORD_FORM_WORDS, droppedLine, filledLine, recordRows, recordTitle, setupBlank, typeRow, writeRecordRow, type RecordRow, type RecordRowKey, type RowChange, type RowWrite } from "./recordRows.js";
 import type { FactKey } from "./record.js";
 import SaveNoticeBox from "./SaveNotice.js";
 import type { SaveNotice } from "./saveOutcome.js";
@@ -67,8 +67,6 @@ export interface RecordFormProps {
   extra?: ReactNode;
   /** The site's save notice (`saveNotice`), shown under the form. A value the form could not keep is shown first, and "Saved" never with it. */
   notice?: SaveNotice | null;
-  /** The mark beside each row saying who gave it. Default true. */
-  marks?: boolean;
   /**
    * The site's map (`agentMap`). Core reads what it asks for now from it (`asksFor(record, map).now`): a row of the eight that core asks for shows
    * while it is blank, and the set-up waits for it. Pass the same map to `recordFace`, `landingFor` and `setupFinished`.
@@ -209,17 +207,8 @@ export function heldDatePicks(): { pick: (part: "month" | "year", value: string,
   };
 }
 
-/** The mark beside a row's label: who gave its value, with the help line on hover and for a screen reader. */
-function Mark({ record, rowKey }: { record: ProjectRecord; rowKey: RecordRowKey | "type" }) {
-  const who = whoGave(record, rowKey);
-  if (who === null) return null;
-  return (
-    <span data-row-mark={who.mark} title={who.help} style={{ ...labelStyle, marginLeft: 10, color: quiet, whiteSpace: "nowrap" }}>
-      {who.words}
-      <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{`: ${who.help}`}</span>
-    </span>
-  );
-}
+/* NO MARK BESIDE A ROW (the maintainer, 29 Dec 2026, F1.158): who gave a fact belongs in the evidence log, not beside the box. The
+   record's back page will show it (F10.6); `whoGave` keeps the words for it. */
 
 /** One row in core's row style: the label on the left, the box or value on the right. A site's own rows use it too (`extraRows`). */
 export function RecordLine({ label, children, last = false }: { label: ReactNode; children: ReactNode; last?: boolean }) {
@@ -231,7 +220,7 @@ export function RecordLine({ label, children, last = false }: { label: ReactNode
   );
 }
 
-export function RecordForm({ record, asking = null, onChange, onDirty, log, saved, readOnly = false, extraRows = [], extra, notice = null, marks = true, map, asks }: RecordFormProps) {
+export function RecordForm({ record, asking = null, onChange, onDirty, log, saved, readOnly = false, extraRows = [], extra, notice = null, map, asks }: RecordFormProps) {
   const asked = { ...(map === undefined ? {} : { map }), ...(asks === undefined ? {} : { asks }) };
   const rows = recordRows(record, asked);
   const type = typeRow(record);
@@ -284,7 +273,6 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
     <span style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap" }}>
       <label htmlFor={`wb-record-${r.key}`} style={{ fontSize: 15, color: ink }}>{r.label}</label>
       {askedRow(r) ? <AskedMarker /> : null}
-      {marks ? <Mark record={record} rowKey={r.key} /> : null}
     </span>
   );
   // A BOX JUST FILLED SHOWS IT (the maintainer's walk of 18 Dec, F1.83): a row whose value changes is lit in the page's faded blue, with a
@@ -352,19 +340,17 @@ export interface RecordPageProps {
   extraRows?: readonly ExtraRow[];
   /** A panel of the site's own under the rows (the crediting period). */
   extra?: ReactNode;
-  /** The mark beside each line saying who gave it. Default false: the saved face reads as a plain page. */
-  marks?: boolean;
 }
 
-export function RecordPage({ record, onEdit, savedOn, readOnly = false, extraRows = [], extra, marks = false }: RecordPageProps) {
+export function RecordPage({ record, onEdit, savedOn, readOnly = false, extraRows = [], extra }: RecordPageProps) {
   const rows = recordRows(record).filter((r) => r.key !== "name" && r.key !== "does");
   const type = typeRow(record);
   const does = record.facts.does?.value;
-  const lines: { key: string; label: ReactNode; shown: ReactNode; blank: boolean; mark?: RecordRowKey | "type" }[] = [
-    ...rows.map((r) => ({ key: r.key, label: r.pageLabel, shown: r.shown ?? EMPTY_WORDS.notGiven, blank: r.shown === null, mark: r.key })),
+  const lines: { key: string; label: ReactNode; shown: ReactNode; blank: boolean }[] = [
+    ...rows.map((r) => ({ key: r.key, label: r.pageLabel, shown: r.shown ?? EMPTY_WORDS.notGiven, blank: r.shown === null })),
     ...extraRows.map((x) => ({ key: x.key, label: x.label, shown: x.content, blank: false })),
     // A project made under the older rules shows its picked type among the rows.
-    ...(rows.some((r) => r.key === "type") ? [] : [{ key: "type", label: type.label, shown: type.shown, blank: !type.workedOut, mark: "type" as const }]),
+    ...(rows.some((r) => r.key === "type") ? [] : [{ key: "type", label: type.label, shown: type.shown, blank: !type.workedOut }]),
   ];
   const edit = readOnly || onEdit === undefined ? undefined : (
     <button type="button" data-record-edit="" onClick={onEdit} style={{ minHeight: TAP_MIN, padding: "0 16px", font: "inherit", fontSize: 15, color: blue, background: LOOK.colours.white, border: `1px solid ${blue}`, borderRadius: 8, cursor: "pointer" }}>
@@ -379,7 +365,6 @@ export function RecordPage({ record, onEdit, savedOn, readOnly = false, extraRow
           <div key={r.key} data-record-line={r.key} style={{ display: "grid", gridTemplateColumns: "minmax(160px, 1fr) minmax(0, 2.6fr)", gap: 16, padding: "12px 0", borderBottom: i === lines.length - 1 ? 0 : `1px solid ${line}` }}>
             <span style={{ color: quiet }}>
               {r.label}
-              {marks && r.mark !== undefined ? <Mark record={record} rowKey={r.mark} /> : null}
             </span>
             <span style={{ color: r.blank ? quiet : ink }}>{r.shown}</span>
           </div>

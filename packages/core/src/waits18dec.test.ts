@@ -48,7 +48,7 @@ describe("an agent opened before its task is ready", () => {
 
   test("the facts an agent is told: it starts nothing, asks for none of its facts, and Wellington is the host", () => {
     const facts = waitingFacts({ on: "facts", facts: ["waterSource", "treatment"] });
-    expect(facts[0]).toBe("Your work on this project cannot start yet: the project record still needs the water source, where the water is treated.");
+    expect(facts[0]).toBe("Your work on this project cannot start yet: the project record still needs the water source, where the project treats the water.");
     // Plain words (F1.85): "role", "your project", the real thing.
     expect(facts.join(" ")).toMatch(/never a "part"/);
     expect(facts.join(" ")).not.toMatch(/your part/);

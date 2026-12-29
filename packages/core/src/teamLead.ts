@@ -113,6 +113,10 @@ export function formReactionAsks(before: ProjectRecord, after: ProjectRecord, as
   const then = rowsBefore.find((r) => r.key === asked);
   const now = rowsAfter.find((r) => r.key === asked);
   if (now === undefined || now.shown === null || then?.shown === now.shown) return null;
+  // A COUNT WITH NO UNIT IS NOT AN ANSWER YET (the maintainer's walk of 29 Dec, F1.156): she typed 1300 and he moved on before she
+  // could pick people or households. He asks the unit and keeps the box.
+  const served = after.facts.population?.value;
+  if (asked === "population" && served?.served !== undefined && served.mode === undefined) return { line: TEAM_LEAD_WORDS.whichUnit(served.served), asks: "population" };
   // ONE NEXT STEP (the maintainer's ruling of 24 Dec, F1.102): once a colleague's step is ready, a blank box is never called "next".
   const handOff = handOffFor(after, map);
   if (handOff !== null) return { line: `${TEAM_LEAD_WORDS.gotIt(rowSaid(asked))} ${TEAM_LEAD_WORDS.stillReady(crewName(handOff.agent))}`, asks: null };

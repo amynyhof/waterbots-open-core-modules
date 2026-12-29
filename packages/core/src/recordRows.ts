@@ -112,7 +112,8 @@ export const RECORD_ROW_WORDS: Record<RecordRowKey, { label: string; pageLabel?:
   country: { label: "Country" },
   population: { label: "People served" },
   waterSource: { label: "The water source", placeholder: "Pick one: new, restored, or already in use" },
-  treatment: { label: "Where the water is treated" },
+  // The maintainer's words of 29 Dec (F1.157): the project's treatment, new or already running.
+  treatment: { label: "Where the project treats the water" },
   // The maintainer's wording of 16 Dec.
   homeUse: { label: "Is the water for household use (drinking, cooking and other needs at home)?", pageLabel: "Whether the water is for household use", said: "Whether the water is for household use" },
   sourceSafe: { label: cap(FACT_NAMES.sourceSafe) },

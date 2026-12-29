@@ -22,7 +22,7 @@ keeps this page the same as it.
 | `stage` | the stage | record form |
 | `startDate` | when the project started running | record form |
 | `waterSource` | the water source | record form |
-| `treatment` | where the water is treated | record form |
+| `treatment` | where the project treats the water | record form |
 | `sourceSafe` | whether the source's water is safe to drink | record form |
 | `outThreeMonths` | whether the source was out of action for three months | record form |
 | `repairPlanned` | whether a repair was already planned | record form |
