@@ -75,8 +75,10 @@ describe("the builder's walks of the 0.12.17 preview (F1.167, F1.168)", () => {
     expect(unitAnswered("People.")).toBe("people");
     expect(unitAnswered("they're households")).toBe("households");
     expect(unitAnswered("people who live there")).toBeNull();
-    // Not his question about people served: the word is not a unit.
-    expect(prefillForm(counted, [], said, { answer: { box: "name", text: "households" } }).record.facts.population?.value.mode).toBeUndefined();
+    // He asked something else (F1.169): a bare unit, with a count held and no unit, is still the unit.
+    expect(prefillForm(counted, [], said, { answer: { box: "does", text: "households" } }).record.facts.population?.value.mode).toBe("households");
+    // With no count held, the word is not a unit.
+    expect(prefillForm(newProjectRecord(), [], said, { answer: { box: "does", text: "households" } }).record.facts.population).toBeUndefined();
   });
   test('"the water won\'t be treated" is not treated (F1.168)', () => {
     const said = theirWords([{ role: "user", text: "We're putting in a new borehole. The water won't be treated and families will drink it." }]);

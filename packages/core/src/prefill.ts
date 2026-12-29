@@ -469,9 +469,10 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
     }
   }
   // HER ONE-WORD UNIT (the builder's walks of 29 Dec, F1.167): he asked whether 1,300 was people or households, she said "households", and the
-  // unit stayed blank while he said the size was settled. A bare unit answered to his question about people served is the unit.
+  // unit stayed blank while he said the size was settled. A bare unit, while a count is held with no unit, can only be the unit, whatever he
+  // asked last (F1.169: he had asked the description).
   const servedNow = out.facts.population?.value;
-  const unit = options.answer?.box === "population" && servedNow?.served !== undefined && servedNow.mode === undefined ? unitAnswered(options.answer.text) : null;
+  const unit = options.answer !== undefined && servedNow?.served !== undefined && servedNow.mode === undefined ? unitAnswered(options.answer.text) : null;
   if (unit !== null && servedNow?.served !== undefined) {
     const w = writeRecordRow(out, { key: "population", value: String(servedNow.served), unit }, { log, heard: true, ...(options.saved === undefined ? {} : { saved: options.saved }), ...(options.at === undefined ? {} : { at: options.at }) });
     if (w.dropped === null && w.entries.length > 0) {
