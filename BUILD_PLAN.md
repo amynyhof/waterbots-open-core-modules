@@ -641,7 +641,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       Checked and needing no change: Gold Standard has adopted A6.4-AMT-009 for the non-renewable wood share, which is the
       tool and version Calvin already uses.
 
-**Family 4, Console and surfaces.** Next free number: F4.50. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+**Family 4, Console and surfaces.** Next free number: F4.52. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
 
 - [ ] **F4.46 (29 Dec; the maintainer's walk of the free site; sprint 4, walk line 15)** **The rail's top is cluttered on the free
       screening.** The "Project" chip says nothing the page does not already say, so it comes out of the rail. "‹ Main site" does what
@@ -656,8 +656,16 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 
 - [ ] **F4.49 (29 Dec; the same walk; sprint 2, walk line 4)** **The map's readout strip (Pin, Basin, Water stress, Country) comes
       off, on her word.** Before a pin it says nothing useful. After a pin it is where the basin and its water stress show, so they must
-      still show somewhere (her call: gone, or shown only once the pin is down). Also the line above it reads "and Bridget find the
+      still show somewhere (her ruling, 29 Dec: once the pin is down, a small card on the map shows the project's name, where it is and a few short facts, like a preview of the marketplace; the map opens closer in, since it starts too far out). Also the line above it reads "and Bridget find the
       basin" since the Partners step names Bridget alone (F1.152): it says "finds". Not built.
+
+- [ ] **F4.50 (29 Dec; the same walk; sprint 4, walk line 15)** **Page headers take too much room.** On the calculator the page title,
+      its line, then "Your estimate" as a card heading stack up with large gaps before any number shows. One tight header. On the picture
+      with F4.47.
+
+- [ ] **F4.51 (29 Dec; the same walk; sprint 2, walk line 5)** **Calvin's screen shows "1.251e-4" and labels like "EF_b Eq.1" and
+      "Q_y".** A person cannot read a number written in computer notation or a formula's symbol. The number is shown in plain decimals
+      and the labels in plain words, with the symbol kept for the expert view. Nothing in the math changes. Not built.
 
 **The desktop pass of family 4 is closed (2026-12-05).** Core's part ran from core 0.6.0 (#72) to core 0.7.5 (#103); both sites installed core 0.7.5 and Phoebe 0.9.0 and
 merged; the coach's two close walks (5 Dec) found it working, and the free-to-paid crossing was proved on the live sites. **Still open in family 4:** core's next change
