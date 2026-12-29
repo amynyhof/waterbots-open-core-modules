@@ -220,7 +220,7 @@ const CUES: Partial<Record<RecordRowKey, Record<string, RegExp>>> = {
     existing: /\b(existing (borehole|well|source|spring|supply|system|water)|already (use|using|drink|collect|had|have)|people already (use|collect from|drink from)|current (source|supply)|same (source|well|borehole))/,
   },
   treatment: {
-    none: /\b(no treatment|not (be |been |being )?treated|untreated|without (any )?treatment|don'?t treat|no (filter|chlorin)|straight from the (source|borehole|well)|pas de traitement|sans traitement)/,
+    none: /\b(no treatment|not (be |been |being )?treated|won'?t (be )?treated|untreated|without (any )?treatment|don'?t treat|no (filter|chlorin)|straight from the (source|borehole|well)|pas de traitement|sans traitement)/,
     central: /\b(treatment (plant|works|unit|tank|station|centre|center)|(dosed|treated|chlorinated|filtered|cleaned) (at|in) an? (treatment )?(tank|plant|station|reservoir)|chlorinat\w* (the water )?(at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works)|(dosed|treated|chlorinated|filtered) (at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works|station)|inline chlorin|central (treatment|chlorin)|at the water point|(add|adds|added|adding|put|puts|putting|dose|doses|dosing) chlorine (at|in|to) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?)|chlorine (is )?(added|put in|dosed) (at|in) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?))/,
     homes: /\b((household|home|ceramic|bio-?sand|biosand|table-?top) (water )?filters?|filters? (in|at|for) (each |every )?(homes?|households?|families)|treated (at|in) (the )?homes?|(families|households) (treat|filter|chlorinate))/,
     institution: /\b((treated|filtered|chlorinated|purified) (at|in) (the )?(school|clinic|hospital|health (centre|center))|(school|clinic|hospital)s? (treat|filter|purif)|filters? (at|in|for) (the |each |every )?(school|clinic|hospital|health (centre|center))s?)/,
@@ -355,6 +355,14 @@ export function correctedCount(held: number, latest: string): number | null {
   return others.length === 1 ? others[0]! : null;
 }
 
+/** A reply that is only a unit for people served ("people", "households.", "they're households"): that unit. Null for any other reply. */
+export function unitAnswered(text: string): "people" | "households" | null {
+  const t = norm(text).trim().replace(/[.!]+$/, "").replace(/^(it'?s|it is|that'?s|that is|they'?re|they are|those are|in)\s+/, "").replace(/^(the number of|a number of|number of)\s+/, "").trim();
+  if (/^(people|persons|individuals|residents|villagers|users)$/.test(t)) return "people";
+  if (/^(households?|families|homes)$/.test(t)) return "households";
+  return null;
+}
+
 /** A reply that is one number and nothing else ("1300", "about 1,300."): the count. Null for any other reply. */
 export function bareCount(text: string): number | null {
   const t = norm(text).trim().replace(/^(about|around|roughly|approximately|maybe|some|over|nearly|almost)\s+/, "").replace(/[.!]+$/, "").trim();
@@ -458,6 +466,20 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
       seen.add("population");
       const now = recordRows(out, { asks: factsOfRow("population") }).find((r) => r.key === "population");
       filled.push({ box: "population", value: String(corrected), label: rowSaid("population"), shown: now?.shown ?? String(corrected) });
+    }
+  }
+  // HER ONE-WORD UNIT (the builder's walks of 29 Dec, F1.167): he asked whether 1,300 was people or households, she said "households", and the
+  // unit stayed blank while he said the size was settled. A bare unit answered to his question about people served is the unit.
+  const servedNow = out.facts.population?.value;
+  const unit = options.answer?.box === "population" && servedNow?.served !== undefined && servedNow.mode === undefined ? unitAnswered(options.answer.text) : null;
+  if (unit !== null && servedNow?.served !== undefined) {
+    const w = writeRecordRow(out, { key: "population", value: String(servedNow.served), unit }, { log, heard: true, ...(options.saved === undefined ? {} : { saved: options.saved }), ...(options.at === undefined ? {} : { at: options.at }) });
+    if (w.dropped === null && w.entries.length > 0) {
+      out = w.record;
+      log = w.log;
+      seen.add("population");
+      const now = recordRows(out, { asks: factsOfRow("population") }).find((r) => r.key === "population");
+      filled.push({ box: "population", value: String(servedNow.served), label: rowSaid("population"), shown: now?.shown ?? String(servedNow.served) });
     }
   }
   for (const fill of fills) {
