@@ -63,7 +63,7 @@ never closed: an item the walk passes is closed, not built again. An item the wa
   maintainer), F3.9 (Wellington's sourced general facts), F1.66 (the two older seal shapes), F1.78 (browsing the
   calculators before the eligibility check; the maintainer, 16 Dec), M5.3, M5.4, and steps M4, M6 and M7 where not
   started.
-- **Right after version 1, filed 29 Dec 2026 (the maintainer's word):** F2.9 (the sanitation carbon method) · F2.10 (renewable energy credits for solar water systems). Mobile is also right after version 1; their order is hers to set.
+- **Right after version 1, filed 29 Dec 2026 (the maintainer's word):** F2.9 (the sanitation carbon method) · F2.10 (renewable energy credits for solar water systems). Mobile is also right after version 1, and the three are built side by side (her word of 29 Dec 2026): mobile is screen work, the two methods are core work.
 - **Version 2, filed 23 Dec 2026:** F3.12 (two newer Gold Standard documents behind Phoebe's carbon cards; needs her yes).
 - **Version 2, filed 18 Dec 2026:** F1.89 (a new source's water before the project, worked out; needs her yes) · F1.90 (the water calculator's days row before access is chosen).
 
