@@ -54,7 +54,7 @@ never closed: an item the walk passes is closed, not built again. An item the wa
   question; days and litres as shared facts) · F2.1, F2.4, F10.1 (Calvin's shares, his stand-ins, no value nobody
   gave) · F6.1 (Bridget takes a place name) · F10.4, the screening report's part · F4.1, F4.5, F4.6 (the sites' rail
   for her rows).
-- **Sprint 3.** F1.107 (a guided tour from him on the paid site) · F1.79 (each agent's jobs, door by door) · F1.19, F1.41, F1.51 ("coming soon", and what the rail and
+- **Sprint 3.** F4.56 (the feedback box, ruled 29 Dec; a picture first) · F1.107 (a guided tour from him on the paid site) · F1.79 (each agent's jobs, door by door) · F1.19, F1.41, F1.51 ("coming soon", and what the rail and
   tabs show) · F4.3, F1.11, J2, F3.10 and "Violet waits in the Agent Commons" (each agent alone in the Commons) ·
   F1.14 (Wellington's reply limit).
 - **Sprint 4.** F4.31 to F4.34 and F4.38 (moved from sprint 1 on her word of 29 Dec: looks, on the tighter-controls picture) · J3 and F1.67 (the journey test, and its live layer) · F4.7, F4.10, F4.18 (words and looks core owns) ·
@@ -666,7 +666,14 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       Checked and needing no change: Gold Standard has adopted A6.4-AMT-009 for the non-renewable wood share, which is the
       tool and version Calvin already uses.
 
-**Family 4, Console and surfaces.** Next free number: F4.56. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+**Family 4, Console and surfaces.** Next free number: F4.57. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+
+- [ ] **F4.56 (29 Dec; the maintainer's ruling, from the second chat's sprint 3 work; sprint 3, walk line 10; paid F4.38)** **Version 1
+      gets a feedback box.** Anyone signed in can type feedback to her, in their own words, from any page. It adds to her ruling of 5 Dec
+      (thumbs, with no words). Core gives: (1) a place to type feedback that a site can put on any page, Home included; (2) a way to add
+      words after a thumbs down on an answer; (3) the typed words handed to the site, with the question, the answer and the agent when
+      there are any. The site saves and sends them (the paid side is merged in paid 267, migration 0023; the second chat connects it once
+      core is released and installed). The look and the words are hers: a picture first. Not built.
 
 - [ ] **F4.46 (29 Dec; the maintainer's walk of the free site; sprint 4, walk line 15)** **The rail's top is cluttered on the free
       screening.** The "Project" chip says nothing the page does not already say, so it comes out of the rail. "‹ Main site" does what
