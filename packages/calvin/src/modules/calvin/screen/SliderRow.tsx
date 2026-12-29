@@ -1,5 +1,6 @@
 "use client";
 
+import { FrameNote } from "@waterbots/core/moduleFrame";
 import { useReadOnlySeat } from "../../core/readOnly";
 import type { ScenarioResult } from "../engine";
 import { EditGlyph, InfoIcon, InRowNum, ProveLater, StateBadge, type Mark } from "./EquationStack";
@@ -93,8 +94,11 @@ export default function SliderRow({ spec, state, result, patch }: {
       ) : (
         <ProveLater entered mark={mark} />
       )}
-      <p className="t-caption text-fg-3" data-direction="" style={{ fontSize: 14 }}>{spec.direction}</p>
-      {spec.claimMore ? <p className="t-caption text-fg-3" data-claim-more="" style={{ fontSize: 14 }}>{spec.claimMore}</p> : null}
+      {/* THE MODULE FRAME (29 Dec 2026): which way the figure moves, and how to claim more, are notes, behind the frame's Show notes switch. */}
+      <FrameNote>
+        <p className="t-caption text-fg-3" data-direction="" style={{ fontSize: 14 }}>{spec.direction}</p>
+        {spec.claimMore ? <p className="t-caption text-fg-3" data-claim-more="" style={{ fontSize: 14 }}>{spec.claimMore}</p> : null}
+      </FrameNote>
       {cap ? <p className="t-caption" data-cap="" style={{ fontSize: 14, color: "var(--amber)" }}>{cap}</p> : null}
       {notes.map((n) => (
         <p key={n} className="t-caption" data-note="" style={{ fontSize: 14, color: "var(--amber)" }}>{n}</p>

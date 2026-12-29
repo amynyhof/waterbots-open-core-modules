@@ -1,5 +1,6 @@
 "use client";
 
+import { FrameNote } from "@waterbots/core/moduleFrame";
 import type { ScenarioResult } from "../engine";
 import { CalcEditContext } from "./EquationStack";
 import SliderRow from "./SliderRow";
@@ -33,10 +34,12 @@ export default function ExAntePanel({ state, result, patch }: {
           <span className="t-mono text-fg-4" style={{ fontSize: 14 }}>tCO₂e</span>
         </span>
       </summary>
+<FrameNote>
       <p className="t-caption mt-1 text-fg-3" style={{ fontSize: 14 }}>
         For a planned project, move the sliders to match its expected performance. To type an exact number, tap the
         pencil.
       </p>
+      </FrameNote>
       {sides ? <WaterSides state={state} result={result} patch={patch} /> : null}
       <div className="mt-1 divide-y divide-line">
         {sliderSpecs(state).filter((spec) => !sides || (spec.key !== "litres" && spec.key !== "days")).map((spec) => (
