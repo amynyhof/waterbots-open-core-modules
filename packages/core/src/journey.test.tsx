@@ -440,7 +440,7 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
   });
   it("every control takes the tap size, and only the small spaced labels are under 14 pixels, at 12", () => {
     const html = rail("quantify");
-    expect(html).toContain("min-height:var(--wb-tap, 44px)");
+    expect(html).toContain("min-height:var(--wb-tap, 32px)");
     for (const m of html.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)) expect([12, ...Array.from({ length: 30 }, (_, i) => i + 14)]).toContain(Number(m[1]));
   });
 });

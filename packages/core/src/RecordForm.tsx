@@ -83,7 +83,7 @@ const box: CSSProperties = {
   minHeight: TAP_MIN,
   padding: "8px 12px",
   font: "inherit",
-  fontSize: 15,
+  fontSize: 13,
   color: ink,
   background: LOOK.colours.white,
   border: `1px solid ${line}`,
@@ -157,7 +157,7 @@ function Field({ row, asking, draft, type, commit, pickDatePart }: FieldProps) {
         </div>
       );
     case "shown only":
-      return <span id={id} style={{ fontSize: 15, color: row.shown === null ? quiet : ink }}>{row.shown ?? input.where}</span>;
+      return <span id={id} style={{ fontSize: 13, color: row.shown === null ? quiet : ink }}>{row.shown ?? input.where}</span>;
     case "count":
       return (
         <div style={{ display: "flex", gap: 8 }}>
@@ -272,7 +272,7 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
   const askedRow = (r: { key: RecordRowKey; shown?: string | null }) => !readOnly && askedHere(asking, r.key, r.shown === null || r.shown === undefined);
   const label = (r: { key: RecordRowKey; label: string; shown?: string | null }) => (
     <span style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap" }}>
-      <label htmlFor={`wb-record-${r.key}`} style={{ fontSize: 15, color: ink }}>{r.label}</label>
+      <label htmlFor={`wb-record-${r.key}`} style={{ fontSize: 13, color: ink }}>{r.label}</label>
       {askedRow(r) ? <AskedMarker /> : null}
     </span>
   );
@@ -285,14 +285,14 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
   // A value the form could not keep outranks the site's own notice: a save that dropped a value never reads "Saved".
   const shown: SaveNotice | null = dropped !== null ? { tone: "fail", text: droppedLine(dropped) } : notice !== null && notice.tone === "ok" && dirty ? null : notice;
   return (
-    <ToolPage tool="record" action={<span data-record-filled="" style={{ fontSize: 14, color: quiet }}>{filledLine(rows)}</span>}>
+    <ToolPage tool="record" action={<span data-record-filled="" style={{ fontSize: 12, color: quiet }}>{filledLine(rows)}</span>}>
       <form data-record-form="" {...(readOnly ? { "data-read-only": "" } : {})} onSubmit={(e) => e.preventDefault()} style={{ fontFamily: LOOK.fonts.sans }}>
         {rows.map((r, i) => (
           <FrameRow key={r.key} id={r.key} on={askedRow(r)} changed={lit.has(r.key)}>
           <div data-record-field={r.key} {...(askedRow(r) ? { "data-asking": "" } : {})} {...(lit.has(r.key) ? { "data-just-filled": "" } : {})}>
             <RecordLine label={label(r)} last={i === all - 1}>
               {readOnly ? (
-                <span style={{ fontSize: 15, color: r.shown === null ? quiet : ink }}>{r.shown ?? EMPTY_WORDS.notGiven}</span>
+                <span style={{ fontSize: 13, color: r.shown === null ? quiet : ink }}>{r.shown ?? EMPTY_WORDS.notGiven}</span>
               ) : (
                 <Field row={r} asking={askedRow(r)} draft={drafts[r.key]} type={(v) => setDrafts((d) => ({ ...d, [r.key]: v }))} commit={commit(r.key)} pickDatePart={pickDatePart} />
               )}
@@ -302,7 +302,7 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
         ))}
         {extraRows.map((x, i) => (
           <div key={x.key} data-record-extra={x.key}>
-            <RecordLine label={<span style={{ fontSize: 15, color: ink }}>{x.label}</span>} last={rows.length + i === all - 1}>
+            <RecordLine label={<span style={{ fontSize: 13, color: ink }}>{x.label}</span>} last={rows.length + i === all - 1}>
               {x.content}
             </RecordLine>
           </div>
@@ -312,7 +312,7 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
         {picked ? null : (
           <>
             {/* "Project type", with no tag and no heading over it (the walk of 15 Dec, finding 12). */}
-            <RecordLine label={<span style={{ fontSize: 15, color: ink }}>{type.label}</span>} last>
+            <RecordLine label={<span style={{ fontSize: 13, color: ink }}>{type.label}</span>} last>
               <div data-record-type="" style={{ ...box, display: "flex", alignItems: "center", borderStyle: "dashed", background: "transparent", color: type.workedOut ? ink : quiet }}>
                 {type.shown}
               </div>
@@ -356,13 +356,13 @@ export function RecordPage({ record, onEdit, savedOn, readOnly = false, extraRow
     ...(rows.some((r) => r.key === "type") ? [] : [{ key: "type", label: type.label, shown: type.shown, blank: !type.workedOut }]),
   ];
   const edit = readOnly || onEdit === undefined ? undefined : (
-    <button type="button" data-record-edit="" onClick={onEdit} style={{ minHeight: TAP_MIN, padding: "0 16px", font: "inherit", fontSize: 15, color: blue, background: LOOK.colours.white, border: `1px solid ${blue}`, borderRadius: 8, cursor: "pointer" }}>
+    <button type="button" data-record-edit="" onClick={onEdit} style={{ minHeight: TAP_MIN, padding: "0 16px", font: "inherit", fontSize: 13, color: blue, background: LOOK.colours.white, border: `1px solid ${blue}`, borderRadius: 8, cursor: "pointer" }}>
       {RECORD_FORM_WORDS.edit}
     </button>
   );
   return (
     <ToolPage tool="record" cardTitle={recordTitle(record)} {...(edit === undefined ? {} : { action: edit })}>
-      <div data-record-page="" style={{ fontFamily: LOOK.fonts.sans, fontSize: 15, color: ink }}>
+      <div data-record-page="" style={{ fontFamily: LOOK.fonts.sans, fontSize: 13, color: ink }}>
         <p style={{ margin: "0 0 12px" }}>{does ?? EMPTY_WORDS.notGiven}</p>
         {lines.map((r, i) => (
           <div key={r.key} data-record-line={r.key} style={{ display: "grid", gridTemplateColumns: "minmax(160px, 1fr) minmax(0, 2.6fr)", gap: 16, padding: "12px 0", borderBottom: i === lines.length - 1 ? 0 : `1px solid ${line}` }}>

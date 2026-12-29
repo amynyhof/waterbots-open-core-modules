@@ -516,7 +516,7 @@ export function ToolPage({ tool, action, children, cardTitle, notice, tabs, prog
         <h1 data-page-title="" style={{ margin: 0, fontSize: LOOK.titlePx, fontWeight: LOOK.titleWeight, color: ink }}>{w.title}</h1>
         {tabs === undefined || tabs.length < 2 ? null : <FrameTabs tabs={tabs} />}
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16 }}>
-          {progress === undefined ? null : <span data-frame-progress="" style={{ fontSize: 14, color: quiet }}>{MODULE_FRAME_WORDS.answered(progress.done, progress.total)}</span>}
+          {progress === undefined ? null : <span data-frame-progress="" style={{ fontSize: 12, color: quiet }}>{MODULE_FRAME_WORDS.answered(progress.done, progress.total)}</span>}
           {notes ? <NotesSwitch shown={shown} onChange={setShown} /> : null}
           {action}
         </div>

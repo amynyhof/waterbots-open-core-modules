@@ -3,7 +3,10 @@
  * at every width. The same number is the `--wb-tap` token in `base.css` and in the report stylesheet, which the screens' own
  * stylesheets carry. A screen's rows, buttons, chips, boxes and tabs use it.
  */
-export const TAP_MIN_PX = 44;
+export const TAP_MIN_PX = 32;
+
+/** On a phone the tap size is larger: fingers need it (the maintainer, 29 Dec 2026: 32 on a computer, 44 on a phone). `base.css` sets it under `PHONE_WIDTH_PX`. */
+export const TAP_PHONE_PX = 44;
 
 /** The CSS for it, with the number as the fallback when no token is set. */
 export const TAP_MIN = `var(--wb-tap, ${TAP_MIN_PX}px)`;
