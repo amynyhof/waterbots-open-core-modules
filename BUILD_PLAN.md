@@ -199,7 +199,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
       reaction waits for both before it names the next box. Not built.
 
 - [ ] **F1.157 (29 Dec; the same walk; sprint 1, walk line 2; the words need her yes)** **"Where the water is treated" still reads
-      oddly.** It asks about the project's treatment, not today's. New words go to her first. Not built.
+      oddly.** It asks about the project's treatment, not today's. Her words, 29 Dec: "Where the project treats the water." Not built.
 
 - [ ] **F1.158 (29 Dec; her ruling; sprint 1, walk line 2)** **No "You" or "From a chat" on the record form.** Who gave a fact belongs
       in the evidence log, not beside the box. The marks come out of the form (`recordRows`' `markOf`); the evidence log keeps who gave
@@ -649,7 +649,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       Checked and needing no change: Gold Standard has adopted A6.4-AMT-009 for the non-renewable wood share, which is the
       tool and version Calvin already uses.
 
-**Family 4, Console and surfaces.** Next free number: F4.52. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+**Family 4, Console and surfaces.** Next free number: F4.54. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
 
 - [ ] **F4.46 (29 Dec; the maintainer's walk of the free site; sprint 4, walk line 15)** **The rail's top is cluttered on the free
       screening.** The "Project" chip says nothing the page does not already say, so it comes out of the rail. "‹ Main site" does what
@@ -674,6 +674,14 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [ ] **F4.51 (29 Dec; the same walk; sprint 2, walk line 5)** **Calvin's screen shows "1.251e-4" and labels like "EF_b Eq.1" and
       "Q_y".** A person cannot read a number written in computer notation or a formula's symbol. The number is shown in plain decimals
       and the labels in plain words, with the symbol kept for the expert view. Nothing in the math changes. Not built.
+
+- [ ] **F4.52 (29 Dec; the same walk; sprint 2, walk line 5)** **Both calculators' tabs show when both are called.** The calculator
+      frame (F4.41) showed the Carbon tab alone though the project calls Calvin and Violet. When the agent map calls both, both tabs sit
+      side by side at the top, and either opens from there. Not built.
+
+- [ ] **F4.53 (29 Dec; the same walk; sprint 4, walk line 15)** **The chat runs under the agent's header.** On Calvin's page his
+      earlier message showed through behind "Carbon credits calculator". The header has a solid background and the messages stop below
+      it. Not built.
 
 **The desktop pass of family 4 is closed (2026-12-05).** Core's part ran from core 0.6.0 (#72) to core 0.7.5 (#103); both sites installed core 0.7.5 and Phoebe 0.9.0 and
 merged; the coach's two close walks (5 Dec) found it working, and the free-to-paid crossing was proved on the live sites. **Still open in family 4:** core's next change
