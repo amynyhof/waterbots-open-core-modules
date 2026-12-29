@@ -206,13 +206,13 @@ export function HostHeader({ host }: { host: AgentHost }) {
   /* On a screen that opens on its chat alone, the way to its other tabs. */
   const more = useContext(ScreenMore);
   return (
-    <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 18 }}>
+    <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 14 }}>
       <span
         aria-hidden
         style={{
-          width: 48,
-          height: 48,
-          borderRadius: 10,
+          width: 28,
+          height: 28,
+          borderRadius: 8,
           flex: 'none',
           display: 'grid',
           placeItems: 'center',
@@ -221,7 +221,7 @@ export function HostHeader({ host }: { host: AgentHost }) {
           overflow: 'hidden',
         }}
       >
-        <AgentFace portrait={host.portrait} name={host.name} size={35} />
+        <AgentFace portrait={host.portrait} name={host.name} size={20} />
       </span>
       <div style={{ minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -245,10 +245,11 @@ export function HostHeader({ host }: { host: AgentHost }) {
         <div
           className="t-mono"
           style={{
-            letterSpacing: '0.13em',
+            letterSpacing: '0.14em',
             textTransform: 'uppercase',
             color: 'var(--ink-3)',
-            marginTop: 3,
+            fontSize: 10,
+            marginTop: 1,
           }}
         >
           {host.role}

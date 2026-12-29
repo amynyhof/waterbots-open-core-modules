@@ -22,7 +22,7 @@
   --font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', monospace;
   --fs-body: 13px;
   --fs-caption: 12px;
-  --fs-h3: clamp(20px, 2.2vw, 26px);
+  --fs-h3: 14px;
   --track-eyebrow: 0.22em;
   --r-xs: 4px;
   --r-sm: 6px;
@@ -436,9 +436,9 @@
    is set per turn from the host's token. */
 .wb-hero-chat .wb-turn {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: flex-start;
-  margin: 0 0 14px;
+  margin: 0 0 10px;
 }
 .wb-hero-chat .wb-turn-me {
   justify-content: flex-end;
@@ -451,11 +451,11 @@
   min-width: 0;
 }
 .wb-hero-chat .wb-bubble {
-  padding: 10px 14px;
-  border-radius: 14px;
+  padding: 8px 11px;
+  border-radius: 10px;
   font-family: var(--font-sans);
-  font-size: 14.5px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--ink);
 }
 .wb-hero-chat .wb-turn-me .wb-bubble {
@@ -464,7 +464,7 @@
   white-space: pre-wrap;
 }
 .wb-hero-chat .wb-turn-host .wb-bubble {
-  max-width: 84%;
+  max-width: 92%;
   background: color-mix(in oklab, var(--turn-accent) 5%, var(--card));
   border: 1px solid color-mix(in oklab, var(--turn-accent) 25%, transparent);
 }
@@ -478,16 +478,16 @@
   margin-top: 0;
 }
 .wb-hero-chat .wb-turn-face {
-  width: 35px;
-  height: 35px;
+  width: 24px;
+  height: 24px;
   flex: none;
   display: block;
   overflow: hidden;
 }
 .wb-hero-chat .wb-turn-face img {
   display: block;
-  width: 35px;
-  height: 35px;
+  width: 24px;
+  height: 24px;
 }
 .wb-hero-chat .wb-turn-who {
   display: flex;

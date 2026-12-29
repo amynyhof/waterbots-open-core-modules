@@ -8,6 +8,7 @@
  * The look is in `base.css` (`[data-calc-…]`), in the screen's `--agent` colour.
  */
 import type { ReactNode } from "react";
+import { FrameNote, FrameRow } from "./moduleFrame.js";
 
 /** A value's tag, as Calvin's screen shows it. */
 export type CalcTagState = "entered" | "default" | "calculated" | "assumed";
@@ -48,6 +49,7 @@ export function CalcSlider({
   sources,
   lines = [],
   disabled = false,
+  on = false,
   onSlide,
 }: {
   /** The value's key, as `data-calc-slider`. */
@@ -68,9 +70,12 @@ export function CalcSlider({
   /** The lines under the track: what the value is, which way the figure moves, a cap, a note. */
   lines?: readonly { text: string; tone?: "plain" | "quiet" | "warn" }[];
   disabled?: boolean;
+  /** The agent is on this value: the module frame marks it and scrolls to it (29 Dec 2026). */
+  on?: boolean;
   onSlide: (n: number) => void;
 }) {
   return (
+    <FrameRow id={id} on={on}>
     <div data-calc-slider={id}>
       <div data-calc-slider-head="">
         <span data-calc-slider-label="">{label}</span>
@@ -99,12 +104,9 @@ export function CalcSlider({
         <span data-end="floor">{ends.floor}</span>
         <span data-end="ceiling">{ends.ceiling}</span>
       </div>
-      {lines.map((l) => (
-        <p key={l.text} data-calc-line={l.tone ?? "plain"}>
-          {l.text}
-        </p>
-      ))}
+      <CalcLines lines={lines} />
     </div>
+    </FrameRow>
   );
 }
 
@@ -129,8 +131,9 @@ export function CalcStepRow({ id, label, tag, amount, children }: { id: string; 
  * ONE ANTICIPATED VALUE AS A TYPED BOX, where a screen shows no sliders (the paid site, as on Calvin's paid screen): the same line as the
  * slider's, the label, its tag, the box and its unit, then its lines.
  */
-export function CalcValueBox({ id, label, tag, box, unit, sources, lines = [] }: { id: string; label: string; tag: CalcTagState | null; box: ReactNode; unit: string; sources?: string; lines?: readonly { text: string; tone?: "plain" | "quiet" | "warn" }[] }) {
+export function CalcValueBox({ id, label, tag, box, unit, sources, lines = [], on = false }: { id: string; label: string; tag: CalcTagState | null; box: ReactNode; unit: string; sources?: string; lines?: readonly { text: string; tone?: "plain" | "quiet" | "warn" }[]; on?: boolean }) {
   return (
+    <FrameRow id={id} on={on}>
     <div data-calc-slider={id} data-calc-box="">
       <div data-calc-slider-head="">
         <span data-calc-slider-label="">{label}</span>
@@ -145,11 +148,28 @@ export function CalcValueBox({ id, label, tag, box, unit, sources, lines = [] }:
           <span data-calc-unit="">{unit}</span>
         </span>
       </div>
-      {lines.map((l) => (
-        <p key={l.text} data-calc-line={l.tone ?? "plain"}>
-          {l.text}
-        </p>
-      ))}
+      <CalcLines lines={lines} />
     </div>
+    </FrameRow>
+  );
+}
+
+/**
+ * A VALUE'S LINES, as one note in the module frame (29 Dec 2026): shown where nothing hides notes, behind a small "i" while the frame's
+ * Show notes switch is off. A warning line always shows: it is not a note.
+ */
+function CalcLines({ lines }: { lines: readonly { text: string; tone?: "plain" | "quiet" | "warn" }[] }) {
+  const warn = lines.filter((l) => l.tone === "warn");
+  const rest = lines.filter((l) => l.tone !== "warn");
+  const p = (l: { text: string; tone?: "plain" | "quiet" | "warn" }) => (
+    <p key={l.text} data-calc-line={l.tone ?? "plain"}>
+      {l.text}
+    </p>
+  );
+  return (
+    <>
+      {warn.map(p)}
+      {rest.length === 0 ? null : <FrameNote>{rest.map(p)}</FrameNote>}
+    </>
   );
 }
