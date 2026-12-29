@@ -9,7 +9,7 @@ import { newProjectRecord, type ProjectRecord } from "./record.js";
 import { recordRows, writeRecordRow, type RowChange } from "./recordRows.js";
 import { formReactionAsks } from "./teamLead.js";
 import { agentMap, recordBasicsNeeded } from "./agentMap.js";
-import { bareCount, PREFILL_WORDS, prefillForm, theirWords } from "./prefill.js";
+import { bareCount, PREFILL_WORDS, prefillForm, prefillLine, theirWords, unitAnswered } from "./prefill.js";
 
 const mapOf = (record: ProjectRecord) => agentMap({ place: "free-site", record });
 
@@ -63,4 +63,23 @@ test("his answer goes after any turn added while it was on its way, so the fill 
   const src = readFileSync(new URL("./heroChat/useConversation.ts", import.meta.url), "utf8");
   expect(src).toContain("const next = [...turnsRef.current, answer];");
   expect(src).not.toContain("const next = [...history, answer];");
+});
+
+describe("the builder's walks of the 0.12.17 preview (F1.167, F1.168)", () => {
+  test("a one-word unit answered to his question about people served is the unit (F1.167)", () => {
+    const counted = withRow(newProjectRecord(), "population", "1300");
+    const said = theirWords([{ role: "user", text: "1300" }, { role: "user", text: "households" }]);
+    const r = prefillForm(counted, [], said, { answer: { box: "population", text: "households" } });
+    expect(r.record.facts.population?.value).toMatchObject({ served: 1300, mode: "households" });
+    expect(prefillLine(r)).toBe("Filled in on the record: People served: 1,300 households.");
+    expect(unitAnswered("People.")).toBe("people");
+    expect(unitAnswered("they're households")).toBe("households");
+    expect(unitAnswered("people who live there")).toBeNull();
+    // Not his question about people served: the word is not a unit.
+    expect(prefillForm(counted, [], said, { answer: { box: "name", text: "households" } }).record.facts.population?.value.mode).toBeUndefined();
+  });
+  test('"the water won\'t be treated" is not treated (F1.168)', () => {
+    const said = theirWords([{ role: "user", text: "We're putting in a new borehole. The water won't be treated and families will drink it." }]);
+    expect(prefillForm(newProjectRecord(), [], said).record.facts.treatment?.value).toBe("none");
+  });
 });

@@ -54,7 +54,7 @@ never closed: an item the walk passes is closed, not built again. An item the wa
   question; days and litres as shared facts) · F2.1, F2.4, F10.1 (Calvin's shares, his stand-ins, no value nobody
   gave) · F6.1 (Bridget takes a place name) · F10.4, the screening report's part · F4.1, F4.5, F4.6 (the sites' rail
   for her rows).
-- **Sprint 3.** F1.107 (a guided tour from him on the paid site) · F1.79 (each agent's jobs, door by door) · F1.19, F1.41, F1.51 ("coming soon", and what the rail and
+- **Sprint 3.** F4.56 (the feedback box, ruled 29 Dec; a picture first) · F1.107 (a guided tour from him on the paid site) · F1.79 (each agent's jobs, door by door) · F1.19, F1.41, F1.51 ("coming soon", and what the rail and
   tabs show) · F4.3, F1.11, J2, F3.10 and "Violet waits in the Agent Commons" (each agent alone in the Commons) ·
   F1.14 (Wellington's reply limit).
 - **Sprint 4.** F4.31 to F4.34 and F4.38 (moved from sprint 1 on her word of 29 Dec: looks, on the tighter-controls picture) · J3 and F1.67 (the journey test, and its live layer) · F4.7, F4.10, F4.18 (words and looks core owns) ·
@@ -216,6 +216,17 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
       they are talking about.** When either names a box on their calculator, the screen scrolls to it and marks it, the way the record marks the box
       Wellington asks (with F1.117 and F4.48). Not built.
 
+- [x] **F1.166 (29 Dec; the builder's three walks of the 0.12.17 preview; sprint 1, walk line 2)** **On the turn the record opens he asks
+      a box that just filled** (the stage, the description). His map did not read her words until the record was open. Built on the free
+      site (free F1.32): his map reads her words from the first turn; nothing is written there.
+
+- [x] **F1.167 (29 Dec; the same walks; sprint 1, walk line 2)** **Her one-word unit is lost.** He asked whether 1,300 was people or
+      households, she said "households", the unit stayed blank, and he said the size was settled. A bare unit answered to his question
+      about people served is the unit. Built in core 0.12.18.
+
+- [x] **F1.168 (29 Dec; the same walks; sprint 1, walk line 2)** **"The water won't be treated" was not read as not treated.** Built in
+      core 0.12.18.
+
 - [x] **F1.162 (29 Dec; the builder's three walks of the 0.12.16 preview, also on the live site; sprint 1, walk line 2)** **When the
       record opens on her second line, its boxes fill in silence.** Seven boxes filled and no "Filled in on the record" line was said, on
       the preview and on the live site alike. Built in core 0.12.17.
@@ -300,7 +311,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 - [x] **F1.74 (11 Dec; the walks of 11 Dec on core 0.8.5: core's fixes, built in core 0.8.6 and Phoebe 0.10.6; pull request 119; released 11 Dec 2026)** (1) **A restored source is kept from the person's words**: a sentence that names the work on the water point (repaired, fixed, rehabilitated, restored, brought back) and says it had stopped, broken or was not working says "restored"; a plan, a hedge, a question, a report, a quote or a "not" keeps nothing. (2) **A blank fact does not keep a calculator out** (the maintainer's ruling of 10 Dec): on "likely" or "more to learn" the calculator is called and its tool shows under Quantify while its method waits for a fact, which shows blank on its page. Core was the cause: `loadedFor` and the map's call held it back. A planned repair keeps "restored", as a planned new source keeps "new" (the maintainer, 11 Dec). (3) **What powers the pump reaches the record from Phoebe's turns**: her answer has a place for it, core checks the words (`wordsSay`, `chosenIn`), and the chip the person chose is kept even when she leaves it out; her opening turn keeps `asking`, so a tap that answers an opening question is tied to it (from the paid site's session). (4) **A "does this apply" row takes only Applies or Does not apply** (from the free site's session): a "Met" on water W1 and W2 or carbon T1 to T3 becomes "Applies", a "Not met" becomes "Does not apply"; the criteria count does not move. (5) **Grok's attack on 119, as the coach ruled:** one question rule (`isQuestion`) for every reader and the guard, so a sentence that opens like a question keeps nothing without its "?"; a "not" between the work and the stopping undoes "restored"; "thought about", "considered", "talked about" and "looked into" are hedges; a clause about another water point that never stopped does not undo the one repaired; a bare chip answers only the question just asked; `openedAnswer` keeps only her words, chips and `asking`. **Debt left behind:** (a) core cannot tell a stale `asked` a site passes by mistake: the site passes her latest answer's `asking`, as wired; (b) the sites must wire Phoebe's `asked` and `messages`, and put `answer.context` on the record with `addPhoebeFacts`; (c) what powers the pump is kept from Phoebe's and Calvin's chats; Wellington and Violet do not ask it.
 - [x] **F1.73 (10 Dec; the walks of 10 Dec on core 0.8.4: core's fixes, built in core 0.8.5, Phoebe 0.10.5 and Wellington 0.5.4; pull request 117; released 10 Dec 2026)** (1) **A calculator comes online when its path reads "likely" or "more to learn"** (the maintainer, 10 Dec; replaces the rule of 6 Dec, for Calvin and Violet); only "unlikely" keeps it out, and Fixable stays its own state on the screen. (2) **Phoebe's closing follows the read after her own changes**: when her own verdicts end her check, the site asks her once more with them on the worksheet. (3) The hand-off button waits while Wellington is still asking. (4) Possessives of names ending in "s" (`possessive`). (5) After Grok's attack on 117: one further call only, enforced by core; a stale answer comes back withheld (`askAgain`); the hand-off guard checks both ways; the map shows the reading a ruling was made on; the open-items state is removed. **Debt left behind:** (a) a ruling saved before 0.8.5 keeps its answer until a fact changes; (b) the re-read costs one more call on the turn that ends her check; (c) the dispatch line "Walk test pumps's record" is built by the paid site, which must use `possessive`; (d) whether her closing words match the read is still up to the model. His final message keeps the hand-off button even when it ends on a question ("Ready to meet Phoebe?", the maintainer, 10 Dec).
 - [x] **F1.72 (8 Dec; the free preview's walk on core 0.8.3: core's fixes, built in core 0.8.4, Phoebe 0.10.4 and Wellington 0.5.3; pull request 115; released 10 Dec 2026)** The record keeps the water facts from the person's own words and core works out the type; Violet joins once a method applies; a ruling waiting for a fact is completed without another message to Phoebe; Phoebe says hi, answers first, closes with her verdict, and no longer shows later-step rows. The console's look waits for the console family (the maintainer, 8 Dec). **Debt left behind:** (a) core's own reading of a message is deliberately narrow, so other wordings still depend on the agent's answer; (b) the rail lists a calculator only once a method applies, while the crew already counts it, until the missing fact is given; (c) the later-step material waits for a planning step that is not built; (d) the slow loading in the walk (finding 2) is not looked at.
-**Family 1, next free number:** F1.166.
+**Family 1, next free number:** F1.169.
 
 - [ ] **F1.91** **One agent engine: replies that stream.** Filed 19 Dec 2026 from the 2027 build overview. Version 2 for the engine; the streaming itself is sprint 1 on the free site (free F1.9, F1.16). Some replies take 25 to 30 seconds.
 - [ ] **F1.92** **A trace of each turn.** Filed 19 Dec 2026 from the 2027 build overview. Version 2, throughout. What the agent was given, what it did and why, kept so a person can check a figure's path and the grading harness (F5.1) can read it.
@@ -666,7 +677,14 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       Checked and needing no change: Gold Standard has adopted A6.4-AMT-009 for the non-renewable wood share, which is the
       tool and version Calvin already uses.
 
-**Family 4, Console and surfaces.** Next free number: F4.56. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+**Family 4, Console and surfaces.** Next free number: F4.57. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+
+- [ ] **F4.56 (29 Dec; the maintainer's ruling, from the second chat's sprint 3 work; sprint 3, walk line 10; paid F4.38)** **Version 1
+      gets a feedback box.** Anyone signed in can type feedback to her, in their own words, from any page. It adds to her ruling of 5 Dec
+      (thumbs, with no words). Core gives: (1) a place to type feedback that a site can put on any page, Home included; (2) a way to add
+      words after a thumbs down on an answer; (3) the typed words handed to the site, with the question, the answer and the agent when
+      there are any. The site saves and sends them (the paid side is merged in paid 267, migration 0023; the second chat connects it once
+      core is released and installed). The look and the words are hers: a picture first. Not built.
 
 - [ ] **F4.46 (29 Dec; the maintainer's walk of the free site; sprint 4, walk line 15)** **The rail's top is cluttered on the free
       screening.** The "Project" chip says nothing the page does not already say, so it comes out of the rail. "‹ Main site" does what
