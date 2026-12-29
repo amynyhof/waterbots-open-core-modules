@@ -218,7 +218,7 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
       he did not ask for it.** He asked the description; she said "households" for the 1,300 already held; the unit stayed blank and he said
       that was all he needed. A bare unit, while a count is held with no unit, can only be the unit. Built in core 0.12.19.
 
-- [x] **F1.171 (29 Dec; the builder's walk of the module frame; sprint 2, walk line 5)** **Violet said the record lacked people per household when the count was in households.** Her screen asked for the household size though her engine takes the country's figure from core's cited table (Kenya, 400 households). Fixed in Violet's next release: the screen asks only when the country has no row.
+- [x] **F1.171 (29 Dec; the builder's walk of the module frame; sprint 2, walk line 5)** **Violet said the record lacked people per household when the count was in households.** Her screen asked for the household size though her engine takes the country's figure from core's cited table (Kenya, 400 households). Two causes: her screen did not follow the record's country once it had opened, and it asked even where the country has a household size. Fixed in Violet's next release: the country follows the record, and the screen asks only when the country has no row.
 - [ ] **F1.170 (29 Dec; the same walks; version 2 unless she says otherwise)** **He asks the description in the same turn he fills it.** Version 2 (29 Dec).
       His own fill is not in his map until after his answer, so he asks a box he has just filled. She only has to say it is right. Not built.
 
