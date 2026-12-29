@@ -358,6 +358,17 @@ Packed twice from the pull request's branch with the same result. No other packa
 | Wellington 0.12.3 | `wellington-v0.12.3` | `6cbba585badd7a88ecf35086651403f55d6ed62cf13ed15d7f35778c6bff8cf8` |
 | Violet 0.13.8 | `violet-v0.13.8` | `12078add19107f21ffa7403f0f877c0883a1d398330490ea2804652f214cb76d` |
 
+### Core 0.12.20, Calvin 0.14.9, Violet 0.13.10, Phoebe 0.11.2 (sprint 2, step 1: the module frame; F1.171)
+
+Packed twice from the pull request's branch with the same result. Nothing Calvin computes changed: his engine, his calculators and their data are untouched; only his screen's notes moved behind the frame's switch. GitHub's name scan of the same source files on the pull request stands in for the private list.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.20 | `core-v0.12.20` | `4046bb4b347d845e7f726b0efb4fa1de8551c5719c106196235f23057c411ad8` |
+| Calvin 0.14.9 | `calvin-v0.14.9` | `6b86b1e392250114c8a3b1d013f5b4af78512b389cdeaa679dedf62776729f70` |
+| Violet 0.13.10 | `violet-v0.13.10` | `b04da66318ea66cec4b1176223e8c4dbda373427fbb19ca6c2e275a582f529e1` |
+| Phoebe 0.11.2 | `phoebe-v0.11.2` | `2b3e4989c02c6ae8c63a06001e591bf9889ab5075703796185234257e72cd509` |
+
 ### Core 0.12.19 (sprint 1's close: a one-word unit he did not ask for; F1.169; core only)
 
 Packed twice from the pull request's branch with the same result. No other package moved; Calvin is unchanged. GitHub's name scan of the same source files on the pull request stands in for the private list.
