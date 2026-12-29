@@ -5,6 +5,7 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-12-29 — **Release** `core-v0.12.16` and `wellington-v0.12.7`, one tag each, on the maintainer's word; exactly what the pull request holds. From her walk of 29 Dec: people served waits for its unit (F1.156); "Where the project treats the water" (F1.157); no who-gave marks on the record (F1.158). Filed the same walk: F1.155 to F1.161, F4.46 to F4.55, F10.6.
 - 2026-12-28 — **Release** `core-v0.12.15`, one tag, on the maintainer's word; exactly what the pull request holds. The seal carries her readings with their reasons (F1.153). Calvin and every sum unchanged. **Carry:** packed twice with the same result; fingerprint in `SEEDS.md`. **Each site then:** installs it.
 - 2026-12-28 — **Release** `core-v0.12.14`, one tag, on the maintainer's word; exactly what the pull request holds. The Partners step names Bridget only (F1.152, ruled 26 Dec); the place box is said "Where it is" (F4.43). Calvin and every sum unchanged. **Carry:** packed twice with the same result; fingerprint in `SEEDS.md`. **Each site then:** installs it, and its crew list names Bridget only.
 - 2026-12-26 — **Release** `core-v0.12.13`, one tag, on the maintainer's word; exactly what the pull request holds. An agent's own chat is no longer listed to it as a change by someone else (F1.147); the third round's misses (F1.148). Calvin and every sum unchanged. **Carry:** packed twice with the same result; fingerprint in `SEEDS.md`, with a note on 0.12.12's README. **Each site then:** installs it.

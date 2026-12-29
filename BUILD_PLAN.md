@@ -189,21 +189,21 @@ sites pin that file by its fingerprint. The first pinned version includes the sl
 - [~] **F1.101 (24 Dec; the maintainer's walk of the live sites, finding 11; sprint 1, walk line 2)** **His words and his button point the same way.** Hosting on Calvin's page, he said "Shall we head back to the project record and pick up where you left off?", and the button under it was "Step 1: Eligibility. Meet Phoebe", which took her to Phoebe. The words and the button must name the same next step: his host note tells him which way back core drew (the record, or the next agent's hand-off), as a fact. Released in core 0.12.4 and Wellington 0.11.0 (24 Dec): `hostNote` reads the map, and offers the next colleague when the map calls one, the record otherwise, as core's button does.
 - [~] **F1.100 (23 Dec; the maintainer's walk of the live sites, finding 9; sprint 1, walk line 2)** **On Dispatches, a chip goes to the task; it never fills a tool there.** On Dispatches he asked where the water comes from, and her chip filled the record from Dispatches. Her ruling of 23 Dec: Dispatches does not complete tools in the chat. It directs the person to open items with a standard dispatch message, and its chips take them to that task, here the project record with Wellington. The builder had wrongly read the ruling of 11 Dec (the page never moves while he asks) as covering Dispatches; it is about the record. Released in core 0.12.4 and Wellington 0.11.0 (24 Dec): his landing turn on Dispatches asks no field, so no chip there fills a tool; the way to the task is the button.
 - [~] **F1.99 (23 Dec; the maintainer's walk of the live sites, finding 8; sprint 1, walk line 2)** **When he asks for a box, he says both ways to answer.** On Dispatches he asked where the water comes from and pointed to "the water source box beside us", which was not on that page. Her ask: he says the person can tell him in the chat or fill in the asked box in the record. Given to him as a fact about where the person is and what each way does, never as a line to say. Released in core 0.12.4 and Wellington 0.11.0 (24 Dec): his record note and the map's gather-facts step say the person can tell him in the chat or fill it in on the record.
-- [ ] **F1.155 (29 Dec; the maintainer's walk of the free site; sprint 1, walk line 2)** **His "Filled in on the record" line lands under
+- [x] **F1.155 (29 Dec; the maintainer's walk of the free site; sprint 1, walk line 2)** **His "Filled in on the record" line lands under
       his question, so the question is buried.** Core's `prefillLine` is said after his reply, so a person who reads only the last bubble
       never sees what he asked. The line goes above his question, in the same turn, on both sites (free F1.31, and the paid Wellington
-      route). Not built.
+      route). Built on the sites: free F1.31 and paid F1.19; core's line is unchanged.
 
-- [ ] **F1.156 (29 Dec; the same walk; sprint 1, walk line 2)** **People served moves on before its unit is picked.** She typed 1300,
+- [x] **F1.156 (29 Dec; the same walk; sprint 1, walk line 2)** **People served moves on before its unit is picked.** She typed 1300,
       and he went to the next box before she could pick people or households. A count with no unit is not an answer yet: core's form
-      reaction waits for both before it names the next box. Not built.
+      reaction waits for both before it names the next box. Built in core 0.12.16.
 
-- [ ] **F1.157 (29 Dec; the same walk; sprint 1, walk line 2; the words need her yes)** **"Where the water is treated" still reads
-      oddly.** It asks about the project's treatment, not today's. Her words, 29 Dec: "Where the project treats the water." Not built.
+- [x] **F1.157 (29 Dec; the same walk; sprint 1, walk line 2; the words need her yes)** **"Where the water is treated" still reads
+      oddly.** It asks about the project's treatment, not today's. Her words, 29 Dec: "Where the project treats the water." Built in core 0.12.16 and Wellington 0.12.7.
 
-- [ ] **F1.158 (29 Dec; her ruling; sprint 1, walk line 2)** **No "You" or "From a chat" on the record form.** Who gave a fact belongs
+- [x] **F1.158 (29 Dec; her ruling; sprint 1, walk line 2)** **No "You" or "From a chat" on the record form.** Who gave a fact belongs
       in the evidence log, not beside the box. The marks come out of the form (`recordRows`' `markOf`); the evidence log keeps who gave
-      what. The back page that shows it is F10.6. Not built.
+      what. The back page that shows it is F10.6. Built in core 0.12.16.
 
 - [ ] **F1.161 (29 Dec; the same walk; sprint 2, walk line 5)** **Violet does not introduce her calculator.** When her page opens she
       says in a sentence or two what her tool does and what she needs first, as Calvin's short hello is to (sprint 2). Not built.
