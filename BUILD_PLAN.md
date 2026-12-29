@@ -652,7 +652,7 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
       Checked and needing no change: Gold Standard has adopted A6.4-AMT-009 for the non-renewable wood share, which is the
       tool and version Calvin already uses.
 
-**Family 4, Console and surfaces.** Next free number: F4.55. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
+**Family 4, Console and surfaces.** Next free number: F4.56. (closed 2026-12-01; the desktop console pass closed 2026-12-05; what it left. The shared page first; both sites together)
 
 - [ ] **F4.46 (29 Dec; the maintainer's walk of the free site; sprint 4, walk line 15)** **The rail's top is cluttered on the free
       screening.** The "Project" chip says nothing the page does not already say, so it comes out of the rail. "‹ Main site" does what
@@ -689,6 +689,9 @@ Phoebe's cards are sealed. They change only on the maintainer's word.
 - [ ] **F4.54 (29 Dec; the same walk; sprint 2, walk line 5)** **The free screening's Quantify list shows "Carbon checklist" and
       "Carbon report".** Neither is a free screening tool. On the free site Quantify lists the two calculators only; the checklist and
       the report belong to the paid site's later steps. Not built.
+
+- [ ] **F4.55 (29 Dec; the same walk; sprint 2, walk line 6)** **The exported screening report looks rough.** Her words: ugly, needs
+      work. It gets the same tighter look as the screens, shown on a picture first (with F4.47). Not built.
 
 **The desktop pass of family 4 is closed (2026-12-05).** Core's part ran from core 0.6.0 (#72) to core 0.7.5 (#103); both sites installed core 0.7.5 and Phoebe 0.9.0 and
 merged; the coach's two close walks (5 Dec) found it working, and the free-to-paid crossing was proved on the live sites. **Still open in family 4:** core's next change
