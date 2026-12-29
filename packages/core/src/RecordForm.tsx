@@ -13,6 +13,7 @@ import type { FactKey } from "./record.js";
 import SaveNoticeBox from "./SaveNotice.js";
 import type { SaveNotice } from "./saveOutcome.js";
 import { TAP_MIN } from "./tap.js";
+import { CHANGED_MS, FrameRow, useChangedKeys } from "./moduleFrame.js";
 
 /**
  * THE PROJECT RECORD'S TWO FACES, drawn by core (the console target of 12 Dec, change 5).
@@ -277,7 +278,7 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
   );
   // A BOX JUST FILLED SHOWS IT (the maintainer's walk of 18 Dec, F1.83): a row whose value changes is lit in the page's faded blue, with a
   // thin keyline in the bar's underline blue, and fades back after a few seconds. Whoever wrote it: the person, a chip or an agent.
-  const lit = useJustFilled(rows);
+  const lit = useChangedKeys(Object.fromEntries(rows.map((r) => [r.key, r.shown])));
   const all = rows.length + extraRows.length;
   const picked = rows.some((r) => r.key === "type");
   const blank = setupBlank(record, asked).length;
@@ -287,7 +288,8 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
     <ToolPage tool="record" action={<span data-record-filled="" style={{ fontSize: 14, color: quiet }}>{filledLine(rows)}</span>}>
       <form data-record-form="" {...(readOnly ? { "data-read-only": "" } : {})} onSubmit={(e) => e.preventDefault()} style={{ fontFamily: LOOK.fonts.sans }}>
         {rows.map((r, i) => (
-          <div key={r.key} data-record-field={r.key} {...(askedRow(r) ? { "data-asking": "" } : {})} {...(lit.has(r.key) ? { "data-just-filled": "" } : {})} style={justFilledStyle(lit.has(r.key))}>
+          <FrameRow key={r.key} id={r.key} on={askedRow(r)} changed={lit.has(r.key)}>
+          <div data-record-field={r.key} {...(askedRow(r) ? { "data-asking": "" } : {})} {...(lit.has(r.key) ? { "data-just-filled": "" } : {})}>
             <RecordLine label={label(r)} last={i === all - 1}>
               {readOnly ? (
                 <span style={{ fontSize: 15, color: r.shown === null ? quiet : ink }}>{r.shown ?? EMPTY_WORDS.notGiven}</span>
@@ -296,6 +298,7 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
               )}
             </RecordLine>
           </div>
+          </FrameRow>
         ))}
         {extraRows.map((x, i) => (
           <div key={x.key} data-record-extra={x.key}>
@@ -376,35 +379,5 @@ export function RecordPage({ record, onEdit, savedOn, readOnly = false, extraRow
   );
 }
 
-/** How long a box just filled stays lit before it fades back. */
-export const JUST_FILLED_MS = 3500;
-
-/** The rows whose shown value changed to a value since the last draw, lit for `JUST_FILLED_MS`. Nothing is lit on the first draw. */
-function useJustFilled(rows: readonly { key: RecordRowKey; shown: string | null }[]): ReadonlySet<RecordRowKey> {
-  const before = useRef<Map<RecordRowKey, string | null> | null>(null);
-  const [lit, setLit] = useState<ReadonlySet<RecordRowKey>>(new Set());
-  const now = rows.map((r) => `${r.key}=${r.shown ?? ""}`).join("|");
-  useEffect(() => {
-    const was = before.current;
-    before.current = new Map(rows.map((r) => [r.key, r.shown]));
-    if (was === null) return;
-    const fresh = rows.filter((r) => r.shown !== null && was.has(r.key) && was.get(r.key) !== r.shown).map((r) => r.key);
-    if (fresh.length === 0) return;
-    setLit((l) => new Set([...l, ...fresh]));
-    const timer = setTimeout(() => setLit((l) => new Set([...l].filter((k) => !fresh.includes(k)))), JUST_FILLED_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the rows' keys and shown values are the trigger.
-  }, [now]);
-  return lit;
-}
-
-function justFilledStyle(on: boolean): CSSProperties {
-  return {
-    background: on ? LOOK.colours.page : "transparent",
-    boxShadow: on ? `inset 3px 0 0 ${LOOK.colours.underline}` : "none",
-    borderRadius: 6,
-    margin: "0 -10px",
-    padding: "0 10px",
-    transition: "background-color 1.2s ease, box-shadow 1.2s ease",
-  };
-}
+/** How long a box just filled stays lit before it fades back: the frame's own time. */
+export const JUST_FILLED_MS = CHANGED_MS;

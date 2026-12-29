@@ -17,6 +17,8 @@ import { LOOK, labelStyle, rightRailWidth, token } from "./look.js";
 import type { AgentId } from "./record.js";
 import { TAP_MIN } from "./tap.js";
 import { TEAM_LEAD_WORDS } from "./teamLeadWords.js";
+import { FrameTabs, HandOffBar, MODULE_FRAME_WORDS, NotesProvider, NotesSwitch, type FrameHandOff, type FrameTab } from "./moduleFrame.js";
+import { useState } from "react";
 
 /**
  * THE CONSOLE'S SHARED FRAME, drawn once for both sites (the new look of 3 Dec, rules 1, 3, 5 and 8): the top bar in its
@@ -475,32 +477,61 @@ export function isToolPage(id: string): id is ToolPageId {
 export interface ToolPageProps {
   /** The tool's id, as its package declares it, or `"record"`. Its words are core's. */
   tool: ToolPageId;
-  /** The card's one outlined action, as in `CenterFrame`. */
+  /** One outlined action at the right of the header (Export, Save, See all). Never two Saves (rule 10). */
   action?: ReactNode;
-  /** The tool itself, from its package. */
+  /** The tool itself, from its package: the slot. */
   children?: ReactNode;
   /**
-   * The card's title in place of core's, for a page whose card is the thing itself: the saved record's card is the project's name (picture 6).
-   * Null leaves the card's title off, for a tool that carries its own (the coach's call of 13 Dec).
+   * A title for the card in place of none, for a page whose card is the thing itself: the saved record's card is the project's name (picture 6).
+   * Left out or null: no card title (the module frame of 29 Dec has none; the header carries the tool's name).
    */
   cardTitle?: string | null;
   /** A notice above the card (`Notice`). */
   notice?: ReactNode;
+  /** One tab per tool, when the page has two (the frame's header). */
+  tabs?: readonly FrameTab[];
+  /** How many are answered, of how many (the frame's header). */
+  progress?: { done: number; total: number };
+  /** The tool has notes: the header shows the Show notes switch, and notes start hidden (`FrameNote`). */
+  notes?: boolean;
+  /** The bar under the tool: when the agent is done, and the button to the next one. */
+  handOff?: FrameHandOff;
 }
 
 /**
- * ONE TOOL PAGE: the map, a calculator, the eligibility check or the record, in the one frame (a title, one line, one white card). The site
- * passes the tool's id and the tool; core writes the title, the line and the card's title. An id core does not frame is an error.
+ * ONE TOOL PAGE IN THE MODULE FRAME (the maintainer, 29 Dec 2026): the header (the tool's name, its tabs, how many are answered, the Show
+ * notes switch, one action), the tool in one white card, and the hand-off bar. The site passes the tool's id and the tool; core writes the
+ * title. An id core does not frame is an error.
  */
-export function ToolPage({ tool, action, children, cardTitle, notice }: ToolPageProps) {
+export function ToolPage({ tool, action, children, cardTitle, notice, tabs, progress, notes = false, handOff }: ToolPageProps) {
   if (!isToolPage(tool)) throw new Error(`ToolPage: "${String(tool)}" is not a tool page core frames.`);
+  const [shown, setShown] = useState(false);
   const w = TOOL_PAGE_WORDS[tool];
+  const fill = tool === "basin-map";
+  const column: CSSProperties = fill ? { display: "flex", flexDirection: "column", minHeight: `calc(100vh - ${LOOK.barHeight}px - 48px)` } : {};
+  const slot = notes ? <NotesProvider shown={shown}>{children}</NotesProvider> : children;
   return (
-    <div data-tool-page={tool} style={{ width: "100%" }}>
-      <CenterFrame title={w.title} line={w.line} cardTitle={cardTitle === undefined ? w.card : cardTitle} flush={tool === "basin-map"} fill={tool === "basin-map"} {...(action === undefined ? {} : { action })} {...(notice === undefined ? {} : { notice })}>
-        {children}
-      </CenterFrame>
-    </div>
+    <main data-tool-page={tool} data-center-frame="" {...(fill ? { "data-fill": "" } : {})} style={{ width: "100%", fontFamily: LOOK.fonts.sans, ...column }}>
+      <div data-frame-head="" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 16px", marginBottom: 16 }}>
+        <h1 data-page-title="" style={{ margin: 0, fontSize: LOOK.titlePx, fontWeight: LOOK.titleWeight, color: ink }}>{w.title}</h1>
+        {tabs === undefined || tabs.length < 2 ? null : <FrameTabs tabs={tabs} />}
+        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16 }}>
+          {progress === undefined ? null : <span data-frame-progress="" style={{ fontSize: 14, color: quiet }}>{MODULE_FRAME_WORDS.answered(progress.done, progress.total)}</span>}
+          {notes ? <NotesSwitch shown={shown} onChange={setShown} /> : null}
+          {action}
+        </div>
+      </div>
+      {notice === undefined ? null : <div data-frame-notice="">{notice}</div>}
+      <section aria-label={cardTitle ?? w.title} data-card="" style={{ background: LOOK.colours.white, borderRadius: LOOK.cardRadius, boxShadow: LOOK.shadow, border: `1px solid ${line}`, overflow: fill ? "hidden" : undefined, ...(fill ? { flex: 1, display: "flex", flexDirection: "column" } : {}) }}>
+        {cardTitle === undefined || cardTitle === null ? null : (
+          <div data-card-title-row="" style={{ padding: "16px 24px", borderBottom: `1px solid ${line}` }}>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: ink }}>{cardTitle}</h2>
+          </div>
+        )}
+        <div data-card-body="" style={{ padding: fill ? 0 : 24, ...(fill ? { flex: 1, display: "flex", flexDirection: "column", minHeight: 0 } : {}) }}>{slot}</div>
+      </section>
+      {handOff === undefined ? null : <HandOffBar handOff={handOff} />}
+    </main>
   );
 }
 
