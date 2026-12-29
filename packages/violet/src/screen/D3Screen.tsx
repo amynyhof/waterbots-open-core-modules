@@ -21,6 +21,7 @@ import { withNote, type ProjectRecord, type ValueNotes } from "@waterbots/core/r
 import { RangeMessage, useRangedNumber } from "@waterbots/core/rangedNumber";
 import { exportNoteLines, labelledNoteLines, notesAt, personNoteLines, RowNote, ValueNotesProvider, type NoteLine } from "@waterbots/core/notes";
 import { agentStyle } from "@waterbots/core/agentColours";
+import { householdSizeDefault } from "@waterbots/core/householdSize";
 import { CalcSlider, CalcStepRow, CalcTag, CalcValueBox } from "@waterbots/core/calcFrame";
 import { printReport, type ExportMode, type ExportOutcome } from "@waterbots/core/print";
 import { ExportControl, isoDay } from "@waterbots/core/report";
@@ -44,7 +45,8 @@ export function missingPopulationFacts(input: D3Input): string[] {
   const out: string[] = [];
   if (pop.served === undefined) out.push("people served");
   else if (pop.mode === undefined) out.push("whether people served were counted as people or households");
-  else if (pop.mode === "households" && pop.householdSize === undefined) out.push("people per household");
+  // The engine takes the country's household size when the project gives none (core's table, cited), so only a country with no row lacks it (F1.171).
+  else if (pop.mode === "households" && pop.householdSize === undefined && householdSizeDefault(input.country) === null) out.push("people per household");
   return out;
 }
 
@@ -211,7 +213,7 @@ function PeopleFromRecord({ input, recordPage }: { input: D3Input; recordPage: b
   const n = pop.served!.toLocaleString("en");
   return (
     <p data-record-people="">
-      People served: {n} {pop.mode === "households" ? `households of ${pop.householdSize!.toLocaleString("en")} people` : "people"}, from the project record.
+      People served: {n} {pop.mode === "households" ? `households of ${(pop.householdSize ?? householdSizeDefault(input.country)?.value ?? 0).toLocaleString("en")} people` : "people"}, from the project record.
     </p>
   );
 }
