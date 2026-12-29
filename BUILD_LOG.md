@@ -5,6 +5,7 @@ history keeps everything older and every longer entry.
 
 ---
 
+- 2026-12-29 — **Release** `core-v0.12.19`, one tag, on the maintainer's word; exactly what the pull request holds. A bare unit, with a count held and no unit, is the unit whatever he asked last (F1.169). Sprint 1 closed: the old Wellington items passed on the builder's walks or are gone from core's words; F1.1, F1.24, F1.38, F1.47, F1.48 move to sprint 2 and J6 to sprint 4; F1.170 is version 2.
 - 2026-12-29 — **Release** `core-v0.12.18`, one tag, on the maintainer's word; exactly what the pull request holds. From the builder's walks of 0.12.17: a one-word unit is the unit (F1.167); "won't be treated" is not treated (F1.168). Filed: the feedback box for sprint 3 (F4.56), and F1.166 (built on the free site).
 - 2026-12-29 — **Release** `core-v0.12.17`, one tag, on the maintainer's word; exactly what the pull request holds. From the builder's walks of 0.12.16: the fill line is kept when the record opens on her second line (F1.162); a bare count to his question about people served is the count (F1.163); the basics need the unit (F1.164); one full stop (F1.165).
 - 2026-12-29 — **Release** `core-v0.12.16` and `wellington-v0.12.7`, one tag each, on the maintainer's word; exactly what the pull request holds. From her walk of 29 Dec: people served waits for its unit (F1.156); "Where the project treats the water" (F1.157); no who-gave marks on the record (F1.158). Filed the same walk: F1.155 to F1.161, F4.46 to F4.55, F10.6.
