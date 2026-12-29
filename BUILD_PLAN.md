@@ -63,6 +63,7 @@ never closed: an item the walk passes is closed, not built again. An item the wa
   maintainer), F3.9 (Wellington's sourced general facts), F1.66 (the two older seal shapes), F1.78 (browsing the
   calculators before the eligibility check; the maintainer, 16 Dec), M5.3, M5.4, and steps M4, M6 and M7 where not
   started.
+- **Right after version 1, filed 29 Dec 2026 (the maintainer's word):** F2.9 (the sanitation carbon method) · F2.10 (renewable energy credits for solar water systems). Mobile is also right after version 1; their order is hers to set.
 - **Version 2, filed 23 Dec 2026:** F3.12 (two newer Gold Standard documents behind Phoebe's carbon cards; needs her yes).
 - **Version 2, filed 18 Dec 2026:** F1.89 (a new source's water before the project, worked out; needs her yes) · F1.90 (the water calculator's days row before access is chosen).
 
@@ -540,7 +541,20 @@ evidence.
 From the coach's list of 26 Nov 2026. Each is not chased yet. v1 mark: open, unless it says otherwise. `[!]` waits on
 the maintainer.
 
-**Family 2, Calculators and methods.** Next free number: F2.9.
+**Family 2, Calculators and methods.** Next free number: F2.11.
+
+- [ ] **F2.9 (29 Dec; the maintainer's word; the first build after version 1)** **Carbon credits for safe sanitation: Gold
+      Standard's Safe Sanitation Services method (SASS).** It counts methane avoided when sanitation waste is safely managed, and it
+      comes with its own calculation tool. Step one is to get the published method and its tool into `sources-local/` and read them,
+      with page numbers, before anything is built: nothing about it is stated from memory. Then the work is a sanitation project kind
+      (the guidebook's "Access to sanitation"), Phoebe's cards for it, and a calculator in core. Its public consultation ran from
+      12 June to 12 July 2026 and its outcome is published; the version to build is the final one.
+
+- [ ] **F2.10 (29 Dec; the maintainer's word; the first build after version 1)** **Renewable energy credits for solar-powered water
+      systems: Peace Renewable Energy Credits (P-RECs), the scheme a partner shared.** P-RECs are renewable energy certificates, not a
+      carbon method, so step one is to get the scheme's own rules and find out whether a solar water pump qualifies at all. Nothing is
+      built until that is known. Gold Standard's new energy method (G-RESET, with its "captive generation" part) is a second lead for
+      the same projects, to read beside it.
 
 - [ ] **F2.8 (21 Dec; the same walk; sprint 2, walk lines 5 and 16)** **Calvin's Commons page names some countries differently from the project record.** The record form lists the United Nations' standard country list (M49). Calvin's picker lists the 186 countries in the UN household-size dataset (2022), with that dataset's names, because his default answers come from it. Both use the same three-letter codes, so the figures match by code. Her ruling of 21 Dec: Calvin needs that dataset for his default household population, so his list and his data stay exactly as they are. Nothing is built; any change here is hers to raise.
 
