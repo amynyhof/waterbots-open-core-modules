@@ -2,12 +2,14 @@
  * THE MAINTAINER'S WALK OF 29 DEC 2026 (sprint 1, walk line 2): a count with no unit is not an answer yet (F1.156); her words for the
  * treatment question (F1.157); no "You" or "From a chat" beside a box (F1.158, tested in secondHalf).
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 import { newProjectRecord, type ProjectRecord } from "./record.js";
 import { recordRows, writeRecordRow, type RowChange } from "./recordRows.js";
 import { formReactionAsks } from "./teamLead.js";
-import { agentMap } from "./agentMap.js";
+import { agentMap, recordBasicsNeeded } from "./agentMap.js";
+import { bareCount, PREFILL_WORDS, prefillForm, theirWords } from "./prefill.js";
 
 const mapOf = (record: ProjectRecord) => agentMap({ place: "free-site", record });
 
@@ -33,4 +35,32 @@ describe("people served waits for its unit (F1.156)", () => {
 
 test("her words for the treatment question (F1.157)", () => {
   expect(recordRows(newProjectRecord()).find((r) => r.key === "treatment")?.label).toBe("Where the project treats the water");
+});
+
+describe("the builder's walks of the 0.12.16 preview (F1.163 to F1.165)", () => {
+  test("a bare count answered to his question about people served is the count (F1.163)", () => {
+    const said = theirWords([{ role: "user", text: "We're building a borehole in Uganda." }, { role: "user", text: "1300" }]);
+    const r = prefillForm(newProjectRecord(), [], said, { answer: { box: "population", text: "1300" } });
+    expect(r.record.facts.population?.value.served).toBe(1300);
+    expect(r.record.facts.population?.value.mode).toBeUndefined();
+    expect(bareCount("about 1,300.")).toBe(1300);
+    expect(bareCount("1300 people, I think")).toBeNull();
+    expect(bareCount("not 600")).toBeNull();
+    // Not his question about people served: a bare number is not a count.
+    expect(prefillForm(newProjectRecord(), [], said, { answer: { box: "name", text: "1300" } }).record.facts.population).toBeUndefined();
+  });
+  test("a count with no unit is not ready for the hand-over (F1.164)", () => {
+    const named = withRow(withRow(newProjectRecord(), "name", "Test"), "does", "A new borehole for a village in Uganda that families drink from");
+    expect(recordBasicsNeeded(withRow(named, "population", "1300"))).toContain("population");
+    expect(recordBasicsNeeded(withRow(named, "population", "1300", "people"))).not.toContain("population");
+  });
+  test("one full stop at the end of his fill line (F1.165)", () => {
+    expect(PREFILL_WORDS.filled(["Description: near Abuja."])).toBe("Filled in on the record: Description: near Abuja.");
+  });
+});
+
+test("his answer goes after any turn added while it was on its way, so the fill line is kept (F1.162)", () => {
+  const src = readFileSync(new URL("./heroChat/useConversation.ts", import.meta.url), "utf8");
+  expect(src).toContain("const next = [...turnsRef.current, answer];");
+  expect(src).not.toContain("const next = [...history, answer];");
 });
