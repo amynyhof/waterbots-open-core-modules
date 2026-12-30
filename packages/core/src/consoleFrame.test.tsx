@@ -24,8 +24,8 @@ function contrast(a: string, b: string): number {
 }
 
 describe("the look's numbers (rules 1, 3 and 6)", () => {
-  it("are the maintainer's: a 66 px bar, a 316 px left rail, a right rail of 352 px and up (see the width rule), 14 px corners, 12 px labels", () => {
-    expect(LOOK).toMatchObject({ barHeight: 66, leftRail: 316, rightRailMin: 352, rightRailMax: 450, measure: 960, cardRadius: 14, labelPx: 12, titlePx: 26, titleWeight: 600 });
+  it("are the maintainer's: a 52 px bar, a 232 px left rail (the Tighter controls picture, 29 Dec), a right rail of 352 px and up (see the width rule), 14 px corners, 12 px labels", () => {
+    expect(LOOK).toMatchObject({ barHeight: 52, leftRail: 232, rightRailMin: 352, rightRailMax: 450, measure: 960, cardRadius: 14, labelPx: 12, titlePx: 20, titleWeight: 600 });
     expect(LOOK.colours).toMatchObject({ blue: "#2B5BFF", navy: "#0F1B3D", underline: "#9DB6FF", rail: "#FBFBFE", page: "#F3F6FC", desk: "#EEF0F5", documentInk: "#1F2E6B" });
   });
   it("the quiet and pale inks pass the contrast test on the rail", () => {
@@ -37,11 +37,11 @@ describe("the look's numbers (rules 1, 3 and 6)", () => {
 });
 
 describe("the top bar, in three kinds (rule 1)", () => {
-  it("is 66 px tall in every kind, with the word mark", () => {
+  it("is 52 px tall in every kind, with the word mark", () => {
     for (const kind of TOP_BAR_KINDS) {
       const html = renderToStaticMarkup(<TopBar kind={kind} />);
       expect(html).toContain(`data-top-bar="${kind}"`);
-      expect(html).toContain("height:var(--wb-bar-height, 66px)");
+      expect(html).toContain("height:var(--wb-bar-height, 52px)");
       expect(html).toContain("WaterBots");
     }
   });
@@ -123,7 +123,7 @@ describe("the center's frame (rule 3)", () => {
     expect(html.indexOf("A made-up page")).toBeLessThan(html.indexOf("A made-up line."));
     expect(html.indexOf("A made-up line.")).toBeLessThan(html.indexOf("A made-up card"));
     expect(html.indexOf("A made-up card")).toBeLessThan(html.indexOf("Made-up action"));
-    expect(html).toContain("font-size:26px;font-weight:600");
+    expect(html).toContain("font-size:20px;font-weight:600");
     expect(html).toContain("border-radius:14px");
     expect((html.match(/<button/g) ?? []).length).toBe(1);
   });
@@ -138,10 +138,10 @@ describe("one width rule, set once in the frame (rulings section 12)", () => {
   // The four screens the maintainer's walk named: a laptop, a desktop, a large one and her 2,560 px one.
   const table: [number, number, number, number][] = [
     // [viewport, right rail, center column, center content]
-    [1280, 352, 612, 612],
-    [1440, 364, 760, 760],
-    [1920, 401, 1203, 960],
-    [2560, 450, 1794, 960],
+    [1280, 352, 696, 696],
+    [1440, 364, 844, 844],
+    [1920, 401, 1287, 960],
+    [2560, 450, 1878, 960],
   ];
   it.each(table)("at %i px the right rail is %i px, the center column %i px and its content %i px", (viewport, rail, column, content) => {
     expect(rightRailPx(viewport)).toBe(rail);
@@ -168,7 +168,7 @@ describe("one width rule, set once in the frame (rulings section 12)", () => {
     expect(html.indexOf("data-made-up-top")).toBeLessThan(html.indexOf("data-shell-body"));
     expect(html.indexOf("data-shell-left")).toBeLessThan(html.indexOf("data-shell-center"));
     expect(html.indexOf("data-shell-center")).toBeLessThan(html.indexOf("data-shell-right"));
-    expect(html).toContain("--shell-cols:var(--wb-left-rail, 316px) minmax(0, 1fr) var(--wb-right-rail, clamp(352px");
+    expect(html).toContain("--shell-cols:var(--wb-left-rail, 232px) minmax(0, 1fr) var(--wb-right-rail, clamp(352px");
     expect(html).toMatch(/data-measure="" style="max-width:var\(--wb-measure, 960px\);width:100%;margin:0 auto"/);
     expect(html.indexOf("data-measure")).toBeLessThan(html.indexOf("data-made-up-page"));
   });

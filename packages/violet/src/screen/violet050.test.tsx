@@ -63,3 +63,10 @@ describe("no draft label (the maintainer, 25 Dec 2026)", () => {
     }
   });
 });
+
+describe("a households count in a country with a household size (F1.171, the builder's walk of 29 Dec)", () => {
+  it("is not missing people per household: the engine takes the country's figure", () => {
+    expect(missingPopulationFacts({ view: "ex-ante", option: "beneficiaries", country: "KEN", population: { mode: "households", served: 400 } })).toEqual([]);
+    expect(missingPopulationFacts({ view: "ex-ante", option: "beneficiaries", population: { mode: "households", served: 400 } })).toEqual(["people per household"]);
+  });
+});

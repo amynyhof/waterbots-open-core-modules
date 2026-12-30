@@ -105,13 +105,18 @@ export function useD3State({ project: given, record, view = "ex-ante", lockView,
   // screen opens, the screen takes it. The record is the one place it is kept: this screen has no box for it.
   // With the shared record (J3), the access level and the water before the project follow it too, when it holds them.
   const fromRecord = record !== undefined ? d3InputFromRecord(record, input.view) : undefined;
-  const recordKey = JSON.stringify([recordPopulation(project) ?? null, fromRecord?.accessLevel ?? null, fromRecord?.withoutProjectM3PerYear ?? null, record?.facts.waterSource?.value ?? null]);
+  const recordKey = JSON.stringify([recordPopulation(project) ?? null, fromRecord?.accessLevel ?? null, fromRecord?.withoutProjectM3PerYear ?? null, record?.facts.waterSource?.value ?? null, fromRecord?.country ?? null]);
   const lastRecordKey = useRef(recordKey);
   useEffect(() => {
     if (lastRecordKey.current === recordKey) return;
     const [, , , source] = JSON.parse(lastRecordKey.current) as (string | null)[];
     lastRecordKey.current = recordKey;
     const next = followRecord(input, project);
+    // The country follows the record too: it chooses the household size her engine takes (F1.171, the builder's walk of 29 Dec).
+    if (fromRecord !== undefined) {
+      if (fromRecord.country !== undefined) next.country = fromRecord.country;
+      else delete next.country;
+    }
     if (fromRecord?.accessLevel !== undefined) next.accessLevel = fromRecord.accessLevel;
     if (fromRecord?.withoutProjectM3PerYear !== undefined) next.withoutProjectM3PerYear = fromRecord.withoutProjectM3PerYear;
     // The source changed, so the water it gave before the project is asked again.

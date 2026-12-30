@@ -13,6 +13,7 @@ import type { FactKey } from "./record.js";
 import SaveNoticeBox from "./SaveNotice.js";
 import type { SaveNotice } from "./saveOutcome.js";
 import { TAP_MIN } from "./tap.js";
+import { CHANGED_MS, FrameRow, useChangedKeys } from "./moduleFrame.js";
 
 /**
  * THE PROJECT RECORD'S TWO FACES, drawn by core (the console target of 12 Dec, change 5).
@@ -82,7 +83,7 @@ const box: CSSProperties = {
   minHeight: TAP_MIN,
   padding: "8px 12px",
   font: "inherit",
-  fontSize: 15,
+  fontSize: 13,
   color: ink,
   background: LOOK.colours.white,
   border: `1px solid ${line}`,
@@ -156,7 +157,7 @@ function Field({ row, asking, draft, type, commit, pickDatePart }: FieldProps) {
         </div>
       );
     case "shown only":
-      return <span id={id} style={{ fontSize: 15, color: row.shown === null ? quiet : ink }}>{row.shown ?? input.where}</span>;
+      return <span id={id} style={{ fontSize: 13, color: row.shown === null ? quiet : ink }}>{row.shown ?? input.where}</span>;
     case "count":
       return (
         <div style={{ display: "flex", gap: 8 }}>
@@ -271,35 +272,37 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
   const askedRow = (r: { key: RecordRowKey; shown?: string | null }) => !readOnly && askedHere(asking, r.key, r.shown === null || r.shown === undefined);
   const label = (r: { key: RecordRowKey; label: string; shown?: string | null }) => (
     <span style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap" }}>
-      <label htmlFor={`wb-record-${r.key}`} style={{ fontSize: 15, color: ink }}>{r.label}</label>
+      <label htmlFor={`wb-record-${r.key}`} style={{ fontSize: 13, color: ink }}>{r.label}</label>
       {askedRow(r) ? <AskedMarker /> : null}
     </span>
   );
   // A BOX JUST FILLED SHOWS IT (the maintainer's walk of 18 Dec, F1.83): a row whose value changes is lit in the page's faded blue, with a
   // thin keyline in the bar's underline blue, and fades back after a few seconds. Whoever wrote it: the person, a chip or an agent.
-  const lit = useJustFilled(rows);
+  const lit = useChangedKeys(Object.fromEntries(rows.map((r) => [r.key, r.shown])));
   const all = rows.length + extraRows.length;
   const picked = rows.some((r) => r.key === "type");
   const blank = setupBlank(record, asked).length;
   // A value the form could not keep outranks the site's own notice: a save that dropped a value never reads "Saved".
   const shown: SaveNotice | null = dropped !== null ? { tone: "fail", text: droppedLine(dropped) } : notice !== null && notice.tone === "ok" && dirty ? null : notice;
   return (
-    <ToolPage tool="record" action={<span data-record-filled="" style={{ fontSize: 14, color: quiet }}>{filledLine(rows)}</span>}>
+    <ToolPage tool="record" action={<span data-record-filled="" style={{ fontSize: 12, color: quiet }}>{filledLine(rows)}</span>}>
       <form data-record-form="" {...(readOnly ? { "data-read-only": "" } : {})} onSubmit={(e) => e.preventDefault()} style={{ fontFamily: LOOK.fonts.sans }}>
         {rows.map((r, i) => (
-          <div key={r.key} data-record-field={r.key} {...(askedRow(r) ? { "data-asking": "" } : {})} {...(lit.has(r.key) ? { "data-just-filled": "" } : {})} style={justFilledStyle(lit.has(r.key))}>
+          <FrameRow key={r.key} id={r.key} on={askedRow(r)} changed={lit.has(r.key)}>
+          <div data-record-field={r.key} {...(askedRow(r) ? { "data-asking": "" } : {})} {...(lit.has(r.key) ? { "data-just-filled": "" } : {})}>
             <RecordLine label={label(r)} last={i === all - 1}>
               {readOnly ? (
-                <span style={{ fontSize: 15, color: r.shown === null ? quiet : ink }}>{r.shown ?? EMPTY_WORDS.notGiven}</span>
+                <span style={{ fontSize: 13, color: r.shown === null ? quiet : ink }}>{r.shown ?? EMPTY_WORDS.notGiven}</span>
               ) : (
                 <Field row={r} asking={askedRow(r)} draft={drafts[r.key]} type={(v) => setDrafts((d) => ({ ...d, [r.key]: v }))} commit={commit(r.key)} pickDatePart={pickDatePart} />
               )}
             </RecordLine>
           </div>
+          </FrameRow>
         ))}
         {extraRows.map((x, i) => (
           <div key={x.key} data-record-extra={x.key}>
-            <RecordLine label={<span style={{ fontSize: 15, color: ink }}>{x.label}</span>} last={rows.length + i === all - 1}>
+            <RecordLine label={<span style={{ fontSize: 13, color: ink }}>{x.label}</span>} last={rows.length + i === all - 1}>
               {x.content}
             </RecordLine>
           </div>
@@ -309,7 +312,7 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
         {picked ? null : (
           <>
             {/* "Project type", with no tag and no heading over it (the walk of 15 Dec, finding 12). */}
-            <RecordLine label={<span style={{ fontSize: 15, color: ink }}>{type.label}</span>} last>
+            <RecordLine label={<span style={{ fontSize: 13, color: ink }}>{type.label}</span>} last>
               <div data-record-type="" style={{ ...box, display: "flex", alignItems: "center", borderStyle: "dashed", background: "transparent", color: type.workedOut ? ink : quiet }}>
                 {type.shown}
               </div>
@@ -353,13 +356,13 @@ export function RecordPage({ record, onEdit, savedOn, readOnly = false, extraRow
     ...(rows.some((r) => r.key === "type") ? [] : [{ key: "type", label: type.label, shown: type.shown, blank: !type.workedOut }]),
   ];
   const edit = readOnly || onEdit === undefined ? undefined : (
-    <button type="button" data-record-edit="" onClick={onEdit} style={{ minHeight: TAP_MIN, padding: "0 16px", font: "inherit", fontSize: 15, color: blue, background: LOOK.colours.white, border: `1px solid ${blue}`, borderRadius: 8, cursor: "pointer" }}>
+    <button type="button" data-record-edit="" onClick={onEdit} style={{ minHeight: TAP_MIN, padding: "0 16px", font: "inherit", fontSize: 13, color: blue, background: LOOK.colours.white, border: `1px solid ${blue}`, borderRadius: 8, cursor: "pointer" }}>
       {RECORD_FORM_WORDS.edit}
     </button>
   );
   return (
     <ToolPage tool="record" cardTitle={recordTitle(record)} {...(edit === undefined ? {} : { action: edit })}>
-      <div data-record-page="" style={{ fontFamily: LOOK.fonts.sans, fontSize: 15, color: ink }}>
+      <div data-record-page="" style={{ fontFamily: LOOK.fonts.sans, fontSize: 13, color: ink }}>
         <p style={{ margin: "0 0 12px" }}>{does ?? EMPTY_WORDS.notGiven}</p>
         {lines.map((r, i) => (
           <div key={r.key} data-record-line={r.key} style={{ display: "grid", gridTemplateColumns: "minmax(160px, 1fr) minmax(0, 2.6fr)", gap: 16, padding: "12px 0", borderBottom: i === lines.length - 1 ? 0 : `1px solid ${line}` }}>
@@ -376,35 +379,5 @@ export function RecordPage({ record, onEdit, savedOn, readOnly = false, extraRow
   );
 }
 
-/** How long a box just filled stays lit before it fades back. */
-export const JUST_FILLED_MS = 3500;
-
-/** The rows whose shown value changed to a value since the last draw, lit for `JUST_FILLED_MS`. Nothing is lit on the first draw. */
-function useJustFilled(rows: readonly { key: RecordRowKey; shown: string | null }[]): ReadonlySet<RecordRowKey> {
-  const before = useRef<Map<RecordRowKey, string | null> | null>(null);
-  const [lit, setLit] = useState<ReadonlySet<RecordRowKey>>(new Set());
-  const now = rows.map((r) => `${r.key}=${r.shown ?? ""}`).join("|");
-  useEffect(() => {
-    const was = before.current;
-    before.current = new Map(rows.map((r) => [r.key, r.shown]));
-    if (was === null) return;
-    const fresh = rows.filter((r) => r.shown !== null && was.has(r.key) && was.get(r.key) !== r.shown).map((r) => r.key);
-    if (fresh.length === 0) return;
-    setLit((l) => new Set([...l, ...fresh]));
-    const timer = setTimeout(() => setLit((l) => new Set([...l].filter((k) => !fresh.includes(k)))), JUST_FILLED_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the rows' keys and shown values are the trigger.
-  }, [now]);
-  return lit;
-}
-
-function justFilledStyle(on: boolean): CSSProperties {
-  return {
-    background: on ? LOOK.colours.page : "transparent",
-    boxShadow: on ? `inset 3px 0 0 ${LOOK.colours.underline}` : "none",
-    borderRadius: 6,
-    margin: "0 -10px",
-    padding: "0 10px",
-    transition: "background-color 1.2s ease, box-shadow 1.2s ease",
-  };
-}
+/** How long a box just filled stays lit before it fades back: the frame's own time. */
+export const JUST_FILLED_MS = CHANGED_MS;

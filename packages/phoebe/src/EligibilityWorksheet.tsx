@@ -11,6 +11,7 @@
  * site's: pass `portrait`. `resetsOnReload` says the site keeps no worksheet between visits, and the screen says so. The
  * next step is never drawn here: it lives in the chat. The note at the top says she is checking only while her check runs.
  */
+import { FrameNote } from "@waterbots/core/moduleFrame";
 import { useState, type CSSProperties } from "react";
 import { safeHref } from "@waterbots/core/links";
 import { toolKey } from "@waterbots/core/toolFocus";
@@ -81,6 +82,7 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrai
           <h1 className="t-h3" style={{ margin: "0 0 10px" }}>
             Which pathways could this project count on?
           </h1>
+          <FrameNote>
           <p className="t-body" style={{ margin: 0, color: "var(--fg-2)", maxWidth: "62ch" }}>
             One section per pathway. Phoebe works through the rows that can be answered from the idea itself, and where one is not met she says what would
             change it, or, on the rare row that cannot change, why. Nothing here is a pass or a fail: each pathway ends in a plain reading of how ready it looks.
@@ -98,6 +100,7 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrai
               This is a first screening, not an official decision.
             </p>
           </div>
+          </FrameNote>
         </header>
 
         {TOOL_SECTIONS.map((part) => (
@@ -113,16 +116,20 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrai
           <h2 id="wb-considerations-heading" style={{ margin: "0 0 8px", fontSize: 17, fontWeight: 600 }}>
             Ten selection considerations
           </h2>
+          <FrameNote>
           <p className="t-caption" style={{ margin: 0, lineHeight: 1.65, maxWidth: "68ch" }}>
             These are for choosing well between projects that already qualify for volumetric water benefits. They help you choose — they are never a bar to entry, they carry
             no ranking, and how much each one counts for is yours to decide, not ours.
           </p>
+          </FrameNote>
           {CONSIDERATION_GROUPS.map((group) => (
             <div key={group.key} style={{ marginTop: 24 }}>
               <h3 style={{ margin: "0 0 4px", fontSize: 14, fontWeight: 600, color: "var(--fg-1)" }}>{group.label}</h3>
+              <FrameNote>
               <p className="t-caption" style={{ margin: "0 0 12px", lineHeight: 1.6 }}>
                 {group.note}
               </p>
+              </FrameNote>
               <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
                 {CONSIDERATIONS.filter((c) => c.group === group.key).map((consideration) => (
                   <li key={consideration.number} style={{ marginBottom: 8 }}>
@@ -160,18 +167,18 @@ function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload }: { part: 
         </p>
       ) : (
         <>
-          <p className="t-caption" style={{ margin: "8px 0 14px", lineHeight: 1.65, maxWidth: "66ch" }}>
-            {worked ? (
-              <>
-                The reading from these rows: <strong style={{ color: "var(--fg-1)" }}>{READINESS_LABEL[read]}</strong>. This is a first screening, not an official decision.
-              </>
-            ) : (
-              <>
+          {worked ? (
+            <p className="t-caption" style={{ margin: "8px 0 14px", lineHeight: 1.65, maxWidth: "66ch" }}>
+              The reading from these rows: <strong style={{ color: "var(--fg-1)" }}>{READINESS_LABEL[read]}</strong>. This is a first screening, not an official decision.
+            </p>
+          ) : (
+            <FrameNote>
+              <p className="t-caption" style={{ margin: "8px 0 14px", lineHeight: 1.65, maxWidth: "66ch" }}>
                 Nothing has been checked yet. Rows change as you work through them with Phoebe
                 {resetsOnReload ? ", and they reset if you reload the page — this console keeps no memory between visits." : "."}
-              </>
-            )}
-          </p>
+              </p>
+            </FrameNote>
+          )}
           <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {asked.map((row) => (
               <li key={row.id} style={{ marginBottom: 10 }}>

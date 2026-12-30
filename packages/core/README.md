@@ -88,6 +88,7 @@ What is in `src/`:
 Since the seed landed, this repo is its home. Changes are made here, by pull request. `scripts/check-seed.mjs` proves what arrived against the commit where the seed landed, so later changes are allowed.
 
 - React is an optional peer. Only `SaveNotice.tsx`, `readOnly.tsx`, `notes.tsx`, `JourneyRail.tsx`, `ConsoleFrame.tsx`, `consoleParts.tsx`, `RecordForm.tsx`, `SignUpCard.tsx`, `documentPage.tsx`, `rangedNumber.tsx`, `report.tsx`, `screeningReport.tsx` and `shortForms.tsx` use it.
+- Version 0.12.20 (29 Dec 2026, sprint 2). The module frame: one header, the tool's card and a hand-off bar on every tool page; a row the agent is on; notes behind a switch; the picture's sizes.
 - Version 0.12.19 (29 Dec 2026, sprint 1; core only). A bare unit, while a count is held with no unit, is the unit whatever he asked last (F1.169).
 - Version 0.12.18 (29 Dec 2026, sprint 1; core only). From the builder's walks of 0.12.17: a one-word unit answered to his question about people served is the unit (F1.167); "won't be treated" reads as not treated (F1.168).
 - Version 0.12.17 (29 Dec 2026, sprint 1; core only). From the builder's walks of 0.12.16: his answer keeps a turn added while it was on its way, so the fill line is no longer lost when the record opens on her second line (F1.162); a bare count answered to his question about people served is the count (F1.163); the basics need people served with its unit (F1.164); one full stop at the end of the fill line (F1.165).

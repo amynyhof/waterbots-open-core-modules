@@ -8,9 +8,9 @@
  */
 export const LOOK = {
   /** The top bar is this tall, in pixels, on every screen (rule 1). */
-  barHeight: 66,
+  barHeight: 52,
   /** The left rail's width (rule 3). */
-  leftRail: 316,
+  leftRail: 232,
   /**
    * ONE WIDTH RULE (the maintainer, 4 Dec; rulings section 12). The frame gives the three columns their widths, and no page or
    * site sets its own. The left rail is fixed. The right rail, where an agent belongs, is `rightRailMin` on a screen
@@ -27,7 +27,7 @@ export const LOOK = {
   /** The small spaced labels (DM Mono, capitals) are this many pixels (rule 6, as ruled 12 on 3 Dec). The one exception to the 14 px rule: every other word is 14 or more. */
   labelPx: 12,
   /** The page title's size and weight (rule 3). */
-  titlePx: 26,
+  titlePx: 20,
   titleWeight: 600,
   colours: {
     /** The one accent: links, the open item and main buttons (rule 6), and the free screening's bar (rule 1). */

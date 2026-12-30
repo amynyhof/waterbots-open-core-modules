@@ -97,9 +97,11 @@ describe("the record's two faces, drawn by core", () => {
   test("the form sits in the one page frame, outlines the field being asked for, and shows the type as worked out", () => {
     const html = renderToStaticMarkup(<RecordForm record={fill(FILLED.slice(0, 6))} asking="waterSource" onChange={noop} />);
     expect(html).toContain(">Project record</h1>");
-    expect(html).toContain("The facts every agent reads.");
     expect(html).toContain("6 of 9 filled");
     expect(html).toMatch(/data-record-field="waterSource" data-asking=""/);
+    // The module frame (29 Dec): the asked row is the row he is on.
+    expect(html).toMatch(/data-frame-row="waterSource" data-frame-on=""/);
+    expect((html.match(/data-frame-on=""/g) ?? []).length).toBe(1);
     expect((html.match(/data-asking=""/g) ?? []).length).toBe(1);
     expect(html).not.toContain("Worked out from your answers");
     expect(html).toContain("Project type");
@@ -125,13 +127,14 @@ describe("the record's two faces, drawn by core", () => {
 });
 
 describe("one page frame for every tool page (change 4)", () => {
-  test("each tool's page has core's title, one line and one card; the site adds none", () => {
+  test("each tool's page has core's title and one card, in the module frame; the site adds none", () => {
     for (const tool of TOOL_PAGES) {
       const html = renderToStaticMarkup(<ToolPage tool={tool}>made-up tool</ToolPage>);
       expect(html).toContain(`data-tool-page="${tool}"`);
       expect((html.match(/<h1/g) ?? []).length).toBe(1);
       expect(html).toContain(TOOL_PAGE_WORDS[tool].title);
-      expect(html).toContain(TOOL_PAGE_WORDS[tool].card);
+      expect(html).toContain('data-frame-head=""');
+      expect((html.match(/data-card=""/g) ?? []).length).toBe(1);
     }
     expect(() => renderToStaticMarkup(<ToolPage tool={"made-up" as never} />)).toThrow(/not a tool page/);
   });

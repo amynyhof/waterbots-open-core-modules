@@ -60,14 +60,14 @@
   --duration-fast: 120ms;
   --duration-base: 200ms;
   /* The tap size: everything a visitor taps is at least this big on a phone (family 4, rule 8). */
-  --wb-tap: 44px;
+  --wb-tap: 32px;
   /* The two widths the console's rules turn on (named in tap.ts; a media query writes the number). */
   --wb-width-phone: 600px;
   --wb-width-columns: 1280px;
   /* The new look (rules 1 to 6): the bar's height, the left rail's width, and the colours core's frame and rail draw with.
      `look.ts` holds the same values as the defaults. */
-  --wb-bar-height: 66px;
-  --wb-left-rail: 316px;
+  --wb-bar-height: 52px;
+  --wb-left-rail: 232px;
   --wb-right-rail: clamp(352px, calc(352px + (100vw - 1280px) * 0.07656), 450px);
   --wb-measure: 960px;
   --wb-blue: #2b5bff;
@@ -266,3 +266,5 @@
 :where([data-calc-step-body]) { padding: 0 14px 12px 30px; color: var(--fg-2, #33464f); font-size: 14px; }
 :where([data-calc-step-body] p) { margin: 4px 0 0; }
 :where([data-calc-step-body] [data-calc-how]) { padding: 4px 8px; border-radius: 4px; background: color-mix(in oklab, var(--agent) 7%, transparent); font-family: var(--font-mono); }
+
+@media (max-width: 599px) { :where(:root) { --wb-tap: 44px; } }
