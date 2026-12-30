@@ -658,3 +658,8 @@
 }
 
 @media (max-width: 599px) { :where(:root) { --wb-tap: 44px; } }
+
+/* THE CHAT PAGE (the maintainer, 29 Dec 2026, the "One chat page" picture): the same parts as the side panel, a little larger in the
+   760 px column: 14 px words and a 40 px typing box. The side panel keeps 13 px. */
+.wb-hero-chat[data-hero] { --fs-body: 14px; }
+.wb-hero-chat[data-hero] .wb-composer { min-height: 40px; font-size: 14px; }

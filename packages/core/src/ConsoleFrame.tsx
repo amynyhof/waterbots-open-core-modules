@@ -5,7 +5,7 @@ import { KEEPER_COLOUR, agentColour, agentTint } from "./agentColours.js";
 import { safeHref } from "./links.js";
 import { FRAME_WORDS, FREE_BAR_WORDS, backTo } from "./consoleWords.js";
 import { ScreenMore } from "./heroChat/screenMore.js";
-import ScreenChat from "./heroChat/ScreenChat.js";
+import ScreenChat, { SCREEN_COLUMN } from "./heroChat/ScreenChat.js";
 import { HandOffButton, HostBubble } from "./heroChat/Transcript.js";
 import type { HandOff } from "./consoleCalls.js";
 import type { AgentHost } from "./heroChat/evidence.js";
@@ -409,7 +409,7 @@ export function CardSection({ title, action, children, first = false }: Omit<Car
 export function Notice({ tone = "quiet", children, onClose }: { tone?: "ok" | "fail" | "quiet"; children: ReactNode; onClose?: () => void }) {
   const edge = tone === "ok" ? "var(--state-approved, #1F9D6B)" : tone === "fail" ? "var(--state-warn, #D9534F)" : line;
   return (
-    <div data-notice={tone} role={tone === "fail" ? "alert" : "status"} style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 16px", padding: "10px 16px", fontSize: 15, color: ink, background: LOOK.colours.white, border: `1px solid ${edge}`, borderLeftWidth: 4, borderRadius: 8 }}>
+    <div data-notice={tone} role={tone === "fail" ? "alert" : "status"} style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 16px", padding: "8px 14px", fontSize: 13, color: ink, background: LOOK.colours.white, border: `1px solid ${edge}`, borderLeftWidth: 4, borderRadius: 8 }}>
       <span style={{ flex: 1 }}>{children}</span>
       {onClose === undefined ? null : (
         <button type="button" data-notice-close="" onClick={onClose} aria-label="Close" style={{ ...reset, minHeight: TAP_MIN, minWidth: TAP_MIN, textAlign: "center", color: quiet }}>
@@ -677,19 +677,19 @@ export function Dispatch({ agent, look, picture, project, message, onOpen, openL
         aria-label={FRAME_WORDS.dispatchName(openLabel, project, message, name)}
         onClick={onOpen}
         style={{
-          ...reset, display: "flex", alignItems: "flex-start", gap: 12, width: "100%", boxSizing: "border-box", padding: "14px 16px", background: LOOK.colours.white,
-          border: `1px solid ${line}`, borderRadius: LOOK.cardRadius, boxShadow: LOOK.shadow, fontFamily: LOOK.fonts.sans,
+          ...reset, display: "flex", alignItems: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "10px 12px", background: LOOK.colours.white,
+          border: `1px solid ${line}`, borderRadius: 10, fontFamily: LOOK.fonts.sans,
         }}
       >
-        <AgentTile colour={colour} picture={picture} size={40} />
+        <AgentTile colour={colour} picture={picture} size={24} />
         <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flex: 1 }}>
           <span style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 }}>
-            <span data-dispatch-from="" style={{ fontSize: 15, fontWeight: 600, color: ink }}>{name}</span>
-            <span data-dispatch-project="" style={{ fontSize: 14, color: quiet }}>{project}</span>
+            <span data-dispatch-from="" style={{ fontSize: 13, fontWeight: 600, color: ink }}>{name}</span>
+            <span data-dispatch-project="" style={{ fontSize: 13, color: quiet }}>{project}</span>
           </span>
-          <span data-dispatch-message="" style={{ fontSize: 16, lineHeight: 1.45, color: ink, overflowWrap: "anywhere" }}>{message}</span>
+          <span data-dispatch-message="" style={{ fontSize: 13, lineHeight: 1.45, color: ink, overflowWrap: "anywhere" }}>{message}</span>
         </span>
-        <span data-dispatch-open="" style={{ alignSelf: "center", fontSize: 14, color: blue, fontWeight: 500, whiteSpace: "nowrap" }}>
+        <span data-dispatch-open="" style={{ alignSelf: "center", fontSize: 13, color: blue, fontWeight: 500, whiteSpace: "nowrap" }}>
           {openLabel} <span aria-hidden="true">›</span>
         </span>
       </button>
@@ -715,7 +715,7 @@ export function DispatchList({ items }: { items: readonly DispatchItem[] }) {
   const shown = dedupeDispatches(items);
   if (shown.length === 0) return null;
   return (
-    <ul data-dispatches="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10, width: "100%" }}>
+    <ul data-dispatches="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8, width: "100%" }}>
       {shown.map((d, i) => <Dispatch key={d.id ?? i} {...d} />)}
     </ul>
   );
@@ -752,6 +752,8 @@ export interface HeroChatProps {
    * works out where it goes (`pickUp(record, map)`); the site opens that page. Left out: no chip.
    */
   pickUp?: { onClick: () => void } | null;
+  /** A notice over the chat (`Notice`), such as a message after sign-in. The site passes it; core draws it, the same on both sites. */
+  notice?: ReactNode;
 }
 
 /**
@@ -761,10 +763,10 @@ export interface HeroChatProps {
  * dispatches comes right under his first message, in the same format, and the dispatches are filed under that note. It draws
  * inside the center's one measure; it sets no width of its own.
  */
-export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout, underBox, onFeedback, onCitationOpen, pickUp }: HeroChatProps) {
+export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout, underBox, onFeedback, onCitationOpen, pickUp, notice }: HeroChatProps) {
   const chip =
     pickUp === undefined || pickUp === null ? undefined : (
-      <button type="button" data-pick-up="" onClick={pickUp.onClick} style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 14px", margin: "0 0 14px 44px", borderRadius: 999, border: `1px solid ${line}`, background: LOOK.colours.white, color: LOOK.colours.ink, fontSize: 14 }}>
+      <button type="button" data-pick-up="" onClick={pickUp.onClick} className="wb-chip" style={{ ...reset, display: "inline-flex", alignItems: "center", padding: "0 10px", margin: "0 0 10px 32px", borderRadius: 6, border: `1px solid ${line}`, background: LOOK.colours.white, color: LOOK.colours.ink, fontSize: 12 }}>
         {TEAM_LEAD_WORDS.pickUp}
       </button>
     );
@@ -772,7 +774,7 @@ export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispa
   const filed = shown.length === 0 ? undefined : (
     <>
       <HostBubble host={host} turn={{ role: "agent", text: dispatchesNote, evidence: [] }} />
-      <div style={{ margin: "0 0 14px" }}>
+      <div data-dispatches-row="" style={{ margin: "0 0 10px 32px", maxWidth: "82%" }}>
         <DispatchList items={shown} />
       </div>
     </>
@@ -783,6 +785,7 @@ export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispa
       {/* The chat scrolls in its own space (the walk of 15 Dec, finding 2): the section never grows past its box, and only the messages scroll.
           The site gives the box its height (the center's own). */}
       <section data-hero="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", maxHeight: "100%", minHeight: 0, overflow: "hidden", fontFamily: LOOK.fonts.sans }}>
+        {notice === undefined || notice === null ? null : <div data-hero-notice="" style={{ width: "100%", maxWidth: SCREEN_COLUMN, margin: "16px auto 0", padding: "0 16px", boxSizing: "border-box" }}>{notice}</div>}
         <ScreenChat host={host} chat={chat} composerId={composerId} teamLead {...(waitingFor === undefined ? {} : { waitingFor })} {...(filed === undefined ? {} : { afterFirst: filed })} {...(chip === undefined ? {} : { afterLast: chip })} {...(underBox === undefined ? {} : { underBox })} />
       </section>
       </HostSlotsContext.Provider>

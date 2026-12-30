@@ -256,6 +256,13 @@ describe("the team lead's hero chat is the open site's own (rulings section 12)"
     expect(hero({ onAbout: noop })).toContain("About Made-up lead");
     expect(hero()).not.toContain("About Made-up lead");
   });
+
+  it("draws a notice the site passes inside the chat page's own column (the chat page, 29 Dec 2026)", () => {
+    const html = hero({ notice: <p>Signed in.</p> });
+    expect(html).toContain('data-hero-notice=""');
+    expect(html).toContain("Signed in.");
+    expect(hero()).not.toContain("data-hero-notice");
+  });
 });
 
 describe("the agent panel is the same chat in the right rail (rulings section 12)", () => {

@@ -40,7 +40,7 @@ import { BETA_NOTE } from '../consoleWords.js';
  */
 
 /** Shared chat column: 816px. */
-export const SCREEN_COLUMN = 816;
+export const SCREEN_COLUMN = 760;
 
 export default function ScreenChat({
   host,
