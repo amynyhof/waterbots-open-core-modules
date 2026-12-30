@@ -47,12 +47,12 @@ describe("one colour list (rule 7)", () => {
 });
 
 describe("one tap size (rule 8)", () => {
-  it("is 32 pixels on a computer and 44 on a phone (the maintainer, 29 Dec 2026), as a number, as CSS and as the token in both stylesheets", () => {
-    expect(TAP_MIN_PX).toBe(32);
-    expect(TAP_MIN).toBe("var(--wb-tap, 32px)");
-    expect(read("./base.css")).toContain("--wb-tap: 32px;");
-    expect(read("./report.css")).toContain("--wb-tap: 32px;");
-    for (const f of ["./base.css", "./report.css"]) expect(read(f)).toMatch(/@media \(max-width: 599px\) \{ :where\(:root\) \{ --wb-tap: 44px; \} \}/);
+  it("is 36 pixels on a computer and 44 on a phone (the maintainer, 30 Dec 2026, the standard), as a number, as CSS and as the token in both stylesheets", () => {
+    expect(TAP_MIN_PX).toBe(36);
+    expect(TAP_MIN).toBe("var(--wb-tap, 36px)");
+    expect(read("./base.css")).toContain("--wb-tap: 36px;");
+    expect(read("./report.css")).toContain("--wb-tap: 36px;");
+    for (const f of ["./base.css", "./report.css"]) expect(read(f)).toMatch(/@media \(max-width: 599px\) \{ :where\(:root\) \{ --wb-tap: 44px;/);
   });
   it("core's note buttons take it", () => {
     expect(read("./notes.tsx")).toMatch(/const noteButton = \{\n  minHeight: TAP_MIN,\n  minWidth: TAP_MIN,/);

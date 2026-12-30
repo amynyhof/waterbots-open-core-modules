@@ -4,7 +4,7 @@
 
    The tokens are read with fallbacks, so the report looks the same on a site without `base.css`. */
 
-:where(:root) { --wb-tap: 32px; }
+:where(:root) { --wb-tap: 36px; }
 @media (max-width: 599px) { :where(:root) { --wb-tap: 44px; } }
 
 /* ── The frame ─────────────────────────────────────────────────────────────────────────────────────────────── */

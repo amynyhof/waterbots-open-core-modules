@@ -190,7 +190,7 @@ export function TopBar(props: TopBarProps) {
       {kind === "free" && nav !== undefined ? (
         <nav aria-label={FRAME_WORDS.navLabel} style={{ display: "flex", alignItems: "center", gap: 28, marginLeft: 16 }}>
           {nav.map((n) => (
-            <LinkOrButton key={n.id} link={n} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 15, color: l.text }} />
+            <LinkOrButton key={n.id} link={n} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 14, color: l.text }} />
           ))}
         </nav>
       ) : null}
@@ -201,7 +201,7 @@ export function TopBar(props: TopBarProps) {
               key={n.id}
               link={n}
               style={{
-                ...{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", fontSize: 15, color: l.text, borderRadius: 8 },
+                ...{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", fontSize: 14, color: l.text, borderRadius: 8 },
                 border: `1px solid ${n.id === open ? line : "transparent"}`, background: LOOK.colours.white,
                 boxShadow: n.id === open ? LOOK.shadow : "none", fontWeight: n.id === open ? 500 : 400,
               }}
@@ -222,7 +222,7 @@ export function TopBar(props: TopBarProps) {
                 aria-current={isOpen ? "page" : undefined}
                 onClick={() => tabs.onTab(t.id)}
                 style={{
-                  ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", fontSize: 15,
+                  ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", fontSize: 14,
                   color: isOpen ? "#FFFFFF" : l.quiet, fontWeight: isOpen ? 600 : 400, borderBottom: `3px solid ${isOpen ? LOOK.colours.underline : "transparent"}`,
                 }}
               >
@@ -235,18 +235,18 @@ export function TopBar(props: TopBarProps) {
       <div data-bar-right="" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16, color: l.text }}>
         {right}
         {exportIt === undefined || onRecord !== true ? null : (
-          <button type="button" data-free-export="" onClick={exportIt.onClick} disabled={exportIt.disabled === true} style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", borderRadius: 10, border: `1px solid ${blue}`, color: blue, fontWeight: 600, fontSize: 15, opacity: exportIt.disabled === true ? 0.5 : 1 }}>
+          <button type="button" data-free-export="" onClick={exportIt.onClick} disabled={exportIt.disabled === true} style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", borderRadius: 8, border: `1px solid ${blue}`, color: blue, fontWeight: 600, fontSize: 14, opacity: exportIt.disabled === true ? 0.5 : 1 }}>
             {FREE_BAR_WORDS.export}
           </button>
         )}
-        {signIn === undefined ? null : <LinkOrButton link={{ id: "sign-in", label: FRAME_WORDS.signIn, ...signIn }} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 15, color: l.text }} />}
+        {signIn === undefined ? null : <LinkOrButton link={{ id: "sign-in", label: FRAME_WORDS.signIn, ...signIn }} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 14, color: l.text }} />}
         {save === undefined ? null : (
           <button
             type="button"
             data-save-and-sign-up=""
             onClick={save.onClick}
             disabled={save.disabled === true}
-            style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", borderRadius: 10, background: blue, color: "#FFFFFF", fontWeight: 600, fontSize: 15, opacity: save.disabled === true ? 0.5 : 1 }}
+            style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", borderRadius: 8, background: blue, color: "#FFFFFF", fontWeight: 600, fontSize: 14, opacity: save.disabled === true ? 0.5 : 1 }}
           >
             {onRecord === true ? FREE_BAR_WORDS.saveAndSignUp : FREE_BAR_WORDS.signUp}
           </button>
@@ -409,7 +409,7 @@ export function CardSection({ title, action, children, first = false }: Omit<Car
 export function Notice({ tone = "quiet", children, onClose }: { tone?: "ok" | "fail" | "quiet"; children: ReactNode; onClose?: () => void }) {
   const edge = tone === "ok" ? "var(--state-approved, #1F9D6B)" : tone === "fail" ? "var(--state-warn, #D9534F)" : line;
   return (
-    <div data-notice={tone} role={tone === "fail" ? "alert" : "status"} style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 16px", padding: "8px 14px", fontSize: 13, color: ink, background: LOOK.colours.white, border: `1px solid ${edge}`, borderLeftWidth: 4, borderRadius: 8 }}>
+    <div data-notice={tone} role={tone === "fail" ? "alert" : "status"} style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 16px", padding: "10px 14px", fontSize: 14, color: ink, background: LOOK.colours.white, border: `1px solid ${edge}`, borderLeftWidth: 4, borderRadius: 8 }}>
       <span style={{ flex: 1 }}>{children}</span>
       {onClose === undefined ? null : (
         <button type="button" data-notice-close="" onClick={onClose} aria-label="Close" style={{ ...reset, minHeight: TAP_MIN, minWidth: TAP_MIN, textAlign: "center", color: quiet }}>
@@ -425,13 +425,13 @@ export function CenterFrame({ title, line: quietLine, cardTitle, action, childre
   const column: CSSProperties = fill ? { display: "flex", flexDirection: "column", minHeight: `calc(100vh - ${LOOK.barHeight}px - 48px)` } : {};
   return (
     <main data-center-frame="" {...(fill ? { "data-fill": "" } : {})} style={{ width: "100%", fontFamily: LOOK.fonts.sans, ...column }}>
-      <h1 data-page-title="" style={{ margin: 0, fontSize: LOOK.titlePx, fontWeight: LOOK.titleWeight, color: ink }}>{title}</h1>
-      {quietLine === undefined ? null : <p data-page-line="" style={{ margin: "4px 0 16px", fontSize: 15, color: quiet }}>{quietLine}</p>}
+      <h1 data-page-title="" style={{ margin: 0, fontSize: token("title", `${LOOK.titlePx}px`), fontWeight: LOOK.titleWeight, color: ink }}>{title}</h1>
+      {quietLine === undefined ? null : <p data-page-line="" style={{ margin: "4px 0 16px", fontSize: 14, color: quiet }}>{quietLine}</p>}
       {notice === undefined ? null : <div data-frame-notice="">{notice}</div>}
       <section aria-label={cardTitle ?? title} data-card="" style={{ background: LOOK.colours.white, borderRadius: LOOK.cardRadius, boxShadow: LOOK.shadow, border: `1px solid ${line}`, overflow: fill ? "hidden" : undefined, ...(fill ? { flex: 1, display: "flex", flexDirection: "column" } : {}) }}>
         {cardTitle === null && action === undefined ? null : (
           <div data-card-title-row="" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 24px", borderBottom: `1px solid ${line}` }}>
-            {cardTitle === null ? <span /> : <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: ink }}>{cardTitle}</h2>}
+            {cardTitle === null ? <span /> : <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: ink }}>{cardTitle}</h2>}
             {action}
           </div>
         )}
@@ -513,10 +513,10 @@ export function ToolPage({ tool, action, children, cardTitle, notice, tabs, prog
   return (
     <main data-tool-page={tool} data-center-frame="" {...(fill ? { "data-fill": "" } : {})} style={{ width: "100%", fontFamily: LOOK.fonts.sans, ...column }}>
       <div data-frame-head="" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 16px", marginBottom: 16 }}>
-        <h1 data-page-title="" style={{ margin: 0, fontSize: LOOK.titlePx, fontWeight: LOOK.titleWeight, color: ink }}>{w.title}</h1>
+        <h1 data-page-title="" style={{ margin: 0, fontSize: token("title", `${LOOK.titlePx}px`), fontWeight: LOOK.titleWeight, color: ink }}>{w.title}</h1>
         {tabs === undefined || tabs.length < 2 ? null : <FrameTabs tabs={tabs} />}
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16 }}>
-          {progress === undefined ? null : <span data-frame-progress="" style={{ fontSize: 12, color: quiet }}>{MODULE_FRAME_WORDS.answered(progress.done, progress.total)}</span>}
+          {progress === undefined ? null : <span data-frame-progress="" style={{ fontSize: 14, color: quiet }}>{MODULE_FRAME_WORDS.answered(progress.done, progress.total)}</span>}
           {notes ? <NotesSwitch shown={shown} onChange={setShown} /> : null}
           {action}
         </div>
@@ -525,7 +525,7 @@ export function ToolPage({ tool, action, children, cardTitle, notice, tabs, prog
       <section aria-label={cardTitle ?? w.title} data-card="" style={{ background: LOOK.colours.white, borderRadius: LOOK.cardRadius, boxShadow: LOOK.shadow, border: `1px solid ${line}`, overflow: fill ? "hidden" : undefined, ...(fill ? { flex: 1, display: "flex", flexDirection: "column" } : {}) }}>
         {cardTitle === undefined || cardTitle === null ? null : (
           <div data-card-title-row="" style={{ padding: "16px 24px", borderBottom: `1px solid ${line}` }}>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: ink }}>{cardTitle}</h2>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: ink }}>{cardTitle}</h2>
           </div>
         )}
         <div data-card-body="" style={{ padding: fill ? 0 : 24, ...(fill ? { flex: 1, display: "flex", flexDirection: "column", minHeight: 0 } : {}) }}>{slot}</div>
@@ -684,12 +684,12 @@ export function Dispatch({ agent, look, picture, project, message, onOpen, openL
         <AgentTile colour={colour} picture={picture} size={24} />
         <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flex: 1 }}>
           <span style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 }}>
-            <span data-dispatch-from="" style={{ fontSize: 13, fontWeight: 600, color: ink }}>{name}</span>
-            <span data-dispatch-project="" style={{ fontSize: 13, color: quiet }}>{project}</span>
+            <span data-dispatch-from="" style={{ fontSize: 14, fontWeight: 600, color: ink }}>{name}</span>
+            <span data-dispatch-project="" style={{ fontSize: 14, color: quiet }}>{project}</span>
           </span>
-          <span data-dispatch-message="" style={{ fontSize: 13, lineHeight: 1.45, color: ink, overflowWrap: "anywhere" }}>{message}</span>
+          <span data-dispatch-message="" style={{ fontSize: 14, lineHeight: 1.45, color: ink, overflowWrap: "anywhere" }}>{message}</span>
         </span>
-        <span data-dispatch-open="" style={{ alignSelf: "center", fontSize: 13, color: blue, fontWeight: 500, whiteSpace: "nowrap" }}>
+        <span data-dispatch-open="" style={{ alignSelf: "center", fontSize: 14, color: blue, fontWeight: 500, whiteSpace: "nowrap" }}>
           {openLabel} <span aria-hidden="true">›</span>
         </span>
       </button>
@@ -766,7 +766,7 @@ export interface HeroChatProps {
 export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout, underBox, onFeedback, onCitationOpen, pickUp, notice }: HeroChatProps) {
   const chip =
     pickUp === undefined || pickUp === null ? undefined : (
-      <button type="button" data-pick-up="" onClick={pickUp.onClick} className="wb-chip" style={{ ...reset, display: "inline-flex", alignItems: "center", padding: "0 10px", margin: "0 0 10px 32px", borderRadius: 6, border: `1px solid ${line}`, background: LOOK.colours.white, color: LOOK.colours.ink, fontSize: 12 }}>
+      <button type="button" data-pick-up="" onClick={pickUp.onClick} className="wb-chip" style={{ ...reset, display: "inline-flex", alignItems: "center", padding: "0 12px", margin: "0 0 10px 32px", borderRadius: 8, border: `1px solid ${line}`, background: LOOK.colours.white, color: LOOK.colours.ink, fontSize: 14 }}>
         {TEAM_LEAD_WORDS.pickUp}
       </button>
     );

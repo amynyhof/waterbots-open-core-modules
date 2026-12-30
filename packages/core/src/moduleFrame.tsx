@@ -146,7 +146,7 @@ export function FrameTabs({ tabs }: { tabs: readonly FrameTab[] }) {
   return (
     <div role="tablist" data-frame-tabs="" style={{ display: "flex", gap: 4 }}>
       {tabs.map((t) => (
-        <button key={t.id} type="button" role="tab" aria-selected={t.current} data-frame-tab={t.id} onClick={t.onPick} style={{ font: "inherit", fontSize: 12, minHeight: 26, padding: "0 10px", borderRadius: 6, cursor: "pointer", border: `1px solid ${t.current ? blue : line}`, background: t.current ? `color-mix(in srgb, ${blue} 6%, white)` : LOOK.colours.white, color: t.current ? blue : LOOK.colours.ink, fontWeight: t.current ? 600 : 400 }}>
+        <button key={t.id} type="button" role="tab" aria-selected={t.current} data-frame-tab={t.id} onClick={t.onPick} style={{ font: "inherit", fontSize: 14, minHeight: 32, padding: "0 12px", borderRadius: 8, cursor: "pointer", border: `1px solid ${t.current ? blue : line}`, background: t.current ? `color-mix(in srgb, ${blue} 6%, white)` : LOOK.colours.white, color: t.current ? blue : LOOK.colours.ink, fontWeight: t.current ? 600 : 400 }}>
           {t.label}
         </button>
       ))}
@@ -157,7 +157,7 @@ export function FrameTabs({ tabs }: { tabs: readonly FrameTab[] }) {
 /** The switch in the header. */
 export function NotesSwitch({ shown, onChange }: { shown: boolean; onChange: (shown: boolean) => void }) {
   return (
-    <label data-frame-notes-switch="" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 26, fontSize: 12, color: LOOK.colours.ink, cursor: "pointer" }}>
+    <label data-frame-notes-switch="" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 32, fontSize: 14, color: LOOK.colours.ink, cursor: "pointer" }}>
       <input type="checkbox" checked={shown} onChange={(e) => onChange(e.target.checked)} style={{ margin: 0 }} />
       {MODULE_FRAME_WORDS.showNotes}
     </label>
@@ -169,9 +169,9 @@ export function HandOffBar({ handOff }: { handOff: FrameHandOff }) {
   const b = handOff.button;
   return (
     <div data-frame-hand-off="" style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 12, padding: "10px 16px", background: LOOK.colours.white, border: `1px solid ${line}`, borderRadius: LOOK.cardRadius }}>
-      <span style={{ flex: 1, fontSize: 13, color: LOOK.colours.ink }}>{handOff.line}</span>
+      <span style={{ flex: 1, fontSize: 14, color: LOOK.colours.ink }}>{handOff.line}</span>
       {b === undefined ? null : (
-        <button type="button" data-frame-hand-off-button="" onClick={b.onClick} disabled={b.disabled === true} style={{ font: "inherit", fontSize: 13, fontWeight: 500, minHeight: TAP_MIN, padding: "0 14px", border: 0, borderRadius: 6, background: blue, color: LOOK.colours.white, cursor: "pointer", opacity: b.disabled === true ? 0.5 : 1 }}>
+        <button type="button" data-frame-hand-off-button="" onClick={b.onClick} disabled={b.disabled === true} style={{ font: "inherit", fontSize: 14, fontWeight: 600, minHeight: TAP_MIN, padding: "0 16px", border: 0, borderRadius: 8, background: blue, color: LOOK.colours.white, cursor: "pointer", opacity: b.disabled === true ? 0.5 : 1 }}>
           {b.label}
         </button>
       )}

@@ -24,8 +24,8 @@ function contrast(a: string, b: string): number {
 }
 
 describe("the look's numbers (rules 1, 3 and 6)", () => {
-  it("are the maintainer's: a 52 px bar, a 232 px left rail (the Tighter controls picture, 29 Dec), a right rail of 352 px and up (see the width rule), 14 px corners, 12 px labels", () => {
-    expect(LOOK).toMatchObject({ barHeight: 52, leftRail: 232, rightRailMin: 352, rightRailMax: 450, measure: 1200, cardRadius: 14, labelPx: 12, titlePx: 20, titleWeight: 600 });
+  it("are the maintainer's: a 56 px bar, a 248 px left rail (the standard, 30 Dec), a right rail of 380 px and up (see the width rule), 12 px corners, 11 px labels", () => {
+    expect(LOOK).toMatchObject({ barHeight: 56, leftRail: 248, rightRailMin: 380, rightRailMax: 420, measure: 880, cardRadius: 12, labelPx: 11, titlePx: 24, titleWeight: 600 });
     expect(LOOK.colours).toMatchObject({ blue: "#2B5BFF", navy: "#0F1B3D", underline: "#9DB6FF", rail: "#FBFBFE", page: "#F3F6FC", desk: "#EEF0F5", documentInk: "#1F2E6B" });
   });
   it("the quiet and pale inks pass the contrast test on the rail", () => {
@@ -37,11 +37,11 @@ describe("the look's numbers (rules 1, 3 and 6)", () => {
 });
 
 describe("the top bar, in three kinds (rule 1)", () => {
-  it("is 52 px tall in every kind, with the word mark", () => {
+  it("is 56 px tall in every kind, with the word mark", () => {
     for (const kind of TOP_BAR_KINDS) {
       const html = renderToStaticMarkup(<TopBar kind={kind} />);
       expect(html).toContain(`data-top-bar="${kind}"`);
-      expect(html).toContain("height:var(--wb-bar-height, 52px)");
+      expect(html).toContain("height:var(--wb-bar-height, 56px)");
       expect(html).toContain("WaterBots");
     }
   });
@@ -123,8 +123,8 @@ describe("the center's frame (rule 3)", () => {
     expect(html.indexOf("A made-up page")).toBeLessThan(html.indexOf("A made-up line."));
     expect(html.indexOf("A made-up line.")).toBeLessThan(html.indexOf("A made-up card"));
     expect(html.indexOf("A made-up card")).toBeLessThan(html.indexOf("Made-up action"));
-    expect(html).toContain("font-size:20px;font-weight:600");
-    expect(html).toContain("border-radius:14px");
+    expect(html).toContain("font-size:var(--wb-title, 24px);font-weight:600");
+    expect(html).toContain("border-radius:12px");
     expect((html.match(/<button/g) ?? []).length).toBe(1);
   });
   it("with no action, the title row has none (a tool that draws its own Save and Export keeps them)", () => {
@@ -138,22 +138,22 @@ describe("one width rule, set once in the frame (rulings section 12)", () => {
   // The four screens the maintainer's walk named: a laptop, a desktop, a large one and her 2,560 px one.
   const table: [number, number, number, number][] = [
     // [viewport, right rail, center column, center content]
-    [1280, 352, 696, 696],
-    [1440, 364, 844, 844],
-    [1920, 401, 1287, 1200],
-    [2560, 450, 1878, 1200],
+    [1280, 380, 652, 652],
+    [1440, 380, 812, 812],
+    [1920, 397, 1275, 880],
+    [2560, 420, 1892, 880],
   ];
   it.each(table)("at %i px the right rail is %i px, the center column %i px and its content %i px", (viewport, rail, column, content) => {
     expect(rightRailPx(viewport)).toBe(rail);
     expect(centerPx(viewport)).toEqual({ column, content });
     expect(LOOK.leftRail + rightRailPx(viewport) + centerPx(viewport).column).toBe(viewport);
   });
-  it("the right rail grows with the screen, never below 352 px nor above 450 px, and the center has one measure for every page", () => {
+  it("the right rail grows with the screen, never below 380 px nor above 420 px, and the center has one measure for every page", () => {
     const widths = [800, 1280, 1440, 1600, 1920, 2240, 2560, 3840].map(rightRailPx);
     expect(widths).toEqual([...widths].sort((a, b) => a - b));
-    expect(Math.min(...widths)).toBe(352);
-    expect(Math.max(...widths)).toBe(450);
-    expect(LOOK.measure).toBe(1200);
+    expect(Math.min(...widths)).toBe(380);
+    expect(Math.max(...widths)).toBe(420);
+    expect(LOOK.measure).toBe(880);
   });
   it("base.css gives the same rule as look.ts, so the CSS and the numbers cannot drift", async () => {
     const { readFileSync } = await import("node:fs");
@@ -168,8 +168,8 @@ describe("one width rule, set once in the frame (rulings section 12)", () => {
     expect(html.indexOf("data-made-up-top")).toBeLessThan(html.indexOf("data-shell-body"));
     expect(html.indexOf("data-shell-left")).toBeLessThan(html.indexOf("data-shell-center"));
     expect(html.indexOf("data-shell-center")).toBeLessThan(html.indexOf("data-shell-right"));
-    expect(html).toContain("--shell-cols:var(--wb-left-rail, 232px) minmax(0, 1fr) var(--wb-right-rail, clamp(352px");
-    expect(html).toMatch(/data-measure="" style="max-width:var\(--wb-measure, 1200px\);width:100%;margin:0 auto"/);
+    expect(html).toContain("--shell-cols:var(--wb-left-rail, 248px) minmax(0, 1fr) var(--wb-right-rail, clamp(380px");
+    expect(html).toMatch(/data-measure="" style="max-width:var\(--wb-measure, 880px\);width:100%;margin:0 auto"/);
     expect(html.indexOf("data-measure")).toBeLessThan(html.indexOf("data-made-up-page"));
   });
   it("with no left or no right rail, that column is not drawn", () => {

@@ -8,27 +8,33 @@
  */
 export const LOOK = {
   /** The top bar is this tall, in pixels, on every screen (rule 1). */
-  barHeight: 52,
+  barHeight: 56,
   /** The left rail's width (rule 3). */
-  leftRail: 232,
+  leftRail: 248,
   /**
    * ONE WIDTH RULE (the maintainer, 4 Dec; rulings section 12). The frame gives the three columns their widths, and no page or
    * site sets its own. The left rail is fixed. The right rail, where an agent belongs, is `rightRailMin` on a screen
    * `widthFrom` wide or less, grows in a straight line to `rightRailMax` at `widthTo`, and stays there. The center is what is
    * left, and its content has one measure, `measure`, for every page, centred in the center.
    */
-  rightRailMin: 352,
-  rightRailMax: 450,
-  widthFrom: 1280,
+  rightRailMin: 380,
+  rightRailMax: 420,
+  widthFrom: 1440,
   widthTo: 2560,
-  measure: 1200,
+  measure: 880,
   /** The page's corner radius for the one white card (rule 3). */
-  cardRadius: 14,
+  cardRadius: 12,
   /** The small spaced labels (DM Mono, capitals) are this many pixels (rule 6, as ruled 12 on 3 Dec). The one exception to the 14 px rule: every other word is 14 or more. */
-  labelPx: 12,
+  labelPx: 11,
   /** The page title's size and weight (rule 3). */
-  titlePx: 20,
+  titlePx: 24,
   titleWeight: 600,
+  /**
+   * THE STANDARD (the maintainer, 30 Dec 2026, the "Professional, the same on every screen" boards, from GitHub Primer, Atlassian, GitLab
+   * and Material 3): 14 px for the interface (labels, buttons, the rail, boxes), 16 px for reading (chat, notes), 12 px at the smallest,
+   * 16 px card titles, 20 px sections, a 24 px page title (22 on a phone). Every size on every screen is one of these.
+   */
+  type: { small: 12, ui: 14, read: 16, card: 16, section: 20, title: 24 },
   colours: {
     /** The one accent: links, the open item and main buttons (rule 6), and the free screening's bar (rule 1). */
     blue: "#2B5BFF",

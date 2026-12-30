@@ -210,8 +210,8 @@ export function HostHeader({ host }: { host: AgentHost }) {
       <span
         aria-hidden
         style={{
-          width: 34,
-          height: 34,
+          width: 32,
+          height: 32,
           borderRadius: 8,
           flex: 'none',
           display: 'grid',
