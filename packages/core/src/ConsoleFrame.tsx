@@ -197,6 +197,13 @@ export function TopBar(props: TopBarProps) {
             {nav.map((n) => (
               <LinkOrButton key={n.id} link={n} style={{ display: "flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 16, color: LOOK.colours.ink }} />
             ))}
+            {/* On a phone the bar keeps one main button; Export and Sign in move here. */}
+            {exportIt === undefined || onRecord !== true ? null : (
+              <button type="button" data-more-export="" onClick={exportIt.onClick} disabled={exportIt.disabled === true} style={{ ...reset, display: "flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 16, color: blue, opacity: exportIt.disabled === true ? 0.5 : 1 }}>
+                {FREE_BAR_WORDS.export}
+              </button>
+            )}
+            {signIn === undefined ? null : <LinkOrButton link={{ id: "sign-in-more", label: FRAME_WORDS.signIn, ...signIn }} style={{ display: "flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 16, color: LOOK.colours.ink }} />}
           </div>
         </details>
       ) : null}
@@ -252,7 +259,7 @@ export function TopBar(props: TopBarProps) {
             {FREE_BAR_WORDS.export}
           </button>
         )}
-        {signIn === undefined ? null : <LinkOrButton link={{ id: "sign-in", label: FRAME_WORDS.signIn, ...signIn }} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 14, color: l.text }} />}
+        {signIn === undefined ? null : <span data-bar-sign-in=""><LinkOrButton link={{ id: "sign-in", label: FRAME_WORDS.signIn, ...signIn }} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 14, color: l.text }} /></span>}
         {save === undefined ? null : (
           <button
             type="button"
