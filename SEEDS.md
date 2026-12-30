@@ -364,7 +364,7 @@ Packed twice from the pull request's branch with the same result. Nothing Calvin
 
 | Release | Tag | SHA-256 of the packed file |
 |---|---|---|
-| Core 0.12.20 | `core-v0.12.20` | `4046bb4b347d845e7f726b0efb4fa1de8551c5719c106196235f23057c411ad8` |
+| Core 0.12.20 | `core-v0.12.20` | `2e9fd1668b4c1f0a2f4b99164fd67140d27e09b9490befe321447ef880bf7eba` |
 | Calvin 0.14.9 | `calvin-v0.14.9` | `6b86b1e392250114c8a3b1d013f5b4af78512b389cdeaa679dedf62776729f70` |
 | Violet 0.13.10 | `violet-v0.13.10` | `b04da66318ea66cec4b1176223e8c4dbda373427fbb19ca6c2e275a582f529e1` |
 | Phoebe 0.11.2 | `phoebe-v0.11.2` | `2b3e4989c02c6ae8c63a06001e591bf9889ab5075703796185234257e72cd509` |
