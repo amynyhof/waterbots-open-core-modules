@@ -47,6 +47,8 @@ export interface BarLink {
   label: string;
   href?: string;
   onClick?: () => void;
+  /** True: the link opens in a new tab (a link to the other site, so a chat in progress here is kept). */
+  newTab?: boolean;
 }
 
 /** The inputs every kind of top bar takes. */
@@ -135,9 +137,12 @@ const BAR_LOOK: Record<TopBarKind, { background: string; text: string; quiet: st
  * An unsafe one (`javascript:`, `data:` and the rest) draws no link: a button when the link has an `onClick`, otherwise
  * plain text.
  */
-function LinkOrButton({ link, style }: { link: BarLink; style: CSSProperties }) {
+function LinkOrButton({ link, style, current = false }: { link: BarLink; style: CSSProperties; current?: boolean }) {
   const href = safeHref(link.href);
-  if (href !== null) return <a href={href} onClick={link.onClick} style={{ ...style, textDecoration: "none" }}>{link.label}</a>;
+  if (href !== null) {
+    const tab = link.newTab === true ? { target: "_blank", rel: "noreferrer" } : {};
+    return <a href={href} onClick={link.onClick} {...tab} aria-current={current ? "page" : undefined} style={{ ...style, textDecoration: "none" }}>{link.label}</a>;
+  }
   if (link.onClick !== undefined) return <button type="button" onClick={link.onClick} style={{ ...reset, ...style }}>{link.label}</button>;
   return <span data-no-link="" style={style}>{link.label}</span>;
 }
@@ -220,6 +225,7 @@ export function TopBar(props: TopBarProps) {
             <LinkOrButton
               key={n.id}
               link={n}
+              current={n.id === open}
               style={{
                 ...{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", fontSize: 14, color: l.text, borderRadius: 8 },
                 border: `1px solid ${n.id === open ? line : "transparent"}`, background: LOOK.colours.white,

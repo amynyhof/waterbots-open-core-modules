@@ -367,6 +367,16 @@ describe("unsafe link addresses draw no link (the second attack, finding 1)", ()
       expect(html).toContain("A made-up page");
     },
   );
+  it("a link marked newTab opens in a new tab; others do not", () => {
+    const html = renderToStaticMarkup(<TopBar kind="public" nav={[{ id: "a", label: "Made-up", href: "https://example.test/a", newTab: true }, { id: "b", label: "Other", href: "/b" }]} />);
+    expect(html.match(/target="_blank"/g)?.length).toBe(2);
+    expect(html).toContain('rel="noreferrer"');
+  });
+  it("the public bar marks its open link as the page you are on", () => {
+    const html = renderToStaticMarkup(<TopBar kind="public" nav={[{ id: "a", label: "Made-up", href: "/a" }, { id: "b", label: "Other", href: "/b" }]} open="b" />);
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html).toMatch(/aria-current="page"[^>]*>Other</);
+  });
   it("a refused address with a click handler is a button; without one, plain text", () => {
     expect(renderToStaticMarkup(<TopBar kind="public" nav={[{ id: "a", label: "Made-up", href: "javascript:x", onClick: noop }]} />)).toContain("<button");
     expect(renderToStaticMarkup(<TopBar kind="public" nav={[{ id: "a", label: "Made-up", href: "javascript:x" }]} />)).toContain("data-no-link");
