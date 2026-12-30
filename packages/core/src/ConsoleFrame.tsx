@@ -187,6 +187,19 @@ export function TopBar(props: TopBarProps) {
           {TEAM_LEAD_WORDS.dispatches}
         </button>
       ) : null}
+      {nav !== undefined && nav.length > 0 ? (
+        /* ON A PHONE THE LINKS SIT BEHIND ONE MENU BUTTON (the standard, 30 Dec 2026): the bar keeps the word mark and the sign-up on one line. */
+        <details data-top-more="">
+          <summary aria-label={FRAME_WORDS.navLabel} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: TAP_MIN, minHeight: TAP_MIN, cursor: "pointer", listStyle: "none", color: l.text }}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+          </summary>
+          <div data-top-more-list="" style={{ position: "absolute", top: "100%", left: 0, right: 0, display: "grid", padding: "8px 16px 12px", background: LOOK.colours.white, borderBottom: `1px solid ${line}`, boxShadow: LOOK.shadow, zIndex: 30 }}>
+            {nav.map((n) => (
+              <LinkOrButton key={n.id} link={n} style={{ display: "flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 16, color: LOOK.colours.ink }} />
+            ))}
+          </div>
+        </details>
+      ) : null}
       {kind === "free" && nav !== undefined ? (
         <nav aria-label={FRAME_WORDS.navLabel} style={{ display: "flex", alignItems: "center", gap: 28, marginLeft: 16 }}>
           {nav.map((n) => (

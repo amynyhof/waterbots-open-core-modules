@@ -122,8 +122,10 @@ export default function ScreenChat({
 
   return (
     <>
-      <div ref={scroller} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-        <div style={{ maxWidth: SCREEN_COLUMN, margin: '0 auto', padding: '24px 16px' }}>
+      {/* THE CHAT PAGE STARTS NEAR THE TOP (the standard, 30 Dec 2026): while the chat is short the typing box sits right under the last
+          message; once it fills the page the messages scroll and the box stays at the bottom. The side panel keeps its box at the bottom. */}
+      <div ref={scroller} data-chat-scroll="" style={{ flex: teamLead ? '0 1 auto' : 1, minHeight: 0, overflowY: 'auto' }}>
+        <div data-chat-column="" style={{ maxWidth: SCREEN_COLUMN, margin: '0 auto', padding: '24px 16px' }}>
           {/* The head stays in view while a long chat scrolls under it (the walk of 14 Dec, waiting item 12). */}
           <div data-host-head="" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--paper, #FFFFFF)', paddingTop: 4 }}>
             <HostHeader host={host} />
@@ -157,7 +159,7 @@ export default function ScreenChat({
           padding: '12px 0',
         }}
       >
-        <div style={{ maxWidth: SCREEN_COLUMN, margin: '0 auto', padding: '0 16px' }}>
+        <div data-chat-column="" style={{ maxWidth: SCREEN_COLUMN, margin: '0 auto', padding: '0 16px' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <textarea
               ref={composer}
