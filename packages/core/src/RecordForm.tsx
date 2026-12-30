@@ -271,9 +271,9 @@ export function RecordForm({ record, asking = null, onChange, onDirty, log, save
   // The box asked about is marked and outlined only while it is blank (the walk of 15 Dec, finding 14 and waiting item 10).
   const askedRow = (r: { key: RecordRowKey; shown?: string | null }) => !readOnly && askedHere(asking, r.key, r.shown === null || r.shown === undefined);
   const label = (r: { key: RecordRowKey; label: string; shown?: string | null }) => (
-    <span style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap" }}>
-      <label htmlFor={`wb-record-${r.key}`} style={{ fontSize: 13, color: ink }}>{r.label}</label>
+    <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>
       {askedRow(r) ? <AskedMarker /> : null}
+      <label htmlFor={`wb-record-${r.key}`} style={{ fontSize: 13, color: ink, fontWeight: askedRow(r) ? 500 : 400 }}>{r.label}</label>
     </span>
   );
   // A BOX JUST FILLED SHOWS IT (the maintainer's walk of 18 Dec, F1.83): a row whose value changes is lit in the page's faded blue, with a

@@ -21,7 +21,7 @@ export const LOOK = {
   rightRailMax: 450,
   widthFrom: 1280,
   widthTo: 2560,
-  measure: 960,
+  measure: 1200,
   /** The page's corner radius for the one white card (rule 3). */
   cardRadius: 14,
   /** The small spaced labels (DM Mono, capitals) are this many pixels (rule 6, as ruled 12 on 3 Dec). The one exception to the 14 px rule: every other word is 14 or more. */

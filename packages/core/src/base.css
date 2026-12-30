@@ -69,7 +69,7 @@
   --wb-bar-height: 52px;
   --wb-left-rail: 232px;
   --wb-right-rail: clamp(352px, calc(352px + (100vw - 1280px) * 0.07656), 450px);
-  --wb-measure: 960px;
+  --wb-measure: 1200px;
   --wb-blue: #2b5bff;
   --wb-white: #ffffff;
   --wb-rail: #fbfbfe;

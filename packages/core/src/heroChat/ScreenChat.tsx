@@ -210,8 +210,8 @@ export function HostHeader({ host }: { host: AgentHost }) {
       <span
         aria-hidden
         style={{
-          width: 28,
-          height: 28,
+          width: 34,
+          height: 34,
           borderRadius: 8,
           flex: 'none',
           display: 'grid',
@@ -221,7 +221,7 @@ export function HostHeader({ host }: { host: AgentHost }) {
           overflow: 'hidden',
         }}
       >
-        <AgentFace portrait={host.portrait} name={host.name} size={20} />
+        <AgentFace portrait={host.portrait} name={host.name} size={24} />
       </span>
       <div style={{ minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -248,8 +248,8 @@ export function HostHeader({ host }: { host: AgentHost }) {
             letterSpacing: '0.14em',
             textTransform: 'uppercase',
             color: 'var(--ink-3)',
-            fontSize: 10,
-            marginTop: 1,
+            fontSize: 11,
+            marginTop: 2,
           }}
         >
           {host.role}

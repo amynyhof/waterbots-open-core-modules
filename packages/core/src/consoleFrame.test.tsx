@@ -25,7 +25,7 @@ function contrast(a: string, b: string): number {
 
 describe("the look's numbers (rules 1, 3 and 6)", () => {
   it("are the maintainer's: a 52 px bar, a 232 px left rail (the Tighter controls picture, 29 Dec), a right rail of 352 px and up (see the width rule), 14 px corners, 12 px labels", () => {
-    expect(LOOK).toMatchObject({ barHeight: 52, leftRail: 232, rightRailMin: 352, rightRailMax: 450, measure: 960, cardRadius: 14, labelPx: 12, titlePx: 20, titleWeight: 600 });
+    expect(LOOK).toMatchObject({ barHeight: 52, leftRail: 232, rightRailMin: 352, rightRailMax: 450, measure: 1200, cardRadius: 14, labelPx: 12, titlePx: 20, titleWeight: 600 });
     expect(LOOK.colours).toMatchObject({ blue: "#2B5BFF", navy: "#0F1B3D", underline: "#9DB6FF", rail: "#FBFBFE", page: "#F3F6FC", desk: "#EEF0F5", documentInk: "#1F2E6B" });
   });
   it("the quiet and pale inks pass the contrast test on the rail", () => {
@@ -140,8 +140,8 @@ describe("one width rule, set once in the frame (rulings section 12)", () => {
     // [viewport, right rail, center column, center content]
     [1280, 352, 696, 696],
     [1440, 364, 844, 844],
-    [1920, 401, 1287, 960],
-    [2560, 450, 1878, 960],
+    [1920, 401, 1287, 1200],
+    [2560, 450, 1878, 1200],
   ];
   it.each(table)("at %i px the right rail is %i px, the center column %i px and its content %i px", (viewport, rail, column, content) => {
     expect(rightRailPx(viewport)).toBe(rail);
@@ -153,7 +153,7 @@ describe("one width rule, set once in the frame (rulings section 12)", () => {
     expect(widths).toEqual([...widths].sort((a, b) => a - b));
     expect(Math.min(...widths)).toBe(352);
     expect(Math.max(...widths)).toBe(450);
-    expect(LOOK.measure).toBe(960);
+    expect(LOOK.measure).toBe(1200);
   });
   it("base.css gives the same rule as look.ts, so the CSS and the numbers cannot drift", async () => {
     const { readFileSync } = await import("node:fs");
@@ -169,7 +169,7 @@ describe("one width rule, set once in the frame (rulings section 12)", () => {
     expect(html.indexOf("data-shell-left")).toBeLessThan(html.indexOf("data-shell-center"));
     expect(html.indexOf("data-shell-center")).toBeLessThan(html.indexOf("data-shell-right"));
     expect(html).toContain("--shell-cols:var(--wb-left-rail, 232px) minmax(0, 1fr) var(--wb-right-rail, clamp(352px");
-    expect(html).toMatch(/data-measure="" style="max-width:var\(--wb-measure, 960px\);width:100%;margin:0 auto"/);
+    expect(html).toMatch(/data-measure="" style="max-width:var\(--wb-measure, 1200px\);width:100%;margin:0 auto"/);
     expect(html.indexOf("data-measure")).toBeLessThan(html.indexOf("data-made-up-page"));
   });
   it("with no left or no right rail, that column is not drawn", () => {

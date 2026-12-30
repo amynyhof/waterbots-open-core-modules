@@ -358,6 +358,14 @@ Packed twice from the pull request's branch with the same result. No other packa
 | Wellington 0.12.3 | `wellington-v0.12.3` | `6cbba585badd7a88ecf35086651403f55d6ed62cf13ed15d7f35778c6bff8cf8` |
 | Violet 0.13.8 | `violet-v0.13.8` | `12078add19107f21ffa7403f0f877c0883a1d398330490ea2804652f214cb76d` |
 
+### Core 0.12.21 (sprint 2: the frame's second look round; core only)
+
+Packed twice from the pull request's branch with the same result, after the README's version line was in. No other package moved; Calvin is unchanged.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.21 | `core-v0.12.21` | `bb29f0a4ab26b642afab40e629e8d5a7b6368c9834678d5834980a245091b671` |
+
 ### Core 0.12.20, Calvin 0.14.9, Violet 0.13.10, Phoebe 0.11.2 (sprint 2, step 1: the module frame; F1.171)
 
 Packed twice from the pull request's branch with the same result. Nothing Calvin computes changed: his engine, his calculators and their data are untouched; only his screen's notes moved behind the frame's switch. GitHub's name scan of the same source files on the pull request stands in for the private list.
