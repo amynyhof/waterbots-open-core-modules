@@ -358,6 +358,14 @@ Packed twice from the pull request's branch with the same result. No other packa
 | Wellington 0.12.3 | `wellington-v0.12.3` | `6cbba585badd7a88ecf35086651403f55d6ed62cf13ed15d7f35778c6bff8cf8` |
 | Violet 0.13.8 | `violet-v0.13.8` | `12078add19107f21ffa7403f0f877c0883a1d398330490ea2804652f214cb76d` |
 
+### Core 0.12.23 (sprint 2: the phone chat's typing box at the bottom, F4.59; core only)
+
+Packed twice from the pull request's branch with the same result, after the README's version line was in. No other package moved; Calvin is unchanged.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.23 | `core-v0.12.23` | `61fa9202b64d5a04becc9ecd2bd7950876c8badebaec646a3eedae427209e5be` |
+
 ### Core 0.12.22 (sprint 2: one chat page, F4.57, and the standard on every screen size, F4.58; core only)
 
 Packed twice from the pull request's branch with the same result, after the README's version line was in. No other package moved; Calvin is unchanged.
