@@ -358,6 +358,14 @@ Packed twice from the pull request's branch with the same result. No other packa
 | Wellington 0.12.3 | `wellington-v0.12.3` | `6cbba585badd7a88ecf35086651403f55d6ed62cf13ed15d7f35778c6bff8cf8` |
 | Violet 0.13.8 | `violet-v0.13.8` | `12078add19107f21ffa7403f0f877c0883a1d398330490ea2804652f214cb76d` |
 
+### Phoebe 0.11.3 (sprint 2: her page in five categories of questions, F4.60; Phoebe only)
+
+Packed twice from the pull request's branch with the same result. No other package moved; Calvin is unchanged.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Phoebe 0.11.3 | `phoebe-v0.11.3` | `958ba9c641f17c8c4cedf31595e607d3aa9f94f1383b59d535cc14118ef22bb9` |
+
 ### Core 0.12.23 (sprint 2: the phone chat's typing box at the bottom, F4.59; core only)
 
 Packed twice from the pull request's branch with the same result, after the README's version line was in. No other package moved; Calvin is unchanged.

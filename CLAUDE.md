@@ -108,6 +108,7 @@ These rules are not on the rulings page. They stay here until the maintainer pla
 - Every commit ends with a `Grant:` line, above any attribution lines: `open` for the open modules (steps M1 to M9),
   `neither` for planning only, `paid` for paid-layer work, which does not belong here. A commit that mixes kinds of
   work is split in two.
+- Every new design and build uses the approved core templates (the module frame, the chat page, the standard sizes); only the content is designed fresh (the maintainer, 31 Dec 2026).
 - The engine does every sum. The screen computes nothing.
 - Three kinds of value. Project facts come from the project record and are never guessed. Method defaults are
   filled in from cited sources, chosen by the project facts. Anticipated performance starts at a value labelled
