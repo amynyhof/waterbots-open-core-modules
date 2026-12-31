@@ -50,15 +50,15 @@ export function RailHead({ level, back, name, line }: RailHeadProps) {
   return (
     <header data-rail-head="" data-level={level} style={{ padding: "12px 24px 14px", borderBottom: `1px solid ${token("line", LOOK.colours.line)}` }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <button type="button" data-back="" onClick={back.onClick} style={{ ...reset, ...tap, display: "flex", alignItems: "center", fontSize: 13, color: blue }}>
+        <button type="button" data-back="" onClick={back.onClick} style={{ ...reset, ...tap, display: "flex", alignItems: "center", fontSize: 14, color: blue }}>
           <span aria-hidden="true">‹&nbsp;</span>{back.label ?? JOURNEY_WORDS.home}
         </button>
         <span data-level-tag="" style={{ ...labelStyle, border: `1px solid ${token("line", LOOK.colours.line)}`, borderRadius: 999, padding: "3px 10px", color: token("quiet", LOOK.colours.quiet) }}>
           {JOURNEY_WORDS.levels[level]}
         </span>
       </div>
-      <h2 data-name="" style={{ margin: "2px 0 0", fontSize: 15, fontWeight: 600, color: token("ink", LOOK.colours.ink) }}>{name}</h2>
-      {line === undefined ? null : <div data-head-line="" style={{ fontSize: 13, color: token("quiet", LOOK.colours.quiet) }}>{line}</div>}
+      <h2 data-name="" style={{ margin: "2px 0 0", fontSize: 16, fontWeight: 600, color: token("ink", LOOK.colours.ink) }}>{name}</h2>
+      {line === undefined ? null : <div data-head-line="" style={{ fontSize: 14, color: token("quiet", LOOK.colours.quiet) }}>{line}</div>}
     </header>
   );
 }
@@ -109,7 +109,7 @@ function Item({ item, onOpen }: { item: RailItem; onOpen: (id: string, shelf: Sh
         type="button"
         onClick={() => onOpen(item.id, item.shelf, item)}
         aria-current={item.open ? "true" : undefined}
-        style={{ ...reset, ...tap, display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "0 0 0 22px", fontSize: 13, lineHeight: 1.3, color: item.open ? token("ink", LOOK.colours.ink) : token("quiet", LOOK.colours.quiet) }}
+        style={{ ...reset, ...tap, display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "0 0 0 22px", fontSize: 14, lineHeight: 1.3, color: item.open ? token("ink", LOOK.colours.ink) : token("quiet", LOOK.colours.quiet) }}
       >
         <span aria-hidden="true" data-dot="" style={{ width: 5, height: 5, borderRadius: "50%", flex: "none", background: item.open ? blue : DOT }} />
         <span data-item-name="" style={{ flex: 1 }}>{item.name}</span>
@@ -129,10 +129,10 @@ function Item({ item, onOpen }: { item: RailItem; onOpen: (id: string, shelf: Sh
  */
 export function EligibilityFirst({ onOpen, indent = true }: { onOpen?: () => void; indent?: boolean }) {
   return (
-    <div data-eligibility-first="" style={{ padding: indent ? "4px 12px 8px 40px" : 0, fontSize: 13, color: token("quiet", LOOK.colours.quiet) }}>
+    <div data-eligibility-first="" style={{ padding: indent ? "4px 12px 8px 40px" : 0, fontSize: 14, color: token("quiet", LOOK.colours.quiet) }}>
       <p style={{ margin: 0 }}>{JOURNEY_WORDS.eligibilityFirst}</p>
       {onOpen === undefined ? null : (
-        <button type="button" data-open-eligibility="" onClick={onOpen} style={{ ...reset, ...tap, display: "flex", alignItems: "center", fontSize: 13, color: blue }}>
+        <button type="button" data-open-eligibility="" onClick={onOpen} style={{ ...reset, ...tap, display: "flex", alignItems: "center", fontSize: 14, color: blue }}>
           {JOURNEY_WORDS.openEligibility} ›
         </button>
       )}
@@ -166,12 +166,12 @@ function Phase({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Recor
         aria-expanded={has ? !folded : said}
         style={{ ...reset, ...tap, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}
       >
-        <span data-phase-name="" style={{ fontSize: 13, fontWeight: phase.later ? 400 : 600, color: phase.later ? token("pale", LOOK.colours.pale) : token("ink", LOOK.colours.ink) }}>
+        <span data-phase-name="" style={{ fontSize: 14, fontWeight: phase.later ? 400 : 600, color: phase.later ? token("pale", LOOK.colours.pale) : token("ink", LOOK.colours.ink) }}>
           <span data-phase-number="" style={{ color: token("pale", LOOK.colours.pale), fontWeight: 400, marginRight: 10 }}>{phase.number}</span>
           {phase.name}
         </span>
         {phase.note === null ? (phase.later ? <span style={hidden}>{JOURNEY_WORDS.notYetDue}</span> : null) : (
-          <span data-note="" style={{ fontSize: 13, color: token("pale", LOOK.colours.pale), textAlign: "right" }}>{phase.note}</span>
+          <span data-note="" style={{ fontSize: 14, color: token("pale", LOOK.colours.pale), textAlign: "right" }}>{phase.note}</span>
         )}
       </button>
       {/* Every phase lists its things, a later one too, so the person sees what is ahead (the walk of 19 Dec, F4.26). */}
@@ -185,7 +185,7 @@ function Phase({ phase, attrs, onOpen, check }: { phase: RailPhase; attrs: Recor
         phase.eligibilityFirst ? (
           <EligibilityFirst {...(check === null ? {} : { onOpen: () => onOpen(check.id, check.shelf, check) })} />
         ) : (
-          <p data-not-open-yet="" style={{ margin: 0, padding: "0 0 8px 22px", fontSize: 13, color: token("quiet", LOOK.colours.quiet) }}>{JOURNEY_WORDS.notOpenYet}</p>
+          <p data-not-open-yet="" style={{ margin: 0, padding: "0 0 8px 22px", fontSize: 14, color: token("quiet", LOOK.colours.quiet) }}>{JOURNEY_WORDS.notOpenYet}</p>
         )
       ) : null}
     </section>
@@ -218,7 +218,7 @@ export function JourneyRail({ record, current, openItem, options, projectName, o
                 data-project-home=""
                 onClick={projectHome.onClick}
                 aria-current={projectHome.open ? "true" : undefined}
-                style={{ ...reset, ...tap, display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: blue, fontWeight: projectHome.open ? 600 : 400 }}
+                style={{ ...reset, ...tap, display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: blue, fontWeight: projectHome.open ? 600 : 400 }}
               >
                 {projectHome.portrait === undefined ? null : <img src={projectHome.portrait} alt="" width={22} height={22} style={{ borderRadius: 6, flex: "none" }} />}
                 <span>{JOURNEY_WORDS.projectHome}</span>
@@ -233,7 +233,7 @@ export function JourneyRail({ record, current, openItem, options, projectName, o
               onClick={onRecord}
               aria-current={openItem === RECORD_ITEM ? "true" : undefined}
               style={{
-                ...reset, ...tap, display: "flex", alignItems: "center", gap: 10, fontSize: 13, fontWeight: openItem === RECORD_ITEM ? 600 : 400,
+                ...reset, ...tap, display: "flex", alignItems: "center", gap: 10, fontSize: 14, fontWeight: openItem === RECORD_ITEM ? 600 : 400,
                 ...(projectHome === undefined ? { color: blue } : { width: "100%", padding: "0 0 0 22px", color: openItem === RECORD_ITEM ? token("ink", LOOK.colours.ink) : token("quiet", LOOK.colours.quiet) }),
               }}
             >
@@ -261,7 +261,7 @@ export function JourneyRail({ record, current, openItem, options, projectName, o
           );
         })}
       </div>
-      {foot === undefined ? null : <footer data-rail-foot="" style={{ borderTop: `1px solid ${token("line", LOOK.colours.line)}`, padding: "8px 24px", fontSize: 13 }}>{foot}</footer>}
+      {foot === undefined ? null : <footer data-rail-foot="" style={{ borderTop: `1px solid ${token("line", LOOK.colours.line)}`, padding: "8px 24px", fontSize: 14 }}>{foot}</footer>}
     </nav>
   );
 }

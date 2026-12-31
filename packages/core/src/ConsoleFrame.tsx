@@ -5,7 +5,7 @@ import { KEEPER_COLOUR, agentColour, agentTint } from "./agentColours.js";
 import { safeHref } from "./links.js";
 import { FRAME_WORDS, FREE_BAR_WORDS, backTo } from "./consoleWords.js";
 import { ScreenMore } from "./heroChat/screenMore.js";
-import ScreenChat from "./heroChat/ScreenChat.js";
+import ScreenChat, { SCREEN_COLUMN } from "./heroChat/ScreenChat.js";
 import { HandOffButton, HostBubble } from "./heroChat/Transcript.js";
 import type { HandOff } from "./consoleCalls.js";
 import type { AgentHost } from "./heroChat/evidence.js";
@@ -47,6 +47,8 @@ export interface BarLink {
   label: string;
   href?: string;
   onClick?: () => void;
+  /** True: the link opens in a new tab (a link to the other site, so a chat in progress here is kept). */
+  newTab?: boolean;
 }
 
 /** The inputs every kind of top bar takes. */
@@ -135,9 +137,12 @@ const BAR_LOOK: Record<TopBarKind, { background: string; text: string; quiet: st
  * An unsafe one (`javascript:`, `data:` and the rest) draws no link: a button when the link has an `onClick`, otherwise
  * plain text.
  */
-function LinkOrButton({ link, style }: { link: BarLink; style: CSSProperties }) {
+function LinkOrButton({ link, style, current = false }: { link: BarLink; style: CSSProperties; current?: boolean }) {
   const href = safeHref(link.href);
-  if (href !== null) return <a href={href} onClick={link.onClick} style={{ ...style, textDecoration: "none" }}>{link.label}</a>;
+  if (href !== null) {
+    const tab = link.newTab === true ? { target: "_blank", rel: "noreferrer" } : {};
+    return <a href={href} onClick={link.onClick} {...tab} aria-current={current ? "page" : undefined} style={{ ...style, textDecoration: "none" }}>{link.label}</a>;
+  }
   if (link.onClick !== undefined) return <button type="button" onClick={link.onClick} style={{ ...reset, ...style }}>{link.label}</button>;
   return <span data-no-link="" style={style}>{link.label}</span>;
 }
@@ -187,10 +192,30 @@ export function TopBar(props: TopBarProps) {
           {TEAM_LEAD_WORDS.dispatches}
         </button>
       ) : null}
+      {nav !== undefined && nav.length > 0 ? (
+        /* ON A PHONE THE LINKS SIT BEHIND ONE MENU BUTTON (the standard, 30 Dec 2026): the bar keeps the word mark and the sign-up on one line. */
+        <details data-top-more="">
+          <summary aria-label={FRAME_WORDS.navLabel} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: TAP_MIN, minHeight: TAP_MIN, cursor: "pointer", listStyle: "none", color: l.text }}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+          </summary>
+          <div data-top-more-list="" style={{ position: "absolute", top: "100%", left: 0, right: 0, display: "grid", padding: "8px 16px 12px", background: LOOK.colours.white, borderBottom: `1px solid ${line}`, boxShadow: LOOK.shadow, zIndex: 30 }}>
+            {nav.map((n) => (
+              <LinkOrButton key={n.id} link={n} style={{ display: "flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 16, color: LOOK.colours.ink }} />
+            ))}
+            {/* On a phone the bar keeps one main button; Export and Sign in move here. */}
+            {exportIt === undefined || onRecord !== true ? null : (
+              <button type="button" data-more-export="" onClick={exportIt.onClick} disabled={exportIt.disabled === true} style={{ ...reset, display: "flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 16, color: blue, opacity: exportIt.disabled === true ? 0.5 : 1 }}>
+                {FREE_BAR_WORDS.export}
+              </button>
+            )}
+            {signIn === undefined ? null : <LinkOrButton link={{ id: "sign-in-more", label: FRAME_WORDS.signIn, ...signIn }} style={{ display: "flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 16, color: LOOK.colours.ink }} />}
+          </div>
+        </details>
+      ) : null}
       {kind === "free" && nav !== undefined ? (
         <nav aria-label={FRAME_WORDS.navLabel} style={{ display: "flex", alignItems: "center", gap: 28, marginLeft: 16 }}>
           {nav.map((n) => (
-            <LinkOrButton key={n.id} link={n} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 15, color: l.text }} />
+            <LinkOrButton key={n.id} link={n} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 14, color: l.text }} />
           ))}
         </nav>
       ) : null}
@@ -200,8 +225,9 @@ export function TopBar(props: TopBarProps) {
             <LinkOrButton
               key={n.id}
               link={n}
+              current={n.id === open}
               style={{
-                ...{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", fontSize: 15, color: l.text, borderRadius: 8 },
+                ...{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", fontSize: 14, color: l.text, borderRadius: 8 },
                 border: `1px solid ${n.id === open ? line : "transparent"}`, background: LOOK.colours.white,
                 boxShadow: n.id === open ? LOOK.shadow : "none", fontWeight: n.id === open ? 500 : 400,
               }}
@@ -222,7 +248,7 @@ export function TopBar(props: TopBarProps) {
                 aria-current={isOpen ? "page" : undefined}
                 onClick={() => tabs.onTab(t.id)}
                 style={{
-                  ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", fontSize: 15,
+                  ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", fontSize: 14,
                   color: isOpen ? "#FFFFFF" : l.quiet, fontWeight: isOpen ? 600 : 400, borderBottom: `3px solid ${isOpen ? LOOK.colours.underline : "transparent"}`,
                 }}
               >
@@ -235,18 +261,18 @@ export function TopBar(props: TopBarProps) {
       <div data-bar-right="" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16, color: l.text }}>
         {right}
         {exportIt === undefined || onRecord !== true ? null : (
-          <button type="button" data-free-export="" onClick={exportIt.onClick} disabled={exportIt.disabled === true} style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", borderRadius: 10, border: `1px solid ${blue}`, color: blue, fontWeight: 600, fontSize: 15, opacity: exportIt.disabled === true ? 0.5 : 1 }}>
+          <button type="button" data-free-export="" onClick={exportIt.onClick} disabled={exportIt.disabled === true} style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", borderRadius: 8, border: `1px solid ${blue}`, color: blue, fontWeight: 600, fontSize: 14, opacity: exportIt.disabled === true ? 0.5 : 1 }}>
             {FREE_BAR_WORDS.export}
           </button>
         )}
-        {signIn === undefined ? null : <LinkOrButton link={{ id: "sign-in", label: FRAME_WORDS.signIn, ...signIn }} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 15, color: l.text }} />}
+        {signIn === undefined ? null : <span data-bar-sign-in=""><LinkOrButton link={{ id: "sign-in", label: FRAME_WORDS.signIn, ...signIn }} style={{ display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, fontSize: 14, color: l.text }} /></span>}
         {save === undefined ? null : (
           <button
             type="button"
             data-save-and-sign-up=""
             onClick={save.onClick}
             disabled={save.disabled === true}
-            style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", borderRadius: 10, background: blue, color: "#FFFFFF", fontWeight: 600, fontSize: 15, opacity: save.disabled === true ? 0.5 : 1 }}
+            style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 16px", borderRadius: 8, background: blue, color: "#FFFFFF", fontWeight: 600, fontSize: 14, opacity: save.disabled === true ? 0.5 : 1 }}
           >
             {onRecord === true ? FREE_BAR_WORDS.saveAndSignUp : FREE_BAR_WORDS.signUp}
           </button>
@@ -409,7 +435,7 @@ export function CardSection({ title, action, children, first = false }: Omit<Car
 export function Notice({ tone = "quiet", children, onClose }: { tone?: "ok" | "fail" | "quiet"; children: ReactNode; onClose?: () => void }) {
   const edge = tone === "ok" ? "var(--state-approved, #1F9D6B)" : tone === "fail" ? "var(--state-warn, #D9534F)" : line;
   return (
-    <div data-notice={tone} role={tone === "fail" ? "alert" : "status"} style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 16px", padding: "10px 16px", fontSize: 15, color: ink, background: LOOK.colours.white, border: `1px solid ${edge}`, borderLeftWidth: 4, borderRadius: 8 }}>
+    <div data-notice={tone} role={tone === "fail" ? "alert" : "status"} style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 16px", padding: "10px 14px", fontSize: 14, color: ink, background: LOOK.colours.white, border: `1px solid ${edge}`, borderLeftWidth: 4, borderRadius: 8 }}>
       <span style={{ flex: 1 }}>{children}</span>
       {onClose === undefined ? null : (
         <button type="button" data-notice-close="" onClick={onClose} aria-label="Close" style={{ ...reset, minHeight: TAP_MIN, minWidth: TAP_MIN, textAlign: "center", color: quiet }}>
@@ -425,13 +451,13 @@ export function CenterFrame({ title, line: quietLine, cardTitle, action, childre
   const column: CSSProperties = fill ? { display: "flex", flexDirection: "column", minHeight: `calc(100vh - ${LOOK.barHeight}px - 48px)` } : {};
   return (
     <main data-center-frame="" {...(fill ? { "data-fill": "" } : {})} style={{ width: "100%", fontFamily: LOOK.fonts.sans, ...column }}>
-      <h1 data-page-title="" style={{ margin: 0, fontSize: LOOK.titlePx, fontWeight: LOOK.titleWeight, color: ink }}>{title}</h1>
-      {quietLine === undefined ? null : <p data-page-line="" style={{ margin: "4px 0 16px", fontSize: 15, color: quiet }}>{quietLine}</p>}
+      <h1 data-page-title="" style={{ margin: 0, fontSize: token("title", `${LOOK.titlePx}px`), fontWeight: LOOK.titleWeight, color: ink }}>{title}</h1>
+      {quietLine === undefined ? null : <p data-page-line="" style={{ margin: "4px 0 16px", fontSize: 14, color: quiet }}>{quietLine}</p>}
       {notice === undefined ? null : <div data-frame-notice="">{notice}</div>}
       <section aria-label={cardTitle ?? title} data-card="" style={{ background: LOOK.colours.white, borderRadius: LOOK.cardRadius, boxShadow: LOOK.shadow, border: `1px solid ${line}`, overflow: fill ? "hidden" : undefined, ...(fill ? { flex: 1, display: "flex", flexDirection: "column" } : {}) }}>
         {cardTitle === null && action === undefined ? null : (
           <div data-card-title-row="" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 24px", borderBottom: `1px solid ${line}` }}>
-            {cardTitle === null ? <span /> : <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: ink }}>{cardTitle}</h2>}
+            {cardTitle === null ? <span /> : <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: ink }}>{cardTitle}</h2>}
             {action}
           </div>
         )}
@@ -513,10 +539,10 @@ export function ToolPage({ tool, action, children, cardTitle, notice, tabs, prog
   return (
     <main data-tool-page={tool} data-center-frame="" {...(fill ? { "data-fill": "" } : {})} style={{ width: "100%", fontFamily: LOOK.fonts.sans, ...column }}>
       <div data-frame-head="" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 16px", marginBottom: 16 }}>
-        <h1 data-page-title="" style={{ margin: 0, fontSize: LOOK.titlePx, fontWeight: LOOK.titleWeight, color: ink }}>{w.title}</h1>
+        <h1 data-page-title="" style={{ margin: 0, fontSize: token("title", `${LOOK.titlePx}px`), fontWeight: LOOK.titleWeight, color: ink }}>{w.title}</h1>
         {tabs === undefined || tabs.length < 2 ? null : <FrameTabs tabs={tabs} />}
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16 }}>
-          {progress === undefined ? null : <span data-frame-progress="" style={{ fontSize: 12, color: quiet }}>{MODULE_FRAME_WORDS.answered(progress.done, progress.total)}</span>}
+          {progress === undefined ? null : <span data-frame-progress="" style={{ fontSize: 14, color: quiet }}>{MODULE_FRAME_WORDS.answered(progress.done, progress.total)}</span>}
           {notes ? <NotesSwitch shown={shown} onChange={setShown} /> : null}
           {action}
         </div>
@@ -525,7 +551,7 @@ export function ToolPage({ tool, action, children, cardTitle, notice, tabs, prog
       <section aria-label={cardTitle ?? w.title} data-card="" style={{ background: LOOK.colours.white, borderRadius: LOOK.cardRadius, boxShadow: LOOK.shadow, border: `1px solid ${line}`, overflow: fill ? "hidden" : undefined, ...(fill ? { flex: 1, display: "flex", flexDirection: "column" } : {}) }}>
         {cardTitle === undefined || cardTitle === null ? null : (
           <div data-card-title-row="" style={{ padding: "16px 24px", borderBottom: `1px solid ${line}` }}>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: ink }}>{cardTitle}</h2>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: ink }}>{cardTitle}</h2>
           </div>
         )}
         <div data-card-body="" style={{ padding: fill ? 0 : 24, ...(fill ? { flex: 1, display: "flex", flexDirection: "column", minHeight: 0 } : {}) }}>{slot}</div>
@@ -677,17 +703,17 @@ export function Dispatch({ agent, look, picture, project, message, onOpen, openL
         aria-label={FRAME_WORDS.dispatchName(openLabel, project, message, name)}
         onClick={onOpen}
         style={{
-          ...reset, display: "flex", alignItems: "flex-start", gap: 12, width: "100%", boxSizing: "border-box", padding: "14px 16px", background: LOOK.colours.white,
-          border: `1px solid ${line}`, borderRadius: LOOK.cardRadius, boxShadow: LOOK.shadow, fontFamily: LOOK.fonts.sans,
+          ...reset, display: "flex", alignItems: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "10px 12px", background: LOOK.colours.white,
+          border: `1px solid ${line}`, borderRadius: 10, fontFamily: LOOK.fonts.sans,
         }}
       >
-        <AgentTile colour={colour} picture={picture} size={40} />
+        <AgentTile colour={colour} picture={picture} size={24} />
         <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flex: 1 }}>
           <span style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 }}>
-            <span data-dispatch-from="" style={{ fontSize: 15, fontWeight: 600, color: ink }}>{name}</span>
+            <span data-dispatch-from="" style={{ fontSize: 14, fontWeight: 600, color: ink }}>{name}</span>
             <span data-dispatch-project="" style={{ fontSize: 14, color: quiet }}>{project}</span>
           </span>
-          <span data-dispatch-message="" style={{ fontSize: 16, lineHeight: 1.45, color: ink, overflowWrap: "anywhere" }}>{message}</span>
+          <span data-dispatch-message="" style={{ fontSize: 14, lineHeight: 1.45, color: ink, overflowWrap: "anywhere" }}>{message}</span>
         </span>
         <span data-dispatch-open="" style={{ alignSelf: "center", fontSize: 14, color: blue, fontWeight: 500, whiteSpace: "nowrap" }}>
           {openLabel} <span aria-hidden="true">›</span>
@@ -715,7 +741,7 @@ export function DispatchList({ items }: { items: readonly DispatchItem[] }) {
   const shown = dedupeDispatches(items);
   if (shown.length === 0) return null;
   return (
-    <ul data-dispatches="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10, width: "100%" }}>
+    <ul data-dispatches="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8, width: "100%" }}>
       {shown.map((d, i) => <Dispatch key={d.id ?? i} {...d} />)}
     </ul>
   );
@@ -752,6 +778,8 @@ export interface HeroChatProps {
    * works out where it goes (`pickUp(record, map)`); the site opens that page. Left out: no chip.
    */
   pickUp?: { onClick: () => void } | null;
+  /** A notice over the chat (`Notice`), such as a message after sign-in. The site passes it; core draws it, the same on both sites. */
+  notice?: ReactNode;
 }
 
 /**
@@ -761,10 +789,10 @@ export interface HeroChatProps {
  * dispatches comes right under his first message, in the same format, and the dispatches are filed under that note. It draws
  * inside the center's one measure; it sets no width of its own.
  */
-export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout, underBox, onFeedback, onCitationOpen, pickUp }: HeroChatProps) {
+export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispatchesNote = FRAME_WORDS.dispatchesNote, onAbout, underBox, onFeedback, onCitationOpen, pickUp, notice }: HeroChatProps) {
   const chip =
     pickUp === undefined || pickUp === null ? undefined : (
-      <button type="button" data-pick-up="" onClick={pickUp.onClick} style={{ ...reset, display: "inline-flex", alignItems: "center", minHeight: TAP_MIN, padding: "0 14px", margin: "0 0 14px 44px", borderRadius: 999, border: `1px solid ${line}`, background: LOOK.colours.white, color: LOOK.colours.ink, fontSize: 14 }}>
+      <button type="button" data-pick-up="" onClick={pickUp.onClick} className="wb-chip" style={{ ...reset, display: "inline-flex", alignItems: "center", padding: "0 12px", margin: "0 0 10px 32px", borderRadius: 8, border: `1px solid ${line}`, background: LOOK.colours.white, color: LOOK.colours.ink, fontSize: 14 }}>
         {TEAM_LEAD_WORDS.pickUp}
       </button>
     );
@@ -772,7 +800,7 @@ export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispa
   const filed = shown.length === 0 ? undefined : (
     <>
       <HostBubble host={host} turn={{ role: "agent", text: dispatchesNote, evidence: [] }} />
-      <div style={{ margin: "0 0 14px" }}>
+      <div data-dispatches-row="" style={{ margin: "0 0 10px 32px", maxWidth: "82%" }}>
         <DispatchList items={shown} />
       </div>
     </>
@@ -783,6 +811,7 @@ export function HeroChat({ host, chat, composerId, waitingFor, dispatches, dispa
       {/* The chat scrolls in its own space (the walk of 15 Dec, finding 2): the section never grows past its box, and only the messages scroll.
           The site gives the box its height (the center's own). */}
       <section data-hero="" aria-label={host.name} className={CHAT_CLASS} style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", maxHeight: "100%", minHeight: 0, overflow: "hidden", fontFamily: LOOK.fonts.sans }}>
+        {notice === undefined || notice === null ? null : <div data-hero-notice="" style={{ width: "100%", maxWidth: SCREEN_COLUMN, margin: "16px auto 0", padding: "0 16px", boxSizing: "border-box" }}>{notice}</div>}
         <ScreenChat host={host} chat={chat} composerId={composerId} teamLead {...(waitingFor === undefined ? {} : { waitingFor })} {...(filed === undefined ? {} : { afterFirst: filed })} {...(chip === undefined ? {} : { afterLast: chip })} {...(underBox === undefined ? {} : { underBox })} />
       </section>
       </HostSlotsContext.Provider>

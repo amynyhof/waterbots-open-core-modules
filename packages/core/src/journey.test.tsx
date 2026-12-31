@@ -438,10 +438,10 @@ describe("the left rail draws the view and returns the clicks (rules 2 and 4)", 
     expect((html.match(/data-item="made-up-carbon-tool"/g) ?? []).length).toBe(1);
     for (const id of ["made-up-check", "made-up-activity"]) expect((html.match(new RegExp(`data-item="${id}"`, "g")) ?? []).length).toBeLessThanOrEqual(1);
   });
-  it("every control takes the tap size, and the words are the picture's 12, 13 and 15 pixels (the maintainer, 29 Dec 2026)", () => {
+  it("every control takes the tap size, and the words are the standard's 11 (labels), 12, 14 and 16 pixels (the maintainer, 30 Dec 2026)", () => {
     const html = rail("quantify");
-    expect(html).toContain("min-height:var(--wb-tap, 32px)");
-    for (const m of html.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)) expect([12, 13, 15]).toContain(Number(m[1]));
+    expect(html).toContain("min-height:var(--wb-tap, 36px)");
+    for (const m of html.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)) expect([11, 12, 14, 16]).toContain(Number(m[1]));
   });
 });
 
