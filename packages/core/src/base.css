@@ -226,7 +226,10 @@
 /* The team lead's chat inside the shell is one screen high, under the bar, at any width: the center is a column that size, the chat
    fills it, its conversation and dispatches scroll, and its typing box stays at the bottom. Alone (the lobby) the chat is a column
    that fills what its page gives it, or grows with its content. */
-:where([data-shell-center]:has([data-hero])) { display: flex; flex-direction: column; height: calc(100vh - var(--wb-bar-height, 66px)); height: calc(100dvh - var(--wb-bar-height, 66px)); }
+/* The shell holding the chat is exactly one screen high, so whatever bars sit above the body (the top bar, and the narrow bar under
+   1280 px) the body takes what is left, and the typing box sits at the bottom of the screen (F4.62). */
+:where([data-shell]:has([data-shell-center] [data-hero])) { height: 100vh; height: 100dvh; min-height: 0 !important; }
+:where([data-shell-center]:has([data-hero])) { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 :where([data-shell-center]:has([data-hero]) > [data-measure]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 :where([data-shell-center]:has([data-hero]) [data-hero]) { flex: 1; min-height: 0; }
 @media (min-width: 1280px) {
@@ -272,19 +275,19 @@
 @media (max-width: 599px) { :where(:root) { --wb-tap: 44px; --wb-title: 22px; } }
 
 /* THE TOP BAR ON EVERY SCREEN (the standard, 30 Dec 2026). Its words never wrap. Under 1024 px the free screening's label steps out and the
-   links sit closer; on a phone the links sit behind one menu button, so the bar is the word mark, the menu and the sign-up. */
+   links sit behind one menu button; on a phone Export and Sign in move there too, so the bar is the menu, the word mark and the sign-up. */
 :where([data-top-bar]) { position: relative; }
 :where([data-top-bar] *) { white-space: nowrap; }
 :where([data-top-more]) { display: none; }
 :where([data-top-more] > summary::-webkit-details-marker) { display: none; }
 @media (max-width: 1023px) {
   :where([data-top-bar] [data-free-label]) { display: none !important; }
-  :where([data-top-bar] > nav) { gap: 16px !important; margin-left: 4px !important; }
-  :where([data-top-bar]) { gap: 16px !important; padding: 0 20px !important; }
-}
-@media (max-width: 599px) {
+  /* Under 1024 px the links sit behind the menu button too, so a bar with more links (the paid front page) never clips its word mark (F4.63). */
   :where([data-top-bar] > nav) { display: none !important; }
   :where([data-top-bar] [data-top-more]) { display: block; order: -1; }
+  :where([data-top-bar]) { gap: 16px !important; padding: 0 20px 0 8px !important; }
+}
+@media (max-width: 599px) {
   :where([data-top-bar] [data-free-export], [data-top-bar] [data-bar-sign-in]) { display: none !important; }
   :where([data-shell-center] [data-card-body]) { overflow-x: auto; }
   :where([data-top-bar]) { gap: 8px !important; padding: 0 12px 0 4px !important; }
