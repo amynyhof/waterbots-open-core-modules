@@ -226,7 +226,10 @@
 /* The team lead's chat inside the shell is one screen high, under the bar, at any width: the center is a column that size, the chat
    fills it, its conversation and dispatches scroll, and its typing box stays at the bottom. Alone (the lobby) the chat is a column
    that fills what its page gives it, or grows with its content. */
-:where([data-shell-center]:has([data-hero])) { display: flex; flex-direction: column; height: calc(100vh - var(--wb-bar-height, 66px)); height: calc(100dvh - var(--wb-bar-height, 66px)); }
+/* The shell holding the chat is exactly one screen high, so whatever bars sit above the body (the top bar, and the narrow bar under
+   1280 px) the body takes what is left, and the typing box sits at the bottom of the screen (F4.62). */
+:where([data-shell]:has([data-shell-center] [data-hero])) { height: 100vh; height: 100dvh; min-height: 0 !important; }
+:where([data-shell-center]:has([data-hero])) { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 :where([data-shell-center]:has([data-hero]) > [data-measure]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 :where([data-shell-center]:has([data-hero]) [data-hero]) { flex: 1; min-height: 0; }
 @media (min-width: 1280px) {
