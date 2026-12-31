@@ -53,7 +53,7 @@ describe("one tap size (rule 8)", () => {
     expect(read("./base.css")).toContain("--wb-tap: 36px;");
     expect(read("./report.css")).toContain("--wb-tap: 36px;");
     for (const f of ["./base.css", "./report.css"]) expect(read(f)).toMatch(/@media \(max-width: 599px\) \{ :where\(:root\) \{ --wb-tap: 44px;/);
-    expect(read("./base.css")).toContain(":where([data-chat-scroll]) { flex: 1 1 auto !important; }");
+    expect(read("./heroChat/ScreenChat.tsx")).toContain("data-chat-scroll=\"\" style={{ flex: 1,");
   });
   it("core's note buttons take it", () => {
     expect(read("./notes.tsx")).toMatch(/const noteButton = \{\n  minHeight: TAP_MIN,\n  minWidth: TAP_MIN,/);

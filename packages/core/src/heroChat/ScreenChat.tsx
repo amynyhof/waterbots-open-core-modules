@@ -124,7 +124,8 @@ export default function ScreenChat({
     <>
       {/* THE CHAT PAGE STARTS NEAR THE TOP (the standard, 30 Dec 2026): while the chat is short the typing box sits right under the last
           message; once it fills the page the messages scroll and the box stays at the bottom. The side panel keeps its box at the bottom. */}
-      <div ref={scroller} data-chat-scroll="" style={{ flex: teamLead ? '0 1 auto' : 1, minHeight: 0, overflowY: 'auto' }}>
+      {/* The typing box stays at the bottom on every screen, as in every messaging app; the messages fill the space above (F4.61, the maintainer's walk of 31 Dec). */}
+      <div ref={scroller} data-chat-scroll="" style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         <div data-chat-column="" style={{ maxWidth: SCREEN_COLUMN, margin: '0 auto', padding: '24px 16px' }}>
           {/* The head stays in view while a long chat scrolls under it (the walk of 14 Dec, waiting item 12). */}
           <div data-host-head="" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--paper, #FFFFFF)', paddingTop: 4 }}>

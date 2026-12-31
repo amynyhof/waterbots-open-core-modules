@@ -294,8 +294,7 @@
   :where([data-shell-center]) { padding: 12px !important; }
   /* Inside the center, which keeps its own 12 px margin; a chat page on its own keeps the column's 16 px. */
   :where([data-shell-center] [data-chat-column]) { padding-left: 4px !important; padding-right: 4px !important; }
-  /* The typing box stays at the bottom of the screen, as in every messaging app (F4.59, her phone walk of 30 Dec); the messages fill the space above. */
-  :where([data-chat-scroll]) { flex: 1 1 auto !important; }
+  /* On a phone the chat's own margins are smaller (F4.59). The typing box stays at the bottom on every screen (ScreenChat, F4.61). */
   :where([data-chat-scroll] > [data-chat-column]) { padding-top: 12px !important; padding-bottom: 12px !important; }
 }
 /* THE RECORD AND EVERY CARD ON A PHONE AND A NARROW TABLET (the standard, 30 Dec 2026): a label sits over its box, boxes take the full width
