@@ -19,7 +19,7 @@ describe("the pathway's one name (rule 53)", () => {
     expect(worksheetTally(sheet, [{ pack: W }])[0]!.name).toBe("Volumetric water benefits");
     expect(eligibilityProgress(sheet, [{ pack: W }])[0]!.name).toBe("Volumetric water benefits");
     const html = renderToStaticMarkup(<EligibilityWorksheet sheet={sheet} gsClass="" herPacks={[W, C]} />);
-    expect(html).toContain("Volumetric water benefits</h2>");
+    expect(html).toContain("Volumetric water benefits <span");
     expect(html).not.toMatch(/the water pathway|(?<!volumetric )water benefits|water-benefit/i);
   });
 });

@@ -67,3 +67,4 @@ export {
   type ToolSection,
   type ToolWord,
 } from "./generated/worksheet.generated.js";
+export { CATEGORIES, PHOEBE_PAGE_WORDS, ROW_CATEGORY, phoebeProgress } from "./page.js";

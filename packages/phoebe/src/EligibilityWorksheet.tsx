@@ -11,17 +11,18 @@
  * site's: pass `portrait`. `resetsOnReload` says the site keeps no worksheet between visits, and the screen says so. The
  * next step is never drawn here: it lives in the chat. The note at the top says she is checking only while her check runs.
  */
-import { FrameNote } from "@waterbots/core/moduleFrame";
-import { useState, type CSSProperties } from "react";
+import { FrameNote, FrameRow } from "@waterbots/core/moduleFrame";
+import { AskedMarker } from "@waterbots/core/askedMarker";
+import { useEffect, useState, type CSSProperties } from "react";
 import { safeHref } from "@waterbots/core/links";
 import { toolKey } from "@waterbots/core/toolFocus";
 import type { PartState } from "@waterbots/core/agentMap";
 import { rowToolKey } from "./toolKeys.js";
-import { PHOEBE_PAGE_WORDS, visibleRows } from "./page.js";
+import { CATEGORIES, PHOEBE_PAGE_WORDS, categoryPages, currentPage, trackerPosition, type CategoryPage, type PageRow } from "./page.js";
 import { LOOK } from "@waterbots/core/look";
 import { CONSIDERATIONS, CONSIDERATION_GROUPS, cardFor, routeFor, type Citation, type Consideration, type RowCard } from "./cards.js";
-import { PATHWAY_STATE_LABEL, READINESS_LABEL, TOOL_SECTIONS, askedRows, isPathwayRow, type ToolRow, type ToolSection } from "./generated/worksheet.generated.js";
-import { STATE_LABEL, contextFor, nothingLeftToAsk, pathwayName, pathwayState, phoebeDone, readiness, stateColour, stateOf, type RowStateId, type RowStatus, type Sheet } from "./worksheet.js";
+import { PATHWAY_STATE_LABEL, READINESS_LABEL, TOOL_SECTIONS, isPathwayRow, type ToolRow } from "./generated/worksheet.generated.js";
+import { STATE_LABEL, contextFor, counts, nothingLeftToAsk, pathwayName, phoebeDone, readiness, stateColour, type RowStateId, type RowStatus, type Sheet } from "./worksheet.js";
 
 export interface EligibilityWorksheetProps {
   sheet: Sheet;
@@ -55,154 +56,197 @@ const card: CSSProperties = { background: "var(--card)", border: "1px solid var(
 const tag: CSSProperties = { display: "inline-block", border: "1px solid var(--line)", borderRadius: "var(--radius-sm)", padding: "1px 6px", fontSize: 11, color: "var(--fg-2)" };
 const bullets: CSSProperties = { margin: "0 0 14px", paddingLeft: 18, lineHeight: 1.65, listStyle: "disc" };
 
-export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrait, resetsOnReload = false, checkEnded, part }: EligibilityWorksheetProps) {
+export default function EligibilityWorksheet({ sheet, gsClass, herPacks, focusKey = null, checkEnded, part }: EligibilityWorksheetProps) {
   const ended = part !== undefined ? part === "finished" : (checkEnded ?? (phoebeDone(sheet, gsClass) || nothingLeftToAsk(sheet, gsClass)));
+  const pages = categoryPages(sheet, gsClass, herPacks);
+  const keyOf = (r: PageRow) => rowToolKey(r.pack, r.row.id);
+  const current = currentPage(pages, focusKey, keyOf);
+  // The person may tap back to an earlier category; when she moves on, the page follows her again.
+  const [picked, setPicked] = useState<number | null>(null);
+  useEffect(() => setPicked(null), [current]);
+  const shown = picked ?? current;
+  const page = shown === null ? undefined : pages.find((p) => p.n === shown);
   return (
-    <div style={{ height: "100%", overflowY: "auto" }}>
-      <div style={{ maxWidth: 880, margin: "0 auto", padding: "20px 0 64px" }}>
-        <header style={{ marginBottom: 30 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              marginBottom: 18,
-              padding: "8px 12px",
-              borderLeft: "3px solid var(--agent)",
-              background: "color-mix(in oklab, var(--agent) 8%, var(--paper))",
-              borderRadius: "var(--radius-sm)",
-            }}
-          >
-            {portrait !== undefined ? <img src={portrait} alt="" width={28} height={28} style={{ flex: "none" }} /> : null}
-            <span className="t-caption" style={{ color: "var(--fg-1)", fontSize: 13 }}>
-              {ended ? "Phoebe has finished checking your project against these criteria." : "Phoebe is checking your project against these criteria."}
-            </span>
-          </div>
-          <div className="eyebrow" style={{ marginBottom: 10 }}>
-            Eligibility worksheet
-          </div>
-          <h1 className="t-h3" style={{ margin: "0 0 10px" }}>
-            Which pathways could this project count on?
-          </h1>
-          <p className="t-body" style={{ margin: 0, color: "var(--fg-2)", maxWidth: "62ch" }}>
-            {PHOEBE_PAGE_WORDS.intro}
-          </p>
-        </header>
-
-        {TOOL_SECTIONS.map((part) => (
-          <PathwaySection key={part.pack} part={part} sheet={sheet} gsClass={gsClass} hers={herPacks.includes(part.pack)} resetsOnReload={resetsOnReload} />
-        ))}
-
-        <div style={{ borderTop: "1px solid var(--line)", margin: "38px 0 0" }} />
-
-        {/* Guidance that is not part of the eligibility criteria comes last, folded behind "Read more" (her ruling, 31 Dec 2026). */}
-        <details data-read-more="" style={{ marginTop: 24 }}>
-          <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 600, color: LOOK.colours.blue, minHeight: "var(--wb-tap, 36px)", display: "flex", alignItems: "center" }}>
-            {PHOEBE_PAGE_WORDS.readMore}
-          </summary>
-        <section aria-labelledby="wb-considerations-heading" style={{ marginTop: 16 }}>
-          <div className="eyebrow" style={{ marginBottom: 8 }}>
-            Guidance, not a gate
-          </div>
-          <h2 id="wb-considerations-heading" style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>
-            Ten selection considerations
-          </h2>
-          <FrameNote>
-          <p className="t-caption" style={{ margin: 0, lineHeight: 1.65, maxWidth: "68ch" }}>
-            These are for choosing well between projects that already qualify for volumetric water benefits. They help you choose — they are never a bar to entry, they carry
-            no ranking, and how much each one counts for is yours to decide, not ours.
-          </p>
-          </FrameNote>
-          {CONSIDERATION_GROUPS.map((group) => (
-            <div key={group.key} style={{ marginTop: 24 }}>
-              <h3 style={{ margin: "0 0 4px", fontSize: 14, fontWeight: 600, color: "var(--fg-1)" }}>{group.label}</h3>
-              <FrameNote>
-              <p className="t-caption" style={{ margin: "0 0 12px", lineHeight: 1.6 }}>
-                {group.note}
-              </p>
-              </FrameNote>
-              <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-                {CONSIDERATIONS.filter((c) => c.group === group.key).map((consideration) => (
-                  <li key={consideration.number} style={{ marginBottom: 8 }}>
-                    <ConsiderationRow consideration={consideration} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-        </details>
+    <div data-phoebe-page={shown ?? "start"}>
+      <style>{FADE_CSS}</style>
+      <div key={shown ?? "start"} className="wb-phoebe-fade">
+        {page === undefined ? (
+          <StartPage />
+        ) : (
+          <>
+            {ended ? <p style={{ margin: "0 0 16px", fontSize: 14, color: "var(--fg-2)" }}>{PHOEBE_PAGE_WORDS.finished}</p> : null}
+            <Steps pages={pages} shown={page.n} onPick={setPicked} />
+            <h2 style={{ margin: "16px 0 4px", fontSize: 20, fontWeight: 600 }}>{page.title}</h2>
+            <p style={{ margin: "0 0 16px", fontSize: 16, lineHeight: 1.5, color: "var(--fg-2)" }}>{page.line}</p>
+            <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              {page.rows.map((r) => (
+                <li key={keyOf(r)} style={{ marginBottom: 8 }}>
+                  <FrameRow id={keyOf(r)} on={keyOf(r) === focusKey} style={{ margin: 0, padding: 0, borderRadius: "var(--radius-md)" }}>
+                    <Row pack={r.pack} row={r.row} status={r.status} asked={keyOf(r) === focusKey} />
+                  </FrameRow>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
       </div>
+      <Tracker sheet={sheet} gsClass={gsClass} herPacks={herPacks} />
+      <ReadMore />
     </div>
   );
 }
 
-function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload }: { part: ToolSection; sheet: Sheet; gsClass: string; hers: boolean; resetsOnReload: boolean }) {
-  const context = contextFor(sheet, part.pack, gsClass);
-  const asked = askedRows(part.pack, context);
-  const state = pathwayState(sheet, part.pack, context);
-  const read = readiness(sheet, part.pack, context);
-  const worked = asked.some((row) => stateOf(sheet, part.pack, row.id).state !== "unchecked");
-  // The criteria appear as Phoebe reaches them: every row she has worked, then the next one. The rest wait behind one quiet
-  // button, so the page is not a wall of questions (her ruling, 31 Dec 2026).
-  const shown = visibleRows(asked, (row) => stateOf(sheet, part.pack, row.id).state);
-  const hidden = asked.length - shown.length;
-  const [showAll, setShowAll] = useState(false);
+/** The fade between pages; none for a person who asks for less motion. */
+const FADE_CSS =
+  "@keyframes wbPhoebeFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.wb-phoebe-fade{animation:wbPhoebeFade .32s ease-out}@media (prefers-reduced-motion: reduce){.wb-phoebe-fade{animation:none}[data-tracker-dot]{transition:none!important}}";
+
+function StartPage() {
   return (
-    <section aria-labelledby={`wb-pathway-${part.sectionId}`} style={{ marginTop: 28, opacity: hers ? 1 : 0.85 }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-        <h2 id={`wb-pathway-${part.sectionId}`} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
-          {pathwayName(part.pack)}
-        </h2>
-        <span className="t-caption" style={{ fontSize: 12 }}>
-          {PATHWAY_STATE_LABEL[state]}
-        </span>
+    <>
+      <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: "var(--fg-2)", maxWidth: "62ch" }}>{PHOEBE_PAGE_WORDS.intro}</p>
+      <div className="eyebrow" style={{ marginTop: 24 }}>
+        {PHOEBE_PAGE_WORDS.categoriesHeading}
       </div>
-      {!hers ? (
-        <p className="t-caption" style={{ margin: "8px 0 0", lineHeight: 1.65, maxWidth: "66ch" }}>
-          Phoebe does not read this pathway&rsquo;s cards yet, so nothing here is checked.
-        </p>
-      ) : (
-        <>
-          {worked ? (
-            <p className="t-caption" style={{ margin: "8px 0 14px", lineHeight: 1.65, maxWidth: "66ch" }}>
-              The reading from these rows: <strong style={{ color: "var(--fg-1)" }}>{READINESS_LABEL[read]}</strong>. This is a first screening, not an official decision.
-            </p>
-          ) : (
+      <ol style={{ listStyle: "none", margin: "8px 0 0", padding: 0 }}>
+        {CATEGORIES.map((c) => (
+          <li key={c.n} style={{ display: "flex", gap: 14, padding: "12px 0", borderBottom: "1px solid var(--line)" }}>
+            <span className="t-mono" style={{ fontSize: 14, color: "var(--agent)", width: 16, flex: "none" }}>
+              {c.n}
+            </span>
+            <span>
+              <span style={{ display: "block", fontSize: 16, fontWeight: 600, color: "var(--fg-1)" }}>{c.title}</span>
+              <span style={{ fontSize: 14, color: "var(--fg-2)" }}>{c.line}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function Steps({ pages, shown, onPick }: { pages: readonly CategoryPage[]; shown: number; onPick: (n: number) => void }) {
+  const at = pages.findIndex((p) => p.n === shown);
+  return (
+    <nav aria-label={PHOEBE_PAGE_WORDS.categoriesHeading} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      {pages.map((p) => (
+        <button
+          key={p.n}
+          type="button"
+          aria-label={p.title}
+          aria-current={p.n === shown ? "step" : undefined}
+          onClick={() => onPick(p.n)}
+          style={{ width: 28, height: 24, padding: 0, border: 0, background: "transparent", cursor: "pointer", display: "flex", alignItems: "center" }}
+        >
+          <span style={{ display: "block", width: 28, height: 4, borderRadius: 2, background: p.n === shown ? "var(--agent)" : p.rows.every((r) => r.status.state !== "unchecked") ? "color-mix(in srgb, var(--agent) 45%, white)" : "var(--line)" }} />
+        </button>
+      ))}
+      <span style={{ marginLeft: 6, fontSize: 14, color: "var(--fg-2)" }}>{PHOEBE_PAGE_WORDS.category(at + 1, pages.length)}</span>
+    </nav>
+  );
+}
+
+/** The funding pathways, at the bottom of every page: each dot glides along its scale as answers come in. */
+function Tracker({ sheet, gsClass, herPacks }: { sheet: Sheet; gsClass: string; herPacks: readonly string[] }) {
+  const w = PHOEBE_PAGE_WORDS;
+  return (
+    <section aria-label={w.tracker} style={{ borderTop: "1px solid var(--line)", marginTop: 28, paddingTop: 16 }}>
+      <div className="eyebrow">{w.tracker}</div>
+      {TOOL_SECTIONS.filter((p) => herPacks.includes(p.pack)).map((p) => {
+        const context = contextFor(sheet, p.pack, gsClass);
+        const read = readiness(sheet, p.pack, context);
+        const tally = counts(sheet, p.pack, context);
+        const total = Object.values(tally).reduce((a, b) => a + b, 0);
+        const pos = trackerPosition(read, tally.met, total);
+        return (
+          <div key={p.pack} data-tracker={p.pack} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 16, rowGap: 6, marginTop: 12, fontSize: 14 }}>
+            <span style={{ flex: "0 1 220px", color: "var(--fg-1)" }}>
+              {pathwayName(p.pack)} <span style={{ color: "var(--fg-2)" }}>· {READINESS_LABEL[read]}</span>
+            </span>
+            <div style={{ flex: "1 1 260px", position: "relative", height: 28, borderRadius: 14, background: "linear-gradient(90deg, #FBE9E9 0%, #FFF4DB 50%, #E6F5EC 100%)" }}>
+              <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: "var(--fg-2)" }}>{w.scale.low}</span>
+              <span style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", fontSize: 12, color: "var(--fg-2)" }}>{w.scale.middle}</span>
+              <span style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: "var(--fg-2)" }}>{w.scale.high}</span>
+              <span
+                data-tracker-dot=""
+                aria-hidden
+                style={{
+                  position: "absolute",
+                  top: 3,
+                  left: `calc(${pos}% - 11px)`,
+                  width: 22,
+                  height: 22,
+                  borderRadius: "50%",
+                  border: "2px solid #FFFFFF",
+                  boxSizing: "border-box",
+                  background: TRACKER_COLOUR[p.pack] ?? "var(--agent)",
+                  boxShadow: "0 1px 4px rgba(11,20,40,0.25)",
+                  transition: "left 0.9s cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              />
+            </div>
+          </div>
+        );
+      })}
+      <p style={{ margin: "12px 0 0", fontSize: 12, lineHeight: 1.6, color: "var(--fg-2)" }}>
+        {w.scaleKey.map(([label, means], i) => (
+          <span key={label}>
+            {i > 0 ? " " : null}
+            <strong style={{ color: "var(--fg-1)", fontWeight: 600 }}>{label}:</strong> {means}
+          </span>
+        ))}
+      </p>
+    </section>
+  );
+}
+
+/** Each pathway's dot in the colour of the agent who counts it: Calvin's Reef for carbon credits, Violet's Orchid for water benefits. */
+const TRACKER_COLOUR: Readonly<Record<string, string>> = { "gs-paa-v2.0": "#0E8A94", "vwba-2.0": "#A457D4" };
+
+/** The guidance beyond the criteria, last, behind Read more (the maintainer's ruling, 31 Dec 2026). */
+function ReadMore() {
+  return (
+    <details data-read-more="" style={{ marginTop: 20 }}>
+      <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 600, color: LOOK.colours.blue, minHeight: "var(--wb-tap, 36px)", display: "flex", alignItems: "center" }}>
+        {PHOEBE_PAGE_WORDS.readMore}
+      </summary>
+      <section aria-labelledby="wb-considerations-heading" style={{ marginTop: 12 }}>
+        <div className="eyebrow" style={{ marginBottom: 8 }}>
+          Guidance, not a gate
+        </div>
+        <h2 id="wb-considerations-heading" style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>
+          Ten selection considerations
+        </h2>
+        <FrameNote>
+          <p className="t-caption" style={{ margin: 0, lineHeight: 1.65, maxWidth: "68ch" }}>
+            These are for choosing well between projects that already qualify for volumetric water benefits. They help you choose — they are never a bar to entry, they carry
+            no ranking, and how much each one counts for is yours to decide, not ours.
+          </p>
+        </FrameNote>
+        {CONSIDERATION_GROUPS.map((group) => (
+          <div key={group.key} style={{ marginTop: 24 }}>
+            <h3 style={{ margin: "0 0 4px", fontSize: 14, fontWeight: 600, color: "var(--fg-1)" }}>{group.label}</h3>
             <FrameNote>
-              <p className="t-caption" style={{ margin: "8px 0 14px", lineHeight: 1.65, maxWidth: "66ch" }}>
-                Nothing has been checked yet. Rows change as you work through them with Phoebe
-                {resetsOnReload ? ", and they reset if you reload the page — this console keeps no memory between visits." : "."}
+              <p className="t-caption" style={{ margin: "0 0 12px", lineHeight: 1.6 }}>
+                {group.note}
               </p>
             </FrameNote>
-          )}
-          <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
-            {(showAll ? asked : shown).map((row) => (
-              <li key={row.id} style={{ marginBottom: 10 }}>
-                <Row pack={part.pack} row={row} status={stateOf(sheet, part.pack, row.id)} />
-              </li>
-            ))}
-          </ol>
-          {hidden > 0 ? (
-            <button
-              type="button"
-              data-more-criteria=""
-              aria-expanded={showAll}
-              onClick={() => setShowAll((v) => !v)}
-              style={{ background: "transparent", border: 0, padding: 0, cursor: "pointer", font: "inherit", fontSize: 14, color: LOOK.colours.blue, minHeight: "var(--wb-tap, 36px)" }}
-            >
-              {showAll ? PHOEBE_PAGE_WORDS.fewer : PHOEBE_PAGE_WORDS.more(hidden)}
-            </button>
-          ) : null}
-        </>
-      )}
-    </section>
+            <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              {CONSIDERATIONS.filter((c) => c.group === group.key).map((consideration) => (
+                <li key={consideration.number} style={{ marginBottom: 8 }}>
+                  <ConsiderationRow consideration={consideration} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+    </details>
   );
 }
 
 export { rowToolKey, worksheetToolKeys } from "./toolKeys.js";
 
-function Row({ pack, row, status }: { pack: string; row: ToolRow; status: RowStatus }) {
+function Row({ pack, row, status, asked = false }: { pack: string; row: ToolRow; status: RowStatus; asked?: boolean }) {
   const [open, setOpen] = useState(false);
   const panelId = rowToolKey(pack, row.id);
   const found: RowCard | undefined = cardFor(pack, row.card);
@@ -216,8 +260,11 @@ function Row({ pack, row, status }: { pack: string; row: ToolRow; status: RowSta
         aria-controls={panelId}
         style={{ width: "100%", display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 6, padding: "12px 16px", background: "transparent", border: 0, cursor: "pointer", textAlign: "left", font: "inherit", color: "inherit" }}
       >
-        <span style={{ flex: "1 1 220px", minWidth: 0, fontSize: 14, color: "var(--fg-1)" }}>{row.title}</span>
-        <StateBadge state={status.state} pathway={isPathwayRow(row)} />
+        <span style={{ flex: "1 1 220px", minWidth: 0, fontSize: 14, color: "var(--fg-1)", fontWeight: asked ? 500 : 400, display: "flex", alignItems: "center" }}>
+          {asked ? <AskedMarker /> : null}
+          {row.title}
+        </span>
+        {asked ? <span style={{ flex: "none", fontSize: 12, color: "var(--fg-2)" }}>{PHOEBE_PAGE_WORDS.asking}</span> : <StateBadge state={status.state} pathway={isPathwayRow(row)} />}
         <Chevron open={open} />
       </button>
       {open ? (

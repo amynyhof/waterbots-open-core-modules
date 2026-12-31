@@ -32,14 +32,17 @@ describe("her answer names the row (5b)", () => {
     const later = shownGroups(carbon.pack, context).flatMap((g) => g.rows);
     expect(later.length).toBeGreaterThan(0);
     const key = rowToolKey(carbon.pack, later[0]!.id);
-    const folded = renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={HER_PACKS} />);
-    expect(folded).not.toContain(`data-tool-key="${key}"`);
-    expect(folded).not.toContain("Done later");
-    expect(renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={HER_PACKS} focusKey={key} />)).toBe(folded);
+    const named = renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={HER_PACKS} focusKey={key} />);
+    expect(named).not.toContain(`data-tool-key="${key}"`);
+    expect(named).not.toContain("Done later");
+    expect(named).not.toContain("data-frame-on");
     expect(worksheetToolKeys()).not.toContain(key);
-    // A row she asks about is on the screen already.
+    // A row she asks about is on the screen, on its category's page.
     const asked = askedRows(carbon.pack, context)[0];
-    if (asked) expect(folded).toContain(`data-tool-key="${rowToolKey(carbon.pack, asked.id)}"`);
+    if (asked) {
+      const askedKey = rowToolKey(carbon.pack, asked.id);
+      expect(renderToStaticMarkup(<EligibilityWorksheet sheet={EMPTY_SHEET} gsClass="" herPacks={HER_PACKS} focusKey={askedKey} />)).toContain(`data-tool-key="${askedKey}"`);
+    }
   });
 });
 
