@@ -7,8 +7,9 @@
  *
  * The look is in `base.css` (`[data-calc-…]`), in the screen's `--agent` colour.
  */
-import type { ReactNode } from "react";
-import { FrameNote, FrameRow } from "./moduleFrame.js";
+import { useState, type ReactNode } from "react";
+import { LOOK, labelStyle } from "./look.js";
+import { FrameNote, FrameRow, useNotesShown } from "./moduleFrame.js";
 
 /** A value's tag, as Calvin's screen shows it. */
 export type CalcTagState = "entered" | "default" | "calculated" | "assumed";
@@ -171,5 +172,134 @@ function CalcLines({ lines }: { lines: readonly { text: string; tone?: "plain" |
       {warn.map(p)}
       {rest.length === 0 ? null : <FrameNote>{rest.map(p)}</FrameNote>}
     </>
+  );
+}
+
+// ── One calculator screen: what it calculates, the record, the performance, the formula ────────────────────────────
+
+/**
+ * THE WORDS EVERY CALCULATOR SCREEN SHARES (the maintainer, 31 Dec 2026, the CalcCalvin and CalcViolet boards on the Tighter controls
+ * canvas). Each screen answers three questions in the same order: what are we calculating, where does my project information live, and
+ * how is it worked out. The performance values sit between the record and the formula.
+ */
+export const CALC_WORDS = {
+  calculating: "What we are calculating",
+  record: "From your project record",
+  openRecord: "Open the record",
+  performance: "Expected project performance",
+  performanceLine: "Move these to match how you expect the project to perform, and watch the estimate change.",
+  worked: "How it is worked out",
+  showSteps: "Show the steps",
+  hideSteps: "Hide the steps",
+  yours: "your performance",
+  notesFoot: "The method's codes and sources show with Show notes.",
+} as const;
+
+/** The agent's colour, a shade darker, for a number set large in it. */
+const agentInk = `color-mix(in srgb, var(--agent, ${LOOK.colours.blue}) 82%, black)`;
+const agentSoft = `color-mix(in srgb, var(--agent, ${LOOK.colours.blue}) 7%, white)`;
+const eyebrow = { ...labelStyle, color: LOOK.colours.quiet } as const;
+const thin = `1px solid ${LOOK.colours.line}`;
+
+/** WHAT WE ARE CALCULATING: the label, the big number with its unit, and the line under it (the engine's figure; this draws it). */
+export function CalcHero({ about, value, unit, line }: { about: string; value: string; unit: string; line: ReactNode }) {
+  return (
+    <div data-calc-hero="">
+      <span style={eyebrow}>
+        {CALC_WORDS.calculating} · {about}
+      </span>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", marginTop: 6 }}>
+        <span data-calc-hero-value="" style={{ fontSize: 40, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.1, color: agentInk }}>
+          {value}
+        </span>
+        <span style={{ fontSize: LOOK.type.read, color: LOOK.colours.ink }}>{unit}</span>
+      </div>
+      <p style={{ margin: "6px 0 0", fontSize: LOOK.type.ui, lineHeight: 1.5, color: LOOK.colours.quiet, maxWidth: "62ch" }}>{line}</p>
+    </div>
+  );
+}
+
+/** One fact the record holds, as the screen shows it. */
+export interface CalcFact {
+  label: string;
+  value: ReactNode;
+}
+
+/** WHERE MY PROJECT INFORMATION LIVES: the facts the screen reads from the record, and the way to the record where the site has a page for it. */
+export function CalcRecordFacts({ facts, onOpenRecord }: { facts: readonly CalcFact[]; onOpenRecord?: () => void }) {
+  if (facts.length === 0 && onOpenRecord === undefined) return null;
+  return (
+    <div data-calc-record="" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 20px", padding: "12px 16px", borderRadius: 8, background: LOOK.colours.page }}>
+      <span style={eyebrow}>{CALC_WORDS.record}</span>
+      {facts.map((f) => (
+        <span key={f.label} data-calc-fact={f.label} style={{ fontSize: LOOK.type.ui, color: LOOK.colours.ink }}>
+          <span style={{ color: LOOK.colours.quiet }}>{f.label}</span> {f.value}
+        </span>
+      ))}
+      {onOpenRecord !== undefined ? (
+        <button type="button" data-calc-open-record="" onClick={onOpenRecord} style={{ marginLeft: "auto", font: "inherit", fontSize: LOOK.type.ui, color: LOOK.colours.blue, background: "none", border: 0, padding: 0, minHeight: 32, cursor: "pointer" }}>
+          {CALC_WORDS.openRecord}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** EXPECTED PROJECT PERFORMANCE: the heading and its line over the values the person can change (the calculator's rows). */
+export function CalcPerformance({ children }: { children: ReactNode }) {
+  return (
+    <section data-calc-performance="" aria-label={CALC_WORDS.performance}>
+      <div style={eyebrow}>{CALC_WORDS.performance}</div>
+      <p style={{ margin: "4px 0 10px", fontSize: LOOK.type.ui, color: LOOK.colours.quiet }}>{CALC_WORDS.performanceLine}</p>
+      <div style={{ border: thin, borderRadius: 8, padding: "4px 20px" }}>{children}</div>
+    </section>
+  );
+}
+
+/** One step of the formula: its sign, its words, its amount, and whether the person's performance values feed it. */
+export interface CalcFormulaStep {
+  op: "" | "×" | "−" | "+" | "→" | "=";
+  label: string;
+  amount: string;
+  yours?: boolean;
+}
+
+/**
+ * HOW IT IS WORKED OUT: the formula in plain words on one line, and its steps folded under it, the step the person's performance feeds
+ * marked. The method's own working (its codes and sources) is `children`, shown when the frame's Show notes switch is on. The steps'
+ * words and amounts are the calculator's, from its engine; this draws them.
+ */
+export function CalcFormula({ summary, steps, children }: { summary: ReactNode; steps: readonly CalcFormulaStep[]; children?: ReactNode }) {
+  const notes = useNotesShown();
+  const [open, setOpen] = useState(false);
+  return (
+    <section data-calc-formula="" style={{ border: thin, borderRadius: 8, padding: "14px 16px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <span style={eyebrow}>{CALC_WORDS.worked}</span>
+        <button type="button" data-calc-steps-toggle="" aria-expanded={open} onClick={() => setOpen((o) => !o)} style={{ marginLeft: "auto", font: "inherit", fontSize: LOOK.type.ui, color: LOOK.colours.blue, background: "none", border: 0, padding: 0, minHeight: 32, cursor: "pointer" }}>
+          {open ? CALC_WORDS.hideSteps : CALC_WORDS.showSteps}
+        </button>
+      </div>
+      <p data-calc-formula-summary="" style={{ margin: "8px 0 0", fontSize: LOOK.type.read, lineHeight: 1.45, color: LOOK.colours.ink }}>
+        {summary}
+      </p>
+      {open ? (
+        <div data-calc-formula-steps="" style={{ marginTop: 10, borderTop: thin, paddingTop: 6 }}>
+          {steps.map((st) => (
+            <div key={st.label} data-calc-formula-step="" {...(st.yours === true ? { "data-yours": "" } : {})} style={{ display: "grid", gridTemplateColumns: "28px minmax(0, 1fr) auto", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 6, background: st.yours === true ? agentSoft : "transparent" }}>
+              <span aria-hidden="true" style={{ fontFamily: LOOK.fonts.mono, fontSize: LOOK.type.read, color: LOOK.colours.quiet, textAlign: "center" }}>
+                {st.op}
+              </span>
+              <span style={{ fontSize: LOOK.type.ui, color: LOOK.colours.ink }}>
+                {st.label}
+                {st.yours === true ? <span style={{ fontSize: LOOK.type.small, color: agentInk }}> · {CALC_WORDS.yours}</span> : null}
+              </span>
+              <span style={{ fontSize: LOOK.type.ui, fontWeight: 600, whiteSpace: "nowrap", color: st.op === "=" ? agentInk : LOOK.colours.ink }}>{st.amount}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {children === undefined ? null : notes ? <div data-calc-formula-method="" style={{ marginTop: 12, borderTop: thin, paddingTop: 12 }}>{children}</div> : <p style={{ margin: "10px 0 0", fontSize: LOOK.type.small, color: LOOK.colours.quiet }}>{CALC_WORDS.notesFoot}</p>}
+    </section>
   );
 }

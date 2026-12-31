@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AGENT_NAMES, AGENT_TOOLS, compare, EXPECT, FILED_ASK, MONITORING_ASK, NAMES, PACKAGE_DAF, SITE_DAF, SITE_SOURCE, V2_ONLY } from "./check-screen-entry.mjs";
 
-const SLIDERS = 'aria-label="Anticipated performance"';
+const SLIDERS = 'aria-label="Expected project performance"';
 const goodRun = () => ({
   names: [...NAMES, "ReportHeading"],
   views: {

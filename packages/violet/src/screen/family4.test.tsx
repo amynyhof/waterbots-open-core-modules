@@ -122,12 +122,9 @@ describe("readable text (shared rule 21)", () => {
     expect(css).toMatch(/^\.violet-d3 \{[^}]*font-size: 16px;/m);
     for (const m of css.matchAll(/font-size: (\d+(?:\.\d+)?)px/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(14);
     expect(css).not.toMatch(/(?<![-\w])color: var\(--fg-4\)/);
-    expect(css).toContain(".violet-d3 { --fg-4: var(--fg-3, #5e6d77); --agent-text: color-mix(in oklab, var(--agent) 75%, #000000); }");
+    expect(css).toContain(".violet-d3 { --fg-4: var(--fg-3, #5e6d77); }");
     expect(css).toMatch(/\.violet-d3 select, \.violet-d3 textarea \{ font-size: 16px; \}/);
-    expect(css).toMatch(/\.violet-d3 \[data-tile\] \[data-status\] \{ padding: 0 5px; font-size: 14px; line-height: normal; \}/);
-    // Her tile's figure is a darker shade of Orchid, which passes the contrast test.
-    expect(css).toContain("--agent-text: color-mix(in oklab, var(--agent) 75%, #000000);");
-    expect(css).toMatch(/\.violet-d3 \[data-tile-total\] \{ min-height: 15px; color: var\(--agent-text\);/);
+    // Her hero figure is core's (CalcHero, 31 Dec 2026), in a darker shade of Orchid that passes the contrast test.
   });
 });
 

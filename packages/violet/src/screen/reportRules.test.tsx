@@ -42,7 +42,7 @@ describe("rule 47: her rows point to the numbered list", () => {
 describe("rule 53: the pathway's one name (F4.5)", () => {
   it("her screen and her report say Volumetric water benefits, never water benefits alone or the water estimate", () => {
     const html = renderToStaticMarkup(<D3Screen record={made()} />);
-    expect(html).toContain('<span data-pill="">Volumetric water benefits</span>');
+    expect(html).toContain("= volumetric water benefit");
     expect(theReport(html)).toContain("<h2>2. Volumetric water benefits estimate</h2>");
     const found = /.{30}(?:(?<!volumetric )water benefits?\b|water estimate|water-benefit).{10}/i.exec(html);
     expect(found?.[0]).toBeUndefined();

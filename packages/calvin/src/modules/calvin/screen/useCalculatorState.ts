@@ -117,9 +117,8 @@ export interface CalculatorOptions {
    */
   tables?: SiteTables;
   /**
-   * UNPIN THE FIGURE BLOCK (the maintainer's walk of the open site, 2026-11-16). The block above the equations shows
-   * the headline figures and stays pinned at the top while the reader scrolls. A site turns this on to let it scroll
-   * away with the page. Off by default: the block stays pinned. Either way it shows.
+   * No longer used (the maintainer's boards of 31 Dec 2026): the smaller figures are part of the method's working, under the formula,
+   * and only the hero is pinned. Still accepted, so a site that passes it keeps working.
    */
   unpinFigureBlock?: boolean;
   /**
@@ -165,8 +164,6 @@ export interface CalculatorState {
    * V1.0 is worked out or asked for: `legacyResult`, `waterfall` and `filedFnrbRefusal` stay null.
    */
   transition: boolean;
-  /** See `CalculatorOptions.unpinFigureBlock`. True when the figure block stays pinned while the page scrolls. */
-  figureBlockPinned: boolean;
   /** See `CalculatorOptions.hideExportButton`. True when the screens show Calvin's export buttons. */
   exportButton: boolean;
   /** Whose notes this place shows (`CalculatorOptions.notes`): the person's, Calvin's in the export, or none. */
@@ -507,7 +504,6 @@ export function useCalculatorState(project: CalvinProject, options: CalculatorOp
     sliders: showSliders(exAnteSliders, state),
     exAnteOnly,
     transition,
-    figureBlockPinned: !options.unpinFigureBlock,
     exportButton: !options.hideExportButton,
     notesKind,
     valueNotes,

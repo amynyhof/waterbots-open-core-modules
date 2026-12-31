@@ -85,12 +85,10 @@ describe("the anticipated-performance panel", () => {
   it("has no slider for still boiling: that stays a typed value", () => {
     expect(panel(seedCalcState(invented("HWT")))).not.toMatch(/boil/i);
   });
-  it("its headline is the engine's yearly credit, and moves as a slider moves", () => {
-    const before = seedCalcState(invented("CWS"));
-    const after = move(before, "days", 200);
-    const er = (s: CalcState) => fmt(computeScenario(toScenarioInput(s)).result.ER, 0);
-    expect(er(before)).not.toBe(er(after));
-    for (const s of [before, after]) expect(panel(s)).toMatch(new RegExp(`data-headline=""[^>]*>${er(s)}<`));
+  it("is the expected project performance, in core's words (the maintainer's board of 31 Dec 2026)", () => {
+    const html = panel(seedCalcState(invented("CWS")));
+    expect(html).toContain("Expected project performance");
+    expect(html).toContain("Move these to match how you expect the project to perform, and watch the estimate change.");
   });
 });
 

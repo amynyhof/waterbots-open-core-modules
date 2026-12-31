@@ -10,7 +10,7 @@ import EquationStack from "./EquationStack";
 import ExAntePanel from "./ExAntePanel";
 import { CalculatedTag, InRowNum, TagLegend, WithEqNums } from "./EquationStack";
 import ReportView, { type ReportSlots } from "./ReportView";
-import VersionTabs, { TabsNote, V2OnlyTab } from "./VersionTabs";
+import VersionTabs, { TabsNote } from "./VersionTabs";
 import { fmt, fmtExp } from "./format";
 import { fnrbSourceLine } from "./citations";
 import { missingFactsPrompt, type CalvinProject } from "./state";
@@ -19,6 +19,8 @@ import type { CalculatorState } from "./useCalculatorState";
 import { monitoringRange, refuseIn, type OutOfRange } from "./valueRanges";
 import { RangeMessage } from "@waterbots/core/rangedNumber";
 import { answerLabel } from "@waterbots/core/projectKinds";
+import { CalcFormula, CalcHero, CalcRecordFacts } from "@waterbots/core/calcFrame";
+import { CALVIN_SCREEN_WORDS, calvinFacts, calvinSteps } from "./content";
 
 /**
  * CalculatorWork — the calculator's WORK SURFACE (OPEN #72 step 2).
@@ -150,6 +152,10 @@ interface CalculatorWorkProps {
   header?: ReactNode;
   /** The host's sentence for why this seat is read-only; it takes the place of the Save button (S5). */
   readOnlyReason?: string;
+  /** The key Calvin's chat is asking about (his reply's `asking`): that value's row is marked the module frame's way. */
+  asking?: string | null;
+  /** Opens the project record, where the site has a page for it: the "Open the record" link beside the facts. */
+  onOpenRecord?: () => void;
 }
 
 /**
@@ -172,7 +178,7 @@ export default function CalculatorWork(props: CalculatorWorkProps) {
   );
 }
 
-function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: CalculatorWorkProps) {
+function WorkSurface({ calc, project, appVersion, tab, otherTab, report, asking, onOpenRecord }: CalculatorWorkProps) {
   const {
     state,
     patch,
@@ -444,16 +450,32 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
     </section>
   );
 
+  /** The method's own working: the smaller figures with their sources, the key to the tags, and the equations step by step. */
+  const methodWorking = (
+    <div className="flex flex-col gap-3" data-method-working="">
+      {figureBlock}
+      <details open className="calvin-fold" data-fold="equations">
+        <summary className="calvin-fold-title">
+          <span className="eyebrow">The calculation, step by step</span>
+        </summary>
+        <div className="flex flex-col gap-3">
+          <TagLegend />
+          <EquationStack result={result} state={state} patch={patch} canonPopulation={project.population?.served} seed={seed} sliders={calc.sliders} tables={calc.tables} screening={calc.exAnteOnly} recordPage={project.recordPage !== false} />
+        </div>
+      </details>
+    </div>
+  );
+
   return (
     <CalvinSeat readOnly={readOnly}>
       {/* ── Calculator tab ── */}
       {tab === "calculator" ? withNotes(
-        <>
-          {/* THE PINNED HEADER (0.5.0). The main credit figures, the V1.0 and V2.0 tiles in tCO₂e a year, stay at the
-              top while the reader scrolls, whatever the site sets. The smaller figures sit right under them: pinned
-              with them by default, scrolling with the page when the site sets `unpinFigureBlock`. On a phone only the
-              tiles stay pinned (`styles.css`), so the header never fills the screen. Everything below can collapse. */}
-          <div className="calvin-pin" data-pinned-header="" data-figure-block={calc.figureBlockPinned ? "pinned" : "scrolls"}>
+        <div data-calc-screen="" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {/* THE THREE QUESTIONS (the maintainer's CalcCalvin board, 31 Dec 2026), in the same order as Violet's. What are we
+              calculating: the hero, pinned at the top while the reader scrolls (F4.41); a project credited under V1.0 keeps its two
+              version tiles there. Where does my project information live: the record's facts. Then the expected performance, and how
+              it is worked out: the formula in plain words, its steps folded, and the method's own working with Show notes. */}
+          <div className="calvin-pin" data-pinned-header="" data-figure-block="scrolls">
             <div className="calvin-pin-main" data-pinned-main="">
               {comparison ? (
                 <VersionTabs
@@ -464,13 +486,12 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
                   showNote={false}
                 />
               ) : (
-                <V2OnlyTab paaER={paaResult.result.ER} showNote={false} />
+                <div data-view="v2-only"><CalcHero about={CALVIN_SCREEN_WORDS.about} value={fmt(paaResult.result.ER, 0)} unit={CALVIN_SCREEN_WORDS.unit} line={CALVIN_SCREEN_WORDS.line("v2.0")} /></div>
               )}
             </div>
-            {calc.figureBlockPinned ? figureBlock : null}
           </div>
-          <TabsNote transition={comparison !== null} />
-          {calc.figureBlockPinned ? null : figureBlock}
+          {comparison ? <TabsNote /> : null}
+          <CalcRecordFacts facts={calvinFacts(project, state, calc.tables)} {...(onOpenRecord !== undefined ? { onOpenRecord } : {})} />
 
           {warning ? (
             <div
@@ -483,20 +504,21 @@ function WorkSurface({ calc, project, appVersion, tab, otherTab, report }: Calcu
             </div>
           ) : null}
 
-          {/* EVERYTHING BELOW THE HEADER CAN COLLAPSE (0.5.0): the sliders and the equations, each behind its own
-              title. Both start open. The key to the tags sits with the equations, where the tags are read. */}
-          {calc.sliders ? <ExAntePanel state={state} result={result} patch={patch} /> : null}
+          {calc.sliders ? <ExAntePanel state={state} result={result} patch={patch} asking={asking ?? null} /> : null}
 
-          <details open className="calvin-fold" data-fold="equations">
-            <summary className="calvin-fold-title">
-              <span className="eyebrow">The calculation, step by step</span>
-            </summary>
-            <div className="flex flex-col gap-3">
-              <TagLegend />
-              <EquationStack result={result} state={state} patch={patch} canonPopulation={project.population?.served} seed={seed} sliders={calc.sliders} tables={calc.tables} screening={calc.exAnteOnly} recordPage={project.recordPage !== false} />
-            </div>
-          </details>
-        </>,
+          {/* Where a site shows no sliders (the paid site, an ex-post run), the values are typed in the working itself, so it stays
+              in view; elsewhere it is the method's own working, shown with Show notes. */}
+          {calc.sliders ? (
+            <CalcFormula summary={CALVIN_SCREEN_WORDS.summary} steps={calvinSteps(result)}>
+              {methodWorking}
+            </CalcFormula>
+          ) : (
+            <>
+              <CalcFormula summary={CALVIN_SCREEN_WORDS.summary} steps={calvinSteps(result)} />
+              {methodWorking}
+            </>
+          )}
+        </div>,
       ) : null}
 
       {/* ── A tab the host owns (the paid site's transition checklist) ── */}

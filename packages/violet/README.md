@@ -30,6 +30,10 @@ VWBA is a way to count the water a project gives back.
 The water and carbon calculators sit side by side. They are never added together. Whether one project may claim
 both is an open question (N14 in `BUILD_PLAN.md`).
 
+## Changes in 0.14.0
+
+The maintainer's CalcViolet board, 31 Dec 2026 (core 0.12.26 with it). Nothing she computes changed. Her screen reads as Calvin's, from core's shared parts: what we are calculating (water provided to people, in million litres a year, from her engine's m³), the record's facts (and "Open the record" when the site passes `onOpenRecord`), the expected project performance (her slider, or her typed box on the paid site), and how it is worked out (one plain line, its steps folded under it from her engine's own values). `asking`, her chat's last asked key, marks the box it names the module frame's way. Her smaller figures, her step rows and what must be true for the method are her working, shown with Show notes. `violetProgress` gives the frame's count of her performance values given. Her old tile and its styles are gone.
+
 ## Changes in 0.13.9
 
 The maintainer, 25 Dec 2026 (F4.41): her screen is drawn from core's one calculator frame, laid out as Calvin's templates. Her own title and card are gone; her slider and her paid typed box have Calvin's line (label, tag, box, unit); her tags are his; her step-by-step is his fold-open rows, each with its note on the paid site. Nothing she computes changed.

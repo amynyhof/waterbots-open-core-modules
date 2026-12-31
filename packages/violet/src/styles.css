@@ -5,7 +5,7 @@
    under .violet-d3, so nothing reaches the rest of a page. */
 
 /* ONE CALCULATOR FRAME (the maintainer, 25 Dec 2026, F4.41): her screen sits open on the tool page as Calvin's does, with no card or title of its own; the tool page has the title. */
-.violet-d3 { display: flex; flex-direction: column; gap: 12px; min-width: 0; color: var(--fg-1); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; }
+.violet-d3 { display: flex; flex-direction: column; gap: 20px; min-width: 0; color: var(--fg-1); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; }
 .violet-d3 [data-status] { align-self: flex-start; margin: 0; padding: 1px 10px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--agent) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--agent) 40%, transparent); color: var(--fg-2); font-size: 14px; font-weight: 600; }
 
 /* Choices: the view, the option, full or limited access. The chosen one carries the accent. */
@@ -61,13 +61,6 @@
 
 /* The header card: it stays at the top. A thin top edge and a faint wash in the agent's colour. */
 .violet-d3 [data-pinned-header] { position: sticky; top: var(--wb-pin-top); z-index: 10; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-top: 3px solid var(--agent); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: linear-gradient(180deg, color-mix(in oklab, var(--agent) 7%, var(--card)) 0, var(--card) 64px); box-shadow: 0 1px 0 var(--line); }
-.violet-d3 [data-tiles] { display: flex; align-items: flex-end; gap: 4px; border-bottom: 1px solid var(--line); }
-.violet-d3 [data-tile] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 12px; border: 1px solid var(--agent); border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--card); box-shadow: inset 0 -2px 0 var(--agent); }
-.violet-d3 [data-pills] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.violet-d3 [data-pill] { padding: 0 4px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--agent) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--agent) 40%, transparent); color: var(--fg-1); font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.1em; line-height: normal; text-transform: uppercase; }
-.violet-d3 [data-tile] [data-status] { padding: 0 5px; font-size: 14px; line-height: normal; }
-.violet-d3 [data-tile-name] { color: var(--fg-1); font-size: 14px; font-weight: 600; line-height: 1.35; }
-.violet-d3 [data-tile-total] { min-height: 15px; color: var(--agent-text); font-family: var(--font-mono); font-size: 14px; font-weight: 700; line-height: normal; }
 
 /* The smaller figures and the source line, as Calvin's. */
 .violet-d3 [data-figure-numbers] { padding: 14px 20px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); }
@@ -78,7 +71,6 @@
 .violet-d3 [data-figure-label] { flex-basis: 100%; color: var(--fg-3); font-size: 14px; line-height: 1.25; }
 .violet-d3 [data-figure-unit] { flex-basis: 100%; margin-top: -3px; color: var(--fg-3); font-family: var(--font-mono); font-size: 14px; line-height: normal; }
 .violet-d3 [data-provenance] { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--fg-3); font-size: 14px; }
-.violet-d3 [data-under] { margin: 0; color: var(--fg-3); font-size: 14px; }
 
 /* The parts that fold: the title is the toggle, with a small arrow that turns when it opens. */
 .violet-d3 [data-fold] { display: block; min-width: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); }
@@ -93,7 +85,6 @@
 .violet-d3 [data-eyebrow] { color: var(--fg-3); font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .violet-d3 [data-headline] { margin-left: auto; color: var(--fg-3); font-size: 14px; }
 .violet-d3 [data-headline] b { margin: 0 2px; color: var(--fg-1); font-family: var(--font-mono); font-size: 17px; font-weight: 600; }
-.violet-d3 [data-caption] { margin: 0; color: var(--fg-3); font-size: 14px; }
 .violet-d3 [data-slider-box] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .violet-d3 [data-unit] { color: var(--fg-3); font-family: var(--font-mono); font-size: 14px; }
 
@@ -123,7 +114,7 @@
 /* READABLE TEXT (family 4, rule 21): her body text is 16 pixels and no label is under 14. Every text colour passes the
    normal contrast test, so no text uses the faintest grey (`--fg-4`), only the next one. A box's text is 16 pixels, so a
    phone does not zoom in when it is tapped. Her printed report keeps its own sizes (core's report frame). */
-.violet-d3 { --fg-4: var(--fg-3, #5e6d77); --agent-text: color-mix(in oklab, var(--agent) 75%, #000000); }
+.violet-d3 { --fg-4: var(--fg-3, #5e6d77); }
 .violet-d3 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .violet-d3 select, .violet-d3 textarea { font-size: 16px; }
 
 /* On a phone only the tile stays at the top, so the header never fills the screen. */

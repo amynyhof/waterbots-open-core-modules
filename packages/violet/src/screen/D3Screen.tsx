@@ -22,7 +22,10 @@ import { RangeMessage, useRangedNumber } from "@waterbots/core/rangedNumber";
 import { exportNoteLines, labelledNoteLines, notesAt, personNoteLines, RowNote, ValueNotesProvider, type NoteLine } from "@waterbots/core/notes";
 import { agentStyle } from "@waterbots/core/agentColours";
 import { householdSizeDefault } from "@waterbots/core/householdSize";
-import { CalcSlider, CalcStepRow, CalcTag, CalcValueBox } from "@waterbots/core/calcFrame";
+import { CalcFormula, CalcHero, CalcPerformance, CalcRecordFacts, CalcSlider, CalcStepRow, CalcTag, CalcValueBox, type CalcFact, type CalcFormulaStep } from "@waterbots/core/calcFrame";
+import { AskedMarker, askedHere } from "@waterbots/core/askedMarker";
+import { FrameRow } from "@waterbots/core/moduleFrame";
+import { countryName } from "@waterbots/core/countryNames";
 import { printReport, type ExportMode, type ExportOutcome } from "@waterbots/core/print";
 import { ExportControl, isoDay } from "@waterbots/core/report";
 import { EXPORT_WORDS } from "@waterbots/core/consoleWords";
@@ -56,14 +59,14 @@ const VIEW_LABEL = D3_VIEW_WORDS;
 
 /** The new words on her screen (J5). Every other line was already on it, or is the engine's own. */
 export const SCREEN_WORDS = {
-  /** The sentence under the header card. */
-  under: "The volumetric water benefit is the water the project provides, less the water this supply gave before it.",
-  /** Beside the headline figure, on the part that folds. */
+  /** What we are calculating (the maintainer's CalcViolet board, 31 Dec 2026), and its unit. */
+  about: "Water provided to people",
+  unit: "million litres a year",
+  line: "A first estimate under the VWBA 2.0 guidebook, method D-3, from the details given so far. It moves as you change the values below.",
+  /** The formula in plain words. */
+  summary: "Safe water people have with the project − safe water they had before = volumetric water benefit",
+  /** Beside the headline figure, on the monitoring part. */
   headline: "Volumetric water benefit a year",
-  /** Over the sliders. */
-  sliders: "For a planned project, move the slider to match how it is expected to run, or type an exact number.",
-  /** Over the typed boxes, where a site shows no sliders (the Paid site). */
-  boxes: "For a planned project, type the figure you expect. Until you do, the assumed value is used.",
   calculation: "The calculation, step by step",
   /** The one Export name on every screen and both sites (family 4, rule 13): core's. */
   export: EXPORT_WORDS.button,
@@ -82,6 +85,8 @@ interface BoxProps {
   disabled: boolean;
   input: D3Input;
   restore: (was: D3Input) => void;
+  /** The key Violet's chat is asking about (her reply's `asking`): the box it names is marked while it is blank. */
+  asking: string | null;
 }
 
 /** A box that refuses a number outside its range, with the message under it (value ranges, ruled 2026-11-23). */
@@ -104,6 +109,7 @@ function SliderRow({ s, set, ...box }: { s: D3Slider; set: (n: number) => void }
       min={s.floor}
       max={s.ceiling}
       disabled={disabled}
+      on={askedHere(box.asking, s.key, box.input[s.key] === undefined)}
       onSlide={set}
       ends={{ floor: `${s.floor} ${s.unit}`, ceiling: `${s.ceiling} ${s.unit}` }}
       sources={`From ${s.floor} (${s.floorSource}) to ${s.ceiling} (${s.ceilingSource}). Starts at: ${s.startSource}.`}
@@ -146,6 +152,7 @@ function SliderAsBox({ s, entered, set, ...box }: { s: D3Slider; entered: boolea
   return (
     <CalcValueBox
       id={s.key}
+      on={askedHere(box.asking, s.key, !entered)}
       label={s.label}
       tag={tag}
       unit={s.unit}
@@ -176,8 +183,11 @@ function SliderAsBox({ s, entered, set, ...box }: { s: D3Slider; entered: boolea
 function NumberBox({ label, value, set, ...box }: { label: string; value: number | undefined; set: (n: number | undefined) => void } & BoxProps) {
   const { disabled } = box;
   const b = useBox(box, value, set, () => set(undefined));
+  const asked = askedHere(box.asking, box.range, value === undefined);
   return (
+    <FrameRow id={box.range} on={asked}>
     <label>
+      {asked ? <AskedMarker /> : null}
       {label}
       <input
         type="number"
@@ -192,6 +202,7 @@ function NumberBox({ label, value, set, ...box }: { label: string; value: number
       />
       <RangeMessage message={b.message} />
     </label>
+    </FrameRow>
   );
 }
 
@@ -259,6 +270,39 @@ const THIRD_FIGURE: Record<D3Option, D3ValueKey | null> = {
   metered: null,
 };
 
+/** Her figure in million litres, as the hero shows it beside Calvin's (display only: the engine's m³, a thousand litres each). */
+function millionLitres(m3: number | null): string {
+  return m3 === null ? "—" : (m3 / 1000).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** The facts her screen reads from the record: where the project is and the people it serves, as Calvin's screen shows them. */
+export function violetFacts(input: D3Input): CalcFact[] {
+  const out: CalcFact[] = [];
+  if (input.country) out.push({ label: "Location", value: countryName(input.country) });
+  const pop = input.population;
+  if (pop?.served !== undefined && pop.mode !== undefined) out.push({ label: "People served", value: `${pop.served.toLocaleString("en-GB")} ${pop.mode === "households" ? "households" : "people"}` });
+  return out;
+}
+
+/** The steps under her formula, from the engine's own values: with the project, less before, gives the benefit. */
+export function violetSteps(result: D3Result): CalcFormulaStep[] {
+  const v = (key: D3ValueKey) => result.values.find((x) => x.key === key);
+  const litres = (m3: number | null | undefined) => (m3 === null || m3 === undefined ? "—" : `${millionLitres(m3)} million L a year`);
+  const withP = v("withProjectM3PerYear");
+  const before = v("withoutProjectM3PerYear");
+  return [
+    { op: "", label: withP?.label ?? "Water with the project", amount: litres(result.withProjectM3PerYear), yours: true },
+    { op: "−", label: before?.label ?? "Water this supply gave before the project", amount: litres(typeof before?.used === "number" ? before.used : typeof before?.value === "number" ? before.value : null) },
+    { op: "=", label: SCREEN_WORDS.about, amount: litres(result.vwbM3PerYear) },
+  ];
+}
+
+/** How many of her performance values the person has given, for the module frame's count in the header ("1 of 1 answered"). */
+export function violetProgress(result: D3Result, input: D3Input): { done: number; total: number } {
+  if (input.view !== "ex-ante") return { done: 0, total: 0 };
+  return { done: result.sliders.filter((s) => input[s.key] !== undefined).length, total: result.sliders.length };
+}
+
 export interface D3ScreenProps {
   /**
    * HER STATE, FROM `useD3State` (J5). A site whose chat fills her screen calls the hook itself and passes it here. Then
@@ -314,6 +358,10 @@ export interface D3ScreenProps {
   recordPage?: boolean;
   /** The footer's lines for her own Export, as every report takes them (rules 45 and 46). */
   reportFooter?: { kept?: string | null; contact?: ReactNode };
+  /** The key Violet's chat is asking about (her reply's `asking`): that value's row is marked the module frame's way. */
+  asking?: string | null;
+  /** Opens the project record, where the site has a page for it: the "Open the record" link beside the facts. */
+  onOpenRecord?: () => void;
 }
 
 export default function D3Screen({
@@ -334,6 +382,8 @@ export default function D3Screen({
   recordPage = true,
   reportFooter,
   carried,
+  asking = null,
+  onOpenRecord,
 }: D3ScreenProps) {
   const own = useD3State(
     givenState !== undefined
@@ -375,7 +425,7 @@ export default function D3Screen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [printRun]);
 
-  const box = (range: D3NumberKey): BoxProps => ({ range, disabled: readOnly, input, restore: update });
+  const box = (range: D3NumberKey): BoxProps => ({ range, disabled: readOnly, input, restore: update, asking });
 
   function setNote(key: string, text: string, label: string) {
     if (readOnly || notesKind !== "person") return;
@@ -422,21 +472,7 @@ export default function D3Screen({
     </span>
   );
 
-  /** The hero tile: her figure, in the same format and height as Calvin's. Her draft label sits on it. */
-  const tile = (
-    <div data-pinned-main="">
-      <div data-tiles="">
-        <div data-tile="" aria-label="Volumetric water benefit, VWBA 2.0 D-3">
-          <div data-pills="">
-            <span data-pill="">Volumetric water benefits</span>
-          </div>
-          <span data-tile-name="">VWBA 2.0 D-3</span>
-          <span data-tile-total="">{vwb !== null ? `${shown(vwb)} m³/yr` : ""}</span>
-        </div>
-      </div>
-    </div>
-  );
-  /** The smaller figures and the source line, right under the tile. */
+  /** The smaller figures and the source line: part of the method's working, shown with Show notes. */
   const figureBlock = (
     <section data-figure-numbers="">
       <div data-figure-tiles="">
@@ -452,13 +488,15 @@ export default function D3Screen({
 
   const screen = (
     <section className="violet-d3" data-view={input.view} data-place={place} aria-label="Volumetric water benefit, VWBA 2.0 D-3" style={agentStyle("violet") as CSSProperties}>
-      {/* THE HEADER CARD (J5). It stays at the top while the reader scrolls. On a phone only the tile stays. */}
-      <div data-pinned-header="" data-figure-block={unpinFigureBlock ? "scrolls" : "pinned"}>
-        {tile}
-        {unpinFigureBlock ? null : figureBlock}
+      {/* THE THREE QUESTIONS (the maintainer's CalcViolet board, 31 Dec 2026), in the same order as Calvin's. What are we
+          calculating: the hero, pinned at the top while the reader scrolls. Where does my project information live: the record's
+          facts. Then the expected performance, and how it is worked out, with the method's own working behind Show notes. */}
+      <div data-pinned-header="" data-figure-block="scrolls">
+        <div data-pinned-main="">
+          <CalcHero about={SCREEN_WORDS.about} value={millionLitres(vwb)} unit={vwb !== null ? SCREEN_WORDS.unit : ""} line={SCREEN_WORDS.line} />
+        </div>
       </div>
-      <p data-under="">{SCREEN_WORDS.under}</p>
-      {unpinFigureBlock ? figureBlock : null}
+      <CalcRecordFacts facts={violetFacts(input)} {...(onOpenRecord !== undefined ? { onOpenRecord } : {})} />
 
       {lockView === undefined ? (
         <div role="group" aria-label="View">
@@ -499,8 +537,8 @@ export default function D3Screen({
 
       {input.view === "ex-ante" ? (
         result.sliders.length > 0 ? (
-          <Fold name="sliders" title="Anticipated performance" headline={headline}>
-            <p data-caption="">{sliders ? SCREEN_WORDS.sliders : SCREEN_WORDS.boxes}</p>
+          <div data-fold="sliders">
+          <CalcPerformance>
             {result.sliders.map((s) =>
               sliders ? (
                 <SliderRow key={s.key} s={s} {...box(s.key)} set={(n) => update(patchNumber(input, s.key, n))} />
@@ -508,7 +546,8 @@ export default function D3Screen({
                 <SliderAsBox key={s.key} s={s} entered={input[s.key] !== undefined} {...box(s.key)} set={(n) => update(patchNumber(input, s.key, n))} />
               ),
             )}
-          </Fold>
+          </CalcPerformance>
+          </div>
         ) : null
       ) : (
         <Fold name="monitoring" title="Monitoring data" headline={headline}>
@@ -526,45 +565,50 @@ export default function D3Screen({
 
       {error !== null ? <p role="alert">{error}</p> : null}
 
-      <Fold name="calculation" title={SCREEN_WORDS.calculation}>
-        <div data-result>
-          {/* ONE CALCULATOR FRAME (F4.41): each value is one of core's step rows, as Calvin's derivation rows; it folds open to show
-              how it is worked out and where it comes from. */}
-          {result.values.map((v) => {
-            const step = result.steps.find((st) => st.label === v.label);
-            const capped = v.value !== v.used;
-            return (
-              <CalcStepRow key={v.key} id={v.key} label={v.label} tag={v.origin} amount={`${shown(v.value)} ${v.value !== null ? v.unit : ""}`.trim()}>
-                {step ? <p data-calc-how="">{step.how} = {shown(step.value)} {step.unit}</p> : null}
-                {capped ? <p data-used="">The sum uses {shown(v.used)} {v.unit}.</p> : null}
-                <p data-source="">{v.source}</p>
-                {v.value !== null && v.note ? <p data-engine-note="">{v.note}</p> : null}
-                {showsPersonNotes ? <RowNote noteKey={v.key} label={v.label} /> : null}
-              </CalcStepRow>
-            );
-          })}
+      <CalcFormula summary={SCREEN_WORDS.summary} steps={violetSteps(result)}>
+        <div data-method-working="">
+          {figureBlock}
+          <Fold name="calculation" title={SCREEN_WORDS.calculation}>
+            <div data-result>
+              {/* ONE CALCULATOR FRAME (F4.41): each value is one of core's step rows, as Calvin's derivation rows; it folds open to show
+                  how it is worked out and where it comes from. */}
+              {result.values.map((v) => {
+                const step = result.steps.find((st) => st.label === v.label);
+                const capped = v.value !== v.used;
+                return (
+                  <CalcStepRow key={v.key} id={v.key} label={v.label} tag={v.origin} amount={`${shown(v.value)} ${v.value !== null ? v.unit : ""}`.trim()}>
+                    {step ? <p data-calc-how="">{step.how} = {shown(step.value)} {step.unit}</p> : null}
+                    {capped ? <p data-used="">The sum uses {shown(v.used)} {v.unit}.</p> : null}
+                    <p data-source="">{v.source}</p>
+                    {v.value !== null && v.note ? <p data-engine-note="">{v.note}</p> : null}
+                    {showsPersonNotes ? <RowNote noteKey={v.key} label={v.label} /> : null}
+                  </CalcStepRow>
+                );
+              })}
 
-          {result.notes.length > 0 ? (
-            <ul aria-label="Notes">
-              {result.notes.map((n) => (
-                <li key={n}>{n}</li>
+              {result.notes.length > 0 ? (
+                <ul aria-label="Notes">
+                  {result.notes.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              ) : null}
+
+              <p data-vwb>
+                Volumetric water benefit: {shown(vwb)} {vwb !== null ? "m³ a year" : ""}
+              </p>
+            </div>
+          </Fold>
+
+          <Fold name="conditions" title="What must be true for this method" open={false}>
+            <ul aria-label="What must be true for this method">
+              {result.conditions.map((c) => (
+                <li key={c}>{c}</li>
               ))}
             </ul>
-          ) : null}
-
-          <p data-vwb>
-            Volumetric water benefit: {shown(vwb)} {vwb !== null ? "m³ a year" : ""}
-          </p>
+          </Fold>
         </div>
-      </Fold>
-
-      <Fold name="conditions" title="What must be true for this method" open={false}>
-        <ul aria-label="What must be true for this method">
-          {result.conditions.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ul>
-      </Fold>
+      </CalcFormula>
 
       <div data-foot="">
         <p>This is an estimate, not a checked result. Only an independent auditor checks a claim.</p>
