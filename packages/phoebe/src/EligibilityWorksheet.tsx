@@ -17,6 +17,8 @@ import { safeHref } from "@waterbots/core/links";
 import { toolKey } from "@waterbots/core/toolFocus";
 import type { PartState } from "@waterbots/core/agentMap";
 import { rowToolKey } from "./toolKeys.js";
+import { PHOEBE_PAGE_WORDS, visibleRows } from "./page.js";
+import { LOOK } from "@waterbots/core/look";
 import { CONSIDERATIONS, CONSIDERATION_GROUPS, cardFor, routeFor, type Citation, type Consideration, type RowCard } from "./cards.js";
 import { PATHWAY_STATE_LABEL, READINESS_LABEL, TOOL_SECTIONS, askedRows, isPathwayRow, type ToolRow, type ToolSection } from "./generated/worksheet.generated.js";
 import { STATE_LABEL, contextFor, nothingLeftToAsk, pathwayName, pathwayState, phoebeDone, readiness, stateColour, stateOf, type RowStateId, type RowStatus, type Sheet } from "./worksheet.js";
@@ -57,7 +59,7 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrai
   const ended = part !== undefined ? part === "finished" : (checkEnded ?? (phoebeDone(sheet, gsClass) || nothingLeftToAsk(sheet, gsClass)));
   return (
     <div style={{ height: "100%", overflowY: "auto" }}>
-      <div style={{ maxWidth: 880, margin: "0 auto", padding: "28px 16px 64px" }}>
+      <div style={{ maxWidth: 880, margin: "0 auto", padding: "20px 0 64px" }}>
         <header style={{ marginBottom: 30 }}>
           <div
             style={{
@@ -82,25 +84,9 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrai
           <h1 className="t-h3" style={{ margin: "0 0 10px" }}>
             Which pathways could this project count on?
           </h1>
-          <FrameNote>
           <p className="t-body" style={{ margin: 0, color: "var(--fg-2)", maxWidth: "62ch" }}>
-            One section per pathway. Phoebe works through the rows that can be answered from the idea itself, and where one is not met she says what would
-            change it, or, on the rare row that cannot change, why. Nothing here is a pass or a fail: each pathway ends in a plain reading of how ready it looks.
+            {PHOEBE_PAGE_WORDS.intro}
           </p>
-          <div style={{ marginTop: 22 }}>
-            <div className="eyebrow" style={{ marginBottom: 8 }}>
-              Why start here
-            </div>
-            <p className="t-caption" style={{ margin: "0 0 10px", lineHeight: 1.7, maxWidth: "66ch" }}>
-              Eligibility is the first step on any funding path, and it is worth taking before the others. Quantifying a benefit, finding partners, agreeing
-              attribution, reporting for years afterwards — none of that matters if the project cannot generate a countable benefit in the first place. Answering that
-              question early saves the work that would otherwise be spent finding out late.
-            </p>
-            <p className="t-caption" style={{ margin: 0, lineHeight: 1.7, maxWidth: "66ch" }}>
-              This is a first screening, not an official decision.
-            </p>
-          </div>
-          </FrameNote>
         </header>
 
         {TOOL_SECTIONS.map((part) => (
@@ -109,11 +95,16 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrai
 
         <div style={{ borderTop: "1px solid var(--line)", margin: "38px 0 0" }} />
 
-        <section aria-labelledby="wb-considerations-heading" style={{ marginTop: 30 }}>
+        {/* Guidance that is not part of the eligibility criteria comes last, folded behind "Read more" (her ruling, 31 Dec 2026). */}
+        <details data-read-more="" style={{ marginTop: 24 }}>
+          <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 600, color: LOOK.colours.blue, minHeight: "var(--wb-tap, 36px)", display: "flex", alignItems: "center" }}>
+            {PHOEBE_PAGE_WORDS.readMore}
+          </summary>
+        <section aria-labelledby="wb-considerations-heading" style={{ marginTop: 16 }}>
           <div className="eyebrow" style={{ marginBottom: 8 }}>
             Guidance, not a gate
           </div>
-          <h2 id="wb-considerations-heading" style={{ margin: "0 0 8px", fontSize: 17, fontWeight: 600 }}>
+          <h2 id="wb-considerations-heading" style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>
             Ten selection considerations
           </h2>
           <FrameNote>
@@ -140,6 +131,7 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, portrai
             </div>
           ))}
         </section>
+        </details>
       </div>
     </div>
   );
@@ -151,6 +143,11 @@ function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload }: { part: 
   const state = pathwayState(sheet, part.pack, context);
   const read = readiness(sheet, part.pack, context);
   const worked = asked.some((row) => stateOf(sheet, part.pack, row.id).state !== "unchecked");
+  // The criteria appear as Phoebe reaches them: every row she has worked, then the next one. The rest wait behind one quiet
+  // button, so the page is not a wall of questions (her ruling, 31 Dec 2026).
+  const shown = visibleRows(asked, (row) => stateOf(sheet, part.pack, row.id).state);
+  const hidden = asked.length - shown.length;
+  const [showAll, setShowAll] = useState(false);
   return (
     <section aria-labelledby={`wb-pathway-${part.sectionId}`} style={{ marginTop: 28, opacity: hers ? 1 : 0.85 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
@@ -180,12 +177,23 @@ function PathwaySection({ part, sheet, gsClass, hers, resetsOnReload }: { part: 
             </FrameNote>
           )}
           <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
-            {asked.map((row) => (
+            {(showAll ? asked : shown).map((row) => (
               <li key={row.id} style={{ marginBottom: 10 }}>
                 <Row pack={part.pack} row={row} status={stateOf(sheet, part.pack, row.id)} />
               </li>
             ))}
           </ol>
+          {hidden > 0 ? (
+            <button
+              type="button"
+              data-more-criteria=""
+              aria-expanded={showAll}
+              onClick={() => setShowAll((v) => !v)}
+              style={{ background: "transparent", border: 0, padding: 0, cursor: "pointer", font: "inherit", fontSize: 14, color: LOOK.colours.blue, minHeight: "var(--wb-tap, 36px)" }}
+            >
+              {showAll ? PHOEBE_PAGE_WORDS.fewer : PHOEBE_PAGE_WORDS.more(hidden)}
+            </button>
+          ) : null}
         </>
       )}
     </section>
@@ -206,17 +214,14 @@ function Row({ pack, row, status }: { pack: string; row: ToolRow; status: RowSta
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={panelId}
-        style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, padding: "13px 16px", background: "transparent", border: 0, cursor: "pointer", textAlign: "left", font: "inherit", color: "inherit" }}
+        style={{ width: "100%", display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 6, padding: "12px 16px", background: "transparent", border: 0, cursor: "pointer", textAlign: "left", font: "inherit", color: "inherit" }}
       >
-        <span className="t-mono" aria-hidden style={{ fontSize: 11, color: "var(--fg-3)", flex: "none", minWidth: 18 }}>
-          {row.id}
-        </span>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: "var(--fg-1)" }}>{row.title}</span>
+        <span style={{ flex: "1 1 220px", minWidth: 0, fontSize: 14, color: "var(--fg-1)" }}>{row.title}</span>
         <StateBadge state={status.state} pathway={isPathwayRow(row)} />
         <Chevron open={open} />
       </button>
       {open ? (
-        <div id={panelId} style={{ padding: "2px 16px 16px 48px" }}>
+        <div id={panelId} style={{ padding: "2px 16px 16px" }}>
           {found ? (
             <p className="t-body" style={{ margin: "0 0 12px", color: "var(--fg-2)", fontSize: 14 }}>
               {found.plain}
@@ -276,14 +281,11 @@ function ConsiderationRow({ consideration }: { consideration: Consideration }) {
         aria-controls={panelId}
         style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, padding: "11px 16px", background: "transparent", border: 0, cursor: "pointer", textAlign: "left", font: "inherit", color: "inherit" }}
       >
-        <span className="t-mono" aria-hidden style={{ fontSize: 11, color: "var(--fg-3)", flex: "none", width: 14 }}>
-          {consideration.number}
-        </span>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, color: "var(--fg-2)" }}>{consideration.title}</span>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: "var(--fg-2)" }}>{consideration.title}</span>
         <Chevron open={open} />
       </button>
       {open ? (
-        <div id={panelId} style={{ padding: "2px 16px 16px 44px" }}>
+        <div id={panelId} style={{ padding: "2px 16px 16px" }}>
           <p className="t-body" style={{ margin: "0 0 12px", color: "var(--fg-2)", fontSize: 14 }}>
             {consideration.summary}
           </p>
