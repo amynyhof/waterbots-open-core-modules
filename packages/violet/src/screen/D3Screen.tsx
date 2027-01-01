@@ -493,7 +493,7 @@ export default function D3Screen({
           facts. Then the expected performance, and how it is worked out, with the method's own working behind Show notes. */}
       <div data-pinned-header="" data-figure-block="scrolls">
         <div data-pinned-main="">
-          <CalcHero about={SCREEN_WORDS.about} value={millionLitres(vwb)} unit={vwb !== null ? SCREEN_WORDS.unit : ""} line={SCREEN_WORDS.line} />
+          <CalcHero about={SCREEN_WORDS.about} value={vwb === null ? "" : millionLitres(vwb)} unit={vwb !== null ? SCREEN_WORDS.unit : ""} line={SCREEN_WORDS.line} />
         </div>
       </div>
       <CalcRecordFacts facts={violetFacts(input)} {...(onOpenRecord !== undefined ? { onOpenRecord } : {})} />

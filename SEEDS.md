@@ -364,9 +364,9 @@ Packed twice from the pull request's branch with the same result, after the READ
 
 | Release | Tag | SHA-256 of the packed file |
 |---|---|---|
-| Core 0.12.26 | `core-v0.12.26` | `5f91d957246ab215da6e91cf41668cab371c2b20486853e6416e1aff21257831` |
-| Calvin 0.15.0 | `calvin-v0.15.0` | `fd7c0bfda38122f1a97ce60fe1a07561749f77056089afc81f30d4de27f20e53` |
-| Violet 0.14.0 | `violet-v0.14.0` | `1dc034010a516b2e877d8e35353db34041266b480f4422a8f605b594e8eab806` |
+| Core 0.12.26 | `core-v0.12.26` | `60c2691ba1c9683e3f41de928e66ce41974df7fafde57b849a39b1857d40101f` |
+| Calvin 0.15.0 | `calvin-v0.15.0` | `924cf7c06ae1784b13678e521d239b0823c17557aefde0a8c0c667b7bc9f9930` |
+| Violet 0.14.0 | `violet-v0.14.0` | `1728eeb81d8a0caa62644043aebb77b47fd2678c2566d14ccd6eb6ff6f234304` |
 
 ### Core 0.12.25 (sprint 2: the chat's shell one screen high, F4.62, and the bar's links behind the menu under 1024 px, F4.63; core only)
 

@@ -201,19 +201,21 @@ const agentSoft = `color-mix(in srgb, var(--agent, ${LOOK.colours.blue}) 7%, whi
 const eyebrow = { ...labelStyle, color: LOOK.colours.quiet } as const;
 const thin = `1px solid ${LOOK.colours.line}`;
 
-/** WHAT WE ARE CALCULATING: the label, the big number with its unit, and the line under it (the engine's figure; this draws it). */
+/** WHAT WE ARE CALCULATING: the label, the big number with its unit, and the line under it (the engine's figure; this draws it). An empty `value` (no figure yet) draws no number. */
 export function CalcHero({ about, value, unit, line }: { about: string; value: string; unit: string; line: ReactNode }) {
   return (
     <div data-calc-hero="">
       <span style={eyebrow}>
         {CALC_WORDS.calculating} · {about}
       </span>
+      {value === "" ? null : (
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", marginTop: 6 }}>
         <span data-calc-hero-value="" style={{ fontSize: 40, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.1, color: agentInk }}>
           {value}
         </span>
         <span style={{ fontSize: LOOK.type.read, color: LOOK.colours.ink }}>{unit}</span>
       </div>
+      )}
       <p style={{ margin: "6px 0 0", fontSize: LOOK.type.ui, lineHeight: 1.5, color: LOOK.colours.quiet, maxWidth: "62ch" }}>{line}</p>
     </div>
   );

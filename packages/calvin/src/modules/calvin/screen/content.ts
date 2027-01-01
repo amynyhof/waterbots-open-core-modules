@@ -1,7 +1,7 @@
 import type { CalcFact, CalcFormulaStep } from "@waterbots/core/calcFrame";
 import type { ScenarioResult, SiteTables } from "../engine";
 import { hasWaterSides, sliderLabel, sliderSpecs } from "./exAnte";
-import { fmt, fmtExp } from "./format";
+import { fmt } from "./format";
 import { calvinRecordRows } from "./ReportView";
 import type { CalcState, CalvinProject } from "./state";
 
@@ -36,7 +36,7 @@ export function calvinSteps(result: ScenarioResult): CalcFormulaStep[] {
     v2
       ? { op: "", label: "Water counted, after the method's adjustments for water quality and use", amount: litres(r.Q_adj), yours: true }
       : { op: "", label: "Water counted", amount: litres(r.Q_y), yours: true },
-    { op: "×", label: "Emissions from boiling each litre the old way", amount: `${fmtExp(r.EF_b, 3)} t per L` },
+    { op: "×", label: "Emissions from boiling each litre the old way", amount: `${r.EF_b.toPrecision(4)} t per L` },
     v2
       ? { op: "→", label: "Emissions before the project, less the share already on safe water and the method's downward adjustment", amount: tonnes(r.BE_CB) }
       : { op: "→", label: "Emissions before the project", amount: tonnes(r.BE) },
