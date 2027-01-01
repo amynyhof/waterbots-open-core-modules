@@ -31,7 +31,9 @@ function mount(p: CalvinProject, options: CalculatorOptions = {}, tab = "calcula
 /** The markup inside the pinned header, and what follows it. */
 function split(html: string): { pin: string; after: string } {
   const start = html.indexOf('class="calvin-pin"');
-  const end = html.indexOf("data-tabs-note");
+  // The pin ends at the note under two version tiles, or, for a new project, at the record's facts under the hero.
+  const notes = html.indexOf("data-tabs-note");
+  const end = notes > -1 ? notes : html.indexOf("data-calc-record");
   expect(start).toBeGreaterThan(-1);
   expect(end).toBeGreaterThan(start);
   return { pin: html.slice(start, end), after: html.slice(end) };
@@ -52,21 +54,21 @@ describe("1. the intro note", () => {
 });
 
 describe("2. the pinned header", () => {
-  it("holds the main credit tile and, by default, the smaller figures right under it", () => {
+  it("holds what we are calculating: the hero, with the engine's yearly credit (the maintainer's board of 31 Dec 2026)", () => {
     const { pin, after } = split(mount(project()).html);
     expect(pin).toContain("data-pinned-main");
+    expect(pin).toContain("data-calc-hero");
+    expect(pin).toContain("tonnes of CO₂ a year");
     expect(pin).toMatch(/PAA v2\.0/);
-    expect(pin).toContain("tCO₂e/yr");
-    expect(pin).toContain("data-figure-numbers");
-    expect(after).not.toContain("data-figure-numbers");
-  });
-  it("keeps the main tile pinned when a site sets unpinFigureBlock, and lets the smaller figures scroll", () => {
-    const { html } = mount(project(), { unpinFigureBlock: true });
-    const { pin, after } = split(html);
-    expect(html).toContain('data-figure-block="scrolls"');
-    expect(pin).toContain("tCO₂e/yr");
     expect(pin).not.toContain("data-figure-numbers");
     expect(after).toContain("data-figure-numbers");
+  });
+  it("puts the smaller figures in the method's working, whatever a site sets for unpinFigureBlock", () => {
+    const { html } = mount(project(), { unpinFigureBlock: true });
+    const { pin, after } = split(html);
+    expect(pin).toContain("tonnes of CO₂ a year");
+    expect(pin).not.toContain("data-figure-numbers");
+    expect(after).toMatch(/data-method-working=""[\s\S]*data-figure-numbers/);
   });
   it("pins both tiles and the transition delta for a project credited under V1.0", () => {
     const { pin, after } = split(mount(transitionProject).html);
@@ -75,18 +77,19 @@ describe("2. the pinned header", () => {
     expect(pin).toContain("Transition delta (PAA − Legacy)");
     expect(after).toContain("Difference attributable to the methodology transition");
   });
-  it("puts the sentence under the tiles below the header, where it scrolls", () => {
+  it("says the method on the hero, so a new project needs no sentence under it", () => {
     const { pin, after } = split(mount(project()).html);
-    expect(pin).not.toContain("A new project: its credits");
-    expect(after).toContain("A new project: its credits are worked out under V2.0");
+    expect(pin).toContain("A first estimate under the Gold Standard&#x27;s PAA v2.0");
+    expect(after).not.toContain("A new project: its credits");
   });
   it("is pinned by Calvin's own stylesheet, with a setting for a site's own top bar", () => {
     expect(styles).toMatch(/\.calvin-pin \{[^}]*position: sticky;[^}]*top: var\(--calvin-pin-top, 0px\);/);
     expect(styles).toMatch(/@media \(max-width: 639px\) \{\s*\.calvin-pin \{ display: contents; \}\s*\.calvin-pin-main \{[^}]*position: sticky;/);
   });
-  it("lets the sliders and the equations collapse, both open at the start", () => {
+  it("shows the expected performance, the formula, and the equations open inside the method's working", () => {
     const { html } = mount(project(), { exAnteSliders: true });
-    expect(html).toMatch(/<details open="" class="calvin-fold[^"]*"[^>]*data-fold="sliders"/);
+    expect(html).toContain("data-calc-performance");
+    expect(html).toContain("data-calc-formula");
     expect(html).toMatch(/<details open="" class="calvin-fold"[^>]*data-fold="equations"/);
     expect(html).toContain("The calculation, step by step");
   });

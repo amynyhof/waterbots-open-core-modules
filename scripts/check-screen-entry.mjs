@@ -112,12 +112,12 @@ const TSCONFIG = {
 
 /** What each rendered view must and must not hold. Plain text from the screens, not numbers. */
 export const EXPECT = {
-  exAnte: { has: ['aria-label="Anticipated performance"', "How much water will the system produce in a year?"], lacks: ["Q_m — metered volume"] },
-  exAnteFromSavedExPost: { has: ['aria-label="Anticipated performance"', "How much water will the system produce in a year?"], lacks: ["Q_m — metered volume"] },
+  exAnte: { has: ['aria-label="Expected project performance"', "How much water will the system produce in a year?"], lacks: ["Q_m — metered volume"] },
+  exAnteFromSavedExPost: { has: ['aria-label="Expected project performance"', "How much water will the system produce in a year?"], lacks: ["Q_m — metered volume"] },
   exPostNeedsMonitoring: { has: [MONITORING_ASK, "data-needed-dot"], lacks: ["Q_m — metered volume", PACKAGE_DAF] },
-  exPost: { has: ["Q_m — metered volume", PACKAGE_DAF, "From the operation log or sensor"], lacks: [MONITORING_ASK, 'aria-label="Anticipated performance"', SITE_SOURCE] },
+  exPost: { has: ["Q_m — metered volume", PACKAGE_DAF, "From the operation log or sensor"], lacks: [MONITORING_ASK, 'aria-label="Expected project performance"', SITE_SOURCE] },
   // His report is his part of core's one report (family 4, rules 45 to 52): its words, not the old frame's titles.
-  exPostReport: { has: ["print-report", 'data-view="ex-post"', "These figures use the values measured while the project ran."], lacks: ['aria-label="Anticipated performance"', SITE_SOURCE] },
+  exPostReport: { has: ["print-report", 'data-view="ex-post"', "These figures use the values measured while the project ran."], lacks: ['aria-label="Expected project performance"', SITE_SOURCE] },
   siteTable: { has: ["Q_m — metered volume", SITE_DAF, SITE_SOURCE], lacks: [PACKAGE_DAF] },
   siteTableReport: { has: ["print-report", SITE_DAF, SITE_SOURCE], lacks: [PACKAGE_DAF] },
   newProject: { has: [V2_ONLY, "PAA v2.0"], lacks: [...TRANSITION, FILED_ASK] },

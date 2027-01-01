@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AskedMarker, askedHere } from "@waterbots/core/askedMarker";
+import { FrameRow } from "@waterbots/core/moduleFrame";
 import { useReadOnlySeat } from "../../core/readOnly";
 import type { ScenarioResult } from "../engine";
 import { EditGlyph, InRowNum, StateBadge } from "./EquationStack";
@@ -18,10 +20,12 @@ import { METERED, refuseIn } from "./valueRanges";
  * other, one plain line says it will not change the figure until it drops below the first. Every number is the
  * engine's; this computes nothing.
  */
-export default function WaterSides({ state, result, patch }: {
+export default function WaterSides({ state, result, patch, asking = null }: {
   state: CalcState;
   result: ScenarioResult;
   patch: (p: Partial<CalcState>) => void;
+  /** The key Calvin's chat is asking about: the production row is marked while he asks for it and it is blank. */
+  asking?: string | null;
 }) {
   const sets = limitingSide(state, result);
   const specs = sliderSpecs(state).filter((s) => s.key === "litres" || s.key === "days");
@@ -37,7 +41,7 @@ export default function WaterSides({ state, result, patch }: {
       <Side side="production" sets={sets}
         waits={sets === "use" && state.meteredVolumeL != null ? W.productionWaits : null}
         total={state.meteredVolumeL != null ? <>{fmt(state.meteredVolumeL, 0)} L a year</> : <span data-not-given="" className="text-fg-2">{W.notGiven}</span>}>
-        <ProductionSlider state={state} result={result} patch={patch} />
+        <ProductionSlider state={state} result={result} patch={patch} asked={askedHere(asking, "meteredVolumeL", state.meteredVolumeL == null)} />
       </Side>
     </div>
   );
@@ -71,7 +75,7 @@ function Side({ side, sets, waits, total, children }: { side: WaterSide; sets: W
  * (`data-empty`, Calvin's stylesheet), and reads "Not given yet", so it never looks set; setting it gives the value. The
  * pencil types a larger figure.
  */
-function ProductionSlider({ state, result, patch }: { state: CalcState; result: ScenarioResult; patch: (p: Partial<CalcState>) => void }) {
+function ProductionSlider({ state, result, patch, asked }: { state: CalcState; result: ScenarioResult; patch: (p: Partial<CalcState>) => void; asked: boolean }) {
   const readOnly = useReadOnlySeat();
   const track = productionTrack(state, result);
   const given = state.meteredVolumeL != null;
@@ -82,9 +86,10 @@ function ProductionSlider({ state, result, patch }: { state: CalcState; result: 
     if (refuse(litres) === null) patch({ meteredVolumeL: litres });
   }
   return (
+    <FrameRow id="meteredVolumeL" on={asked}>
     <div className="py-2" data-slider="production">
       <div className="calvin-row flex items-baseline gap-2">
-        <span className="t-caption flex-1 text-fg-2" data-production-question="">{W.productionQuestion}</span>
+        <span className="t-caption flex-1 text-fg-2" data-production-question="">{asked ? <AskedMarker /> : null}{W.productionQuestion}</span>
         <span className="inline-flex min-w-0 flex-wrap items-baseline gap-2">
           {given ? <StateBadge state="entered" tip={W.enteredTip} /> : null}
           <EditGlyph title="Type the planned production, in liters a year" />
@@ -112,5 +117,6 @@ function ProductionSlider({ state, result, patch }: { state: CalcState; result: 
       </div>
       {given ? null : <p className="t-caption mt-1 text-fg-2" data-start="" style={{ fontSize: 14 }}>{W.blank}</p>}
     </div>
+    </FrameRow>
   );
 }

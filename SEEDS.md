@@ -358,6 +358,16 @@ Packed twice from the pull request's branch with the same result. No other packa
 | Wellington 0.12.3 | `wellington-v0.12.3` | `6cbba585badd7a88ecf35086651403f55d6ed62cf13ed15d7f35778c6bff8cf8` |
 | Violet 0.13.8 | `violet-v0.13.8` | `12078add19107f21ffa7403f0f877c0883a1d398330490ea2804652f214cb76d` |
 
+### Core 0.12.26, Calvin 0.15.0 and Violet 0.14.0 (sprint 2: one calculator screen in three questions, the maintainer's CalcCalvin and CalcViolet boards of 31 Dec)
+
+Packed twice from the pull request's branch with the same result, after the READMEs' version lines were in. Calvin's engine and data are unchanged: only his screen moved.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.26 | `core-v0.12.26` | `60c2691ba1c9683e3f41de928e66ce41974df7fafde57b849a39b1857d40101f` |
+| Calvin 0.15.0 | `calvin-v0.15.0` | `924cf7c06ae1784b13678e521d239b0823c17557aefde0a8c0c667b7bc9f9930` |
+| Violet 0.14.0 | `violet-v0.14.0` | `1728eeb81d8a0caa62644043aebb77b47fd2678c2566d14ccd6eb6ff6f234304` |
+
 ### Core 0.12.25 (sprint 2: the chat's shell one screen high, F4.62, and the bar's links behind the menu under 1024 px, F4.63; core only)
 
 Packed twice from the pull request's branch with the same result, after the README's version line was in. No other package moved; Calvin is unchanged.

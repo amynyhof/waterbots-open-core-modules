@@ -67,7 +67,7 @@ describe("a new project", () => {
   it("shows one V2.0 header with its own total, and no V1.0 tab or transition line", () => {
     const { calc, html } = mount(project());
     expect(html).toContain('data-view="v2-only"');
-    expect(html).toContain("A new project: its credits are worked out under V2.0");
+    expect(html).toContain("A first estimate under the Gold Standard&#x27;s PAA v2.0");
     expect(html).not.toContain("Legacy V1.0");
     expect(html).not.toContain("Transition delta");
     expect(html).not.toContain("Filed V1.0 fNRB needed");

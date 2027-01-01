@@ -98,12 +98,10 @@ describe("4 and 5. the lens note and the slider intro", () => {
     expect(lens).not.toContain("formula row");
     expect(lens).not.toContain("→");
   });
-  it("words the slider intro as asked", () => {
+  it("words the slider intro as the maintainer's board of 31 Dec 2026 asks", () => {
     const s = seedCalcState(project());
     const html = renderToStaticMarkup(<ExAntePanel state={s} result={computeScenario(toScenarioInput(s))} patch={noop} />);
-    expect(html.replace(/\s+/g, " ")).toContain(
-      "For a planned project, move the sliders to match its expected performance. To type an exact number, tap the pencil.",
-    );
+    expect(html.replace(/\s+/g, " ")).toContain("Move these to match how you expect the project to perform, and watch the estimate change.");
   });
 });
 

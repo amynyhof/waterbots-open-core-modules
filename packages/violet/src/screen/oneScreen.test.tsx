@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { emptyRecord, setValueNote, type ProjectRecord } from "@waterbots/core/record";
 import { agentNotesLabel, NOTE_WORDS } from "@waterbots/core/notes";
 import { ReadOnlySeat } from "@waterbots/core/readOnly";
-import D3Screen, { SCREEN_WORDS, type D3ScreenProps } from "./D3Screen.js";
+import D3Screen, { SCREEN_WORDS, violetSteps, type D3ScreenProps } from "./D3Screen.js";
 import { REPORT_WORDS } from "./D3Report.js";
 import { computeD3 } from "../d3/compute.js";
 import { d3InputFromRecord } from "../record.js";
@@ -39,35 +39,40 @@ const parts = (html: string) => {
 
 describe("her header card, like Calvin's", () => {
   const { screen } = parts(render({ record: made(), place: "free-site", lockView: "ex-ante" }));
-  const pin = screen.slice(screen.indexOf("data-pinned-header"), screen.indexOf("data-under"));
+  const pin = screen.slice(screen.indexOf("data-pinned-header"), screen.indexOf("data-calc-record"));
+  const working = screen.slice(screen.indexOf("data-method-working"));
 
-  it("stays at the top, with her hero number in a tile, and no draft label (25 Dec 2026)", () => {
-    expect(pin).toContain('<span data-pill="">Volumetric water benefits</span>');
+  it("stays at the top: what we are calculating, her figure in million litres, and no draft label (the maintainer's board of 31 Dec 2026)", () => {
+    expect(pin).toContain("data-calc-hero");
+    expect(pin).toContain("What we are calculating · Water provided to people");
     expect(pin).not.toContain("data-status");
-    expect(pin).toContain('<span data-tile-name="">VWBA 2.0 D-3</span>');
+    expect(pin).toContain("A first estimate under the VWBA 2.0 guidebook, method D-3");
     const r = computeD3({ ...d3InputFromRecord(made(), "ex-ante") });
-    expect(pin).toContain(`<span data-tile-total="">${r.vwbM3PerYear!.toLocaleString("en")} m³/yr</span>`);
+    expect(pin).toContain(`>${(r.vwbM3PerYear! / 1000).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`);
+    expect(pin).toContain("million litres a year");
   });
 
-  it("holds three smaller figures, each the engine's value with its tag, and a source line", () => {
-    expect(pin).toContain('data-figure="withProjectM3PerYear"');
-    expect(pin).toContain('data-figure="withoutProjectM3PerYear"');
-    expect(pin).toContain('data-figure="peopleServed"');
-    expect(pin).toMatch(/VWBA 2\.0 D-3 Volume Provided · \d+ defaults? · \d+ assumed/);
+  it("keeps three smaller figures, each the engine's value with its tag, and a source line, in the method's working", () => {
+    expect(working).toContain('data-figure="withProjectM3PerYear"');
+    expect(working).toContain('data-figure="withoutProjectM3PerYear"');
+    expect(working).toContain('data-figure="peopleServed"');
+    expect(working).toMatch(/VWBA 2\.0 D-3 Volume Provided · \d+ defaults? · \d+ assumed/);
   });
 
-  it("has the sentence under it, and the parts that fold, in Calvin's order", () => {
-    expect(screen).toContain(SCREEN_WORDS.under);
+  it("says the formula in plain words, and keeps the parts in Calvin's order", () => {
+    expect(screen).toContain(SCREEN_WORDS.summary);
     const order = ['data-fold="facts"', 'data-fold="sliders"', 'data-fold="calculation"', 'data-fold="conditions"'].map((f) => screen.indexOf(f));
     expect(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1]!))).toBe(true);
     expect(screen).toMatch(/<details data-fold="conditions">/);
   });
 
-  it("can let the smaller figures scroll, as Calvin's can", () => {
-    const html = parts(render({ record: made(), unpinFigureBlock: true })).screen;
-    const pinned = html.slice(html.indexOf("data-pinned-header"), html.indexOf("data-under"));
-    expect(pinned).not.toContain("data-figure-numbers");
-    expect(html).toContain("data-figure-numbers");
+  it("never pins the smaller figures, as Calvin's screen does not", () => {
+    for (const unpin of [true, false]) {
+      const html = parts(render({ record: made(), unpinFigureBlock: unpin })).screen;
+      const pinned = html.slice(html.indexOf("data-pinned-header"), html.indexOf("data-calc-record"));
+      expect(pinned).not.toContain("data-figure-numbers");
+      expect(html).toContain("data-figure-numbers");
+    }
   });
 
   it("each sum folds open to show its formula, in core's step rows (F4.41)", () => {
@@ -84,7 +89,7 @@ describe("sliders and typed boxes, as on Calvin's screens", () => {
     const html = render({ record: made(), place: "paid-site" });
     expect(html).not.toMatch(/type="range"/);
     expect(html).toContain('data-calc-slider="daysOfAccessPerYear" data-calc-box=""');
-    expect(html).toContain(SCREEN_WORDS.boxes);
+    expect(html).toContain("Expected project performance");
   });
 
   it("a site can still choose", () => {
@@ -227,9 +232,30 @@ describe("no sum changes", () => {
   it("the figure is the same on every place, with or without notes", () => {
     const figures = (["free-site", "paid-site", "agent-commons", "mcp", undefined] as const).map((place) => {
       const html = render({ record: setValueNote(made(), "violet", "peopleServed", "x", at), ...(place ? { place } : {}), exAnteSliders: true });
-      return html.match(/<span data-tile-total="">([^<]*)<\/span>/)![1];
+      return html.match(/<span data-calc-hero-value=""[^>]*>([^<]*)<\/span>/)![1];
     });
     expect(new Set(figures).size).toBe(1);
-    expect(figures[0]).toBe(`${computeD3(d3InputFromRecord(made(), "ex-ante")).vwbM3PerYear!.toLocaleString("en")} m³/yr`);
+    expect(figures[0]).toBe((computeD3(d3InputFromRecord(made(), "ex-ante")).vwbM3PerYear! / 1000).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  });
+});
+
+describe("the three questions, as on Calvin's screen (the maintainer's boards of 31 Dec 2026)", () => {
+  it("reads the record's facts, and opens the record where the site has a page for it", () => {
+    const html = render({ record: made(), onOpenRecord: () => {} });
+    expect(html).toContain("From your project record");
+    expect(html).toContain("1,200 people");
+    expect(html).toContain("Open the record");
+  });
+  it("steps from the water with the project, less the water before, to the benefit, the engine's own figures", () => {
+    const r = computeD3(d3InputFromRecord(made(), "ex-ante"));
+    const steps = violetSteps(r);
+    expect(steps.map((s) => s.op)).toEqual(["", "−", "="]);
+    expect(steps[2]!.amount).toBe(`${(r.vwbM3PerYear! / 1000).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} million L a year`);
+  });
+  it("marks the box she is asking about while it is blank", () => {
+    const r = made();
+    delete r.facts.withoutProjectM3PerYear;
+    const html = render({ record: r, asking: "withoutProjectM3PerYear" });
+    expect(html).toMatch(/data-frame-row="withoutProjectM3PerYear" data-frame-on=""[\s\S]*data-asked-marker/);
   });
 });

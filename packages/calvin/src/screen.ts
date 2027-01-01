@@ -27,6 +27,8 @@ export { calvinReportPart, calvinRecordRows, SourceText, type CalvinReportProps 
 // `<SourceRef id={GS_V2.id} at="§3.3.1" />` inside a slot.
 export { ALL_CALVIN_SOURCES, CALVIN_SOURCE_OF, CDM_TOOL33, DAF_TOOL, FNRB_TOOL, GS_V1, GS_V2, MOFUSS_2024, UN_HH, UN_WPP, calvinSources } from "./modules/calvin/screen/reportSources.js";
 export { default as VersionTabs } from "./modules/calvin/screen/VersionTabs.js";
+// The module frame's count of his performance values given (the maintainer's boards of 31 Dec 2026), for a site's `ToolPage` `progress`.
+export { calvinProgress } from "./modules/calvin/screen/content.js";
 export { calvinAgentNoteLines } from "./modules/calvin/agent/exportNotes.js";
 // His seal pack, written from his inputs (`onInputsChange`), for the free site's seal (B C8).
 export { calvinPack, calvinPackInputs, type CalvinCarried } from "./modules/calvin/screen/sealPack.js";
