@@ -112,7 +112,9 @@ describe("prefill from the chat: the box's own list, a blank box, and his line",
   test("a value off the box's list is refused, whatever was said", () => {
     const r = prefillForm(newProjectRecord(), [{ box: "stage", value: "almost done" }, { box: "country", value: "Kenya" }], "We are almost done in Kenya.");
     expect(r.filled).toEqual([]);
-    expect(r.refused.map((x) => x.why)).toEqual(["not a value this box takes", "not a value this box takes"]);
+    // His stage off the list gives way to core's own reading of her words, which names none here (the builder's walk of 31 Dec, F1.173);
+    // his country off the list is refused with its reason.
+    expect(r.refused.map((x) => x.why)).toEqual(["not a value this box takes"]);
   });
 
   test("nothing the person typed is written over", () => {

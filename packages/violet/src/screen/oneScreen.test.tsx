@@ -259,3 +259,12 @@ describe("the three questions, as on Calvin's screen (the maintainer's boards of
     expect(html).toMatch(/data-frame-row="withoutProjectM3PerYear" data-frame-on=""[\s\S]*data-asked-marker/);
   });
 });
+
+describe("her choices carry the asked mark (the builder's walk of 31 Dec, F4.66)", () => {
+  it("marks how the volume is worked out, and full or limited access while it is blank", () => {
+    expect(render({ record: made(), asking: "option" })).toMatch(/data-frame-row="option" data-frame-on=""[\s\S]*data-asked-marker/);
+    const r = made();
+    delete r.facts.accessLevel;
+    expect(render({ record: r, asking: "accessLevel" })).toMatch(/data-frame-row="accessLevel" data-frame-on=""[\s\S]*data-asked-marker/);
+  });
+});

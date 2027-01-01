@@ -509,25 +509,33 @@ export default function D3Screen({
       ) : null}
 
       <Fold name="facts" title="Project facts">
-        <div role="group" aria-label="How the volume is worked out">
-          {options.map((o) => (
-            <button key={o} type="button" aria-pressed={input.option === o} disabled={readOnly} onClick={() => choose(o)}>
-              {OPTION_LABEL[o]}
-            </button>
-          ))}
-        </div>
+        {/* Her choices carry the asked mark too, as her boxes do (the builder's walk of 31 Dec, F4.66). She asks how the volume is worked
+            out while she waits for the person's choice, so the mark stays on it while she asks. */}
+        <FrameRow id="option" on={askedHere(asking, "option", true)}>
+          <div role="group" aria-label="How the volume is worked out">
+            {askedHere(asking, "option", true) ? <AskedMarker /> : null}
+            {options.map((o) => (
+              <button key={o} type="button" aria-pressed={input.option === o} disabled={readOnly} onClick={() => choose(o)}>
+                {OPTION_LABEL[o]}
+              </button>
+            ))}
+          </div>
+        </FrameRow>
         <NumberBox label="Water this supply gave before the project (m³ a year)" value={input.withoutProjectM3PerYear} {...box("withoutProjectM3PerYear")} set={(n) => update(patchNumber(input, "withoutProjectM3PerYear", n))} />
         {input.option === "capacity" ? (
           <NumberBox label="Flow of the system (m³ an hour)" value={input.flowM3PerHour} {...box("flowM3PerHour")} set={(n) => update(patchNumber(input, "flowM3PerHour", n))} />
         ) : null}
         {input.option === "beneficiaries" ? (
-          <div role="group" aria-label="Full or limited access">
-            {(["full", "limited"] as const).map((a) => (
-              <button key={a} type="button" aria-pressed={input.accessLevel === a} disabled={readOnly} onClick={() => update({ ...input, accessLevel: a })}>
-                {a === "full" ? "Full access" : "Limited access"}
-              </button>
-            ))}
-          </div>
+          <FrameRow id="accessLevel" on={askedHere(asking, "accessLevel", input.accessLevel === undefined)}>
+            <div role="group" aria-label="Full or limited access">
+              {askedHere(asking, "accessLevel", input.accessLevel === undefined) ? <AskedMarker /> : null}
+              {(["full", "limited"] as const).map((a) => (
+                <button key={a} type="button" aria-pressed={input.accessLevel === a} disabled={readOnly} onClick={() => update({ ...input, accessLevel: a })}>
+                  {a === "full" ? "Full access" : "Limited access"}
+                </button>
+              ))}
+            </div>
+          </FrameRow>
         ) : null}
         {input.option === "beneficiaries" ? <PeopleFromRecord input={input} recordPage={recordPage} /> : null}
         {refusals.map((m) => (

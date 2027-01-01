@@ -540,11 +540,15 @@ export function ToolPage({ tool, action, children, cardTitle, notice, tabs, prog
     <main data-tool-page={tool} data-center-frame="" {...(fill ? { "data-fill": "" } : {})} style={{ width: "100%", fontFamily: LOOK.fonts.sans, ...column }}>
       <div data-frame-head="" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 16px", marginBottom: 16 }}>
         <h1 data-page-title="" style={{ margin: 0, fontSize: token("title", `${LOOK.titlePx}px`), fontWeight: LOOK.titleWeight, color: ink }}>{w.title}</h1>
+        {/* The tabs, the count and the switch move as one group: beside the title when they fit, all on the next line when not, so every
+            tool's header wraps the same way (the builder's walk of 31 Dec, F4.67). */}
+        <div data-frame-controls="" style={{ flex: "1 1 auto", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 16px" }}>
         {tabs === undefined || tabs.length < 2 ? null : <FrameTabs tabs={tabs} />}
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16 }}>
           {progress === undefined ? null : <span data-frame-progress="" style={{ fontSize: 14, color: quiet }}>{MODULE_FRAME_WORDS.answered(progress.done, progress.total)}</span>}
           {notes ? <NotesSwitch shown={shown} onChange={setShown} /> : null}
           {action}
+        </div>
         </div>
       </div>
       {notice === undefined ? null : <div data-frame-notice="">{notice}</div>}
