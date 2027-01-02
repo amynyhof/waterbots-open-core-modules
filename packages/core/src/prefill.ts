@@ -49,7 +49,7 @@ export const PREFILL_ROWS = ["name", "does", "stage", "startDate", "country", "p
 export const PREFILL_WORDS = {
   /** The line under his reply: what went in. */
   // One full stop at the end, even when the last value ends in its own (the builder's walks of 29 Dec, F1.165: "near Abuja..").
-  filled: (items: readonly string[]) => `Filled in on the record: ${items.join("; ").replace(/[.!?]+$/, "")}.`,
+  filled: (items: readonly string[]) => `Filled in on the record: ${items.map((i) => i.replace(/[.!?]+$/, "")).join("; ")}.`,
 } as const;
 
 // ── Reading the person's words ──────────────────────────────────────────────────────────────────────────────────
@@ -171,8 +171,10 @@ function cueStands(cue: RegExp, s: string, box: RecordRowKey): boolean {
   for (const m of s.matchAll(g)) {
     // The look back stops at her turn's start: "no" answered to one question does not deny the next turn's "yes drinking" (the builder's third
     // test round, 26 Dec, F1.148).
+    // It stops at her sentence's start too: the "Not" of "Not treated. It's already running" does not deny "running" (the builder's walk of
+    // 2 Jan, F1.185).
     const back = s.slice(Math.max(0, m.index - 40), m.index);
-    if (NOT_THIS.test(back.slice(back.lastIndexOf("\n") + 1))) continue;
+    if (NOT_THIS.test(back.slice(Math.max(...["\n", ".", "!", "?", ";"].map((x) => back.lastIndexOf(x))) + 1))) continue;
     if (box !== "homeUse") {
       const from = Math.max(...[".", "!", "?", ";", "\n"].map((x) => s.lastIndexOf(x, m.index)));
       const stops = [".", "!", "?", ";", "\n"].map((x) => s.indexOf(x, m.index)).filter((i) => i >= 0);
@@ -221,7 +223,7 @@ const CUES: Partial<Record<RecordRowKey, Record<string, RegExp>>> = {
   },
   treatment: {
     none: /\b(no treatment|not (be |been |being )?treated|won'?t (be )?treated|untreated|without (any )?treatment|don'?t treat|no (filter|chlorin)|straight from the (source|borehole|well)|pas de traitement|sans traitement)/,
-    central: /\b(treatment (plant|works|unit|tank|station|centre|center)|(dosed|treated|chlorinated|filtered|cleaned) (at|in) an? (treatment )?(tank|plant|station|reservoir)|chlorinat\w* (the water )?(at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works)|(dosed|treated|chlorinated|filtered) (at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works|station)|inline chlorin|central (treatment|chlorin)|at the water point|(add|adds|added|adding|put|puts|putting|dose|doses|dosing) chlorine (at|in|to) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?)|chlorine (is )?(added|put in|dosed) (at|in) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?))/,
+    central: /\b(treatment (plant|works|unit|tank|station|centre|center)|(dosed|treated|chlorinated|filtered|cleaned) (at|in) an? (treatment )?(tank|plant|station|reservoir)|chlorinat\w* (the water )?(at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works)|(dosed|treated|chlorinated|filtered) (at|in) the (tank|plant|source|pump|kiosk|tap|reservoir|works|station)|inline chlorin|central (treatment|chlorin)|at the water point|(add|adds|added|adding|put|puts|putting|dose|doses|dosing) chlorine (at|in|to) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?)|chlorine (is )?(added|put in|dosed) (at|in) the ([a-z]+ )?(tank|source|pumps?|kiosks?|taps?|reservoir|water points?)|(treatment|treated|chlorin\w*|filter\w*) (at|in) (a|one|the) (single )?central (point|place|spot|tank|station))/,
     homes: /\b((household|home|ceramic|bio-?sand|biosand|table-?top) (water )?filters?|filters? (in|at|for) (each |every )?(homes?|households?|families)|treated (at|in) (the )?homes?|(families|households) (treat|filter|chlorinate))/,
     institution: /\b((treated|filtered|chlorinated|purified) (at|in) (the )?(school|clinic|hospital|health (centre|center))|(school|clinic|hospital)s? (treat|filter|purif)|filters? (at|in|for) (the |each |every )?(school|clinic|hospital|health (centre|center))s?)/,
   },
@@ -255,8 +257,11 @@ export function saidIt(fill: Fill, said: TheirWords | string): boolean {
   const v = fill.value.trim();
   switch (fill.box) {
     case "name":
-    case "placeWords":
       return v.length > 0 && wholeWords(v, said);
+    case "placeWords":
+      // His place may join what she said in two places ("Kisumu, Kenya" from "near Kisumu in Kenya", the builder's walk of 31 Dec, F1.183):
+      // it counts when the whole is hers, or when each part between commas is, a leading "near", "in", "at" or "outside" aside.
+      return v.length > 0 && (wholeWords(v, said) || v.split(",").map((part) => part.trim().replace(/^(near|in|at|outside)\s+/i, "")).every((part) => part.length > 0 && wholeWords(part, said)));
     case "does": {
       // His short description of what they said: most of its content words are theirs.
       const theirs = new Set(stems(said));
@@ -409,6 +414,14 @@ export function prefillForm(record: ProjectRecord, fills: readonly Fill[], said:
   const answered = name !== null && !fills.some((f) => f.box === "name") && isBlank(record, "name") ? { box: "name" as const, value: name } : null;
   if (answered !== null) fills = [...fills, answered];
   const trusted = new Set<Fill>(answered === null ? [] : [answered]);
+  // His stage or start date counts only when her words bear it out; one they do not leaves core's own reading to fill the box (the builder's walk
+  // of 31 Dec, F1.173: "It is planned to start in June 2027" filled neither, because his fills were refused and core's reading never ran).
+  // A value off the box's list is dropped too ("planning" for the key "paper"): core's reading fills the box from her words instead.
+  fills = fills.filter((f) => {
+    if ((f.box !== "stage" && f.box !== "startDate") || trusted.has(f)) return true;
+    const value = String(f.value ?? "").trim();
+    return givenOf({ key: f.box, value }) !== null && saidIt({ ...f, value }, said);
+  });
   if (!fills.some((f) => f.box === "stage") && isBlank(record, "stage")) {
     const stage = stageNamed(said);
     if (stage !== null) fills = [...fills, { box: "stage", value: stage }];

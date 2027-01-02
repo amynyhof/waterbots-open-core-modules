@@ -358,6 +358,17 @@ Packed twice from the pull request's branch with the same result. No other packa
 | Wellington 0.12.3 | `wellington-v0.12.3` | `6cbba585badd7a88ecf35086651403f55d6ed62cf13ed15d7f35778c6bff8cf8` |
 | Violet 0.13.8 | `violet-v0.13.8` | `12078add19107f21ffa7403f0f877c0883a1d398330490ea2804652f214cb76d` |
 
+### Core 0.12.27, Phoebe 0.11.4, Violet 0.14.1 and Wellington 0.12.8 (sprint 2: the builder's walks of 31 Dec)
+
+Packed twice from the pull request's branch with the same result, after the READMEs' version lines were in. Calvin is unchanged.
+
+| Release | Tag | SHA-256 of the packed file |
+|---|---|---|
+| Core 0.12.27 | `core-v0.12.27` | `3cf5eeb0f1691adc64de557a5510d8b6a7c387b6d60d5fd14bba05f2b612f81c` |
+| Phoebe 0.11.4 | `phoebe-v0.11.4` | `582749c10be1c6edc9f7894fdf97514614de59e7dc94d0c88c2c04b348549bfd` |
+| Violet 0.14.1 | `violet-v0.14.1` | `3e9b98dbb935e35425cf14f7594c3a063b9e47482d7b5f58b053c8e624565951` |
+| Wellington 0.12.8 | `wellington-v0.12.8` | `78c0fe203d558936d5cb220831309093402780afb5ae6ce16a125bd52a776f65` |
+
 ### Core 0.12.26, Calvin 0.15.0 and Violet 0.14.0 (sprint 2: one calculator screen in three questions, the maintainer's CalcCalvin and CalcViolet boards of 31 Dec)
 
 Packed twice from the pull request's branch with the same result, after the READMEs' version lines were in. Calvin's engine and data are unchanged: only his screen moved.

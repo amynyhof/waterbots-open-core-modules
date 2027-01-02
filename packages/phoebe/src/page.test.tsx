@@ -68,3 +68,19 @@ describe("her page", () => {
     expect(start.indexOf("data-read-more")).toBeGreaterThan(start.indexOf("data-tracker"));
   });
 });
+
+describe("the builder's walk of 31 Dec", () => {
+  it("marks no row once her check has ended (F1.177)", () => {
+    const key = rowToolKey(C, "G12");
+    const sheet = applyUpdates(EMPTY_SHEET, { rows: [{ pack: W, id: "W1", state: "met" }] });
+    const asking = renderToStaticMarkup(<EligibilityWorksheet sheet={sheet} gsClass="" herPacks={HERS} focusKey={key} part="partly filled" />);
+    const ended = renderToStaticMarkup(<EligibilityWorksheet sheet={sheet} gsClass="" herPacks={HERS} focusKey={key} part="finished" />);
+    expect(asking).toContain(PHOEBE_PAGE_WORDS.asking);
+    expect(ended).not.toContain(PHOEBE_PAGE_WORDS.asking);
+    expect(ended).toContain(PHOEBE_PAGE_WORDS.finished);
+  });
+  it("puts the scale's words under the bar, where the dot cannot cover them (F4.65)", () => {
+    const out = html();
+    expect(out).toMatch(/data-tracker-dot=""[\s\S]*?<span>Unlikely<\/span><span>More to learn<\/span><span>Likely<\/span>/);
+  });
+});

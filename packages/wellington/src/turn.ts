@@ -16,6 +16,7 @@ import { stageWords, typeWords } from "@waterbots/core/projectWords";
 import { doorBlock, type DoorFacts, type Place, type TeamLeadPlace } from "@waterbots/core/places";
 import type { ChangeLog } from "@waterbots/core/changes";
 import { NAMED_BY_HEADER, isNewProject, openingFacts } from "@waterbots/core/opening";
+import { prefillForm, theirWords } from "@waterbots/core/prefill";
 import { PLAIN_WORDS_FACTS } from "@waterbots/core/chat";
 import { PERSON_TEXT_NOTE, personText } from "@waterbots/core/personText";
 import { EXACT_NAMES_FACT } from "@waterbots/core/chat";
@@ -335,7 +336,7 @@ export interface TurnInput {
   replyingAt?: Joined;
   /** 1 for the first call, 2 when the same question goes again. */
   pass?: number;
-  /** The visitor's own messages in this chat, oldest first. Never his. Read only to tell whether he has spoken in this visit: no fact is read from them. */
+  /** The visitor's own messages in this chat, oldest first. Never his. Read to tell whether he has spoken in this visit, and by core's own readings (`prefillForm`) for the record he sees (F1.182); he reads no fact from them himself. */
   messages?: readonly string[];
   /** The door's plain facts, from the site. */
   door?: DoorFacts;
@@ -365,7 +366,10 @@ export function wellingtonBlocks(t: TurnInput): string[] {
   if (t.place === "home") return homeBlocks(t);
   const out: string[] = [];
   const lobby = t.place === "lobby-chat";
-  const visit = lobby ? null : visitBlock(t.record);
+  // THE RECORD AS CORE'S OWN READINGS OF HER WORDS LEAVE IT (the builder's walk of 31 Dec, F1.182): her newest message can give a fact, the stage
+  // say, that core writes only after his answer; read before it, he named the stage as still open while the record already held it. Core's
+  // readings are hers and deterministic, so the box he sees blank is one still blank after this turn. His own fills are not guessed here.
+  const visit = lobby ? null : visitBlock(t.record && (t.messages?.length ?? 0) > 0 ? prefillForm(t.record, [], theirWords((t.messages ?? []).map((text) => ({ role: "user" as const, text })))).record : t.record);
   if (visit) out.push(visit);
   const door = doorBlock(t.place, t.door);
   if (door) out.push(door);

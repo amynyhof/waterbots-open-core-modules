@@ -60,7 +60,9 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, focusKe
   const ended = part !== undefined ? part === "finished" : (checkEnded ?? (phoebeDone(sheet, gsClass) || nothingLeftToAsk(sheet, gsClass)));
   const pages = categoryPages(sheet, gsClass, herPacks);
   const keyOf = (r: PageRow) => rowToolKey(r.pack, r.row.id);
-  const current = currentPage(pages, focusKey, keyOf);
+  // Once her check has ended she is asking nothing, so no row keeps her mark (the builder's walk of 31 Dec, F1.177).
+  const asking = ended ? null : focusKey;
+  const current = currentPage(pages, asking, keyOf);
   // The person may tap back to an earlier category; when she moves on, the page follows her again.
   const [picked, setPicked] = useState<number | null>(null);
   useEffect(() => setPicked(null), [current]);
@@ -81,8 +83,8 @@ export default function EligibilityWorksheet({ sheet, gsClass, herPacks, focusKe
             <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
               {page.rows.map((r) => (
                 <li key={keyOf(r)} style={{ marginBottom: 8 }}>
-                  <FrameRow id={keyOf(r)} on={keyOf(r) === focusKey} style={{ margin: 0, padding: 0, borderRadius: "var(--radius-md)" }}>
-                    <Row pack={r.pack} row={r.row} status={r.status} asked={keyOf(r) === focusKey} />
+                  <FrameRow id={keyOf(r)} on={keyOf(r) === asking} style={{ margin: 0, padding: 0, borderRadius: "var(--radius-md)" }}>
+                    <Row pack={r.pack} row={r.row} status={r.status} asked={keyOf(r) === asking} />
                   </FrameRow>
                 </li>
               ))}
@@ -162,27 +164,33 @@ function Tracker({ sheet, gsClass, herPacks }: { sheet: Sheet; gsClass: string; 
             <span style={{ flex: "0 1 220px", color: "var(--fg-1)" }}>
               {pathwayName(p.pack)} <span style={{ color: "var(--fg-2)" }}>· {READINESS_LABEL[read]}</span>
             </span>
-            <div style={{ flex: "1 1 260px", position: "relative", height: 28, borderRadius: 14, background: "linear-gradient(90deg, #FBE9E9 0%, #FFF4DB 50%, #E6F5EC 100%)" }}>
-              <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: "var(--fg-2)" }}>{w.scale.low}</span>
-              <span style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", fontSize: 12, color: "var(--fg-2)" }}>{w.scale.middle}</span>
-              <span style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: "var(--fg-2)" }}>{w.scale.high}</span>
-              <span
-                data-tracker-dot=""
-                aria-hidden
-                style={{
-                  position: "absolute",
-                  top: 3,
-                  left: `calc(${pos}% - 11px)`,
-                  width: 22,
-                  height: 22,
-                  borderRadius: "50%",
-                  border: "2px solid #FFFFFF",
-                  boxSizing: "border-box",
-                  background: TRACKER_COLOUR[p.pack] ?? "var(--agent)",
-                  boxShadow: "0 1px 4px rgba(11,20,40,0.25)",
-                  transition: "left 0.9s cubic-bezier(0.22, 1, 0.36, 1)",
-                }}
-              />
+            {/* The dot rides a thin bar and the scale's words sit under it, so the dot never covers a word (F4.65). */}
+            <div style={{ flex: "1 1 260px" }}>
+              <div style={{ position: "relative", height: 22 }}>
+                <div style={{ position: "absolute", left: 0, right: 0, top: 6, height: 10, borderRadius: 5, background: "linear-gradient(90deg, #FBE9E9 0%, #FFF4DB 50%, #E6F5EC 100%)" }} />
+                <span
+                  data-tracker-dot=""
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: `calc(${pos}% - 11px)`,
+                    width: 22,
+                    height: 22,
+                    borderRadius: "50%",
+                    border: "2px solid #FFFFFF",
+                    boxSizing: "border-box",
+                    background: TRACKER_COLOUR[p.pack] ?? "var(--agent)",
+                    boxShadow: "0 1px 4px rgba(11,20,40,0.25)",
+                    transition: "left 0.9s cubic-bezier(0.22, 1, 0.36, 1)",
+                  }}
+                />
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontSize: 12, color: "var(--fg-2)" }}>
+                <span>{w.scale.low}</span>
+                <span>{w.scale.middle}</span>
+                <span>{w.scale.high}</span>
+              </div>
             </div>
           </div>
         );
