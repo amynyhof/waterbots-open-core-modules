@@ -60,6 +60,7 @@ markers. A site that wants one hands it in `siteLines`.
 
 ## Versions
 
+- 0.11.5 (2 Jan 2027, sprint 2; core 0.12.28 with it): an easy turn (her hello, a turn while her check waits, a pick from her own chips) takes her config's `quick_effort`, and the real checking keeps `effort`; both sites read it from `phoebeEffort`, so neither keeps its own setting (F1.103). Nothing she asks or rules changed.
 - 0.11.4 (31 Dec 2026; the builder's walk of the live free site; core 0.12.27 with it): no row keeps her "Phoebe is asking" mark once her check has ended (F1.177); her pathway dots ride a thin bar with the scale's words under it, so a dot never covers a word (F4.65); a question about what powers the pump sets `asking` to `pumpPower`, so the answer reaches the record for Calvin (F1.178).
 - 0.11.1 (25 Dec 2026; core 0.12.6 with it): a project that crossed holds her saved ruling and no worked-out readings, so `fundingPaths` takes each path's reading from the ruling through core's `rulingReading`; the kept report on the paid site says exactly what she ruled (paid F10.19).
 - 0.11.0 (the maintainer, 18 Dec 2026, how a free screening works; **not released**; core 0.12.0 with it): her turn takes `waits` (core's `taskWaits`). While her check waits on the record she says what she does and is not told to invite the person to begin; `waitingAnswer` keeps her words and her chips and drops every row, sort, fact and question.

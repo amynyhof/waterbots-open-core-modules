@@ -260,6 +260,11 @@ export type Ask = (
  */
 export interface AskMeta {
   /**
+   * The visitor's words are one of the chips under the agent's last turn, picked or typed the same (F1.103, the maintainer's yes of
+   * 24 Dec 2026): an easy turn, so an agent may think less on it. Core works it out in `useConversation`; a host never sets it.
+   */
+  picked?: boolean;
+  /**
    * The turn was carried in from the production landing's question box
    * rather than typed here (item S13). Wellington's relay counts these under
    * their own ten-a-day cap, on top of his thirty.
