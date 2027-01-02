@@ -45,3 +45,14 @@ describe("F1.183: a place joined from her words", () => {
     expect(saidIt({ box: "placeWords", value: "Kisumu, Kenya" }, "It's a new borehole near Kisumu")).toBe(false);
   });
 });
+
+describe("F1.185: a \"not\" in her sentence before does not deny the next", () => {
+  it("reads \"Not treated. It's already running\" as not treated and running", () => {
+    const r = prefillForm(newProjectRecord(), [], theirWords([{ role: "user", text: "Not treated. It's already running, near a made-up town." }]));
+    expect(r.filled.map((f) => `${f.box}=${f.value}`)).toEqual(expect.arrayContaining(["treatment=none", "stage=running"]));
+  });
+  it("still takes a \"not\" in the same sentence", () => {
+    const r = prefillForm(newProjectRecord(), [], theirWords([{ role: "user", text: "It is not running yet." }]));
+    expect(r.filled.map((f) => f.box)).not.toContain("stage");
+  });
+});

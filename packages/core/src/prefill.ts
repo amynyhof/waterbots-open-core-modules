@@ -171,8 +171,10 @@ function cueStands(cue: RegExp, s: string, box: RecordRowKey): boolean {
   for (const m of s.matchAll(g)) {
     // The look back stops at her turn's start: "no" answered to one question does not deny the next turn's "yes drinking" (the builder's third
     // test round, 26 Dec, F1.148).
+    // It stops at her sentence's start too: the "Not" of "Not treated. It's already running" does not deny "running" (the builder's walk of
+    // 2 Jan, F1.185).
     const back = s.slice(Math.max(0, m.index - 40), m.index);
-    if (NOT_THIS.test(back.slice(back.lastIndexOf("\n") + 1))) continue;
+    if (NOT_THIS.test(back.slice(Math.max(...["\n", ".", "!", "?", ";"].map((x) => back.lastIndexOf(x))) + 1))) continue;
     if (box !== "homeUse") {
       const from = Math.max(...[".", "!", "?", ";", "\n"].map((x) => s.lastIndexOf(x, m.index)));
       const stops = [".", "!", "?", ";", "\n"].map((x) => s.indexOf(x, m.index)).filter((i) => i >= 0);

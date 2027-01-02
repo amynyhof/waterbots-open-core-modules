@@ -364,7 +364,7 @@ Packed twice from the pull request's branch with the same result, after the READ
 
 | Release | Tag | SHA-256 of the packed file |
 |---|---|---|
-| Core 0.12.27 | `core-v0.12.27` | `5530ae63677aa6b50b3959d2b5fcc8eb1b26590342bade34ff74d7edeee66101` |
+| Core 0.12.27 | `core-v0.12.27` | `3cf5eeb0f1691adc64de557a5510d8b6a7c387b6d60d5fd14bba05f2b612f81c` |
 | Phoebe 0.11.4 | `phoebe-v0.11.4` | `582749c10be1c6edc9f7894fdf97514614de59e7dc94d0c88c2c04b348549bfd` |
 | Violet 0.14.1 | `violet-v0.14.1` | `3e9b98dbb935e35425cf14f7594c3a063b9e47482d7b5f58b053c8e624565951` |
 | Wellington 0.12.8 | `wellington-v0.12.8` | `78c0fe203d558936d5cb220831309093402780afb5ae6ce16a125bd52a776f65` |
