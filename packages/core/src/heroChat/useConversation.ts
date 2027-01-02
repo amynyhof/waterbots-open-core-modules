@@ -26,6 +26,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AgentTurn, Ask, AskMeta, Turn } from './evidence.js';
 
+/** True when the words are one of the chips under the agent's own last turn (its buttons or its answers), the same words (F1.103). */
+export function pickedChip(before: readonly Turn[], text: string): boolean {
+  const last = [...before].reverse().find((turn) => turn.role === 'agent' && !turn.speaker);
+  if (!last || last.role !== 'agent') return false;
+  const said = text.trim().toLowerCase();
+  const offered = [...(last.buttons ?? []).map((button) => button.label), ...(last.answers ?? [])];
+  return offered.some((label) => label.trim().toLowerCase() === said);
+}
+
 /** Display-only copies (Wellington on Phoebe's thread) are not sent as that agent's turns. */
 function forAsk(turns: Turn[]): { role: 'user' | 'agent'; text: string }[] {
   return turns
@@ -96,7 +105,8 @@ export function useConversation(ask: Ask, hostName: string): Conversation {
       inFlight.current = controller;
 
       try {
-        const answer: AgentTurn = await ask(forAsk(history), controller.signal, meta, setLive);
+        const sent = pickedChip(before, question) ? { ...meta, picked: true } : meta;
+        const answer: AgentTurn = await ask(forAsk(history), controller.signal, sent, setLive);
         // Turns a frame added while the answer was on its way (core's "Filled in on the record" line) stay: the answer goes after them
         // (the builder's walks of 29 Dec, F1.162: the line was added, then lost when the answer came back).
         const next = [...turnsRef.current, answer];

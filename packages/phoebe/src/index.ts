@@ -19,6 +19,7 @@ export * from "./fundingPaths.js";
 export * from "./evidence.js";
 export * from "./stream.js";
 export * from "./words.js";
+export * from "./effort.js";
 // The keys an agent may name, so the tool can follow her (the same two the screen entry exports).
 export { rowToolKey, worksheetToolKeys } from "./toolKeys.js";
 export {
