@@ -367,7 +367,7 @@ Packed twice from the pull request's branch with the same result, after the READ
 | Core 0.12.27 | `core-v0.12.27` | `5530ae63677aa6b50b3959d2b5fcc8eb1b26590342bade34ff74d7edeee66101` |
 | Phoebe 0.11.4 | `phoebe-v0.11.4` | `582749c10be1c6edc9f7894fdf97514614de59e7dc94d0c88c2c04b348549bfd` |
 | Violet 0.14.1 | `violet-v0.14.1` | `3e9b98dbb935e35425cf14f7594c3a063b9e47482d7b5f58b053c8e624565951` |
-| Wellington 0.12.8 | `wellington-v0.12.8` | `bffb6e0a7d5c9554c7874a1aed3c94f698fbf9fa56a17550df5dd5d720b3edf0` |
+| Wellington 0.12.8 | `wellington-v0.12.8` | `78c0fe203d558936d5cb220831309093402780afb5ae6ce16a125bd52a776f65` |
 
 ### Core 0.12.26, Calvin 0.15.0 and Violet 0.14.0 (sprint 2: one calculator screen in three questions, the maintainer's CalcCalvin and CalcViolet boards of 31 Dec)
 

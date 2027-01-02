@@ -45,7 +45,7 @@ the step notes and the route guards; any question for a class, and the class fie
 
 ## Versions
 
-- 0.12.8 (31 Dec 2026, sprint 2; core 0.12.27 with it): the record he sees takes core's own readings of her newest words (`prefillForm`, with no fills of his), so a stage or a start date she gave in that message is not listed as still blank, and he never says another agent will ask it (F1.182).
+- 0.12.8 (31 Dec 2026, sprint 2; core 0.12.27 with it): the record he sees takes core's own readings of her newest words (`prefillForm`, with no fills of his), so a stage or a start date she gave in that message is not listed as still blank, and he never says another agent will ask it (F1.182); his fill instructions name `placeWords` for a town, district or region she gives, so "near Kisumu" reaches the record (F1.183).
 - 0.12.7 (29 Dec 2026, sprint 1; core 0.12.16 with it): his list of the record's facts says "where the project treats the water", her words of 29 Dec.
 - 0.12.6 (26 Dec 2026, sprint 1; core 0.12.12 with it): from the builder's second test round, the record note no longer tells him to say he sees a box she filled; boxes filled from what she told him are not hers, and he says she changed one only when a block says so (F1.146).
 - 0.12.5 (26 Dec 2026, sprint 1; core 0.12.11 with it; 0.12.4 was never released and ships here): from the builder's twelve test walks, he never says he noted or took a fact (core's line says what went in), never asks the same field three turns running, and points to Phoebe only when the record has what she needs (F1.139 to F1.141).
